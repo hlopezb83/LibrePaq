@@ -1,12 +1,13 @@
 import { Check } from 'lucide-react';
 import { Button } from '../../components/ui';
 import type { LandingPricingSectionProps } from './LandingPricingSection';
+import { c18, c196, c46, c6 } from '../../components/ui/cls';
 
 export function PlanDespacho({ onOpenAuth }: Pick<LandingPricingSectionProps, 'onOpenAuth'>) {
   return (
     <div className="p-5 sm:p-8 rounded-2xl bg-white border border-slate-200 flex flex-col justify-between shadow-xs">
       <div>
-        <div className="flex items-center justify-between gap-2">
+        <div className={c46}>
           <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">
             Firmas y Corporativos
           </span>
@@ -25,25 +26,25 @@ export function PlanDespacho({ onOpenAuth }: Pick<LandingPricingSectionProps, 'o
           <p className="text-xs text-blue-700 mt-1 font-medium">Acceso total sin costo en fase de lanzamiento</p>
         </div>
 
-        <ul className="space-y-3 text-sm text-slate-700 border-t border-slate-200 pt-6">
-          <li className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+        <ul className={c196}>
+          <li className={c6}>
+            <Check className={c18} aria-hidden="true" />
             <span>Todo lo incluido en el Plan Pro</span>
           </li>
-          <li className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+          <li className={c6}>
+            <Check className={c18} aria-hidden="true" />
             <span>Contadores concurrentes ilimitados</span>
           </li>
-          <li className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+          <li className={c6}>
+            <Check className={c18} aria-hidden="true" />
             <span>Bitácora de auditoría y candados fiscales P01-P13</span>
           </li>
-          <li className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+          <li className={c6}>
+            <Check className={c18} aria-hidden="true" />
             <span>Nube Segura y Soporte Prioritario para Equipos</span>
           </li>
-          <li className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+          <li className={c6}>
+            <Check className={c18} aria-hidden="true" />
             <span className="text-blue-700 font-medium">Exportación masiva y respaldo local total</span>
           </li>
         </ul>

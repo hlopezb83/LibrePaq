@@ -1,6 +1,7 @@
 import { Landmark } from 'lucide-react';
 import { AlertBanner, Button, FormField, InlineConfirm, Input, ModalShell, Select } from '../../components/ui';
 import type { useRegistroMovimiento } from './AddBankStatementLineModal';
+import { c135, c80 } from '../../components/ui/cls';
 
 export function RegistroMovimientoFormulario(estado: ReturnType<typeof useRegistroMovimiento>) {
   const {
@@ -69,7 +70,7 @@ export function RegistroMovimientoFormulario(estado: ReturnType<typeof useRegist
           />
         </FormField>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className={c135}>
           <FormField label="Tipo de Operación" htmlFor="bank-line-type" required>
             <Select
               id="bank-line-type"
@@ -156,7 +157,7 @@ export function RegistroMovimientoFormulario(estado: ReturnType<typeof useRegist
             confirmLabel="Descartar y cerrar"
             onCancel={() => setConfirmDiscard(false)}
             onConfirm={handleConfirmDiscard}
-            className="w-full justify-between"
+            className={c80}
           />
         )}
       </form>

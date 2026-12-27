@@ -17,6 +17,7 @@ import {
   type TuitionLevelD10
 } from '../../shared/engine/sueldos-605.engine';
 import { exportDeclaracionAnual605Excel } from './declaracionAnual605Excel';
+import { c12, c146, c173 } from '../../components/ui/cls';
 
 export function DeclaracionAnual605View() {
   const { activeCompany, activeCompanyId } = useCompany();
@@ -97,14 +98,14 @@ export function DeclaracionAnual605View() {
           </StatusBadge>
         }
       >
-        <div className="divide-y divide-slate-100 text-xs">
-          <div className="py-2 flex justify-between"><span>Ingresos por Nómina Gravados ({summary.recibosCount} recibos)</span><span className="font-mono font-semibold">{formatCurrency(summary.totalGravado)}</span></div>
+        <div className={c146}>
+          <div className="py-2 flex justify-between"><span>Ingresos por Nómina Gravados ({summary.recibosCount} recibos)</span><span className={c173}>{formatCurrency(summary.totalGravado)}</span></div>
           <div className="py-2 flex justify-between text-slate-600"><span>Ingresos Exentos de Nómina (informativo)</span><span className="font-mono">{formatCurrency(summary.totalExento)}</span></div>
           <div className="py-2 flex justify-between"><span>(+) Intereses Reales Bancarios (614)</span><span className="font-mono">{formatCurrency(summary.interesesBancarios614)}</span></div>
           <div className="py-2 flex justify-between font-bold bg-slate-50 px-2 rounded"><span>Total Ingresos Acumulables</span><span className="font-mono">{formatCurrency(summary.ingresosAcumulables)}</span></div>
           <div className="py-2 flex justify-between text-emerald-800"><span>(-) Deducciones Personales Aplicadas (Tope Art. 151: {formatCurrency(summary.topeGlobalArt151)})</span><span className="font-mono">-{formatCurrency(summary.totalDeduccionesAplicadas)}</span></div>
           <div className="py-2 flex justify-between font-bold"><span>(=) Base Gravable Anual</span><span className="font-mono">{formatCurrency(summary.baseGravable)}</span></div>
-          <div className="py-2 flex justify-between"><span>ISR Causado (Tarifa Art. 152 · tasa efectiva {summary.effectiveRatePct}%)</span><span className="font-mono font-semibold">{formatCurrency(summary.isrCausado)}</span></div>
+          <div className="py-2 flex justify-between"><span>ISR Causado (Tarifa Art. 152 · tasa efectiva {summary.effectiveRatePct}%)</span><span className={c173}>{formatCurrency(summary.isrCausado)}</span></div>
           <div className="py-2 flex justify-between text-blue-800"><span>(-) ISR Retenido por Patrones y Bancos</span><span className="font-mono">-{formatCurrency(summary.totalIsrRetenido)}</span></div>
           <div className="py-2.5 flex justify-between font-bold text-sm bg-emerald-50/70 px-2 rounded">
             <span>{summary.resultadoTipo === 'SALDO_A_FAVOR' ? 'Saldo a Favor Estimado' : 'ISR a Cargo Estimado'}</span>
@@ -166,7 +167,7 @@ export function DeclaracionAnual605View() {
                 <th className="text-left px-3 py-2">Estatus</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className={c12}>
               {summary.deductionRows.map((d) => (
                 <tr key={d.code}>
                   <td className="px-3 py-2 font-medium">{d.code} — {d.label}</td>

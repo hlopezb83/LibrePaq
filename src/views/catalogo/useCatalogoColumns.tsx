@@ -4,6 +4,7 @@ import { formatCurrency } from '../../lib/formatters';
 import type { AccountWithBalance } from '../../shared/types';
 import { CatalogoActionsCell } from './CatalogoActionsCell';
 import { columnHelper, columnaCodigo, columnaNombre } from './columnaCodigo';
+import { c132 } from '../../components/ui/cls';
 export { catalogoTableFeatures } from './columnaCodigo';
 
 export interface UseCatalogoColumnsProps {
@@ -104,7 +105,7 @@ export function useCatalogoColumns({
           }
         }),
         columnHelper.accessor('initialBalanceComputed', {
-          header: () => <div className="text-right whitespace-nowrap">Saldo Inicial</div>,
+          header: () => <div className={c132}>Saldo Inicial</div>,
           cell: (info) => (
             <div className="text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">
               {formatCurrency(info.getValue())}

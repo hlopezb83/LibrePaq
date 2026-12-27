@@ -3,6 +3,7 @@ import { Button, SectionCard, TableShell } from '../../components/ui';
 import { type inbox, pageSize } from '../../lib/librecarga/servicio';
 import { kindLabel, type Proposal } from '../../lib/librecarga/types';
 import { input, message, money, Pager, statuses } from './comun';
+import { c1, c185, c210, c236, c5, c50, c85 } from '../../components/ui/cls';
 
 type Filter = Proposal['status'] | 'all';
 type Props = {
@@ -33,7 +34,7 @@ export function Bandeja({ q, connected, relocating, selected, filter, page, refr
       }
     >
       <div className='space-y-3' aria-busy={q.isFetching || relocating}>
-        <label className='block text-xs font-medium text-slate-700'>
+        <label className={c210}>
           Estado<select
             className={input + ' erp-select-standalone'}
             value={filter}
@@ -47,22 +48,22 @@ export function Bandeja({ q, connected, relocating, selected, filter, page, refr
           </select>
         </label>
         {q.isError
-          ? <p role='alert' className='rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800'>No se pudo consultar la bandeja. Pulsa Actualizar para volver a consultar. {message(q.error)}</p>
+          ? <p role='alert' className={c5}>No se pudo consultar la bandeja. Pulsa Actualizar para volver a consultar. {message(q.error)}</p>
           : q.isPending || relocating
-          ? <p role='status' className='text-xs text-slate-600'>Cargando propuestas…</p>
+          ? <p role='status' className={c1}>Cargando propuestas…</p>
           : q.data.rows.length
           ? (
             <>
               <div className='space-y-2'>
-                {q.isFetching && <p role="status" className='text-xs text-slate-600'>Actualizando la lista. Se muestran los resultados de la consulta anterior.</p>}
+                {q.isFetching && <p role="status" className={c1}>Actualizando la lista. Se muestran los resultados de la consulta anterior.</p>}
                 <TableShell caption='Bandeja de propuestas contables' tableClassName='block text-xs sm:table'>
                   <thead className='sr-only sm:not-sr-only'>
-                    <tr className='border-b border-slate-200 bg-slate-50 text-slate-600'>
-                      <th className='px-2.5 py-2 font-semibold'>Fecha</th>
-                      <th className='px-2.5 py-2 font-semibold'>Origen</th>
-                      <th className='px-2.5 py-2 font-semibold'>Referencia</th>
-                      <th className='px-2.5 py-2 text-right font-semibold'>Importe</th>
-                      <th className='px-2.5 py-2 font-semibold'>Estado</th>
+                    <tr className={c85}>
+                      <th className={c185}>Fecha</th>
+                      <th className={c185}>Origen</th>
+                      <th className={c185}>Referencia</th>
+                      <th className={c50}>Importe</th>
+                      <th className={c185}>Estado</th>
                       <th className='px-2.5 py-2'>
                         <span className='sr-only'>Revisión</span>
                       </th>
@@ -78,7 +79,7 @@ export function Bandeja({ q, connected, relocating, selected, filter, page, refr
                         </td>
                         <td className='text-right sm:px-2.5 sm:py-2 sm:text-left'>{kindLabel[r.kind]}</td>
                         <td className='break-all font-mono font-medium sm:px-2.5 sm:py-2 sm:font-normal'>{r.data.reference}</td>
-                        <td className='text-right font-mono tabular-nums sm:px-2.5 sm:py-2'>{money(r.data.amount, r.data.currency)}</td>
+                        <td className={c236}>{money(r.data.amount, r.data.currency)}</td>
                         <td className='font-medium sm:px-2.5 sm:py-2'>
                           {statuses[r.status]}
                           <span className="block text-[11px] font-normal text-slate-600 tabular-nums">Versión {r.version}</span>
@@ -109,7 +110,7 @@ export function Bandeja({ q, connected, relocating, selected, filter, page, refr
               />
             </>
           )
-          : <p role="status" className='text-xs text-slate-600'>{filter !== 'all' ? 'No hay propuestas para este estado. Selecciona Todos los estados para consultar la bandeja completa.'
+          : <p role="status" className={c1}>{filter !== 'all' ? 'No hay propuestas para este estado. Selecciona Todos los estados para consultar la bandeja completa.'
             : connected ? 'Aún no hay propuestas. Revisa la última comunicación de LibreCarga. Los estados de cuenta se consultan en Conciliación bancaria.'
             : 'No hay propuestas en el historial.'}</p>}
       </div>

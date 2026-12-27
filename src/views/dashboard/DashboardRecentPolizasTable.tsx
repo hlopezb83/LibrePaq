@@ -3,6 +3,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, ReceiptText, Sparkles } from 'lu
 import { EmptyState, SectionCard, StatusBadge, TableShell, getButtonClasses } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { Poliza } from '../../shared/types';
+import { c14, c76 } from '../../components/ui/cls';
 
 export interface DashboardRecentPolizasTableProps {
   totalPolizasPeriodo: number;
@@ -65,7 +66,7 @@ export function DashboardRecentPolizasTable({
         }
       >
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              <tr className={c14}>
                 <th scope="col" className="py-2.5 px-2 2xl:px-3.5">
                   Póliza
                 </th>
@@ -92,7 +93,7 @@ export function DashboardRecentPolizasTable({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-xs">
+            <tbody className={c76}>
               {recentPolizas.map((pol) => {
                 const isBalanced = Math.abs(pol.totalCargos - pol.totalAbonos) < 0.01;
                 const polizaTone =

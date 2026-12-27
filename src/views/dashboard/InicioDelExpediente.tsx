@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, CloudDownload, Lightbulb, Sparkles } from 'luci
 import { IconButton, Kbd, SectionCard, StatusBadge, getButtonClasses } from '../../components/ui';
 import type { usePrimerosPasos } from './DashboardOnboardingBanner';
 import { PasosDeConfiguracion } from './PasosDeConfiguracion';
+import { c4, c6 } from '../../components/ui/cls';
 
 export function InicioDelExpediente(estado: NonNullable<ReturnType<typeof usePrimerosPasos>>) {
   const {
@@ -15,7 +16,7 @@ export function InicioDelExpediente(estado: NonNullable<ReturnType<typeof usePri
       {/* Cabecera Principal de Bienvenida */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-200">
         <div className="space-y-1.5 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={c4}>
             <StatusBadge tone="blue" icon={<Sparkles className="w-3 h-3" aria-hidden="true" />}>
               Empresa Lista para Operar
             </StatusBadge>
@@ -108,7 +109,7 @@ export function InicioDelExpediente(estado: NonNullable<ReturnType<typeof usePri
 
           {/* Barra inferior de Consejos Contables y Atajos */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-slate-200 text-[11px] text-slate-600">
-            <div className="flex items-center gap-2">
+            <div className={c6}>
               <Lightbulb className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
               <span>
                 <strong className="text-slate-900">Consejo contable:</strong> Puedes arrastrar hasta

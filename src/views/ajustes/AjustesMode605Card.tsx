@@ -2,6 +2,7 @@ import { Layers, UserCheck } from 'lucide-react';
 import { Button, SectionCard, StatusBadge } from '../../components/ui';
 import { usePersonal605Mode } from '../../lib/regime-605-mode';
 import type { Company } from '../../shared/types';
+import { c1 } from '../../components/ui/cls';
 
 export function AjustesMode605Card({ company }: { company?: Company | null }) {
   const { isRegimen605, isPersonal605Active, forceFullErp, setForceFullErp } = usePersonal605Mode(company);
@@ -32,7 +33,7 @@ export function AjustesMode605Card({ company }: { company?: Company | null }) {
         </Button>
       }
     >
-      <p className="text-xs text-slate-600">
+      <p className={c1}>
         {isPersonal605Active
           ? 'Tu información contable previa se conserva intacta. Puedes alternar a ERP Completo cuando necesites revisar pólizas o cuentas.'
           : 'Puedes regresar al Modo Asalariado (605) en cualquier momento para ver únicamente Nómina, Deducciones y Declaración Anual.'}

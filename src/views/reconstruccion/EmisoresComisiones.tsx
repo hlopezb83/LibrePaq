@@ -3,6 +3,7 @@ import {Button} from '../../components/ui/Button';
 import {issuerEligible,issuerSteps,loadIssuers,sendIssuer,
   type IssuerDetail,type IssuerView,type IssuerInput} from '../../lib/rebuild-fee-issuers';
 import type {MatchScope,MatchStep} from '../../lib/rebuild-fee-match';
+import { c2 } from '../../components/ui/cls';
 
 const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 const action={prepare:'Proponer emisor',approve:'Aprobar emisor',reject:'Devolver propuesta'};
@@ -81,7 +82,7 @@ export function MesaEmisores({x,send}:Props){
       {withdrawing && <p role="alert">La baja conserva los movimientos y deja en revisión los cotejos de esta autorización.</p>}
       {!!steps.length && <>
         {steps.some(s=>s!=='reject') && <label className="block">
-          <input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" name="issuerVerified" type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/>{' '}
+          <input className={c2} name="issuerVerified" type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/>{' '}
           Verifiqué la cuenta, el RFC y la evidencia</label>}
         <label className="block">Motivo del emisor
           <textarea name="issuerReason" className={field} maxLength={400} value={reason} placeholder="De 12 a 400 caracteres"

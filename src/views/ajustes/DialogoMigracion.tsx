@@ -4,6 +4,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { type ContpaqWizardStep } from './useContpaqMigrationWizard';
 import type { useDialogoMigracion } from './ContpaqMigrationWizardModal';
 import { ArchivosCatalogo } from './ArchivosCatalogo';
+import { c1, c226, c34, c39, c6 } from '../../components/ui/cls';
 
 const STEPS: ReadonlyArray<{ id: ContpaqWizardStep; label: string }> = [
   { id: 1, label: '1. Catálogo y Saldos' },
@@ -31,14 +32,14 @@ export function DialogoMigracion(estado: ReturnType<typeof useDialogoMigracion>)
       subtitle={`${companyName} • Ejercicio ${currentYear} (Periodo ${String(currentPeriod).padStart(2, '0')})`}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-          <div className="flex items-center gap-2">
+          <div className={c6}>
             {w.step > 1 && (
               <Button variant="secondary" size="md" onClick={() => w.setStep((w.step - 1) as ContpaqWizardStep)}>
                 Anterior
               </Button>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className={c6}>
             <Button variant="secondary" size="md" onClick={handleClose}>
               Cerrar
             </Button>
@@ -84,7 +85,7 @@ export function DialogoMigracion(estado: ReturnType<typeof useDialogoMigracion>)
       }
     >
       <div className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className={c226}>
           {STEPS.map((s) => (
             <button
               key={s.id}
@@ -106,7 +107,7 @@ export function DialogoMigracion(estado: ReturnType<typeof useDialogoMigracion>)
 
         {w.step === 2 && (
           <div className="space-y-3">
-            <p className="text-xs text-slate-600">
+            <p className={c1}>
               Carga tu histórico de pólizas desde CONTPAQi (<strong>.txt</strong> con P/M/AD, <strong>.csv</strong>, <strong>.xlsx</strong>) o SAT Anexo 24 (<strong>PL.xml</strong> con Folios Fiscales (UUID)).
             </p>
             <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-blue-200 bg-blue-50 text-xs font-bold text-blue-900 cursor-pointer hover:bg-blue-100">
@@ -116,7 +117,7 @@ export function DialogoMigracion(estado: ReturnType<typeof useDialogoMigracion>)
             </label>
             {w.polizaPreview && (
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
-                <div className="flex flex-wrap gap-2">
+                <div className={c39}>
                   <StatusBadge tone="emerald">Listas: {w.polizaPreview.validCount}</StatusBadge>
                   <StatusBadge tone="amber">Descuadradas: {w.polizaPreview.unbalancedCount}</StatusBadge>
                   <StatusBadge tone="red">Error cuenta: {w.polizaPreview.accountErrorCount}</StatusBadge>
@@ -139,7 +140,7 @@ export function DialogoMigracion(estado: ReturnType<typeof useDialogoMigracion>)
           <div className="space-y-3">
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
               <div className="flex items-center gap-2 font-bold text-slate-900">
-                <Scale className="w-4 h-4 text-blue-700" aria-hidden="true" />
+                <Scale className={c34} aria-hidden="true" />
                 <span>Resumen de Migración y Partida Doble</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono tabular-nums">

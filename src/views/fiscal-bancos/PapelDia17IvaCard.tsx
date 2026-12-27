@@ -1,6 +1,7 @@
 import { SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { FiscalWorkpaperResponse } from '../../shared/types';
+import { c131, c142, c16, c22, c29 } from '../../components/ui/cls';
 
 export function PapelDia17IvaCard({ workpaper }: { workpaper: FiscalWorkpaperResponse }) {
   const ivaRetEnterado = workpaper.ivaDefinitivo.ivaRetenidoEnteradoMesAnterior ?? 0;
@@ -8,19 +9,19 @@ export function PapelDia17IvaCard({ workpaper }: { workpaper: FiscalWorkpaperRes
   const art5 = workpaper.art5IvaBreakdown;
   return (
     <SectionCard as="div" bodyClassName="space-y-2.5">
-      <div className="border-b border-slate-200 pb-2 flex flex-wrap items-center justify-between gap-2">
+      <div className={c142}>
         <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800">
           2. Determinación Definitiva de IVA (Flujo)
         </h3>
         <StatusBadge tone="emerald" shape="tag" className="shrink-0">LIVA Art. 1-B / 5</StatusBadge>
       </div>
       <dl className="space-y-1.5 text-xs font-mono tabular-nums">
-        <div className="flex justify-between">
-          <dt className="font-sans text-slate-600">(+) IVA Trasladado Cobrado:</dt>
-          <dd className="font-semibold text-slate-900">{formatCurrency(workpaper.ivaDefinitivo.ivaTrasladadoCobrado)}</dd>
+        <div className={c16}>
+          <dt className={c29}>(+) IVA Trasladado Cobrado:</dt>
+          <dd className={c22}>{formatCurrency(workpaper.ivaDefinitivo.ivaTrasladadoCobrado)}</dd>
         </div>
-        <div className="flex justify-between">
-          <dt className="font-sans text-slate-600">(-) IVA acreditable del periodo (incluye enteros aprobados)</dt>
+        <div className={c16}>
+          <dt className={c29}>(-) IVA acreditable del periodo (incluye enteros aprobados)</dt>
           <dd className="text-emerald-700">-{formatCurrency(workpaper.ivaDefinitivo.ivaAcreditablePagado)}</dd>
         </div>
         {ivaRetEnterado > 0 && (
@@ -37,26 +38,26 @@ export function PapelDia17IvaCard({ workpaper }: { workpaper: FiscalWorkpaperRes
         )}
         {hasProration && art5 && (
           <div className="pl-3 space-y-1 border-l-2 border-amber-200 text-[11px] text-slate-700">
-            <div className="flex justify-between">
+            <div className={c16}>
               <dt className="font-sans">IVA 100% Gravado (Intacto Art. 5-V):</dt>
               <dd className="font-semibold text-emerald-700">{formatCurrency(art5.ivaAcreditableIntacto)}</dd>
             </div>
-            <div className="flex justify-between">
+            <div className={c16}>
               <dt className="font-sans">IVA Mixto Prorrateado (de {formatCurrency(art5.ivaAcreditableMixtoSinProrrateo)}):</dt>
               <dd className="font-semibold text-amber-800">{formatCurrency(art5.ivaAcreditableMixtoProrrateado)}</dd>
             </div>
-            <div className="flex justify-between">
+            <div className={c16}>
               <dt className="font-sans">IVA Exento No Acreditable:</dt>
-              <dd className="font-semibold text-slate-800">{formatCurrency(art5.ivaExentoNoAcreditable)}</dd>
+              <dd className={c131}>{formatCurrency(art5.ivaExentoNoAcreditable)}</dd>
             </div>
           </div>
         )}
-        <div className="flex justify-between">
-          <dt className="font-sans text-slate-600">(-) IVA Retenido Acreditable (por Clientes):</dt>
+        <div className={c16}>
+          <dt className={c29}>(-) IVA Retenido Acreditable (por Clientes):</dt>
           <dd className="text-emerald-700">-{formatCurrency(workpaper.ivaDefinitivo.ivaRetenidoAcreditable ?? 0)}</dd>
         </div>
-        <div className="flex justify-between">
-          <dt className="font-sans text-slate-600">(-) Saldo a Favor IVA Acreditado:</dt>
+        <div className={c16}>
+          <dt className={c29}>(-) Saldo a Favor IVA Acreditado:</dt>
           <dd className="text-emerald-700">-{formatCurrency(workpaper.ivaDefinitivo.saldoFavorIvaAcreditable)}</dd>
         </div>
         <div className="flex justify-between pt-2 border-t border-slate-200 text-sm">

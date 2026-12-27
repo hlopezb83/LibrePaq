@@ -3,6 +3,7 @@ import { FormField, Input, Select } from '../../components/ui';
 import type { ThirdPartyRecord } from '../../shared/types';
 import { PadronExtranjeroSubpanel } from './PadronExtranjeroSubpanel';
 import type { PadronProveedoresFormProps } from './PadronProveedoresForm';
+import { c35 } from '../../components/ui/cls';
 
 type PadronIdentificacionProps = Pick<PadronProveedoresFormProps,
   'isReadOnly' | 'tpRfc' | 'onRfcChange' | 'tpRfcRes' | 'tpNombre' | 'setTpNombre' | 'tpRol' |
@@ -26,7 +27,7 @@ export function PadronIdentificacion({
         error={rfcError}
         className="lg:col-span-2"
         labelExtra={
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className={c35}>
             {tpTipoTercero === '05' && tpRfc !== 'XEXX010101000' && (
               <button
                 type="button"

@@ -1,5 +1,6 @@
 import { Anchor, ArrowRightLeft, BookmarkCheck, Download, FileSpreadsheet, Loader2, Lock, Printer } from 'lucide-react';
 import type { DropdownMenuItem } from '../../components/ui';
+import { c104, c113, c190, c34 } from '../../components/ui/cls';
 
 export interface BuildPolizasToolsMenuItemsParams {
   currentYear: number;
@@ -50,7 +51,7 @@ export function buildPolizasToolsMenuItems({
       {
         id: 'print-pdf',
         label: 'Imprimir / PDF Formal',
-        icon: <Printer className="w-4 h-4 text-slate-600" aria-hidden="true" />,
+        icon: <Printer className={c113} aria-hidden="true" />,
         disabled: !hasPolizasToExport,
         onSelect: () => (onPrintPdf ? onPrintPdf() : window.print())
       }
@@ -62,8 +63,8 @@ export function buildPolizasToolsMenuItems({
       id: 'templates',
       label: (
         <span className="block">
-          <span className="font-semibold block text-slate-800">Pre-pólizas / Plantillas</span>
-          <span className="text-[11px] font-normal text-slate-600 leading-tight block">
+          <span className={c190}>Pre-pólizas / Plantillas</span>
+          <span className={c104}>
             Asientos recurrentes en 1 clic
           </span>
         </span>
@@ -78,8 +79,8 @@ export function buildPolizasToolsMenuItems({
       id: 'import-polizas',
       label: (
         <span className="block">
-          <span className="font-semibold block text-slate-800">Importar Pólizas (CSV/XLSX/TXT)</span>
-          <span className="text-[11px] font-normal text-slate-600 leading-tight block">
+          <span className={c190}>Importar Pólizas (CSV/XLSX/TXT)</span>
+          <span className={c104}>
             Carga masiva con validación de partida doble
           </span>
         </span>
@@ -95,10 +96,10 @@ export function buildPolizasToolsMenuItems({
       id: 'traspaso-asamblea',
       label: (
         <span className="block">
-          <span className="font-semibold block text-slate-800">
+          <span className={c190}>
             Traspaso Asamblea {currentPeriod === 1 ? '(Enero)' : '(P01)'}
           </span>
-          <span className="text-[11px] font-normal text-slate-600 leading-tight block">
+          <span className={c104}>
             305-01-001 a Resultados Anteriores (sin doble conteo)
           </span>
         </span>
@@ -114,13 +115,13 @@ export function buildPolizasToolsMenuItems({
       id: 'pedimento-aduanal',
       label: (
         <span className="block">
-          <span className="font-semibold block text-slate-800">Pedimento Aduanal</span>
-          <span className="text-[11px] font-normal text-slate-600 leading-tight block">
+          <span className={c190}>Pedimento Aduanal</span>
+          <span className={c104}>
             Importación con IVA y DTA (A1 / IN)
           </span>
         </span>
       ),
-      icon: <Anchor className="w-4 h-4 text-blue-700" aria-hidden="true" />,
+      icon: <Anchor className={c34} aria-hidden="true" />,
       disabled: isWriteBlocked,
       onSelect: onOpenPedimentoModal
     });
@@ -130,10 +131,10 @@ export function buildPolizasToolsMenuItems({
     id: 'close-year',
     label: (
       <span className="block">
-        <span className="font-semibold block text-slate-800">
+        <span className={c190}>
           {isCloseYearPending ? 'Generando Cierre...' : `Cierre Anual ${currentYear} (Mes 13)`}
         </span>
-        <span className="text-[11px] font-normal text-slate-600 leading-tight block">
+        <span className={c104}>
           Pérdidas y ganancias del ejercicio {currentYear}
         </span>
       </span>

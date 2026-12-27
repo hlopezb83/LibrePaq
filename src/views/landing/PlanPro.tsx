@@ -1,6 +1,7 @@
 import { Check, Zap } from 'lucide-react';
 import { Button } from '../../components/ui';
 import type { LandingPricingSectionProps } from './LandingPricingSection';
+import { c18, c196, c22, c46, c6 } from '../../components/ui/cls';
 
 export function PlanPro({ onOpenAuth }: Pick<LandingPricingSectionProps, 'onOpenAuth'>) {
   return (
@@ -11,7 +12,7 @@ export function PlanPro({ onOpenAuth }: Pick<LandingPricingSectionProps, 'onOpen
       </div>
 
       <div>
-        <div className="flex items-center justify-between gap-2">
+        <div className={c46}>
           <span className="text-xs font-bold text-blue-700 uppercase tracking-widest">
             Despacho Profesional
           </span>
@@ -32,33 +33,33 @@ export function PlanPro({ onOpenAuth }: Pick<LandingPricingSectionProps, 'onOpen
           </p>
         </div>
 
-        <ul className="space-y-3 text-sm text-slate-700 border-t border-slate-200 pt-6">
-          <li className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-            <span className="font-semibold text-slate-900">Empresas / RFCs Ilimitados</span>
+        <ul className={c196}>
+          <li className={c6}>
+            <Check className={c18} aria-hidden="true" />
+            <span className={c22}>Empresas / RFCs Ilimitados</span>
           </li>
-          <li className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+          <li className={c6}>
+            <Check className={c18} aria-hidden="true" />
             <span className="text-emerald-700 font-medium">Almacenamiento Seguro en la Nube LibrePaq Incluido</span>
           </li>
-          <li className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+          <li className={c6}>
+            <Check className={c18} aria-hidden="true" />
             <span className="text-blue-700 font-medium">Descarga y Respaldo a Local cuando gustes</span>
           </li>
-          <li className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+          <li className={c6}>
+            <Check className={c18} aria-hidden="true" />
             <span>Bóveda CFDI 4.0 con auto-contabilización</span>
           </li>
-          <li className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+          <li className={c6}>
+            <Check className={c18} aria-hidden="true" />
             <span>Generador de archivo oficial DIOT y Bancos</span>
           </li>
-          <li className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+          <li className={c6}>
+            <Check className={c18} aria-hidden="true" />
             <span>Depreciación fiscal de Activos Fijos con INPC</span>
           </li>
-          <li className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+          <li className={c6}>
+            <Check className={c18} aria-hidden="true" />
             <span>Extra incluido: Declaración Anual Personas Físicas (605)</span>
           </li>
         </ul>

@@ -1,5 +1,6 @@
 import {useMemo,useState} from 'react';
 import {Button} from '../../components/ui/Button';
+import { c39 } from '../../components/ui/cls';
 
 type Line={line:string;statement:string;label:string;date:string;currency:string;amount?:string;nominal?:string};
 type Props={lines:readonly Line[];value:string;name:string;label:string;placeholder:string;
@@ -37,7 +38,7 @@ export function SelectorMovimiento({name,label,placeholder,value,lines,onChange,
           onChange={e=>{setQuery(e.target.value);move(0);}}/></label>
       <p role="status">{filtered.length===1?'1 movimiento coincide':filtered.length+' movimientos coinciden'}.
         {!!max && ' Se muestran del '+(start+1)+' al '+(start+rows.length)+'.'}</p>
-      {!!max && <div role="group" aria-label={'Páginas de '+label} className="flex flex-wrap gap-2">
+      {!!max && <div role="group" aria-label={'Páginas de '+label} className={c39}>
         <Button type="button" name={name+'Prev'} disabled={!current} onClick={()=>move(current-1)}>Movimientos anteriores</Button>
         <Button type="button" name={name+'Next'} disabled={current===max} onClick={()=>move(current+1)}>Siguientes movimientos</Button>
       </div>}

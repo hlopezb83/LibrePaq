@@ -5,6 +5,7 @@ import { DeliverableConfigTab } from './DeliverableConfigTab';
 import { DEFAULT_DELIVERABLE_CONFIG, useExecutiveDeliverables } from './useExecutiveDeliverables';
 import { ReportSegmentFilterBar } from '../ReportSegmentFilterBar';
 import { type ExecutiveDeliverablePackageModalProps } from './ExecutiveDeliverablePackageModal';
+import { c0, c1, c112, c147, c194 } from '../../../components/ui/cls';
 
 type Props = Pick<ExecutiveDeliverablePackageModalProps, 'company' | 'year' | 'period'> & {
   d: ReturnType<typeof useExecutiveDeliverables>;
@@ -63,7 +64,7 @@ export function ControlesEntregables({ d }: Props) {
       )}
 
       {((d.activeTab !== 'CONFIG' && d.activeTab !== 'DIA17' && d.isErrorData) || (d.activeTab === 'DIA17' && d.isErrorFiscal)) && (
-        <div role="alert" className="max-w-lg mx-auto my-8">
+        <div role="alert" className={c194}>
           <EmptyState
             variant="card"
             tone="red"
@@ -81,7 +82,7 @@ export function ControlesEntregables({ d }: Props) {
 
       {((d.activeTab !== 'CONFIG' && d.activeTab !== 'DIA17' && !d.isErrorData && d.isLoadingData) || (d.activeTab === 'DIA17' && !d.isErrorFiscal && d.isLoadingFiscal && !d.fiscalData)) && (
         <SectionCard as="div" className="max-w-lg mx-auto my-8 border-slate-200! p-8! text-center">
-          <div role="status" aria-live="polite" aria-busy="true" className="text-xs text-slate-600">
+          <div role="status" aria-live="polite" aria-busy="true" className={c1}>
             Calculando estados financieros y cédula Día 17 para impresión...
           </div>
         </SectionCard>
@@ -95,9 +96,9 @@ export function ControlesEntregables({ d }: Props) {
 
       {d.activeTab === 'DOSSIER' && d.reportsData && !d.isLoadingData && (
         <div className="max-w-5xl mx-auto mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs shadow-2xs no-print">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-bold text-slate-800">
-              Secciones (<span className="font-mono tabular-nums">{d.selectedDocsCount}/6</span>):
+          <div className={c147}>
+            <span className={c112}>
+              Secciones (<span className={c0}>{d.selectedDocsCount}/6</span>):
             </span>
             {quickToggles.map((doc) => (
               <Checkbox
@@ -121,7 +122,7 @@ export function ControlesEntregables({ d }: Props) {
       )}
 
       {d.activeTab === 'DOSSIER' && !d.isErrorData && !d.isLoadingData && d.selectedDocsCount === 0 && (
-        <div className="max-w-lg mx-auto my-8">
+        <div className={c194}>
           <EmptyState
             variant="card"
             tone="blue"

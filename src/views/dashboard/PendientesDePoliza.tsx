@@ -3,6 +3,7 @@ import { CheckCircle2, CloudDownload, Sparkles } from 'lucide-react';
 import { Button, EmptyState, StatusBadge, getButtonClasses } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { useComprobantesPendientes } from './DashboardAddAutomationSection';
+import { c51 } from '../../components/ui/cls';
 
 export function PendientesDePoliza(estado: ReturnType<typeof useComprobantesPendientes>) {
   const {
@@ -62,7 +63,7 @@ export function PendientesDePoliza(estado: ReturnType<typeof useComprobantesPend
                   className="p-3.5 rounded-xl border border-slate-200 hover:border-blue-300 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition"
                 >
                   <div className="space-y-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className={c51}>
                       <StatusBadge
                         tone={cfdi.direction === 'EMITIDO' ? 'emerald' : 'blue'}
                         shape="tag"

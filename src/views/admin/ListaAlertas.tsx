@@ -2,6 +2,7 @@ import { Bell, CheckCircle2, RefreshCw, RotateCcw } from 'lucide-react';
 import { Button, EmptyState, StatusBadge } from '../../components/ui';
 import type { useAlertasVisibles } from './SuperAdminAlertsPanel';
 import { SEVERITY_META, CATEGORY_LABELS, formatDateTimeEsMx } from './categoriasAlerta';
+import { c149, c207, c31, c4, c6, c8, c81 } from '../../components/ui/cls';
 
 export function ListaAlertas(estado: ReturnType<typeof useAlertasVisibles>) {
   const {
@@ -15,11 +16,11 @@ export function ListaAlertas(estado: ReturnType<typeof useAlertasVisibles>) {
           {[0, 1, 2].map((idx) => (
             <li key={idx} aria-hidden="true" className="border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 flex flex-col md:flex-row md:items-center justify-between gap-3 animate-pulse motion-reduce:animate-none">
               <div className="space-y-2 flex-1">
-                <div className="flex items-center gap-2"><div className="h-4 w-16 rounded-full bg-slate-200" /><div className="h-4 w-28 rounded bg-slate-200" /></div>
+                <div className={c6}><div className="h-4 w-16 rounded-full bg-slate-200" /><div className="h-4 w-28 rounded bg-slate-200" /></div>
                 <div className="h-3.5 w-2/3 rounded bg-slate-200" />
                 <div className="h-3 w-1/2 rounded bg-slate-200" />
               </div>
-              <div className="flex items-center gap-1.5"><div className="h-7 w-20 rounded-lg bg-slate-200" /><div className="h-7 w-20 rounded-lg bg-slate-200" /></div>
+              <div className={c81}><div className="h-7 w-20 rounded-lg bg-slate-200" /><div className="h-7 w-20 rounded-lg bg-slate-200" /></div>
             </li>
           ))}
         </ul>
@@ -74,19 +75,19 @@ export function ListaAlertas(estado: ReturnType<typeof useAlertasVisibles>) {
                 className="border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 flex flex-col md:flex-row md:items-center justify-between gap-3"
               >
                 <div className="space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className={c4}>
                     <StatusBadge tone={sev.tone} icon={<SevIcon className="w-3 h-3" aria-hidden="true" />}>
                       {sev.label}
                     </StatusBadge>
                     <StatusBadge tone="slate" shape="tag">
                       {CATEGORY_LABELS[alert.category]}
                     </StatusBadge>
-                    <span className="font-mono text-[11px] text-slate-600">{alert.code}</span>
+                    <span className={c31}>{alert.code}</span>
                   </div>
 
                   <p className="text-xs font-bold text-slate-900">{alert.title}</p>
-                  <p className="text-xs text-slate-700">{alert.message}</p>
-                  <p className="text-[11px] text-slate-600">
+                  <p className={c149}>{alert.message}</p>
+                  <p className={c8}>
                     Detectada: {formatDateTimeEsMx(alert.detectedAt)}
                     {alert.resolvedAt ? ` · Resuelta: ${formatDateTimeEsMx(alert.resolvedAt)}` : ''}
                   </p>
@@ -99,7 +100,7 @@ export function ListaAlertas(estado: ReturnType<typeof useAlertasVisibles>) {
                       variant="secondary"
                       onClick={() => onInspectCompanyRfc(companyRfc)}
                       aria-label={`Ver empresa ${companyRfc} en directorio`}
-                      className="bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200"
+                      className={c207}
                     >
                       Ver empresa
                     </Button>
@@ -110,7 +111,7 @@ export function ListaAlertas(estado: ReturnType<typeof useAlertasVisibles>) {
                       variant="secondary"
                       onClick={() => onInspectWorkspace(workspaceId)}
                       aria-label={`Ver despacho ${workspaceId} en usuarios`}
-                      className="bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200"
+                      className={c207}
                     >
                       Ver despacho
                     </Button>

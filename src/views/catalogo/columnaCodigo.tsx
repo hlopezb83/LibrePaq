@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronRight, Copy } from 'lucide-react';
 import { IconButton, StatusBadge } from '../../components/ui';
 import type { AccountWithBalance } from '../../shared/types';
 import type { UseCatalogoColumnsProps } from './useCatalogoColumns';
+import { c153 } from '../../components/ui/cls';
 
 export const catalogoTableFeatures = tableFeatures({});
 export const columnHelper = createColumnHelper<typeof catalogoTableFeatures, AccountWithBalance>();
@@ -98,7 +99,7 @@ export function columnaCodigo({ collapsedCodes, copiedCode, onToggleNodeCollapse
             }}
             title={copiedCode === row.code ? 'Código copiado' : 'Copiar código contable'}
             ariaLabel={`Copiar código ${row.code}`}
-            className="text-slate-600 hover:text-blue-700 hover:bg-blue-50"
+            className={c153}
             icon={
               copiedCode === row.code ? (
                 <Check className="w-3 h-3 text-emerald-600" aria-hidden="true" />

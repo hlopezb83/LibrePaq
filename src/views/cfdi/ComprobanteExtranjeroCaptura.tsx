@@ -2,6 +2,7 @@ import { FormField, Input, Select } from '../../components/ui';
 import type { ForeignNoCfdiMode } from '../../shared/cfdi-xml-foreign';
 import { FOREIGN_COUNTRIES } from './cfdiSimulatorHelpers';
 import type { useComprobanteExtranjero } from './CfdiSimulatorModal';
+import { c135 } from '../../components/ui/cls';
 
 const MODE_OPTIONS: ReadonlyArray<{ value: ForeignNoCfdiMode; title: string; desc: string }> = [
   { value: 'EXTRANJERO', title: 'Comprobante Extranjero', desc: 'Factura del exterior · DIOT Tipo 05 (sin UUID SAT)' },
@@ -26,7 +27,7 @@ export function ComprobanteExtranjeroCaptura({
     <>
       <fieldset>
         <legend className="sr-only">Tipo de Registro</legend>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className={c135}>
           {MODE_OPTIONS.map((opt) => {
             const selected = mode === opt.value;
             return (

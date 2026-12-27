@@ -5,6 +5,7 @@ import { PolizasAdvancedFilterRow } from './PolizasAdvancedFilterRow';
 import { PolizasHeaderActions } from './PolizasHeaderActions';
 import { PolizasTotalsBar } from './PolizasTotalsBar';
 import type { useFiltrosListado } from './PolizasFilterBar';
+import { c0, c124, c94 } from '../../components/ui/cls';
 
 export function FiltrosListado(estado: ReturnType<typeof useFiltrosListado>) {
   const {
@@ -55,8 +56,8 @@ export function FiltrosListado(estado: ReturnType<typeof useFiltrosListado>) {
 
       {/* Barra de Filtros, Modo Compacto, Búsqueda y Sumas Iguales */}
       <SectionCard as="div" className="p-4! no-print" bodyClassName="space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className={c124}>
+          <div className={c94}>
             <TabBar
               mode="group"
               tabs={tipoTabs}
@@ -150,7 +151,7 @@ export function FiltrosListado(estado: ReturnType<typeof useFiltrosListado>) {
             }
           >
             <span className="font-medium">
-              Filtro activo: <strong>&quot;{searchQuery}&quot;</strong> (<span className="font-mono tabular-nums">{count}</span>{' '}
+              Filtro activo: <strong>&quot;{searchQuery}&quot;</strong> (<span className={c0}>{count}</span>{' '}
               coincidencia{count === 1 ? '' : 's'})
             </span>
           </AlertBanner>

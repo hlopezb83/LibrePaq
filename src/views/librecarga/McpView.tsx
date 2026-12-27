@@ -8,6 +8,7 @@ import { mcpDecide, mcpDetail, mcpStatus, requestError, type Decision, type McpD
 import { McpConnections, mcpWhen as when, type McpContext as Context } from './McpConnections';
 import { useMcpAccess } from './useMcpAccess';
 import { McpEvidence, McpPlan } from './McpPlan';
+import { c0, c1, c123, c15, c258, c3, c5 } from '../../components/ui/cls';
 
 const title = {
   journal: 'Póliza bancaria', link: 'Vínculo con póliza existente', review: 'Revisión de antecedentes',
@@ -31,14 +32,14 @@ export function McpProposalsView() {
 function McpProposals({ mcp }: { mcp?: string }) {
   const { waiting, identity } = useMcpAccess();
   if (waiting) return <LoadingState title="Verificando tu autorización…" />;
-  if (!identity) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">{requestError('MCP_ACCESS')}</p>;
+  if (!identity) return <p role="alert" className={c5}>{requestError('MCP_ACCESS')}</p>;
   return <McpPanel {...identity} mcp={mcp} />;
 }
 
 export function McpSettingsView() {
   const { waiting, identity } = useMcpAccess();
   if (waiting) return <LoadingState title="Verificando tu autorización…" />;
-  if (!identity) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">{requestError('MCP_ACCESS')}</p>;
+  if (!identity) return <p role="alert" className={c5}>{requestError('MCP_ACCESS')}</p>;
   return <div className="space-y-4">
     <PageHeader icon={<Plug className="w-5 h-5" aria-hidden="true" />} title="Asistentes de IA y MCP"
       subtitle={<>{identity.name} · <span className="font-mono">{identity.rfc}</span></>}
@@ -66,16 +67,16 @@ export function McpPanel({ context, name, rfc, mcp }: {
 
 function McpInbox({ context }: { context: Context }) {
   const q = useQuery({ ...settings, queryKey: ['lp-mcp', context], queryFn: () => mcpStatus(context.company) });
-  if (q.isError) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">{friendly(q.error)}{' '}
+  if (q.isError) return <p role="alert" className={c5}>{friendly(q.error)}{' '}
     <button type="button" className={getButtonClasses('ghost', 'sm')} onClick={() => void q.refetch()}>Volver a consultar</button></p>;
   if (!q.data) return <LoadingState title="Consultando propuestas…" />;
   return <SectionCard title="Solicitudes vigentes" actions={<Button size="sm" variant="secondary"
     disabled={q.isFetching} onClick={() => void q.refetch()}>Actualizar</Button>}>
     <p className="text-xs text-slate-600 mb-2">Las propuestas vencen a los 30 minutos o cuando vence su clave.</p>
-    {q.data.requests.length === 0 && <p className="text-xs text-slate-600">Sin solicitudes vigentes para esta empresa.</p>}
+    {q.data.requests.length === 0 && <p className={c1}>Sin solicitudes vigentes para esta empresa.</p>}
     {q.data.requests.map(row => <div className="flex flex-wrap justify-between gap-2 border-b border-slate-200 py-2 text-xs" key={row.id}>
       <Link to={route} search={{ mcp: row.id }} className="font-medium text-blue-800 underline">
-        {title[row.intent]} · <span className="font-mono">{row.bankCode}</span> · <span className="font-mono tabular-nums">{row.date}</span>
+        {title[row.intent]} · <span className="font-mono">{row.bankCode}</span> · <span className={c0}>{row.date}</span>
       </Link>
       <span className="text-slate-600 tabular-nums">{row.decision ? action[row.decision] : 'Pendiente'} · Vence {when(row.expiresAt)}</span>
     </div>)}
@@ -89,7 +90,7 @@ function McpRequest({ context, id }: { context: Context; id: string }) {
       <Link to={route} search={{}} className={getButtonClasses('secondary', 'sm')}>Ver todas las solicitudes</Link>
       <Button size="sm" variant="secondary" disabled={q.isFetching} onClick={() => void q.refetch()}>Actualizar solicitud</Button>
     </div>
-    {q.isError ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">{friendly(q.error)}</p> :
+    {q.isError ? <p role="alert" className={c5}>{friendly(q.error)}</p> :
       !q.data || q.isFetching ? <LoadingState title="Comprobando la versión…" /> :
       <McpReview detail={q.data} context={context} refresh={() => void q.refetch()} />}
   </>;
@@ -130,21 +131,21 @@ export function McpReview({ context, detail, refresh }: { context: Context; deta
   const resolved = detail.receipt ?? decide.data;
   const possible = detail.snapshot.intent !== 'review' && !detail.changed &&
     (detail.snapshot.intent !== 'rebuild' || !!detail.snapshot.rebuild);
-  if (expired && !resolved) return <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">La solicitud venció. Prepara una nueva desde el asistente.</p>;
+  if (expired && !resolved) return <p role="alert" className={c3}>La solicitud venció. Prepara una nueva desde el asistente.</p>;
   return <SectionCard title={title[detail.snapshot.intent]} bodyClassName="space-y-4">
-    {resolved ? <McpResult receipt={resolved}/> : <p className="text-xs text-slate-600">Vence {when(detail.expiresAt)}. La revisión mantiene intactos los saldos.</p>}
-    {detail.changed && <h3 className="text-sm font-bold text-slate-900">Propuesta original sin vigencia</h3>}
+    {resolved ? <McpResult receipt={resolved}/> : <p className={c1}>Vence {when(detail.expiresAt)}. La revisión mantiene intactos los saldos.</p>}
+    {detail.changed && <h3 className={c15}>Propuesta original sin vigencia</h3>}
     <McpPlan plan={detail.snapshot}/>
     <Button variant="secondary" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
       {open ? 'Ocultar soporte' : 'Ver soporte bancario'}
     </Button>
     {open && <McpEvidence detail={detail} context={context}/>}
-    {detail.changed && <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+    {detail.changed && <div className={c123}>
       <p role="alert">Cambió la información de la propuesta. {detail.error ? requestError(detail.error) : 'Compara los datos actuales y pide una nueva versión.'}</p>
       {detail.current && <><h3 className="text-sm font-bold text-amber-950">Situación actual</h3><McpPlan plan={detail.current}/></>}
     </div>}
     {!resolved && <>
-      {possible && <label className="flex items-start gap-2 text-xs text-slate-700">
+      {possible && <label className={c258}>
         <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" checked={confirmed} disabled={decide.isPending || decide.isError}
           onChange={e => setConfirmed(e.target.checked)} />
         Verifiqué el PDF, las cuentas, los importes y los antecedentes de esta versión.
@@ -157,7 +158,7 @@ export function McpReview({ context, detail, refresh }: { context: Context; deta
         <Button variant="secondary" disabled={decide.isPending || decide.isError} onClick={() => decide.mutate('return')}>Devolver para corrección</Button>
         <Button variant="danger-outline" disabled={decide.isPending || decide.isError} onClick={() => decide.mutate('reject')}>Rechazar solicitud</Button>
       </div>
-      {decide.isError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">{friendly(decide.error)}{' '}
+      {decide.isError && <p role="alert" className={c5}>{friendly(decide.error)}{' '}
         <button type="button" className={getButtonClasses('ghost', 'sm')} onClick={refresh}>Recuperar acuse</button></p>}
     </>}
   </SectionCard>;

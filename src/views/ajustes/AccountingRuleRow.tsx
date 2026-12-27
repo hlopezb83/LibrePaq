@@ -1,6 +1,7 @@
 import { Sparkles, Trash2 } from 'lucide-react';
 import { IconButton, InlineConfirm, StatusBadge } from '../../components/ui';
 import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
+import { c38, c51, c69 } from '../../components/ui/cls';
 
 export interface AccountingRuleRowProps {
   rule: AccountingRuleRecord;
@@ -29,8 +30,8 @@ export function AccountingRuleRow({
   return (
     <div className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs hover:bg-slate-50">
       <div className="space-y-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-bold text-slate-900">{rule.name || rule.operationAccountCode}</span>
+        <div className={c51}>
+          <span className={c38}>{rule.name || rule.operationAccountCode}</span>
           <StatusBadge tone="slate">{rule.direction === 'ANY' ? 'Ambas direcciones' : rule.direction}</StatusBadge>
           {rule.isActive === false && <StatusBadge tone="slate">Inactiva</StatusBadge>}
           {rule.matchKeyword && <span>Concepto que contiene «{rule.matchKeyword}»</span>}
@@ -79,7 +80,7 @@ export function AccountingRuleRow({
           }
           disabled={isReadOnly || isDeleting}
           onClick={() => onRequestDelete(rule.id)}
-          className="text-slate-600 hover:text-red-700 hover:bg-red-50"
+          className={c69}
           icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
         />
       )}

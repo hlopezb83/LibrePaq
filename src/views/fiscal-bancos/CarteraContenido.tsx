@@ -11,6 +11,7 @@ import { CxcCxpStatementView } from './CxcCxpStatementView';
 import { CxcCxpTable } from './CxcCxpTable';
 import type { usePanelCartera } from './CxcCxpTab';
 import { CarteraFiltros } from './CarteraFiltros';
+import { c194 } from '../../components/ui/cls';
 
 export function CarteraContenido(estado: ReturnType<typeof usePanelCartera>) {
   const {
@@ -24,7 +25,7 @@ export function CarteraContenido(estado: ReturnType<typeof usePanelCartera>) {
 
   if (isError) {
     return (
-      <div role="alert" className="max-w-lg mx-auto my-8">
+      <div role="alert" className={c194}>
         <EmptyState
           variant="card" tone="red"
           icon={<AlertCircle className="w-6 h-6" aria-hidden="true" />}

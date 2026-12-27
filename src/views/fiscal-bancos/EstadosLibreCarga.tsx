@@ -5,6 +5,7 @@ import { AlertBanner, Button, LoadingState, SectionCard, StatusBadge } from '../
 import type { BankPeriod } from '../../lib/bank-review';
 import { LineasRecibidas } from '../../components/LineasRecibidas';
 import { monthCovered, statementHistory, type StatementReceipt } from '../../lib/librecarga/estados';
+import { c0, c1, c147, c22, c33, c9 } from '../../components/ui/cls';
 
 const labels = {
   received: 'PDF recibido', review: 'Revisar en LibreCarga', verified: 'Lectura verificada', withdrawn: 'Retirado en LibreCarga',
@@ -38,14 +39,14 @@ function Receipt({ scope, item, previous }: Detail & { previous: StatementReceip
   const selected = previous.find(x => x.version === version) ?? item;
   const current = selected.version === item.version;
   return <article className="min-w-0 space-y-2 border-t border-slate-200 pt-3 text-xs text-slate-800">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h4 className="font-semibold text-slate-900"><span className="font-mono tabular-nums">{item.from}</span> al <span className="font-mono tabular-nums">{item.to}</span> · <span className="font-mono">{item.currency}</span></h4>
+    <div className={c9}>
+      <h4 className={c22}><span className={c0}>{item.from}</span> al <span className={c0}>{item.to}</span> · <span className="font-mono">{item.currency}</span></h4>
       <StatusBadge tone={item.status === 'verified' ? 'emerald' : 'amber'}>
         {labels[item.status]} · Versión vigente {item.version}
       </StatusBadge>
     </div>
     <p className="text-xs leading-relaxed text-slate-600">{guidance[item.status]}</p>
-    <div className="flex flex-wrap items-center gap-3">
+    <div className={c147}>
       <Button size="sm" variant="secondary" aria-expanded={showPdf} onClick={() => show(!showPdf)}>
         {showPdf ? 'Ocultar original' : 'Ver PDF original'}
       </Button>
@@ -59,13 +60,13 @@ function Receipt({ scope, item, previous }: Detail & { previous: StatementReceip
       </label>}
     </div>
     {showPdf && <OriginalBancario scope={scope} item={item} />}
-    <p className="text-xs text-slate-600">
+    <p className={c1}>
       {!current && <strong className="text-slate-800">Versión anterior, sólo consulta. </strong>}
-      Recibida el <span className="font-mono tabular-nums">{new Date(selected.receivedAt).toLocaleString('es-MX')}</span> · <span className="font-mono tabular-nums">{selected.count}</span> movimientos
+      Recibida el <span className={c0}>{new Date(selected.receivedAt).toLocaleString('es-MX')}</span> · <span className={c0}>{selected.count}</span> movimientos
     </p>
     {(selected.status === 'review' || selected.status === 'verified') && <div className="flex flex-wrap items-center gap-3 text-xs">
-      <span>Saldo inicial <strong className="font-mono tabular-nums text-slate-900">{amount(selected.opening, selected.currency)}</strong></span>
-      <span>Saldo final <strong className="font-mono tabular-nums text-slate-900">{amount(selected.closing, selected.currency)}</strong></span>
+      <span>Saldo inicial <strong className={c33}>{amount(selected.opening, selected.currency)}</strong></span>
+      <span>Saldo final <strong className={c33}>{amount(selected.closing, selected.currency)}</strong></span>
       {selected.count > 0 && <Button size="sm" variant="secondary" aria-expanded={expanded}
         onClick={() => expand(!expanded)}>{expanded ? 'Ocultar movimientos' : 'Ver movimientos'}</Button>}
     </div>}
@@ -93,7 +94,7 @@ export function EstadosLibreCarga({ scope, statements, refresh }: {
     </div>
     {query.isError ? <AlertBanner tone="danger" liveMode="alert">No se pudo comprobar la recepción. Revisa tus permisos y vuelve a actualizar.</AlertBanner> :
       query.isPending ? <LoadingState title="Consultando estados de cuenta…" className="border-0! shadow-none!" bodyClassName="py-4!" /> :
-      groups.size === 0 ? <p className="text-xs text-slate-600">Sin acuse para este auxiliar en P{String(scope.month).padStart(2, '0')}/{scope.year}. Para partidas anteriores, consulta el estado del mes del movimiento.</p> :
+      groups.size === 0 ? <p className={c1}>Sin acuse para este auxiliar en P{String(scope.month).padStart(2, '0')}/{scope.year}. Para partidas anteriores, consulta el estado del mes del movimiento.</p> :
       Array.from(groups.values(), ([item, ...previous]) => item &&
         <Receipt key={item.id + ':' + item.version} scope={scope} item={item} previous={previous} />)}
   </SectionCard>;

@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { getButtonClasses } from '../../components/ui';
 import { confirmBankReconciliation, previewBankReconciliation } from '../../lib/bank-review';
 import type { BankPeriod, BankProposal } from '../../lib/bank-review';
+import { c0, c1, c15, c27, c39, c4 } from '../../components/ui/cls';
 
 const inputClass = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500';
 function explanation(x: BankProposal) {
@@ -38,18 +39,18 @@ export function BankPreview({ scope, refresh }: { scope: BankPeriod; refresh: ()
   const disabled = confirm.isPending || q.isFetching;
   return (
     <section className="space-y-3 rounded-2xl border border-slate-300/90 bg-white p-4 text-xs text-slate-800 shadow-2xs" aria-label="Propuestas de conciliación">
-      <h3 className="text-sm font-bold text-slate-900">Propuestas de conciliación</h3>
+      <h3 className={c15}>Propuestas de conciliación</h3>
       <p className="text-xs leading-relaxed text-slate-600">
         Misma cuenta, divisa, sentido e importe. Las diferencias de hasta tres días y las ambigüedades requieren
         justificación individual.
       </p>
-      {q.isPending && <p role="status" className="text-xs text-slate-600">Buscando coincidencias…</p>}
+      {q.isPending && <p role="status" className={c1}>Buscando coincidencias…</p>}
       {(q.isError || confirm.isError) && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900">{(q.error ?? confirm.error)?.message}</p>}
-      {confirm.isSuccess && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">Vínculos confirmados · <span className="font-mono tabular-nums font-semibold">{confirm.data.matchedCount}</span></p>}
+      {confirm.isSuccess && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">Vínculos confirmados · <span className={c27}>{confirm.data.matchedCount}</span></p>}
       {!q.isError && !q.isFetching && !rows.length && (
-        <p className="text-xs text-slate-600">Sin candidatos en esta cuenta. Revisa en el estado bancario si hay pólizas pendientes de clasificación antes de crear otra.</p>
+        <p className={c1}>Sin candidatos en esta cuenta. Revisa en el estado bancario si hay pólizas pendientes de clasificación antes de crear otra.</p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className={c39}>
         <button
           className={getButtonClasses('secondary', 'sm')}
           disabled={disabled}
@@ -81,7 +82,7 @@ export function BankPreview({ scope, refresh }: { scope: BankPeriod; refresh: ()
               <span className="text-slate-600"><span className="font-mono">{x.bank_ref}</span> {x.bank_label}</span>
             </div>
             <div>
-              Libro · <span className="font-mono tabular-nums">{x.book_date}</span> · <span className="font-mono">{x.book_ref}</span> {x.book_label}
+              Libro · <span className={c0}>{x.book_date}</span> · <span className="font-mono">{x.book_ref}</span> {x.book_label}
               <br />
               <span className="text-slate-600">{explanation(x)}</span>
             </div>
@@ -114,9 +115,9 @@ export function BankPreview({ scope, refresh }: { scope: BankPeriod; refresh: ()
       {single && (
         <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs">
           <p className="text-slate-800">
-            <span className="font-mono tabular-nums">{single.bank_date}</span> · {single.bank_label} → <span className="font-mono tabular-nums">{single.book_date}</span> · {single.book_label} · <span className="font-mono tabular-nums font-semibold">{single.amount} {single.currency}</span>
+            <span className={c0}>{single.bank_date}</span> · {single.bank_label} → <span className={c0}>{single.book_date}</span> · {single.book_label} · <span className={c27}>{single.amount} {single.currency}</span>
           </p>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={c4}>
             <input
               className={`${inputClass} min-w-52 flex-1`}
               aria-label="Justificación bancaria"

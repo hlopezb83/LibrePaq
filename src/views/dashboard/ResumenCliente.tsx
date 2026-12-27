@@ -3,19 +3,20 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, Landmark, TrendingUp } from '
 import { KpiCard } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { DashboardClientPortalSectionProps } from './DashboardClientPortalSection';
+import { c1, c111, c33, c53, c61 } from '../../components/ui/cls';
 
 export function ResumenCliente({ kpis, mesActualNombre, proporcionGastoIngreso, margenOperativo, razonCoberturaBancos }: Pick<DashboardClientPortalSectionProps, 'kpis' | 'mesActualNombre' | 'proporcionGastoIngreso' | 'margenOperativo' | 'razonCoberturaBancos'>) {
   return (
     <section
       aria-label="Indicadores financieros ejecutivos"
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"
+      className={c111}
     >
       <KpiCard
         label="Ingresos del Periodo"
         value={formatCurrency(kpis.ingresosPeriodo)}
         icon={<ArrowUpRight className="w-4 h-4" aria-hidden="true" />}
         iconTone="emerald"
-        footer={<span className="text-xs text-slate-600">Base 100% Ingresos ({mesActualNombre})</span>}
+        footer={<span className={c1}>Base 100% Ingresos ({mesActualNombre})</span>}
       />
 
       <KpiCard
@@ -24,8 +25,8 @@ export function ResumenCliente({ kpis, mesActualNombre, proporcionGastoIngreso, 
         icon={<ArrowDownRight className="w-4 h-4" aria-hidden="true" />}
         iconTone="default"
         footer={
-          <span className="text-xs text-slate-600">
-            Absorción: <strong className="font-mono tabular-nums text-slate-900">{proporcionGastoIngreso}%</strong> s/venta
+          <span className={c1}>
+            Absorción: <strong className={c33}>{proporcionGastoIngreso}%</strong> s/venta
           </span>
         }
       />
@@ -43,14 +44,14 @@ export function ResumenCliente({ kpis, mesActualNombre, proporcionGastoIngreso, 
           iconTone={kpis.utilidadNeta >= 0 ? 'blue' : 'red'}
           className="h-full group-hover:border-blue-500 group-hover:shadow-sm"
           footer={
-            <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 text-xs text-slate-600">
+            <div className={c53}>
               <span>
                 Margen Neto:{' '}
                 <strong className={`font-mono tabular-nums ${kpis.utilidadNeta >= 0 ? 'text-emerald-800' : 'text-red-700'}`}>
                   {margenOperativo}%
                 </strong>
               </span>
-              <span className="text-[11px] font-semibold text-blue-700 inline-flex items-center gap-1 shrink-0">
+              <span className={c61}>
                 <span>Resultados</span>
                 <ArrowRight className="w-3 h-3" aria-hidden="true" />
               </span>
@@ -65,9 +66,9 @@ export function ResumenCliente({ kpis, mesActualNombre, proporcionGastoIngreso, 
         icon={<Landmark className="w-4 h-4" aria-hidden="true" />}
         iconTone="blue"
         footer={
-          <span className="text-xs text-slate-600">
+          <span className={c1}>
             Cobertura s/Pasivo:{' '}
-            <strong className="font-mono tabular-nums text-slate-900">
+            <strong className={c33}>
               {razonCoberturaBancos === 'S/D' ? 'S/D' : `${razonCoberturaBancos}x`}
             </strong>
           </span>

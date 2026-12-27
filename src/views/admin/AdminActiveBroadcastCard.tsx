@@ -9,6 +9,7 @@ import {
 } from '../../components/ui';
 import type { AdminBroadcastMessage } from '../../shared/admin-types';
 import { formatAdminDateTime } from './adminFormatters';
+import { c148 } from '../../components/ui/cls';
 
 export type BroadcastType = AdminBroadcastMessage['type'];
 
@@ -50,7 +51,7 @@ export function AdminActiveBroadcastCard({
       tone={BROADCAST_ALERT_TONES[broadcast.type]}
       liveMode="none"
       title={
-        <span className="inline-flex items-center gap-2 flex-wrap">
+        <span className={c148}>
           <span className="uppercase tracking-wider">Aviso Activo:</span>
           <span className="font-black">{broadcast.title}</span>
           {broadcast.expiresAt && (

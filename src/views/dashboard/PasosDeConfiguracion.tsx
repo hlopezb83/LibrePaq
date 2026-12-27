@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { ArrowRight, BookOpen, CheckCircle2, CloudDownload, FileSpreadsheet, FileText, Sparkles } from 'lucide-react';
 import { StatusBadge } from '../../components/ui';
 import type { usePrimerosPasos } from './DashboardOnboardingBanner';
+import { c109, c110, c111, c120, c182, c199 } from '../../components/ui/cls';
 
 export function PasosDeConfiguracion(estado: NonNullable<ReturnType<typeof usePrimerosPasos>>) {
   const {
@@ -9,13 +10,13 @@ export function PasosDeConfiguracion(estado: NonNullable<ReturnType<typeof usePr
   } = estado;
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className={c111}>
         {/* Paso 1: Catálogo y Saldos */}
         <Link
           to="/cuentas"
           className={`p-4 rounded-xl bg-emerald-50/40 hover:bg-emerald-50/70 border border-emerald-200 hover:border-emerald-400 transition group text-left block ${focusRing}`}
         >
-          <div className="flex items-center justify-between mb-2">
+          <div className={c109}>
             <span className="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center justify-center font-bold text-xs">
               1
             </span>
@@ -27,10 +28,10 @@ export function PasosDeConfiguracion(estado: NonNullable<ReturnType<typeof usePr
             </StatusBadge>
           </div>
           <div className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-emerald-900 transition flex items-center gap-1.5">
-            <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+            <FileSpreadsheet className={c199} aria-hidden="true" />
             <span>Catálogo SAT y Saldos</span>
           </div>
-          <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+          <p className={c182}>
             Catálogo Anexo 24 activado con {accountsCount} cuentas. Puedes importar tu catálogo
             desde Excel o CONTPAQi®.
           </p>
@@ -49,7 +50,7 @@ export function PasosDeConfiguracion(estado: NonNullable<ReturnType<typeof usePr
               : 'bg-blue-50/50 hover:bg-blue-50/80 border border-blue-300 hover:border-blue-500 shadow-2xs'
           }`}
         >
-          <div className="flex items-center justify-between mb-2">
+          <div className={c109}>
             <span
               className={`w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs ${
                 step2Done
@@ -75,15 +76,15 @@ export function PasosDeConfiguracion(estado: NonNullable<ReturnType<typeof usePr
               </StatusBadge>
             )}
           </div>
-          <div className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-800 transition flex items-center gap-1.5">
-            <CloudDownload className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
+          <div className={c110}>
+            <CloudDownload className={c120} aria-hidden="true" />
             <span>
               {isWriteSuppressed
                 ? 'Bóveda Digital ADD (CFDI 4.0)'
                 : 'Descargar del SAT con e.firma'}
             </span>
           </div>
-          <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+          <p className={c182}>
             {step2Done
               ? `Tienes ${pendingCfdisCount} comprobante(s) XML listos en Bóveda ADD para contabilizar.`
               : isWriteSuppressed
@@ -109,7 +110,7 @@ export function PasosDeConfiguracion(estado: NonNullable<ReturnType<typeof usePr
               : 'bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200 hover:border-slate-300'
           }`}
         >
-          <div className="flex items-center justify-between mb-2">
+          <div className={c109}>
             <span
               className={`w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs ${
                 step2Done
@@ -130,11 +131,11 @@ export function PasosDeConfiguracion(estado: NonNullable<ReturnType<typeof usePr
               <StatusBadge tone="slate">En espera de XMLs</StatusBadge>
             )}
           </div>
-          <div className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-800 transition flex items-center gap-1.5">
+          <div className={c110}>
             <BookOpen className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
             <span>Pólizas Automáticas</span>
           </div>
-          <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+          <p className={c182}>
             Genera asientos contables con partida doble cuadrada (Cargos = Abonos) asociando el
             UUID de cada factura.
           </p>
@@ -152,17 +153,17 @@ export function PasosDeConfiguracion(estado: NonNullable<ReturnType<typeof usePr
           to="/reportes"
           className={`p-4 rounded-xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200 hover:border-slate-300 transition group text-left block ${focusRing}`}
         >
-          <div className="flex items-center justify-between mb-2">
+          <div className={c109}>
             <span className="w-7 h-7 rounded-xl bg-purple-50 text-purple-800 border border-purple-200 flex items-center justify-center font-bold text-xs">
               4
             </span>
             <StatusBadge tone="slate">Cierre de Mes</StatusBadge>
           </div>
-          <div className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-800 transition flex items-center gap-1.5">
+          <div className={c110}>
             <FileText className="w-4 h-4 text-purple-700 shrink-0" aria-hidden="true" />
             <span>Balanza XML y Día 17</span>
           </div>
-          <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+          <p className={c182}>
             Descarga tu Balanza Anexo 24 validada para el SAT y calcula tus impuestos
             provisionales de ISR e IVA.
           </p>

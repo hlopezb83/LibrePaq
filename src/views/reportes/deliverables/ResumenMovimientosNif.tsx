@@ -3,6 +3,7 @@ import { TableShell } from '../../../components/ui';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
 import type { prepararFlujosNif } from './DeliverableNifSummaryDoc';
 import { EfectivoDelPeriodo } from './EfectivoDelPeriodo';
+import { c105, c107, c115, c12, c158, c172, c21, c30, c32, c37, c38, c47, c77 } from '../../../components/ui/cls';
 
 export function ResumenMovimientosNif(estado: ReturnType<typeof prepararFlujosNif>) {
   const {
@@ -12,25 +13,25 @@ export function ResumenMovimientosNif(estado: ReturnType<typeof prepararFlujosNi
   } = estado;
 
   return (
-    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5 print-page-break mb-8">
-      <div className="border-b-2 border-slate-900 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0 flex-1">
+    <article className={c32}>
+      <div className={c30}>
+        <div className={c115}>
           {logoDataUrl && (
-            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={160} height={48} loading="lazy" className="max-h-12 w-auto object-contain rounded shrink-0" />
+            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={160} height={48} loading="lazy" className={c105} />
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>
-            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
-            <div className="text-xs font-mono text-slate-600">
-              RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {cutoff}
+            <div className={c47}>{firmName}</div>
+            <h2 className={c37}>{company.name}</h2>
+            <div className={c158}>
+              RFC: <span className={c38}>{company.rfc}</span> • {cutoff}
               {selectedSegmentLabel && <> • <strong className="font-sans text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
             </div>
-            <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
+            <div className={c107}>
               Flujos de Efectivo (NIF B-2), Capital Contable (NIF B-4) y Antigüedad CxC/CxP
             </div>
           </div>
         </div>
-        <div className="text-right text-[11px] text-slate-600 font-mono tabular-nums shrink-0">
+        <div className={c77}>
           <div>Folio: DOC-NIF-{year}-{String(period).padStart(2, '0')}</div>
           <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
         </div>
@@ -39,7 +40,7 @@ export function ResumenMovimientosNif(estado: ReturnType<typeof prepararFlujosNi
       <EfectivoDelPeriodo estado={estado} />
 
       <section className="border border-slate-200 rounded-lg overflow-hidden text-xs">
-        <div className="bg-slate-100 px-3 py-1.5 font-bold uppercase text-[11px] text-slate-900">
+        <div className={c172}>
           2. Estado de Cambios en el Capital Contable (NIF B-4)
         </div>
         <TableShell caption="Estado de Cambios en el Capital Contable (NIF B-4)">
@@ -47,7 +48,7 @@ export function ResumenMovimientosNif(estado: ReturnType<typeof prepararFlujosNi
             <tr className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-700">
               <th scope="col" className="text-left px-2.5 py-1.5">Concepto</th>
               {equityChanges.columns.map((c) => (
-                <th scope="col" key={c.key} className="text-right px-2.5 py-1.5 whitespace-nowrap">{c.label}</th>
+                <th scope="col" key={c.key} className={c21}>{c.label}</th>
               ))}
             </tr>
           </thead>
@@ -55,10 +56,10 @@ export function ResumenMovimientosNif(estado: ReturnType<typeof prepararFlujosNi
             {equityChanges.rows.map((r) => (
               <tr key={r.id} className={r.rowType !== 'MOVEMENT' ? 'bg-slate-50 font-bold text-slate-900' : 'text-slate-700'}>
                 <th scope="row" className="text-left font-sans font-normal px-2.5 py-1.5">{r.concepto}</th>
-                <td className="text-right px-2.5 py-1.5 whitespace-nowrap">{formatCurrency(r.capitalSocial)}</td>
-                <td className="text-right px-2.5 py-1.5 whitespace-nowrap">{formatCurrency(r.reservaLegal)}</td>
-                <td className="text-right px-2.5 py-1.5 whitespace-nowrap">{formatCurrency(r.resultadosAcumulados)}</td>
-                <td className="text-right px-2.5 py-1.5 whitespace-nowrap">{formatCurrency(r.resultadoEjercicio)}</td>
+                <td className={c21}>{formatCurrency(r.capitalSocial)}</td>
+                <td className={c21}>{formatCurrency(r.reservaLegal)}</td>
+                <td className={c21}>{formatCurrency(r.resultadosAcumulados)}</td>
+                <td className={c21}>{formatCurrency(r.resultadoEjercicio)}</td>
                 <td className="text-right px-2.5 py-1.5 font-bold whitespace-nowrap">{formatCurrency(r.total)}</td>
               </tr>
             ))}
@@ -84,27 +85,27 @@ export function ResumenMovimientosNif(estado: ReturnType<typeof prepararFlujosNi
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-700 font-sans">
                 <th scope="col" className="text-left px-3 py-1.5">Cartera</th>
-                <th scope="col" className="text-right px-2.5 py-1.5 whitespace-nowrap">0–30 días</th>
-                <th scope="col" className="text-right px-2.5 py-1.5 whitespace-nowrap">31–60 días</th>
-                <th scope="col" className="text-right px-2.5 py-1.5 whitespace-nowrap">61–90 días</th>
-                <th scope="col" className="text-right px-2.5 py-1.5 whitespace-nowrap">+90 días</th>
+                <th scope="col" className={c21}>0–30 días</th>
+                <th scope="col" className={c21}>31–60 días</th>
+                <th scope="col" className={c21}>61–90 días</th>
+                <th scope="col" className={c21}>+90 días</th>
                 <th scope="col" className="text-right px-3 py-1.5 whitespace-nowrap">Saldo Total</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className={c12}>
               <tr>
                 <th scope="row" className="text-left font-sans font-semibold px-3 py-1.5 whitespace-nowrap">CxC Clientes ({agingData.cxcItems.length})</th>
-                <td className="text-right px-2.5 py-1.5 whitespace-nowrap">{formatCurrency(agingData.cxcBuckets['0_30'])}</td>
-                <td className="text-right px-2.5 py-1.5 whitespace-nowrap">{formatCurrency(agingData.cxcBuckets['31_60'])}</td>
-                <td className="text-right px-2.5 py-1.5 whitespace-nowrap">{formatCurrency(agingData.cxcBuckets['61_90'])}</td>
+                <td className={c21}>{formatCurrency(agingData.cxcBuckets['0_30'])}</td>
+                <td className={c21}>{formatCurrency(agingData.cxcBuckets['31_60'])}</td>
+                <td className={c21}>{formatCurrency(agingData.cxcBuckets['61_90'])}</td>
                 <td className="text-right px-2.5 py-1.5 text-red-700 whitespace-nowrap">{formatCurrency(agingData.cxcBuckets['90_PLUS'])}</td>
                 <td className="text-right px-3 py-1.5 font-bold text-blue-900 whitespace-nowrap">{formatCurrency(agingData.cxcTotal)}</td>
               </tr>
               <tr>
                 <th scope="row" className="text-left font-sans font-semibold px-3 py-1.5 whitespace-nowrap">CxP Proveedores ({agingData.cxpItems.length})</th>
-                <td className="text-right px-2.5 py-1.5 whitespace-nowrap">{formatCurrency(agingData.cxpBuckets['0_30'])}</td>
-                <td className="text-right px-2.5 py-1.5 whitespace-nowrap">{formatCurrency(agingData.cxpBuckets['31_60'])}</td>
-                <td className="text-right px-2.5 py-1.5 whitespace-nowrap">{formatCurrency(agingData.cxpBuckets['61_90'])}</td>
+                <td className={c21}>{formatCurrency(agingData.cxpBuckets['0_30'])}</td>
+                <td className={c21}>{formatCurrency(agingData.cxpBuckets['31_60'])}</td>
+                <td className={c21}>{formatCurrency(agingData.cxpBuckets['61_90'])}</td>
                 <td className="text-right px-2.5 py-1.5 text-red-700 whitespace-nowrap">{formatCurrency(agingData.cxpBuckets['90_PLUS'])}</td>
                 <td className="text-right px-3 py-1.5 font-bold text-slate-900 whitespace-nowrap">{formatCurrency(agingData.cxpTotal)}</td>
               </tr>

@@ -3,6 +3,7 @@ import { Calculator, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { AnnualFiscalReconciliation, AnnualInflationResult, AnnualTaxDetermination } from '../../shared/types/annual-tax.types';
+import { c117, c12, c165, c34, c75 } from '../../components/ui/cls';
 export { DeclaracionAnualPfBaseCard } from './DeclaracionAnualPfBaseCard';
 
 const INFLATION_TIPO_LABELS: Record<AnnualInflationResult['tipo'], string> = {
@@ -65,19 +66,19 @@ export function DeclaracionAnualConciliationCards({
         as="div"
         headingLevel="h3"
         title={isPmResico ? 'Conciliación en Flujo de Efectivo (PM RESICO)' : 'Conciliación Contable-Fiscal'}
-        actions={<Calculator className="w-4 h-4 text-blue-700" aria-hidden="true" />}
+        actions={<Calculator className={c34} aria-hidden="true" />}
         headerClassName="border-b border-slate-200 pb-2"
         className="p-4!"
         bodyClassName="mt-3!"
       >
         <TableShell caption={`Conciliación fiscal del ejercicio ${ejercicio}`} stickyHeader tableClassName="text-xs">
-          <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
+          <thead className={c117}>
             <tr>
               <th scope="col" className="text-left py-1.5 px-2 font-bold">Concepto</th>
-              <th scope="col" className="text-right py-1.5 px-2 font-bold whitespace-nowrap">Importe MXN</th>
+              <th scope="col" className={c165}>Importe MXN</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className={c12}>
             {conciliationRows.map((row) => (
               <tr key={row.label} className={row.rowClass}>
                 <th scope="row" className={`py-1.5 px-2 text-left font-normal ${row.labelClass ?? 'text-slate-700'}`}>{row.label}</th>
@@ -104,16 +105,16 @@ export function DeclaracionAnualConciliationCards({
         bodyClassName="mt-3! space-y-3"
       >
         <TableShell caption="Cálculo del Ajuste Anual por Inflación Artículos 44 al 46 LISR" stickyHeader tableClassName="text-xs">
-          <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
+          <thead className={c117}>
             <tr>
               <th scope="col" className="text-left py-1.5 px-2 font-bold">Concepto</th>
-              <th scope="col" className="text-right py-1.5 px-2 font-bold whitespace-nowrap">Importe / Factor</th>
+              <th scope="col" className={c165}>Importe / Factor</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className={c12}>
             {inflationRows.map((row) => (
               <tr key={row.label}>
-                <th scope="row" className="py-1.5 px-2 text-left font-normal text-slate-700">{row.label}</th>
+                <th scope="row" className={c75}>{row.label}</th>
                 <td className={`py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-slate-900 ${row.bold ? 'font-semibold' : ''}`}>{row.value}</td>
               </tr>
             ))}
@@ -141,7 +142,7 @@ export function DeclaracionAnualConciliationCards({
               <thead className="bg-slate-50 text-slate-700 sticky top-0">
                 <tr><th scope="col" className="text-left py-1.5 px-2">Mes</th><th scope="col" className="text-right py-1.5 px-2">Créditos</th><th scope="col" className="text-right py-1.5 px-2">Deudas</th></tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className={c12}>
                 {inflation.monthlyRows.map((row) => (
                   <tr key={row.periodo}>
                     <th scope="row" className="py-1 px-2 text-left font-medium text-slate-700">{row.mesNombre}</th>

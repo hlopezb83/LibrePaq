@@ -7,6 +7,7 @@ import { getLastDateForPeriod, getTodayLocalIso } from '../../shared/date-utils'
 import type { Company } from '../../shared/types';
 import { input, message, money } from './comun';
 import { AuxiliarCierre } from './AuxiliarCierre';
+import { c1, c121, c15, c185, c236, c39, c5, c50, c85 } from '../../components/ui/cls';
 
 type Navigate = (area: 'Excepciones' | 'Bandeja' | 'Configuración' | 'Histórico') => void;
 const amount = (value: number | null) => value === null ? 'N/D' : money(value);
@@ -25,7 +26,7 @@ export function ResumenCierre({ company, report, navigate }: {
   return (
     <div className='space-y-4 text-xs text-slate-700 wrap-anywhere'>
       <section aria-label='Estado de la conciliación' className='space-y-1 rounded-xl border border-slate-200 bg-slate-50 p-3'>
-        <h3 className='text-sm font-bold text-slate-900'>{summary.verdict}</h3>
+        <h3 className={c15}>{summary.verdict}</h3>
         <p>Periodo {report.closed ? 'cerrado' : 'abierto'} · Ejercicio {report.yearClosed ? 'cerrado' : 'abierto'}
           {' '}· {summary.partial ? 'Corte parcial' : 'Fin de mes'} · {period}</p>
         <p>Inicio de la integración {report.cutoff} · {summary.different} rubros con diferencia · {summary.missing} sin comparar</p>
@@ -41,9 +42,9 @@ export function ResumenCierre({ company, report, navigate }: {
       </section>
       <div className='space-y-2'>
         <TableShell caption='Comparación de saldos' tableClassName='block text-xs sm:table'>
-          <thead className='sr-only sm:not-sr-only'><tr className='border-b border-slate-200 bg-slate-50 text-slate-600'>
-            <th className='px-2.5 py-2 font-semibold'>Rubro</th><th className='px-2.5 py-2 text-right font-semibold'>LibreCarga</th><th className='px-2.5 py-2 text-right font-semibold'>LibrePaq</th>
-            <th className='px-2.5 py-2 text-right font-semibold'>Diferencia</th>
+          <thead className='sr-only sm:not-sr-only'><tr className={c85}>
+            <th className={c185}>Rubro</th><th className={c50}>LibreCarga</th><th className={c50}>LibrePaq</th>
+            <th className={c50}>Diferencia</th>
           </tr></thead>
           <tbody className='block divide-y divide-slate-200 sm:table-row-group'>
             {summary.rows.map(({ key, left, right, difference }) => (
@@ -52,8 +53,8 @@ export function ResumenCierre({ company, report, navigate }: {
                   <button type='button' className='font-medium text-blue-800 underline hover:text-blue-900' aria-pressed={metric === key}
                     onClick={() => select(key)}>{concepts[key]}</button>
                 </th>
-                <td className='text-right font-mono tabular-nums sm:px-2.5 sm:py-2'><span className='font-sans sm:hidden'>LibreCarga · </span>{amount(left)}</td>
-                <td className='text-right font-mono tabular-nums sm:px-2.5 sm:py-2'><span className='font-sans sm:hidden'>LibrePaq · </span>{amount(right)}</td>
+                <td className={c236}><span className='font-sans sm:hidden'>LibreCarga · </span>{amount(left)}</td>
+                <td className={c236}><span className='font-sans sm:hidden'>LibrePaq · </span>{amount(right)}</td>
                 <td className={'text-right font-mono tabular-nums sm:px-2.5 sm:py-2' + (difference ? ' font-semibold text-red-800' : '')}>
                   <span className='font-sans sm:hidden'>Diferencia · </span>{amount(difference)}
                 </td>
@@ -61,7 +62,7 @@ export function ResumenCierre({ company, report, navigate }: {
             ))}
           </tbody>
         </TableShell>
-        <p className='text-xs text-slate-600'>LibreCarga menos LibrePaq en pesos. La cartera y los bancos son acumulados. Ingresos y costos corresponden al mes.
+        <p className={c1}>LibreCarga menos LibrePaq en pesos. La cartera y los bancos son acumulados. Ingresos y costos corresponden al mes.
           N/D indica datos insuficientes. Selecciona un rubro para consultar sus partidas.</p>
       </div>
       <section aria-label='Tareas del contador' className='space-y-2'>
@@ -76,7 +77,7 @@ export function ResumenCierre({ company, report, navigate }: {
             : summary.partial && <li>Para revisar el mes completo elige su último día.</li>}
           <li>Contrasta la balanza y la evidencia del periodo. Esta consulta no genera pólizas ni cambia el cierre.</li>
         </ul>
-        <div className='flex flex-wrap gap-2'>
+        <div className={c39}>
           <Button size='sm' variant='secondary' aria-pressed={metric === 'exceptions'}
             onClick={() => select('exceptions')}>Ver pendientes de cierre</Button>
           {summary.pending > 0 && <Button size='sm' variant='secondary' onClick={() => navigate('Bandeja')}>Ir a bandeja</Button>}
@@ -106,7 +107,7 @@ export function Conciliacion({ company, cutoff, navigate }: { company: Company; 
         Esta consulta no modifica la fecha de inicio ni detiene los envíos.
       </p>
       <div className='flex flex-wrap items-end gap-3 mb-4'>
-        <label className='text-xs font-medium text-slate-700'>Fecha de corte
+        <label className={c121}>Fecha de corte
           <input type='date' aria-describedby='lc-dia-comparacion' className={input} min={cutoff} max={today} value={period}
             onChange={e => setPeriod(e.target.value)} />
         </label>
@@ -115,8 +116,8 @@ export function Conciliacion({ company, cutoff, navigate }: { company: Company; 
         </Button>
       </div>
       {!valid ? <p role='alert' className='text-xs text-red-800'>Elige una fecha del {cutoff} al {today}.</p> :
-        q.isError ? <p role='alert' className='rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800'>{message(q.error)}</p> :
-        q.isFetching || !q.data ? <p role='status' className='text-xs text-slate-600'>Comparando saldos…</p> :
+        q.isError ? <p role='alert' className={c5}>{message(q.error)}</p> :
+        q.isFetching || !q.data ? <p role='status' className={c1}>Comparando saldos…</p> :
         <ResumenCierre key={period} company={company.id} report={q.data} navigate={navigate} />}
     </SectionCard>
   );

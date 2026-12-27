@@ -2,6 +2,7 @@ import { flexRender } from '@tanstack/react-table';
 import { FolderTree, Loader2, Plus, Upload } from 'lucide-react';
 import { Button, ClearFiltersButton, EmptyState, TableShell } from '../../components/ui';
 import type { useArbolDeCuentas } from './CatalogoTable';
+import { c146 } from '../../components/ui/cls';
 
 export function ArbolDeCuentas(estado: ReturnType<typeof useArbolDeCuentas>) {
   const {
@@ -92,7 +93,7 @@ export function ArbolDeCuentas(estado: ReturnType<typeof useArbolDeCuentas>) {
             </tr>
           ))}
         </thead>
-        <tbody className="divide-y divide-slate-100 text-xs">
+        <tbody className={c146}>
           {isLoading ? (
             <tr>
               <td colSpan={columns.length} className="py-12 text-center text-slate-600">

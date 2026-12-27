@@ -2,6 +2,7 @@ import { Filter } from 'lucide-react';
 import { Button, ClearFiltersButton, FormField, Kbd, SearchInput, SegmentedControl, Select } from '../../components/ui';
 import { CFDI_FORMA_PAGO_FILTERS, CFDI_STATUS_SAT_FILTERS, CFDI_TIPO_FILTERS, type CfdiFormaPagoFilter, type CfdiStatusSatFilter, type CfdiTipoFilter } from '../../lib/services/cfdi-filter';
 import type { useFiltrosCfdi } from './CfdiFilterBar';
+import { c163, c181, c186, c24, c49, c78 } from '../../components/ui/cls';
 
 const STATUS_SAT_FILTER_OPTIONS = CFDI_STATUS_SAT_FILTERS.map((sf) => ({
   value: sf.id,
@@ -51,7 +52,7 @@ export function FiltrosCfdi(estado: ReturnType<typeof useFiltrosCfdi>) {
               aria-label={`Filtros avanzados${secondaryActiveCount > 0 ? `, ${secondaryActiveCount} activos` : ''}`}
               title="Mostrar u ocultar filtros avanzados (Tipo SAT, Método de Pago, Estatus SAT y Forma de Pago)"
               onClick={() => setShowMobileAdvanced((v) => !v)}
-              leftIcon={<Filter className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
+              leftIcon={<Filter className={c24} aria-hidden="true" />}
             >
               Filtros{secondaryActiveCount > 0 ? ` (${secondaryActiveCount})` : ''}
             </Button>
@@ -96,7 +97,7 @@ export function FiltrosCfdi(estado: ReturnType<typeof useFiltrosCfdi>) {
 
         {setMetodoFilter && (
           <div>
-            <span className="block text-xs font-semibold text-slate-700 mb-1">
+            <span className={c181}>
               Método de Pago
             </span>
             <SegmentedControl
@@ -147,9 +148,9 @@ export function FiltrosCfdi(estado: ReturnType<typeof useFiltrosCfdi>) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span role="status" aria-live="polite" className="text-[11px] font-mono text-slate-600">
-            Mostrando <strong className="text-slate-900 tabular-nums">{filteredCount}</strong> de{' '}
+        <div className={c186}>
+          <span role="status" aria-live="polite" className={c78}>
+            Mostrando <strong className={c163}>{filteredCount}</strong> de{' '}
             <span className="tabular-nums">{totalCfdisCount}</span> comprobantes
           </span>
 
@@ -162,17 +163,17 @@ export function FiltrosCfdi(estado: ReturnType<typeof useFiltrosCfdi>) {
           aria-label="Atajos de teclado disponibles en la Bóveda ADD"
           className="hidden md:inline-flex items-center gap-2 text-[11px] text-slate-600"
         >
-          <span className="inline-flex items-center gap-1">
+          <span className={c49}>
             <Kbd>Espacio</Kbd>
             <span>seleccionar</span>
           </span>
           <span aria-hidden="true" className="text-slate-300">·</span>
-          <span className="inline-flex items-center gap-1">
+          <span className={c49}>
             <Kbd>Enter</Kbd>
             <span>ver XML</span>
           </span>
           <span aria-hidden="true" className="text-slate-300">·</span>
-          <span className="inline-flex items-center gap-1">
+          <span className={c49}>
             <Kbd>/</Kbd>
             <span>buscar</span>
           </span>

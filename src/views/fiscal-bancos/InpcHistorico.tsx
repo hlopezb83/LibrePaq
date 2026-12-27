@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { IconButton, TableShell } from '../../components/ui';
 import { OFFICIAL_DOF_EXCHANGE_RATES, OFFICIAL_INPC_TABLE } from '../../shared/sat-inpc-catalog';
 import type { useCatalogoInpc } from './InpcCatalogModal';
+import { c153 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof useCatalogoInpc>;
 
@@ -96,7 +97,7 @@ export function InpcHistorico({
                         ariaLabel={`Capturar INPC ${MONTHS[m - 1]} ${yr}`}
                         title={`Capturar INPC ${MONTHS[m - 1]} ${yr}`}
                         icon={<Plus className="w-3 h-3" aria-hidden="true" />}
-                        className="text-slate-600 hover:text-blue-700 hover:bg-blue-50"
+                        className={c153}
                       />
                     ) : '-'
                   )}

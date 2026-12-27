@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertBanner, Button, Input, Select } from '../../components/ui';
 import type { BankChange, Registry, RegistryAccount } from '../../lib/bank-registry';
+import { c138 } from '../../components/ui/cls';
 
 type Props = {
   action: BankChange['action']; account?: RegistryAccount; data: Registry;
@@ -60,12 +61,12 @@ export function AcreditacionBancaria({ action, account: a, data, pending, onClos
           </AlertBanner>
         )}
         <div className="grid sm:grid-cols-2 gap-3" key={sourceId}>
-          <label className="block space-y-1 font-semibold text-slate-700">Banco<Input required name="bank" minLength={2} maxLength={60} readOnly={!!source || !!a?.bank}
+          <label className={c138}>Banco<Input required name="bank" minLength={2} maxLength={60} readOnly={!!source || !!a?.bank}
             defaultValue={source?.bank ?? a?.bank ?? ''} /></label>
-          <label className="block space-y-1 font-semibold text-slate-700">Terminación<Input required name="last4" inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
+          <label className={c138}>Terminación<Input required name="last4" inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
             readOnly={!!source || !!a?.last4} defaultValue={source?.last4 ?? a?.last4 ?? ''} /></label>
-          <label className="block space-y-1 font-semibold text-slate-700">Vigente desde<Input required type="date" name="validFrom" value={start} onChange={e => setStart(e.target.value)} /></label>
-          <label className="block space-y-1 font-semibold text-slate-700">Hasta inclusive (opcional)<Input type="date" name="validTo" min={start} value={end} onChange={e => setEnd(e.target.value)} aria-invalid={invalidDate} /></label>
+          <label className={c138}>Vigente desde<Input required type="date" name="validFrom" value={start} onChange={e => setStart(e.target.value)} /></label>
+          <label className={c138}>Hasta inclusive (opcional)<Input type="date" name="validTo" min={start} value={end} onChange={e => setEnd(e.target.value)} aria-invalid={invalidDate} /></label>
         </div>
         {invalidDate && (
           <AlertBanner tone="danger" liveMode="alert">
@@ -73,7 +74,7 @@ export function AcreditacionBancaria({ action, account: a, data, pending, onClos
           </AlertBanner>
         )}
       </>}
-      <label className="block space-y-1 font-semibold text-slate-700">Motivo (8 a 300 caracteres, sin números de cuenta)
+      <label className={c138}>Motivo (8 a 300 caracteres, sin números de cuenta)
         <Input required value={reason} onChange={e => setReason(e.target.value)} minLength={8} maxLength={300} />
       </label>
       {reason.replace(/\D/g, '').length >= 10 && (

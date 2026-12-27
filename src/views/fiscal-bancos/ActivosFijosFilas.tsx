@@ -3,6 +3,7 @@ import { IconButton, InlineConfirm, StatusBadge, type BadgeTone } from '../../co
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { FixedAssetWithCalculation } from '../../shared/types';
 import type { ActivosFijosTableProps } from './ActivosFijosTable';
+import { c153, c49, c69, c76 } from '../../components/ui/cls';
 
 const STATUS_BADGES: Record<FixedAssetWithCalculation['estatus'], { label: string; tone: BadgeTone }> = {
   ACTIVO: { label: 'Activo', tone: 'emerald' },
@@ -24,7 +25,7 @@ export function ActivosFijosFilas({
   confirmDeleteId, setConfirmDeleteId
 }: ActivosFijosFilasProps) {
   return (
-    <tbody className="divide-y divide-slate-200 text-xs">
+    <tbody className={c76}>
       {assets.map((asset) => {
         const badge = STATUS_BADGES[asset.estatus] ?? STATUS_BADGES.ACTIVO;
         return (
@@ -83,7 +84,7 @@ export function ActivosFijosFilas({
                   }}
                 />
               ) : (
-                <div className="inline-flex items-center gap-1">
+                <div className={c49}>
                   {onEditAsset && (
                     <IconButton
                       size="sm"
@@ -92,7 +93,7 @@ export function ActivosFijosFilas({
                       onClick={() => onEditAsset(asset)}
                       title={lockReason ?? (asset.bajaPolizaId ? 'Revierte primero la póliza de baja' : 'Editar activo fijo')}
                       ariaLabel={`Editar activo fijo ${asset.codigo}`}
-                      className="text-slate-600 hover:text-blue-700 hover:bg-blue-50"
+                      className={c153}
                       icon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
                     />
                   )}
@@ -118,7 +119,7 @@ export function ActivosFijosFilas({
                     onClick={() => setConfirmDeleteId(asset.id)}
                     title={lockReason ?? (asset.bajaPolizaId ? 'Revierte primero la póliza de baja' : 'Eliminar activo fijo')}
                     ariaLabel={`Eliminar activo fijo ${asset.codigo} — ${asset.nombre}`}
-                    className="text-slate-600 hover:text-red-700 hover:bg-red-50"
+                    className={c69}
                     icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
                   />
                 </div>

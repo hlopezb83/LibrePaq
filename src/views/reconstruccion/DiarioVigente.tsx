@@ -11,6 +11,7 @@ import { DesgloseComision } from './ComisionTransferencia';
 import { DetallePoliza } from './ComprobanteDiario';
 
 import { Decision, labels } from './DecisionDiario';
+import { c3 } from '../../components/ui/cls';
 
 type Props={workspace:RebuildWorkspace;busy:boolean;refresh:()=>Promise<void>};
 const status={prepare:'Propuesta',review:'Revisión',approve:'Aprobación',reject:'Devolución'};
@@ -76,10 +77,10 @@ export function DiarioVigente({workspace:w,busy,refresh}:Props) {
       {data && <>
         <p>Generación {data.generation} · Revisión {data.revision}</p>
         {data.alerts.map(alert=><p role="alert" key={alert}>{alert}</p>)}
-        {data.valuationDue && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+        {data.valuationDue && <p role="status" className={c3}>
           {data.valuationIssue??'Antes de cerrar, completa la revisión documental y la valuación anual de cartera en USD.'}</p>}
         {data.valued && !data.closed && <p>Valuación aprobada. Queda cerrada la captura de comprobantes y pólizas.</p>}
-        {!!data.taxAlerts?.length && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+        {!!data.taxAlerts?.length && <div role="status" className={c3}>
           <strong>Cierre y recuperación bloqueados</strong>{data.taxAlerts.map(a=><p key={a}>{a}</p>)}
         </div>}
         {data.closed && <p role="status">Cierre contable registrado · Apertura {w.year+1} disponible para usuarios autorizados.</p>}

@@ -3,6 +3,7 @@ import { getButtonClasses } from '../../components/ui';
 import { currentDocuments, kinds, nextMonth, summarizeFolio, validateApproval, validateEvidence,
   type Dossier, type DossierCommand, type Evidence } from '../../shared/fiscal-dossier';
 import { readPdf } from '../../lib/fiscal-dossier';
+import { c201, c216, c27 } from '../../components/ui/cls';
 
 export const money = (n: number) => (n / 100).toLocaleString('es-MX',{style:'currency',currency:'MXN'});
 const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500';
@@ -23,7 +24,7 @@ export function parseConceptLine(line: string, declaration: boolean): Evidence['
 }
 
 function field(label: string, name: string, defaultValue = '', type = 'text') {
-  return <label className="block text-xs font-semibold text-slate-700">{label}<input className={inputClass} name={name} type={type} defaultValue={defaultValue} required /></label>;
+  return <label className={c201}>{label}<input className={inputClass} name={name} type={type} defaultValue={defaultValue} required /></label>;
 }
 type Props = { dossier: Dossier; month: number; run: (operation: () => Promise<DossierCommand>) => void };
 
@@ -48,19 +49,19 @@ export function EvidenceForm({ dossier, rfc, run }: Props & { rfc: string }) {
       return { action:'upload', data, pdf:await readPdf(file) };
     });
   }}>
-    <label className="block text-xs font-semibold text-slate-700">Tipo de documento<select className={selectClass} value={kind} onChange={e => setKind(e.target.value as Evidence['kind'])}>
+    <label className={c201}>Tipo de documento<select className={selectClass} value={kind} onChange={e => setKind(e.target.value as Evidence['kind'])}>
       {Object.entries(kinds).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
     </select></label>
     {field('RFC impreso en el documento','rfc')}
     {field('Folio de la declaración','folio')}
     {(kind === 'declaration' || kind === 'ack') && field('Fecha de presentación en el SAT','filedOn','','date')}
-    <label className="block text-xs font-semibold text-slate-700">Original PDF · hasta 6 MB<input className={inputClass} name="original" type="file" accept=".pdf,application/pdf" required /></label>
-    <label className="block text-xs font-semibold text-slate-700">Versión anterior<select className={selectClass} key={kind} name="replaces">
+    <label className={c201}>Original PDF · hasta 6 MB<input className={inputClass} name="original" type="file" accept=".pdf,application/pdf" required /></label>
+    <label className={c201}>Versión anterior<select className={selectClass} key={kind} name="replaces">
       <option value="">Documento adicional</option>
       {versions.map(row => <option key={row.id} value={row.id}>{row.folio} · {row.name}</option>)}
     </select></label>
     {field('Motivo de la carga o sustitución','reason')}
-    {(payment || kind === 'declaration') && <label className="col-span-full block text-xs font-semibold text-slate-700">
+    {(payment || kind === 'declaration') && <label className={c216}>
       {payment ? 'Principal pagado por obligación' : 'Importes declarados por obligación'} en MXN
       <textarea className={`${inputClass} font-mono`} rows={3} name="concepts" required
         placeholder={payment ? 'IVA-RET 100.00\nISR 300.00' : 'IVA-RET 0.00\nIVA 0.00 1250.00 0.00 0.00\nISR 300.00 0.00 1.00 4.00'} />
@@ -97,16 +98,16 @@ export function ApprovalForm({ dossier, month, folio, book, run }: Props & { fol
         return { action:'approve',data };
       });
     }}>
-      <p className="col-span-full text-xs leading-relaxed text-slate-600">Destino <span className="font-mono tabular-nums font-semibold">{nextMonth(month)}</span> · Retención en libros <span className="font-mono tabular-nums font-semibold">{money(book)}</span> · Principal documentado <span className="font-mono tabular-nums font-semibold">{money(f.paid)}</span>.
+      <p className="col-span-full text-xs leading-relaxed text-slate-600">Destino <span className={c27}>{nextMonth(month)}</span> · Retención en libros <span className={c27}>{money(book)}</span> · Principal documentado <span className={c27}>{money(f.paid)}</span>.
         {previous && ' Esta revisión sustituye la aplicación completa del mes de origen, incluida la de otro folio.'}
         {' '}En caso de diferencia, pago parcial o extemporáneo, documente el criterio fiscal. Deje en cero lo pendiente de resolver.</p>
       {field('Principal validado en banco','validated')}
       {field('Saldo disponible del origen en 119-01-002','deferred')}
       {field('Aplicar como acreditable','credit','0')}
       {field('Llevar a no acreditable','expense','0')}
-      <label className="col-span-full block text-xs font-semibold text-slate-700">UUID, póliza, complemento y movimiento bancario de origen
+      <label className={c216}>UUID, póliza, complemento y movimiento bancario de origen
         <textarea required className={`${inputClass} font-mono`} name="origins" minLength={5} maxLength={4000} /></label>
-      <label className="col-span-full block text-xs font-semibold text-slate-700">Dictamen, diferencias y procedencia del periodo
+      <label className={c216}>Dictamen, diferencias y procedencia del periodo
         <textarea required className={inputClass} name="reason" minLength={12} maxLength={500} /></label>
       <label className="col-span-full flex items-start gap-2 text-xs text-slate-700"><input required type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-blue-700" /><span>Cotejé declaración, acuse, banco y saldo por origen. Confirmo que el importe procede en el destino y que no se acreditó antes.</span></label>
       <button className={getButtonClasses('primary', 'sm', 'justify-self-start self-end')}>Aprobar revisión y aplicación</button>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import { Button, FormField, Input } from '../../components/ui';
+import { c38 } from '../../components/ui/cls';
 
 interface AdminCompanyDeleteZoneProps {
   companyId: string;
@@ -91,7 +92,7 @@ export function AdminCompanyDeleteZone({
                 Escribe el RFC exacto <span className="font-mono font-bold text-red-700">{companyRfc}</span>{' '}
                 {companyName ? (
                   <>
-                    para eliminar definitivamente <span className="font-bold text-slate-900">{companyName}</span>:
+                    para eliminar definitivamente <span className={c38}>{companyName}</span>:
                   </>
                 ) : (
                   'para confirmar:'

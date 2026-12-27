@@ -1,6 +1,7 @@
 import { Check, Copy, FileCode2 } from 'lucide-react';
 import { Button, StatusBadge } from '../../components/ui';
 import type { useFichaPoliza } from './PolizaCardItem';
+import { c52 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof useFichaPoliza>;
 
@@ -50,7 +51,7 @@ export function ComprobantesDeAsiento({
           {allUuids.length > 3 && (
             <span
               title={`CFDIs adicionales: ${allUuids.slice(3).join(', ')}`}
-              className="text-[11px] font-mono tabular-nums text-slate-600"
+              className={c52}
             >
               +{allUuids.length - 3}
             </span>

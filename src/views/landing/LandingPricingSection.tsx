@@ -2,6 +2,7 @@ import { Check, CheckCircle2, Download, HardDrive } from 'lucide-react';
 import { Button, SectionCard, StatusBadge } from '../../components/ui';
 import { PlanPro } from './PlanPro';
 import { PlanDespacho } from './PlanDespacho';
+import { c150, c18, c196, c222, c6, c87 } from '../../components/ui/cls';
 
 export interface LandingPricingSectionProps {
   onOpenAuth: () => void;
@@ -10,11 +11,11 @@ export interface LandingPricingSectionProps {
 export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps) {
   return (
     <section id="precios" className="scroll-mt-16 py-14 sm:py-20 lg:py-24 bg-white relative border-t border-slate-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className={c222}>
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
           <StatusBadge
             tone="emerald"
-            icon={<CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />}
+            icon={<CheckCircle2 className={c150} aria-hidden="true" />}
             className="px-3.5 py-1.5 text-xs font-bold shadow-xs"
           >
             PROMOCIÓN DE LANZAMIENTO: TODOS LOS PLANES $0 MXN
@@ -31,7 +32,7 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
           {/* Plan Inicial */}
           <div className="p-5 sm:p-8 rounded-2xl bg-white border border-slate-200 flex flex-col justify-between shadow-xs">
             <div>
-              <div className="flex items-center justify-between">
+              <div className={c87}>
                 <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">
                   Despacho Inicial
                 </span>
@@ -50,29 +51,29 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
                 <p className="text-xs text-emerald-700 mt-1 font-medium">Almacenamiento nube incluido</p>
               </div>
 
-              <ul className="space-y-3 text-sm text-slate-700 border-t border-slate-200 pt-6">
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+              <ul className={c196}>
+                <li className={c6}>
+                  <Check className={c18} aria-hidden="true" />
                   <span>Hasta 3 RFCs / Empresas</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                <li className={c6}>
+                  <Check className={c18} aria-hidden="true" />
                   <span>Pólizas de Ingresos, Egresos y Diario</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                <li className={c6}>
+                  <Check className={c18} aria-hidden="true" />
                   <span>Balanza de Comprobación Anexo 24 XML</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                <li className={c6}>
+                  <Check className={c18} aria-hidden="true" />
                   <span>Almacenamiento en la nube listo</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                <li className={c6}>
+                  <Check className={c18} aria-hidden="true" />
                   <span className="text-blue-700 font-medium">Respaldo local en 1 clic</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                <li className={c6}>
+                  <Check className={c18} aria-hidden="true" />
                   <span>Extra: Declaración Anual Personas Físicas (605)</span>
                 </li>
               </ul>

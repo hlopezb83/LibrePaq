@@ -5,6 +5,7 @@ import type { Decision, ReclassReport, ReclassRow } from '../../lib/librecarga/r
 import type { Account, BusinessSegment } from '../../shared/types';
 import { ConfirmarAjustes, type AdjustmentLine, type AdjustmentReview } from './ConfirmarAjustes';
 import { input, money } from './comun';
+import { c1, c13, c2, c256, c3, c42 } from '../../components/ui/cls';
 
 type Props = Pick<ReclassReport, 'rows' | 'rules'> & {
   company: string;
@@ -72,11 +73,11 @@ export function SeleccionAjustes({ company, rows, rules, targets, accounts, segm
     <>
       <div className='flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3'>
         <Button variant='primary' disabled={!lines.length} onClick={() => setReview({ lines })}>Revisar selección</Button>
-        <p role='status' className='text-xs text-slate-600'>
+        <p role='status' className={c1}>
           Seleccionadas · {lines.length}. Cambiar de página o consultar de nuevo limpia la selección.
         </p>
       </div>
-      <ul aria-label='Partidas de gasto' className='divide-y divide-slate-200'>
+      <ul aria-label='Partidas de gasto' className={c42}>
         {entries.map(({ row, suggestion, target, allowed, current, pending }) => {
           const id = row.movementId;
           const label = row.journalType + ' ' + row.folio + ' · ' + row.journalDate + ' · ' + money(row.amount);
@@ -104,7 +105,7 @@ export function SeleccionAjustes({ company, rows, rules, targets, accounts, segm
               <div className='space-y-2'>
                 {row.issue && <p className='font-semibold'>{blocked[row.issue] ?? 'Verifica esta partida antes de continuar.'}</p>}
                 {row.cancellationPending && !pending && (
-                  <p className='rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950'>CFDI cancelado o con baja pendiente.
+                  <p className={c3}>CFDI cancelado o con baja pendiente.
                     Verifica la vigencia fiscal y revisa la reversión del ajuste.</p>
                 )}
                 {!row.issue && pending && (
@@ -122,7 +123,7 @@ export function SeleccionAjustes({ company, rows, rules, targets, accounts, segm
                     {suggestion.ruleId
                       ? <p>Regla {suggestion.ruleId} · v{suggestion.ruleVersion}<br />
                         {target ? 'Destino · ' + target.code + ' · ' + target.name : 'Verifica el destino de la regla.'}</p>
-                      : <label className='block font-medium text-slate-700'>Cuenta de destino
+                      : <label className={c13}>Cuenta de destino
                         <select className={input + ' erp-select-standalone'} value={target?.id ?? ''} onChange={e => {
                           deselect(id);
                           setChoices({ ...choices, [id]: e.target.value });
@@ -131,8 +132,8 @@ export function SeleccionAjustes({ company, rows, rules, targets, accounts, segm
                           {targets.map(a => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
                         </select>
                       </label>}
-                    <label className='flex items-center gap-2 text-xs text-slate-700'>
-                      <input type='checkbox' className='h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700' aria-label={'Seleccionar partida ' + label} disabled={!target}
+                    <label className={c256}>
+                      <input type='checkbox' className={c2} aria-label={'Seleccionar partida ' + label} disabled={!target}
                         checked={!!target && selected.includes(id)}
                         onChange={e => e.target.checked ? setSelected([...selected, id]) : deselect(id)} />
                       Seleccionar partida

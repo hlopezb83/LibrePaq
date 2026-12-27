@@ -3,6 +3,7 @@ import { AlertBanner } from '../../../components/ui';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
 import type { prepararImpuestos } from './DeliverableDia17Doc';
 import { ResumenIsr } from './ResumenIsr';
+import { c10, c105, c106, c107, c115, c144, c30, c37, c38, c47, c8 } from '../../../components/ui/cls';
 
 export function ResumenImpuestos(estado: ReturnType<typeof prepararImpuestos>) {
   const {
@@ -14,21 +15,21 @@ export function ResumenImpuestos(estado: ReturnType<typeof prepararImpuestos>) {
 
   return (
     <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5">
-      <div className="border-b-2 border-slate-900 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0 flex-1">
+      <div className={c30}>
+        <div className={c115}>
           {logoDataUrl && (
-            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={160} height={48} loading="lazy" className="max-h-12 w-auto object-contain rounded shrink-0" />
+            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={160} height={48} loading="lazy" className={c105} />
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>
-            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
+            <div className={c47}>{firmName}</div>
+            <h2 className={c37}>{company.name}</h2>
             <div className="text-xs font-mono text-slate-600 break-words">
-              RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal}
+              RFC: <span className={c38}>{company.rfc}</span> • {company.regimenFiscal}
             </div>
-            <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
+            <div className={c107}>
               Papel de Trabajo de Impuestos Federales (Cédula Día 17 SAT)
             </div>
-            <div className="text-[11px] text-slate-600">
+            <div className={c8}>
               Determinación Provisional de ISR y Definitiva de IVA • Periodo: <strong>{periodLabel}</strong>
               {selectedSegmentLabel && <> • <strong className="text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
             </div>
@@ -58,21 +59,21 @@ export function ResumenImpuestos(estado: ReturnType<typeof prepararImpuestos>) {
 
         <div className="flex flex-col gap-4 dia17-col-right min-w-0">
           <div className="border border-slate-200 rounded-lg p-3.5 bg-white dia17-card min-w-0">
-            <div className="font-bold text-[11px] uppercase tracking-wider text-slate-900 bg-slate-100 p-1.5 rounded mb-2 dia17-card-title">
+            <div className={c106}>
               2. IVA definitivo (Art. 5-D LIVA)
             </div>
             <div className="space-y-1 tabular-nums">
               <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
                 <span className="min-w-0">Actos gravados cobrados al 16%</span>
-                <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.ivaDefinitivo.actosGravadosCobrado16)}</span>
+                <span className={c10}>{formatCurrency(fiscalData.ivaDefinitivo.actosGravadosCobrado16)}</span>
               </div>
               <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
                 <span className="min-w-0">IVA trasladado cobrado</span>
-                <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.ivaDefinitivo.ivaTrasladadoCobrado)}</span>
+                <span className={c10}>{formatCurrency(fiscalData.ivaDefinitivo.ivaTrasladadoCobrado)}</span>
               </div>
               <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
                 <span className="min-w-0">(−) IVA acreditable pagado</span>
-                <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(fiscalData.ivaDefinitivo.ivaAcreditablePagado)}</span>
+                <span className={c10}>-{formatCurrency(fiscalData.ivaDefinitivo.ivaAcreditablePagado)}</span>
               </div>
               {!!fiscalData.ivaDefinitivo.ivaBrutoPorRevisar?.length && (
                 <p className="font-semibold text-amber-900">Cálculo provisional. Concilie las pólizas con IVA bruto en 118 y retención en 216.</p>
@@ -80,21 +81,21 @@ export function ResumenImpuestos(estado: ReturnType<typeof prepararImpuestos>) {
               {(fiscalData.ivaDefinitivo.ivaRetenidoEnteradoMesAnterior ?? 0) > 0 && (
                 <div className="flex justify-between gap-3 text-[11px] text-emerald-800 pl-3 dia17-row min-w-0">
                   <span className="min-w-0">Incluye IVA retenido con aplicación aprobada (Art. 5-IV LIVA)</span>
-                  <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.ivaDefinitivo.ivaRetenidoEnteradoMesAnterior ?? 0)}</span>
+                  <span className={c10}>{formatCurrency(fiscalData.ivaDefinitivo.ivaRetenidoEnteradoMesAnterior ?? 0)}</span>
                 </div>
               )}
               <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
                 <span className="min-w-0">(−) IVA retenido acreditable (por clientes)</span>
-                <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(ivaRetAcred)}</span>
+                <span className={c10}>-{formatCurrency(ivaRetAcred)}</span>
               </div>
               <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
                 <span className="min-w-0">(−) Saldo a favor de periodos anteriores</span>
-                <span className="font-mono whitespace-nowrap shrink-0">-{formatCurrency(fiscalData.ivaDefinitivo.saldoFavorIvaAcreditable)}</span>
+                <span className={c10}>-{formatCurrency(fiscalData.ivaDefinitivo.saldoFavorIvaAcreditable)}</span>
               </div>
             </div>
             <div className="mt-2 pt-1.5 border-t-2 border-slate-800 font-bold flex justify-between gap-3 text-slate-900 bg-slate-50 p-1.5 rounded min-w-0">
               <span className="min-w-0">(=) IVA a cargo</span>
-              <span className="font-mono tabular-nums text-blue-900 font-extrabold whitespace-nowrap shrink-0">
+              <span className={c144}>
                 {formatCurrency(fiscalData.ivaDefinitivo.ivaNetoAPagar)}
               </span>
             </div>
@@ -106,7 +107,7 @@ export function ResumenImpuestos(estado: ReturnType<typeof prepararImpuestos>) {
           </div>
 
           <div className="border border-slate-200 rounded-lg p-3.5 bg-white dia17-card min-w-0">
-            <div className="font-bold text-[11px] uppercase tracking-wider text-slate-900 bg-slate-100 p-1.5 rounded mb-2 dia17-card-title">
+            <div className={c106}>
               3. Retenciones por enterar (Desglose SAT)
             </div>
             <div className="space-y-1 tabular-nums">
@@ -117,25 +118,25 @@ export function ResumenImpuestos(estado: ReturnType<typeof prepararImpuestos>) {
                       <span className="font-mono text-[11px] text-slate-600 mr-1 whitespace-nowrap">{r.code}</span>
                       {r.name}
                     </span>
-                    <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(r.amount)}</span>
+                    <span className={c10}>{formatCurrency(r.amount)}</span>
                   </div>
                 ))
               ) : (
                 <>
                   <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
                     <span className="min-w-0">ISR retenido por enterar</span>
-                    <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.resumenLineaCapturaSat.retencionesIsrPorEnterar)}</span>
+                    <span className={c10}>{formatCurrency(fiscalData.resumenLineaCapturaSat.retencionesIsrPorEnterar)}</span>
                   </div>
                   <div className="flex justify-between gap-3 text-slate-700 dia17-row min-w-0">
                     <span className="min-w-0">IVA retenido (Art. 1-A LIVA)</span>
-                    <span className="font-mono whitespace-nowrap shrink-0">{formatCurrency(fiscalData.resumenLineaCapturaSat.retencionesIvaPorEnterar)}</span>
+                    <span className={c10}>{formatCurrency(fiscalData.resumenLineaCapturaSat.retencionesIvaPorEnterar)}</span>
                   </div>
                 </>
               )}
             </div>
             <div className="mt-2 pt-1.5 border-t-2 border-slate-800 font-bold flex justify-between gap-3 text-slate-900 bg-slate-50 p-1.5 rounded min-w-0">
               <span className="min-w-0">(=) Total retenciones</span>
-              <span className="font-mono tabular-nums text-blue-900 font-extrabold whitespace-nowrap shrink-0">{formatCurrency(totalRetenciones)}</span>
+              <span className={c144}>{formatCurrency(totalRetenciones)}</span>
             </div>
           </div>
         </div>

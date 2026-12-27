@@ -4,6 +4,7 @@ import { LibrePaqLogo } from '../components/LibrePaqLogo';
 import { AlertBanner, Button, FormField, IconButton, Input, SectionCard } from '../components/ui';
 import type { useRestablecerClave } from './ResetPasswordView';
 import { SolicitudDeEnlace } from './SolicitudDeEnlace';
+import { c1, c113, c143 } from '../components/ui/cls';
 
 export function RestablecerClave(estado: ReturnType<typeof useRestablecerClave>) {
   const {
@@ -24,7 +25,7 @@ export function RestablecerClave(estado: ReturnType<typeof useRestablecerClave>)
           </div>
           <div>
             <h1 className="text-lg font-bold text-slate-900">Restablecer Contraseña</h1>
-            <p className="text-xs text-slate-600">
+            <p className={c1}>
               Define una nueva contraseña segura para tu cuenta de LibrePaq Pro.
             </p>
           </div>
@@ -32,7 +33,7 @@ export function RestablecerClave(estado: ReturnType<typeof useRestablecerClave>)
 
         {checkingSession ? (
           <div role="status" className="py-6 flex items-center justify-center gap-2 text-xs text-slate-700">
-            <Loader2 className="w-4 h-4 animate-spin text-blue-700" aria-hidden="true" />
+            <Loader2 className={c143} aria-hidden="true" />
             <span>Verificando enlace de recuperación...</span>
           </div>
         ) : !hasSession && !success ? (
@@ -69,7 +70,7 @@ export function RestablecerClave(estado: ReturnType<typeof useRestablecerClave>)
                   setPassword(e.target.value);
                   if (errorMsg) setErrorMsg(null);
                 }}
-                leftAddon={<Lock className="w-4 h-4 text-slate-600" aria-hidden="true" />}
+                leftAddon={<Lock className={c113} aria-hidden="true" />}
                 rightAddonInteractive
                 rightAddon={
                   <IconButton
@@ -102,7 +103,7 @@ export function RestablecerClave(estado: ReturnType<typeof useRestablecerClave>)
                   setConfirmPassword(e.target.value);
                   if (errorMsg) setErrorMsg(null);
                 }}
-                leftAddon={<Lock className="w-4 h-4 text-slate-600" aria-hidden="true" />}
+                leftAddon={<Lock className={c113} aria-hidden="true" />}
                 className="pl-9 py-2.5 text-sm"
                 placeholder="••••••••"
               />

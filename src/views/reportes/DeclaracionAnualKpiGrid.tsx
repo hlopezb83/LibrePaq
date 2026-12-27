@@ -2,6 +2,7 @@ import { Calculator, Landmark, Percent, Scale } from 'lucide-react';
 import { KpiCard } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { AnnualFiscalReconciliation, AnnualTaxDetermination } from '../../shared/types/annual-tax.types';
+import { c0 } from '../../components/ui/cls';
 
 export function DeclaracionAnualKpiGrid({
   determination,
@@ -23,7 +24,7 @@ export function DeclaracionAnualKpiGrid({
         icon={<Scale className="w-4 h-4" aria-hidden="true" />}
         iconTone="blue"
         hint={
-          <span className="font-mono tabular-nums">
+          <span className={c0}>
             {isPfResico
               ? 'Flujo de efectivo acumulado (Art. 113-F)'
               : `Utilidad Fiscal: ${formatCurrency(reconciliation.utilidadFiscal)}`}
@@ -52,7 +53,7 @@ export function DeclaracionAnualKpiGrid({
         icon={<Calculator className="w-4 h-4" aria-hidden="true" />}
         iconTone="default"
         hint={
-          <span className="font-mono tabular-nums">
+          <span className={c0}>
             Renta Gravable: {formatCurrency(determination.ptuBase)}
           </span>
         }
@@ -71,7 +72,7 @@ export function DeclaracionAnualKpiGrid({
                 Aplica solo a PM Régimen General (Art. 14 LISR)
               </span>
             ) : (
-              <span className="font-mono tabular-nums">
+              <span className={c0}>
                 Ingresos Nom.: {formatCurrency(determination.ingresosNominales)}
               </span>
             )

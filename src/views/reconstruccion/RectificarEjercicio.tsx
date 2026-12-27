@@ -4,6 +4,7 @@ import { rectify, type Rectification, type RectificationAction, type Rectificati
 import type { RebuildWorkspace } from '../../lib/rebuild-workspace';
 import { presentMoney } from '../../shared/rebuild-comparison';
 import { DesaplicarEjercicio } from './DesaplicarEjercicio';
+import { c39 } from '../../components/ui/cls';
 
 type Props = { workspace:RebuildWorkspace; busy:boolean; refresh:()=>Promise<void> };
 type Selection = Pick<RectificationAction,'action'|'id'> & { details:Rectification };
@@ -56,7 +57,7 @@ export function ListaRectificaciones({ report, blocked, select }:{
       <p className="wrap-anywhere text-xs">Solicitud · {h.proposal} · Preparó {h.preparedBy} · {h.preparedAt}</p>
       {h.decision && <><p>Revisión · {h.reviewReason}</p>
         <p className="wrap-anywhere text-xs">Acuse · {h.decision} · Revisó {h.reviewedBy} · {h.reviewedAt}</p></>}
-      {blocked && h.status==='pending' && report.permission==='review' && <div className="flex flex-wrap gap-2">
+      {blocked && h.status==='pending' && report.permission==='review' && <div className={c39}>
         {h.canApprove ? <Button onClick={()=>select({action:'approve',id:h.proposal,details:h.details})}>{actions.approve}</Button> :
           <p>No es posible aprobar esta versión. Revisa la vigencia de la propuesta y quién la preparó.</p>}
         <Button onClick={()=>select({action:'reject',id:h.proposal,details:h.details})}>{actions.reject}</Button>
@@ -122,7 +123,7 @@ function Panel({workspace,busy,refresh}: Props) {
           <input maxLength={300} minLength={8} value={reason} onChange={e=>setReason(e.target.value)}
             className="mt-1 w-full rounded border bg-white p-2" placeholder="De 8 a 300 caracteres" />
         </label>
-        <div className="flex flex-wrap gap-2">
+        <div className={c39}>
           <Button onClick={()=>{select(undefined);setReason('');}}>Volver</Button>
           <Button variant="primary" disabled={reason.trim().length<8}
             onClick={()=>void request({action:choice.action,id:choice.id,request:crypto.randomUUID(),reason})}>

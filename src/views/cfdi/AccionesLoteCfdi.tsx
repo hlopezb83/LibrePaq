@@ -2,6 +2,7 @@ import { FileArchive, Loader2, ShieldCheck, Sparkles, Trash2, X } from 'lucide-r
 import { Button, InlineConfirm, Kbd, Select, StatusBadge } from '../../components/ui';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
 import type { useAccionesLote } from './CfdiBatchActionBar';
+import { c0, c130, c157, c192, c26, c4 } from '../../components/ui/cls';
 
 export function AccionesLoteCfdi(estado: ReturnType<typeof useAccionesLote>) {
   const {
@@ -33,8 +34,8 @@ export function AccionesLoteCfdi(estado: ReturnType<typeof useAccionesLote>) {
       }}
       className="p-3.5 rounded-2xl bg-white border border-blue-300 text-slate-900 flex flex-wrap items-center justify-between gap-3 shadow-sm"
     >
-      <div className="flex items-center gap-2.5" aria-live="polite">
-        <StatusBadge tone="blue" className="font-mono tabular-nums">
+      <div className={c130} aria-live="polite">
+        <StatusBadge tone="blue" className={c0}>
           {selectedCfdiIds.size}
         </StatusBadge>
         <span className="text-xs font-semibold text-slate-800">
@@ -44,7 +45,7 @@ export function AccionesLoteCfdi(estado: ReturnType<typeof useAccionesLote>) {
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={c4}>
         {!isReadOnlyClient && onChangeBatchGroupingMode && (
           <Select
             aria-label="Modo de agrupación de pólizas en lote"
@@ -95,7 +96,7 @@ export function AccionesLoteCfdi(estado: ReturnType<typeof useAccionesLote>) {
             }
             leftIcon={
               isBatchContabilizarPending ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                <Loader2 className={c157} aria-hidden="true" />
               ) : (
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               )
@@ -119,9 +120,9 @@ export function AccionesLoteCfdi(estado: ReturnType<typeof useAccionesLote>) {
             title="Consultar estatus vigente o cancelado ante el SAT y lista 69-B para los CFDIs seleccionados"
             leftIcon={
               isVerifySatBatchPending ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                <Loader2 className={c157} aria-hidden="true" />
               ) : (
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                <ShieldCheck className={c26} aria-hidden="true" />
               )
             }
           >
@@ -139,7 +140,7 @@ export function AccionesLoteCfdi(estado: ReturnType<typeof useAccionesLote>) {
             title="Descargar los XML originales seleccionados empaquetados en archivo .ZIP"
             leftIcon={
               isExportZipPending ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                <Loader2 className={c157} aria-hidden="true" />
               ) : (
                 <FileArchive className="w-3.5 h-3.5" aria-hidden="true" />
               )
@@ -185,7 +186,7 @@ export function AccionesLoteCfdi(estado: ReturnType<typeof useAccionesLote>) {
           aria-label={`Deseleccionar ${selectedCfdiIds.size} comprobante${selectedCfdiIds.size === 1 ? '' : 's'} (Escape)`}
           title="Limpiar selección actual (Esc)"
           leftIcon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
-          rightIcon={<Kbd className="hidden sm:inline-flex">Esc</Kbd>}
+          rightIcon={<Kbd className={c192}>Esc</Kbd>}
           onClick={() => {
             setConfirmDelete(false);
             onClearSelection();

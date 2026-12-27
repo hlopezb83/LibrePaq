@@ -4,6 +4,7 @@ import { Checkbox, StatusBadge } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankReconciliationResponse } from '../../shared/types';
 import type { BankBookMovementsTableProps } from './BankBookMovementsTable';
+import { c65 } from '../../components/ui/cls';
 
 type BankBookRowsProps = Pick<BankBookMovementsTableProps,
   'highlightAmount' | 'selectedBankDirection' | 'isWriteLocked' | 'selectedBookMovementIds' |
@@ -86,10 +87,10 @@ export function BankBookRows({
             {bm.referencia && <span className="xl:hidden">Ref. </span>}{bm.referencia}
           </td>
           <td className="py-2.5 px-4 text-slate-800 bank-concept max-w-[280px] whitespace-normal wrap-anywhere" title={bm.concepto}>{bm.concepto}</td>
-          <td className="py-2.5 px-4 text-right font-mono text-slate-900 font-semibold w-[130px] whitespace-nowrap tabular-nums">
+          <td className={c65}>
             {bm.cargoContable > 0 ? <><span className="xl:hidden">Cargo </span>{formatCurrency(bm.cargoContable)}</> : <span className="hidden xl:inline">—</span>}
           </td>
-          <td className="py-2.5 px-4 text-right font-mono text-slate-900 font-semibold w-[130px] whitespace-nowrap tabular-nums">
+          <td className={c65}>
             {bm.abonoContable > 0 ? <><span className="xl:hidden">Abono </span>{formatCurrency(bm.abonoContable)}</> : <span className="hidden xl:inline">—</span>}
           </td>
           <td className="py-2.5 px-4 text-center w-[170px] whitespace-nowrap">

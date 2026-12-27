@@ -15,6 +15,7 @@ import { approvedSupports, eligibleTransferSupport } from '../../lib/rebuild-nex
 import { ComisionIndependiente } from './ComisionIndependiente';
 
 import { Partidas, line } from './PartidasApertura';
+import { c2, c39 } from '../../components/ui/cls';
 
 const steps={prepare:'Preparar propuesta',review:'Revisar para el titular',approve:'Autorizar operación',reject:'Devolver propuesta'};
 export const kindText={entry:'Ajuste de diario',close:'Cierre y apertura siguiente'};
@@ -124,7 +125,7 @@ export function Accion({x,send}:{x:NextDiary;send:(cmd:NextCommand)=>void}) {
               onChange={e=>{setDate(e.target.value);setAdjust(false);}}/>
           </label>
           {date===x.year+'-12-31' && <label className="block">
-            <input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" name="nextAdjustment" type="checkbox" checked={adjust} onChange={e=>setAdjust(e.target.checked)}/> Ajuste de periodo 13
+            <input className={c2} name="nextAdjustment" type="checkbox" checked={adjust} onChange={e=>setAdjust(e.target.checked)}/> Ajuste de periodo 13
           </label>}
           <Partidas x={x} lines={lines} update={setLines}/>
         </>}
@@ -140,11 +141,11 @@ export function Accion({x,send}:{x:NextDiary;send:(cmd:NextCommand)=>void}) {
         {!documents.length && <p>Agrega el soporte fiscal del periodo y después actualiza el diario.</p>}</>}
       </>}
       {x.pending?.detail.adjustSat && allowed.includes('approve') && <label className="block">
-        <input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" name="satVerified" type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>
+        <input className={c2} name="satVerified" type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>
         {' '}Verifiqué la cancelación definitiva, el dictamen original, el soporte del ajuste y sus partidas. Queda pendiente la resolución fiscal.
       </label>}
       {reviewing && allowed.includes('approve') && <label className="block">
-        <input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" name="mandateVerified" type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>
+        <input className={c2} name="mandateVerified" type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>
         {' '}Verifiqué cada instrucción, su soporte y el tratamiento contable y fiscal de los fondos de terceros.
       </label>}
       <label className="block">Concepto o motivo de la decisión
@@ -156,7 +157,7 @@ export function Accion({x,send}:{x:NextDiary;send:(cmd:NextCommand)=>void}) {
       <p>{steps[choice.step]} · {preparing?operation:reviewLabel} · {x.year} · Revisión {x.revision}</p>
       <Button onClick={()=>setChoice(undefined)}>Volver</Button>{' '}
       <Button variant="primary" onClick={()=>send(choice)}>Confirmar en el diario de prueba</Button>
-    </div>:<div className="flex flex-wrap gap-2">
+    </div>:<div className={c39}>
       {allowed.map(s=><Button key={s} disabled={!valid || (!!(reviewing || x.pending?.detail.adjustSat) && s==='approve' && !checked)} onClick={()=>choose(s)}>{correction && preparing?'Enviar ajuste a revisión':mandates?'Enviar encargos a revisión':refund?'Enviar reembolso a revisión':transfer?'Enviar traspaso a revisión':independent?'Enviar comisión a revisión':pay?'Enviar aplicación a revisión':steps[s]}</Button>)}
     </div>}
   </div>;

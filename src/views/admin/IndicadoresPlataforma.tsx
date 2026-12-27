@@ -1,6 +1,7 @@
 import { ShieldCheck, ExternalLink } from 'lucide-react';
 import { AdminErrorBanner, SectionCard, StatusBadge, getButtonClasses } from '../../components/ui';
 import type { useIndicadoresPlataforma } from './SuperAdminMetricsCards';
+import { c51 } from '../../components/ui/cls';
 
 export function IndicadoresPlataforma(estado: ReturnType<typeof useIndicadoresPlataforma>) {
   const {
@@ -15,7 +16,7 @@ export function IndicadoresPlataforma(estado: ReturnType<typeof useIndicadoresPl
             <ShieldCheck className="w-5 h-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className={c51}>
               <h2 className="text-sm sm:text-base font-bold text-slate-900">Infraestructura Cloud en Producción</h2>
               <StatusBadge tone={statusConfig.tone} dot>
                 {statusConfig.label}
@@ -27,7 +28,7 @@ export function IndicadoresPlataforma(estado: ReturnType<typeof useIndicadoresPl
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className={c51}>
           <a
             href="https://supabase.com/dashboard"
             target="_blank"

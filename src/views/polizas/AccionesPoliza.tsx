@@ -3,6 +3,7 @@ import { LibreCargaConcept } from './LibreCargaConcept';
 import { Button, IconButton, InlineConfirm } from '../../components/ui';
 import type { prepararAccionesPoliza } from './PolizaCardActions';
 import { RevisionDeAsiento } from './RevisionDeAsiento';
+import { c128, c150, c24, c35, c69 } from '../../components/ui/cls';
 
 export function AccionesPoliza(estado: ReturnType<typeof prepararAccionesPoliza>) {
   const {
@@ -15,7 +16,7 @@ export function AccionesPoliza(estado: ReturnType<typeof prepararAccionesPoliza>
   } = estado;
 
   const other = (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className={c35}>
       {onPrintPoliza && (
         <Button
           variant="secondary"
@@ -23,8 +24,8 @@ export function AccionesPoliza(estado: ReturnType<typeof prepararAccionesPoliza>
           onClick={() => onPrintPoliza(pol)}
           title="Imprimir / Exportar póliza en PDF formal"
           aria-label={`Imprimir PDF de póliza ${pol.tipo} #${pol.folio}`}
-          leftIcon={<Printer className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
-          className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0"
+          leftIcon={<Printer className={c24} aria-hidden="true" />}
+          className={c128}
         >
           <span className="hidden sm:inline">PDF</span>
         </Button>
@@ -38,12 +39,12 @@ export function AccionesPoliza(estado: ReturnType<typeof prepararAccionesPoliza>
         aria-label={`Copiar asiento de póliza ${pol.tipo} #${pol.folio}`}
         leftIcon={
           copiedPolizaId === pol.id ? (
-            <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+            <Check className={c150} aria-hidden="true" />
           ) : (
-            <Copy className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+            <Copy className={c24} aria-hidden="true" />
           )
         }
-        className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0"
+        className={c128}
       >
         {copiedPolizaId === pol.id ? (
           <span className="text-emerald-700 font-semibold">Copiado</span>
@@ -151,7 +152,7 @@ export function AccionesPoliza(estado: ReturnType<typeof prepararAccionesPoliza>
               : 'Eliminar póliza'
           }
           ariaLabel={`Eliminar póliza ${pol.tipo} #${pol.folio}`}
-          className="text-slate-600 hover:text-red-700 hover:bg-red-50"
+          className={c69}
           icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
         />
       )}
@@ -180,7 +181,7 @@ export function AccionesPoliza(estado: ReturnType<typeof prepararAccionesPoliza>
         }
         aria-label={`Editar póliza ${pol.tipo} #${pol.folio}`}
         leftIcon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
-        className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0"
+        className={c128}
       >
         <span>Editar</span>
       </Button>

@@ -6,6 +6,7 @@ import { AdminPaginationBar, AdminSearchInput, AlertBanner, Button, EmptyState, 
 import { controlAllowed, cloudSupportSession, getIntegrationPanel, states, type AdminLink } from '../../lib/librecarga/admin';
 import { formatAdminDateTime } from './adminFormatters';
 import { IntegrationDetail, LinkState } from './IntegrationDetail';
+import { c168 } from '../../components/ui/cls';
 
 export function AdminIntegrations({ actor, initialCompany }: { actor: string; initialCompany?: string }) {
   const session = useQuery({
@@ -118,10 +119,10 @@ function DirectoryRows({ rows, open }: { rows: AdminLink[]; open: (id: string) =
     >
       <thead className="bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
         <tr>
-          <th scope="col" className="py-2.5 px-3 border-b border-slate-200 bg-slate-50">Empresa y RFC</th>
-          <th scope="col" className="py-2.5 px-3 border-b border-slate-200 bg-slate-50">Estado</th>
-          <th scope="col" className="py-2.5 px-3 border-b border-slate-200 bg-slate-50">Último contacto</th>
-          <th scope="col" className="py-2.5 px-3 border-b border-slate-200 bg-slate-50">En cola / fallidos</th>
+          <th scope="col" className={c168}>Empresa y RFC</th>
+          <th scope="col" className={c168}>Estado</th>
+          <th scope="col" className={c168}>Último contacto</th>
+          <th scope="col" className={c168}>En cola / fallidos</th>
           <th scope="col" className="py-2.5 px-3 border-b border-slate-200 bg-slate-50 text-right">Acciones</th>
         </tr>
       </thead>

@@ -3,6 +3,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { type CfdiSortField } from '../../lib/services/cfdi-display.helpers';
 import { columnHelper } from './cfdiColumnasBase';
 import type { UseCfdiColumnsProps } from './useCfdiColumns';
+import { c132, c191 } from '../../components/ui/cls';
 
 type Props = Pick<UseCfdiColumnsProps,
   'onToggleSort'
@@ -15,7 +16,7 @@ export function columnasImportesCfdi({
 }: Props) {
   return columnHelper.columns([
     columnHelper.accessor('subtotal', {
-      header: () => <div className="text-right whitespace-nowrap">Base / Subt.</div>,
+      header: () => <div className={c132}>Base / Subt.</div>,
       cell: (info) => {
         const row = info.row.original;
         const isCancelled = row.statusSat === 'CANCELADO';
@@ -34,7 +35,7 @@ export function columnasImportesCfdi({
       }
     }),
     columnHelper.accessor('ivaTrasladado', {
-      header: () => <div className="text-right whitespace-nowrap">IVA</div>,
+      header: () => <div className={c132}>IVA</div>,
       cell: (info) => (
         <div className={`text-right font-mono whitespace-nowrap tabular-nums ${info.row.original.statusSat === 'CANCELADO' ? 'line-through decoration-slate-500 text-slate-600' : 'text-slate-800'}`}>
           {formatCurrency(info.getValue())}
@@ -43,7 +44,7 @@ export function columnasImportesCfdi({
     }),
     columnHelper.display({
       id: 'retenciones',
-      header: () => <div className="text-right whitespace-nowrap">Retenc.</div>,
+      header: () => <div className={c132}>Retenc.</div>,
       cell: (info) => {
         const row = info.row.original;
         const totalRet = row.isrRetenido + row.ivaRetenido;
@@ -86,11 +87,11 @@ export function columnasImportesCfdi({
             {(isFx || row.isForeignNoCfdi || row.tipoCambioInvalido === true) && (
               <div className="flex items-center justify-end gap-1 flex-wrap">
                 {row.tipoCambioInvalido === true ? (
-                  <StatusBadge tone="red" shape="tag" className="font-mono text-[11px]">
+                  <StatusBadge tone="red" shape="tag" className={c191}>
                     {cur} · TC inválido
                   </StatusBadge>
                 ) : isFx ? (
-                  <StatusBadge tone="blue" shape="tag" className="font-mono text-[11px]">
+                  <StatusBadge tone="blue" shape="tag" className={c191}>
                     {cur} · TC {(row.tipoCambio || 1).toFixed(2)}
                   </StatusBadge>
                 ) : null}

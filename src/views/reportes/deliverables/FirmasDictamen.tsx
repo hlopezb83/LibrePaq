@@ -1,6 +1,7 @@
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { AlertBanner, Button, FormField, getButtonClasses, InlineConfirm, Textarea } from '../../../components/ui';
 import type { useConfiguracionDictamen } from './DeliverableConfigTab';
+import { c171, c38, c4, c8 } from '../../../components/ui/cls';
 
 type Estado = ReturnType<typeof useConfiguracionDictamen>;
 
@@ -18,13 +19,13 @@ export function FirmasDictamen({
   } = estado;
   return (
     <div className="border-t border-slate-200 pt-4 space-y-3 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={c171}>
         <div>
-          <div className="font-bold text-slate-900">Logotipo del Despacho (Opcional)</div>
-          <p className="text-[11px] text-slate-600">Se muestra en los encabezados impresos y PDF (máx. 500 KB).</p>
+          <div className={c38}>Logotipo del Despacho (Opcional)</div>
+          <p className={c8}>Se muestra en los encabezados impresos y PDF (máx. 500 KB).</p>
         </div>
         {!isReadOnly && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={c4}>
             <label
               htmlFor="deliv-logo-upload"
               className={getButtonClasses(
@@ -73,7 +74,7 @@ export function FirmasDictamen({
       {logoDataUrl && (
         <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 inline-flex items-center gap-3">
           <img src={logoDataUrl} alt="Logotipo del despacho" width={160} height={48} className="max-h-12 w-auto object-contain rounded" />
-          <span className="text-[11px] text-slate-600">Vista previa del membrete</span>
+          <span className={c8}>Vista previa del membrete</span>
         </div>
       )}
 

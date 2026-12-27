@@ -1,5 +1,6 @@
 import { CheckCircle2, Database, FileCode2, Layers, ReceiptText, RefreshCw, ShieldAlert } from 'lucide-react';
 import { Button, KpiCard, SectionCard } from '../../components/ui';
+import { c34, c9 } from '../../components/ui/cls';
 
 interface AjustesRespaldosMetricsCardProps {
   companyRfc: string;
@@ -25,9 +26,9 @@ export function AjustesRespaldosMetricsCard({
 
   return (
     <SectionCard as="div" bodyClassName="space-y-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className={c9}>
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
-          <Database className="w-4 h-4 text-blue-700" aria-hidden="true" />
+          <Database className={c34} aria-hidden="true" />
           Métricas de Almacenamiento Contable ({companyRfc})
         </h3>
         {isErrorMetrics && refetchMetrics && (

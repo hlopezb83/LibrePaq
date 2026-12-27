@@ -4,6 +4,7 @@ import { EmptyState, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { FixedAssetWithCalculation } from '../../shared/types';
 import { ActivosFijosFilas } from './ActivosFijosFilas';
+import { c100, c14, c220 } from '../../components/ui/cls';
 
 export interface ActivosFijosTableProps {
   assets: FixedAssetWithCalculation[];
@@ -53,17 +54,17 @@ export function ActivosFijosTable({
       className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xl"
     >
       <thead className="sticky top-0 z-10">
-        <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+        <tr className={c14}>
           <th scope="col" className="py-2 px-2.5">Código / Bien</th>
           <th scope="col" className="py-2 px-2.5 whitespace-nowrap">Adquisición</th>
-          <th scope="col" className="py-2 px-2.5 text-right whitespace-nowrap">MOI</th>
-          <th scope="col" className="py-2 px-2.5 text-right whitespace-nowrap">Tasa / Meses</th>
-          <th scope="col" className="py-2 px-2.5 text-right whitespace-nowrap">Dep. Contable</th>
-          <th scope="col" className="py-2 px-2.5 text-right whitespace-nowrap">INPC</th>
-          <th scope="col" className="py-2 px-2.5 text-right whitespace-nowrap">Dep. Fiscal Act.</th>
-          <th scope="col" className="py-2 px-2.5 text-right whitespace-nowrap">Valor Libros</th>
+          <th scope="col" className={c100}>MOI</th>
+          <th scope="col" className={c100}>Tasa / Meses</th>
+          <th scope="col" className={c100}>Dep. Contable</th>
+          <th scope="col" className={c100}>INPC</th>
+          <th scope="col" className={c100}>Dep. Fiscal Act.</th>
+          <th scope="col" className={c100}>Valor Libros</th>
           <th scope="col" className="py-2 px-2.5 text-center whitespace-nowrap">Estatus</th>
-          <th scope="col" className="py-2 px-2.5 text-right whitespace-nowrap">Acciones</th>
+          <th scope="col" className={c100}>Acciones</th>
         </tr>
       </thead>
       <ActivosFijosFilas
@@ -77,7 +78,7 @@ export function ActivosFijosTable({
             <td colSpan={2} className="py-2.5 px-2.5 font-sans text-right uppercase tracking-wider text-slate-700">
               Totales ({assets.length} activos):
             </td>
-            <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">{formatCurrency(totalMoi)}</td>
+            <td className={c220}>{formatCurrency(totalMoi)}</td>
             <td />
             <td className="py-2.5 px-2.5 text-right text-blue-800 whitespace-nowrap tabular-nums">
               {formatCurrency(totalDepContable)}
@@ -86,7 +87,7 @@ export function ActivosFijosTable({
             <td className="py-2.5 px-2.5 text-right text-emerald-800 whitespace-nowrap tabular-nums">
               {formatCurrency(totalDepFiscal)}
             </td>
-            <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
+            <td className={c220}>
               {formatCurrency(totalValorLibros)}
             </td>
             <td colSpan={2} />

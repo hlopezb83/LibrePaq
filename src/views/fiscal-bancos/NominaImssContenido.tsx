@@ -5,6 +5,7 @@ import { NominaKpiAmarreSection } from './NominaKpiAmarreSection';
 import { NominaProvisionPreviewTable } from './NominaProvisionPreviewTable';
 import { NominaSuaIsnFormGrid } from './NominaSuaIsnFormGrid';
 import type { usePanelNomina } from './NominaImssTab';
+import { c0, c1, c15, c194, c4, c6 } from '../../components/ui/cls';
 
 export function NominaImssContenido(estado: ReturnType<typeof usePanelNomina>) {
   const {
@@ -19,7 +20,7 @@ export function NominaImssContenido(estado: ReturnType<typeof usePanelNomina>) {
 
   if (isErrCfdis || isErrRep) {
     return (
-      <div role="alert" className="max-w-lg mx-auto my-8">
+      <div role="alert" className={c194}>
         <EmptyState
           variant="card"
           tone="red"
@@ -58,8 +59,8 @@ export function NominaImssContenido(estado: ReturnType<typeof usePanelNomina>) {
           <div className="flex items-center gap-2.5 min-w-0">
             <Calculator className="w-5 h-5 text-blue-700 shrink-0" aria-hidden="true" />
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 id="nomina-sua-isn-heading" className="text-sm font-bold text-slate-900">Provisión Mensual SUA (IMSS / RCV / INFONAVIT) e ISN Estatal</h2>
+              <div className={c4}>
+                <h2 id="nomina-sua-isn-heading" className={c15}>Provisión Mensual SUA (IMSS / RCV / INFONAVIT) e ISN Estatal</h2>
                 {existingSuaPoliza && (
                   <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>
                     Póliza SUA/ISN (#{existingSuaPoliza.folio})
@@ -67,7 +68,7 @@ export function NominaImssContenido(estado: ReturnType<typeof usePanelNomina>) {
                 )}
                 {isDirty && <StatusBadge tone="amber">Cambios sin guardar</StatusBadge>}
               </div>
-              <p className="text-xs text-slate-600">Calcula el Impuesto Sobre Nómina estatal (tasa editable y persistente por periodo) y genera la póliza cuadrada</p>
+              <p className={c1}>Calcula el Impuesto Sobre Nómina estatal (tasa editable y persistente por periodo) y genera la póliza cuadrada</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -107,7 +108,7 @@ export function NominaImssContenido(estado: ReturnType<typeof usePanelNomina>) {
             <AlertBanner
               tone="warning"
               action={
-                <div className="flex items-center gap-2">
+                <div className={c6}>
                   <Button size="sm" variant="secondary" autoFocus onClick={() => setConfirmPoliza(false)}>
                     Cancelar
                   </Button>
@@ -130,7 +131,7 @@ export function NominaImssContenido(estado: ReturnType<typeof usePanelNomina>) {
               {existingSuaPoliza
                 ? `Ya existe una póliza SUA/ISN (#${existingSuaPoliza.folio}) en este periodo. ¿Deseas generar otra póliza de DIARIO por `
                 : 'Se generará una póliza de DIARIO por '}
-              <strong className="font-mono tabular-nums">{formatCurrency(provision.totalProvision)}</strong> con fecha <strong className="font-mono">{formatShortDate(polizaDate)}</strong>.
+              <strong className={c0}>{formatCurrency(provision.totalProvision)}</strong> con fecha <strong className="font-mono">{formatShortDate(polizaDate)}</strong>.
             </AlertBanner>
           </div>
         )}

@@ -4,6 +4,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { exportFixedAssetsXlsx } from './ActivosFijosExport';
 import type { usePanelActivosFijos } from './ActivosFijosTab';
+import { c1, c15, c34, c6, c94 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof usePanelActivosFijos>;
 
@@ -26,16 +27,16 @@ export function ActivosFijosAcciones({
         <div className="flex items-start gap-2.5 min-w-0">
           <Building className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-slate-900">
+            <h2 className={c15}>
               Cédula de Activos Fijos y Depreciación Mensual (Contable vs Fiscal INPC)
             </h2>
-            <p className="text-xs text-slate-600">
+            <p className={c1}>
               Registra activos nuevos o migrados, edita meses depreciados, da de baja o genera la póliza mensual
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className={c94}>
           <Button
             variant="export-outline"
             loading={isExportingXlsx}
@@ -61,7 +62,7 @@ export function ActivosFijosAcciones({
           <Button
             variant="secondary"
             onClick={() => fa.setIsInpcModalOpen(true)}
-            leftIcon={<BookOpen className="w-4 h-4 text-blue-700" aria-hidden="true" />}
+            leftIcon={<BookOpen className={c34} aria-hidden="true" />}
           >
             Catálogo INPC / DOF
           </Button>
@@ -106,7 +107,7 @@ export function ActivosFijosAcciones({
             tone="warning"
             title={`¿Confirmas registrar la póliza de Diario de Depreciación del periodo P${String(fa.activePeriod).padStart(2, '0')}/${year}?`}
             action={
-              <div className="flex items-center gap-2">
+              <div className={c6}>
                 <Button size="sm" variant="secondary" autoFocus onClick={() => setConfirmDepPoliza(false)}>
                   Cancelar
                 </Button>

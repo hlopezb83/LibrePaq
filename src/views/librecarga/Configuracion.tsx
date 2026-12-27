@@ -7,6 +7,7 @@ import { catalog, issueCode, mappingOptions, revoke, saveMapping } from '../../l
 import type { Link } from '../../lib/librecarga/types';
 import { input, message } from './comun';
 import { useBankSettings } from './BancosOrigen';
+import { c1, c116, c13, c243, c252 } from '../../components/ui/cls';
 
 const commonKeys = [
   'clearing:payment', 'clearing:receipt', 'cash:MXN', 'cash:USD', 'cash:EUR',
@@ -44,11 +45,11 @@ export function Conexion({ company, link }: { company: string; link: Link | null
   }, [code, company, link?.active, qc]);
   return (
     <SectionCard title='Conexión'>
-      <div className='space-y-3 text-xs text-slate-700'>
+      <div className={c252}>
         {link
           ? <p>{link.active ? 'Conectada' : 'Revocada'} · RFC <span className='font-mono'>{link.rfc}</span> · Inicio de la integración {link.cutoff} (inclusive)</p>
           : <p className='text-slate-600'>La empresa aún no tiene conexión.</p>}
-        <p className='text-xs text-slate-600'>
+        <p className={c1}>
           En LibreCarga eliges desde qué día incluir movimientos. Los saldos anteriores pendientes se revisan
           como saldos iniciales. La conexión inicia en pausa y los envíos se activan en LibreCarga.
         </p>
@@ -131,8 +132,8 @@ export function Equivalencias({ company, initialKey = '', onSaved }: {
   return (<>
     {panel}
     <SectionCard title='Equivalencias contables'>
-      <div className='space-y-3 text-xs text-slate-700'>
-        <label className='block font-medium text-slate-700'>
+      <div className={c252}>
+        <label className={c13}>
           Clave de LibreCarga<input
             list='lc-claves'
             disabled={loadingKeys || save.isPending}
@@ -147,7 +148,7 @@ export function Equivalencias({ company, initialKey = '', onSaved }: {
             ? <span role='status' className='mt-1 block text-xs font-normal text-slate-600'>Cargando claves de la empresa…</span>
             : <datalist id='lc-claves'>{keys.map((k) => <option key={k} value={k} />)}</datalist>}
         </label>
-        <label className='block font-medium text-slate-700'>
+        <label className={c13}>
           {segment ? 'Segmento de negocio' : 'Cuenta afectable de LibrePaq'}
           <select className={input + ' erp-select-standalone'} value={value} disabled={save.isPending} onChange={(e) => setValue(e.target.value)}>
             <option value=''>Seleccionar</option>
@@ -176,8 +177,8 @@ export function Equivalencias({ company, initialKey = '', onSaved }: {
         {q.error && <p role='alert'>{message(q.error)}</p>}
         {feedback && <p role='status'>{feedback}</p>}
         {!!mappings?.length && ids && (
-          <details className='rounded-xl border border-slate-200 bg-slate-50 p-3'>
-            <summary className='cursor-pointer font-semibold text-slate-700'>Equivalencias configuradas ({mappings.length})</summary>
+          <details className={c243}>
+            <summary className={c116}>Equivalencias configuradas ({mappings.length})</summary>
             <ul className='mt-2 space-y-1'>
               {mappings.map((m) => (
                 <li key={m.key} className='font-mono'>

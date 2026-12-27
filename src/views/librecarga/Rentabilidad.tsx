@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { SectionCard, TableShell } from '../../components/ui';
 import { pageSize, profit } from '../../lib/librecarga/servicio';
 import { message, money, Pager } from './comun';
+import { c0, c1, c103, c155, c42, c5, c85 } from '../../components/ui/cls';
 
 export function Rentabilidad({ company }: { company: string }) {
   const [page, setPage] = useState(0);
@@ -10,18 +11,18 @@ export function Rentabilidad({ company }: { company: string }) {
   return (
     <SectionCard title='Rentabilidad por embarque'>
       {q.error
-        ? <p role='alert' className='rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800'>{message(q.error)}</p>
+        ? <p role='alert' className={c5}>{message(q.error)}</p>
         : q.isPending
-        ? <p className='text-xs text-slate-600'>Cargando rentabilidad…</p>
+        ? <p className={c1}>Cargando rentabilidad…</p>
         : !q.data.rows.length
-        ? <p className='text-xs text-slate-600'>Sin partidas aprobadas distribuidas a embarques.</p>
+        ? <p className={c1}>Sin partidas aprobadas distribuidas a embarques.</p>
         : (
           <div className='@container space-y-3'>
             <ul className='grid gap-3 @[36rem]:grid-cols-2 @[52rem]:hidden' aria-label='Rentabilidad por embarque y segmento'>
               {q.data.rows.map((r, i) => (
                 <li key={i} className='rounded-xl border border-slate-200 p-3 text-xs wrap-anywhere'>
                   <p className='font-mono font-semibold text-slate-900'>{r.reference}</p>
-                  <p className='text-slate-600'>{r.mode} · <span className='font-mono tabular-nums'>{r.ejercicio}-{r.periodo}</span></p>
+                  <p className='text-slate-600'>{r.mode} · <span className={c0}>{r.ejercicio}-{r.periodo}</span></p>
                   <p className='mt-1 text-slate-600'>Segmento · {r.segment}</p>
                   <dl className='mt-2 space-y-1 border-t border-slate-200 pt-2 tabular-nums'>
                     {[
@@ -40,7 +41,7 @@ export function Rentabilidad({ company }: { company: string }) {
             </ul>
             <TableShell caption='Rentabilidad por embarque y segmento' className='hidden @[52rem]:block' tableClassName='text-xs tabular-nums [&_td]:p-2 [&_th]:p-2'>
               <thead>
-                <tr className='border-b border-slate-200 bg-slate-50 text-slate-600'>
+                <tr className={c85}>
                   <th className='sticky left-0 z-10 bg-slate-50 font-semibold dark:bg-slate-900'>Embarque</th>
                   <th className='font-semibold'>Segmento</th>
                   <th className='font-semibold'>Modo</th>
@@ -50,15 +51,15 @@ export function Rentabilidad({ company }: { company: string }) {
                   <th className='text-right font-semibold'>Utilidad MXN</th>
                 </tr>
               </thead>
-              <tbody className='divide-y divide-slate-200'>
+              <tbody className={c42}>
                 {q.data.rows.map((r, i) => (
                   <tr key={i}>
                     <td className='sticky left-0 bg-white font-mono font-medium wrap-anywhere dark:bg-slate-900'>{r.reference}</td>
                     <td className='wrap-anywhere'>{r.segment}</td>
                     <td className='wrap-anywhere'>{r.mode}</td>
-                    <td className='font-mono tabular-nums whitespace-nowrap'>{r.ejercicio}-{r.periodo}</td>
-                    <td className='text-right font-mono tabular-nums whitespace-nowrap'>{money(r.revenue)}</td>
-                    <td className='text-right font-mono tabular-nums whitespace-nowrap'>{money(r.costs)}</td>
+                    <td className={c103}>{r.ejercicio}-{r.periodo}</td>
+                    <td className={c155}>{money(r.revenue)}</td>
+                    <td className={c155}>{money(r.costs)}</td>
                     <td className='text-right font-mono tabular-nums whitespace-nowrap font-semibold'>{money(r.profit)}</td>
                   </tr>
                 ))}

@@ -1,5 +1,6 @@
 import { validFeeRate, feeNet, type FeeDetail, type FeeChoice, type FeeProof } from '../../lib/rebuild-payment-fee';
 import { formatAmount, presentMoney } from '../../shared/rebuild-comparison';
+import { c2 } from '../../components/ui/cls';
 
 const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 type Props={fee?:FeeChoice;update:(value?:FeeChoice)=>void;documents:readonly FeeProof[];
@@ -30,7 +31,7 @@ export function ComisionTransferencia({fee,update,documents,amount,currency,date
     <legend className="font-medium">Desglose de la salida · {presentMoney(amount)} {currency}</legend>
     <p>Si el banco incluyó su comisión en este mismo cargo, sepárala antes de distribuir el pago.
       Si aparece en otro renglón, concíliala por separado.</p>
-    <label className="block"><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" type="checkbox" name="feeIncluded" checked={!!fee}
+    <label className="block"><input className={c2} type="checkbox" name="feeIncluded" checked={!!fee}
       onChange={e=>update(e.target.checked?{amount:'',vat:'',document:''}:undefined)}/> El cargo incluye comisión bancaria</label>
     {fee && <>
       <div className="grid gap-2 sm:grid-cols-2">

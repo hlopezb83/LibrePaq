@@ -1,5 +1,6 @@
 import { Checkbox, FormField, Input, Select } from '../../components/ui';
 import type { Anexo24UiOptions } from './Anexo24OptionsBar';
+import { c131 } from '../../components/ui/cls';
 
 export function OpcionesEnvioBalanza({ options, onChange }: {
   options: Anexo24UiOptions; onChange: (value: Anexo24UiOptions) => void;
@@ -15,7 +16,7 @@ export function OpcionesEnvioBalanza({ options, onChange }: {
           onChange={(e) =>
             onChange({ ...options, tipoEnvio: e.target.value === 'C' ? 'C' : 'N' })
           }
-          className="font-semibold text-slate-800"
+          className={c131}
         >
           <option value="N">N — Normal (BN.xml)</option>
           <option value="C">C — Complementaria (BC.xml)</option>
@@ -50,7 +51,7 @@ export function OpcionesEnvioBalanza({ options, onChange }: {
           onChange={(e) =>
             onChange({ ...options, balanzaLevel: e.target.value === 'N2' ? 'N2' : 'ALL' })
           }
-          className="font-semibold text-slate-800"
+          className={c131}
         >
           <option value="ALL">Todas las cuentas (N1–N3)</option>
           <option value="N2">Solo Subcuentas (Hasta N2)</option>

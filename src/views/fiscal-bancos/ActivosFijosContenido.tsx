@@ -8,6 +8,7 @@ import { ActivosFijosTable } from './ActivosFijosTable';
 import { InpcCatalogModal } from './InpcCatalogModal';
 import type { usePanelActivosFijos } from './ActivosFijosTab';
 import { ActivosFijosAcciones } from './ActivosFijosAcciones';
+import { c194 } from '../../components/ui/cls';
 
 export function ActivosFijosContenido(estado: ReturnType<typeof usePanelActivosFijos>) {
   const {
@@ -18,7 +19,7 @@ export function ActivosFijosContenido(estado: ReturnType<typeof usePanelActivosF
   return (
     <div className="space-y-5">
       {fa.isErrorAssets ? (
-        <div role="alert" className="max-w-lg mx-auto my-8">
+        <div role="alert" className={c194}>
           <EmptyState
             variant="card"
             tone="red"

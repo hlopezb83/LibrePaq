@@ -19,6 +19,7 @@ import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
 import { useSueldos605ManualInputs } from '../../lib/regime-605-mode';
 import { computeSueldos605AnnualSummary } from '../../shared/engine/sueldos-605.engine';
+import { c12, c246, c257, c31, c34, c4, c6 } from '../../components/ui/cls';
 
 export function Dashboard605View() {
   const { activeCompany, activeCompanyId } = useCompany();
@@ -52,7 +53,7 @@ export function Dashboard605View() {
         subtitle={`${activeCompany?.name || ''} · Régimen 605 Sueldos y Salarios`}
         titleBadge={<StatusBadge tone="emerald">Modo Asalariado 605</StatusBadge>}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={c4}>
             <Link to="/add" className={getButtonClasses('secondary', 'md')}>
               <CloudDownload className="w-4 h-4" aria-hidden="true" />
               <span>Descargar XMLs del SAT</span>
@@ -70,14 +71,14 @@ export function Dashboard605View() {
           label="Ingresos Nómina (Gravado)"
           value={isLoading ? '...' : formatCurrency(summary.totalGravado)}
           hint={`Exento: ${formatCurrency(summary.totalExento)} · ${summary.recibosCount} recibo(s)`}
-          icon={<Wallet className="w-4 h-4 text-blue-700" aria-hidden="true" />}
+          icon={<Wallet className={c34} aria-hidden="true" />}
           tone="blue"
         />
         <KpiCard
           label="ISR Retenido por Patrones"
           value={isLoading ? '...' : formatCurrency(summary.totalIsrRetenido)}
           hint={`Nómina: ${formatCurrency(summary.totalIsrRetenidoNomina)}`}
-          icon={<ShieldCheck className="w-4 h-4 text-blue-700" aria-hidden="true" />}
+          icon={<ShieldCheck className={c34} aria-hidden="true" />}
           tone="blue"
         />
         <KpiCard
@@ -119,7 +120,7 @@ export function Dashboard605View() {
         <ul className="space-y-1.5 text-xs text-slate-700">
           {summary.motivosObligacion.length > 0 ? (
             summary.motivosObligacion.map((m, i) => (
-              <li key={i} className="flex items-center gap-2">
+              <li key={i} className={c6}>
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
                 <span>{m}</span>
               </li>
@@ -154,13 +155,13 @@ export function Dashboard605View() {
             <thead className="bg-slate-50 text-slate-600">
               <tr>
                 <th className="text-left px-3 py-2 font-semibold">Patrón</th>
-                <th className="text-right px-3 py-2 font-semibold">Recibos</th>
-                <th className="text-right px-3 py-2 font-semibold">Gravado</th>
-                <th className="text-right px-3 py-2 font-semibold">Exento</th>
-                <th className="text-right px-3 py-2 font-semibold">ISR Retenido</th>
+                <th className={c246}>Recibos</th>
+                <th className={c246}>Gravado</th>
+                <th className={c246}>Exento</th>
+                <th className={c246}>ISR Retenido</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className={c12}>
               {summary.employers.map((emp) => (
                 <tr key={emp.rfc} className="hover:bg-slate-50/70">
                   <td className="px-3 py-2.5">
@@ -168,11 +169,11 @@ export function Dashboard605View() {
                       <Building2 className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
                       <span className="truncate max-w-xs">{emp.nombre}</span>
                     </div>
-                    <div className="font-mono text-[11px] text-slate-600">{emp.rfc}</div>
+                    <div className={c31}>{emp.rfc}</div>
                   </td>
-                  <td className="px-3 py-2.5 text-right font-mono tabular-nums">{emp.recibosCount}</td>
-                  <td className="px-3 py-2.5 text-right font-mono tabular-nums">{formatCurrency(emp.gravado)}</td>
-                  <td className="px-3 py-2.5 text-right font-mono tabular-nums">{formatCurrency(emp.exento)}</td>
+                  <td className={c257}>{emp.recibosCount}</td>
+                  <td className={c257}>{formatCurrency(emp.gravado)}</td>
+                  <td className={c257}>{formatCurrency(emp.exento)}</td>
                   <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900">
                     {formatCurrency(emp.isrRetenido)}
                   </td>

@@ -4,6 +4,7 @@ import type { RebuildWorkspace } from '../../lib/rebuild-workspace';
 import { confirmYear, loadYear, stepsFor, type YearPreview, type YearStep } from '../../lib/rebuild-year';
 import { presentMoney } from '../../shared/rebuild-comparison';
 import { Celda, TablaEjercicio } from './TablaEjercicio';
+import { c39, c72 } from '../../components/ui/cls';
 
 type Props = {workspace:RebuildWorkspace;busy:boolean;refresh:()=>Promise<void>};
 const names = { seal:'Sellar informe anual', review:'Aprobar contenido', reject:'Devolver al preparador', activate:'Confirmar cambio anual' };
@@ -100,14 +101,14 @@ export function VersionEjercicio({workspace:w,busy,refresh}:Props) {
             {originals.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}
           </select></label>}
         {stepsFor(w,report).length>0 && <label className="block">Motivo y controles comprobados
-          <textarea name="yearReason" className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" maxLength={400} value={reason}
+          <textarea name="yearReason" className={c72} maxLength={400} value={reason}
             onChange={e=>{setReason(e.target.value);setChoice(undefined);}} /></label>}
         {choice ? <div className="space-y-2 rounded-lg bg-indigo-50 p-3">
           <p><strong>{names[choice.step]}</strong> · {w.year} · Destino {report.target===report.draftId?'B':'A'} · Periodos 1 a 13</p>
           <p>{reason}</p>
           <Button onClick={()=>setChoice(undefined)}>Volver</Button>{' '}
           <Button variant="primary" onClick={()=>void perform(true)}>Confirmar en el laboratorio</Button>
-        </div> : <div className="flex flex-wrap gap-2">{stepsFor(w,report).map(step=>
+        </div> : <div className={c39}>{stepsFor(w,report).map(step=>
           <Button key={step} disabled={!selected || reason.trim().length<12}
             onClick={()=>setChoice({step,request:crypto.randomUUID()})}>{names[step]}</Button>)}</div>}
       </>}

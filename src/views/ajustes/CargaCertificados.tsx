@@ -2,6 +2,7 @@ import { Eye, EyeOff, X } from 'lucide-react';
 import { FormField, IconButton, Input } from '../../components/ui';
 import type { useFormularioEfirma } from './AjustesEfirmaTab';
 import { makeFielDropHandlers, getDropzoneClass } from './archivosEfirma';
+import { c225, c8 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof useFormularioEfirma>;
 
@@ -18,7 +19,7 @@ export function CargaCertificados({
   } = estado;
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className={c225}>
         {dropzoneFields.map((dz) => {
           const FieldIcon = dz.Icon;
           return (
@@ -51,7 +52,7 @@ export function CargaCertificados({
                 />
                 <FieldIcon className={`w-5 h-5 ${dz.iconClass}`} aria-hidden="true" />
                 <span className="text-xs font-bold truncate max-w-full">{dz.fileNameLabel}</span>
-                <span id={dz.hintId} className="text-[11px] text-slate-600">{dz.hintText}</span>
+                <span id={dz.hintId} className={c8}>{dz.hintText}</span>
               </label>
               {dz.file && !isReadOnly && (
                 <IconButton

@@ -8,6 +8,7 @@ import {
   type DropdownMenuItem
 } from '../../components/ui';
 import { useOptionalCompany } from '../../context/CompanyContext';
+import { c192, c24, c26 } from '../../components/ui/cls';
 
 export interface CatalogoHeaderBarProps {
   csvImportRef: React.RefObject<HTMLInputElement | null>;
@@ -50,7 +51,7 @@ export function CatalogoHeaderBar({
     {
       id: 'import-csv',
       label: 'Importar CSV / CONTPAQi / XML',
-      icon: <Upload className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />,
+      icon: <Upload className={c24} aria-hidden="true" />,
       disabled: isWriteBlocked,
       onSelect: () => csvImportRef.current?.click()
     },
@@ -68,7 +69,7 @@ export function CatalogoHeaderBar({
     {
       id: 'export-csv',
       label: 'Exportar Excel (.CSV)',
-      icon: <Download className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />,
+      icon: <Download className={c26} aria-hidden="true" />,
       disabled: isExportDisabled,
       onSelect: onExportCsv
     }
@@ -110,7 +111,7 @@ export function CatalogoHeaderBar({
                   ? blockedReason
                   : 'Importar catálogo de cuentas desde archivo CSV, TXT CONTPAQi o XML Anexo 24'
               }
-              leftIcon={<Upload className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
+              leftIcon={<Upload className={c24} aria-hidden="true" />}
             >
               Importar CSV / CONTPAQi / XML
             </Button>
@@ -177,7 +178,7 @@ export function CatalogoHeaderBar({
           >
             <span>Nueva Cuenta</span>
             {!isWriteBlocked && (
-              <Kbd tone="primary" className="hidden sm:inline-flex">
+              <Kbd tone="primary" className={c192}>
                 Alt+N
               </Kbd>
             )}

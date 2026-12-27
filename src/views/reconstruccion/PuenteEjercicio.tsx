@@ -4,6 +4,7 @@ import { OriginalBancario } from '../../components/OriginalBancario';
 import { Celda, TablaEjercicio } from './TablaEjercicio';
 import type { RebuildWorkspace, WorkspaceCommand } from '../../lib/rebuild-workspace';
 import { presentMoney } from '../../shared/rebuild-comparison';
+import { c0, c1, c122, c13, c15, c3 } from '../../components/ui/cls';
 
 type Statement = RebuildWorkspace['statements'][number];
 type Props = {
@@ -29,12 +30,12 @@ export function PuenteEjercicio({ workspace,prepare }: Props) {
   const [selected,setSelected] = useState('');
   const { statements } = workspace;
   const source = statements.find(row => versionKey(row) === selected) ?? statements[0];
-  if (!source) return <p className="text-xs text-slate-600">Sin estados disponibles de LibreCarga para este ejercicio.</p>;
+  if (!source) return <p className={c1}>Sin estados disponibles de LibreCarga para este ejercicio.</p>;
   return <section className="min-w-0 space-y-2 text-xs text-slate-700" aria-label="Estados bancarios de LibreCarga">
-    <h3 className="text-sm font-bold text-slate-900">Estados bancarios de LibreCarga · {statements.length}</h3>
+    <h3 className={c15}>Estados bancarios de LibreCarga · {statements.length}</h3>
     <p className="text-slate-600">Con el enlace habilitado se reciben estados incluso con los envíos contables en pausa. El acuse de entrega
       no concilia movimientos ni genera pólizas.</p>
-    <label className="block font-medium text-slate-700">Consultar estado<select className="erp-select-standalone mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" value={versionKey(source)} onChange={event => setSelected(event.target.value)}>
+    <label className={c13}>Consultar estado<select className="erp-select-standalone mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" value={versionKey(source)} onChange={event => setSelected(event.target.value)}>
       {statements.map((row,i) => <option key={versionKey(row)} value={versionKey(row)}>Estado {i+1} · {accountLabel(workspace,row)}</option>)}
     </select></label>
     <p className="text-slate-600 sm:hidden">{accountLabel(workspace,source)}</p>
@@ -80,7 +81,7 @@ function Lineas({ workspace,source,prepare }: Props & { source: Statement }) {
     </>}
     <p className="text-slate-600">{account ? 'Auxiliar de B · ' + account.code : 'Sin auxiliar correspondiente en B'}
       {source.status === 'verified' && !previous.length && <> · Líneas incorporadas · {lines.filter(row => row.imported).length} de {lines.length}</>}</p>
-    {previous.length > 0 && <div className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+    {previous.length > 0 && <div className={c122}>
       <p className="font-medium">El borrador conserva {previous.length === 1 ? '1 línea anterior' : previous.length + ' líneas anteriores'}.</p>
       <ol className="max-h-40 list-inside list-decimal overflow-y-auto font-mono text-[11px]">
         {previous.map(p => {
@@ -92,16 +93,16 @@ function Lineas({ workspace,source,prepare }: Props & { source: Statement }) {
         })}
       </ol>
     </div>}
-    {reason ? <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">{reason}</p> :
+    {reason ? <p className={c3}>{reason}</p> :
       !opened && <p className="text-slate-600">Primero acredita la cuenta y confirma su apertura en B.</p>}
     {allowed && <p className="text-slate-600">Selecciona hasta {limit} líneas. Incorporarlas al borrador deja la distribución y la revisión pendientes.</p>}
     <TablaEjercicio title="Líneas del estado seleccionado" hideTitle rows={lines}
       columns={['Línea','Fecha','Referencia','Página','Importe (' + source.currency + ')','En el borrador']}
       row={(row,index) => <tr key={row.id}>
-        <th scope="row" className="font-mono tabular-nums"><span className="font-sans sm:hidden">Línea </span>{index+1}</th>
-        <Celda label="Fecha"><span className="font-mono tabular-nums">{row.date}</span></Celda><Celda label="Referencia">{row.reference || 'Sin referencia'}</Celda>
-        <Celda label="Página"><span className="font-mono tabular-nums">{row.page}</span></Celda>
-        <Celda label={'Importe (' + source.currency + ')'}><span className="font-mono tabular-nums">{presentMoney(row.amount)}</span></Celda>
+        <th scope="row" className={c0}><span className="font-sans sm:hidden">Línea </span>{index+1}</th>
+        <Celda label="Fecha"><span className={c0}>{row.date}</span></Celda><Celda label="Referencia">{row.reference || 'Sin referencia'}</Celda>
+        <Celda label="Página"><span className={c0}>{row.page}</span></Celda>
+        <Celda label={'Importe (' + source.currency + ')'}><span className={c0}>{presentMoney(row.amount)}</span></Celda>
         <Celda label="En el borrador">{row.imported ? 'Incorporada' : previous.length ? 'Revisar versión' : !allowed ? 'Pendiente' :
           <input type="checkbox" className="ml-auto h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" aria-label={'Incorporar línea ' + (index+1) + ' · Página ' + row.page + ' · ' + row.date + ' · ' + row.reference + ' · ' + row.amount + ' ' + source.currency}
             checked={ids.includes(row.id)} disabled={ids.length >= limit && !ids.includes(row.id)}

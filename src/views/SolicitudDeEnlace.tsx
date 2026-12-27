@@ -1,6 +1,7 @@
 import { Mail } from 'lucide-react';
 import { AlertBanner, Button, FormField, Input } from '../components/ui';
 import type { useRestablecerClave } from './ResetPasswordView';
+import { c113 } from '../components/ui/cls';
 
 export function SolicitudDeEnlace(estado: ReturnType<typeof useRestablecerClave>) {
   const {
@@ -47,7 +48,7 @@ export function SolicitudDeEnlace(estado: ReturnType<typeof useRestablecerClave>
                 setRecoveryEmail(e.target.value);
                 if (errorMsg) setErrorMsg(null);
               }}
-              leftAddon={<Mail className="w-4 h-4 text-slate-600" aria-hidden="true" />}
+              leftAddon={<Mail className={c113} aria-hidden="true" />}
               placeholder="contador@despacho.mx"
               className="pl-9 py-2.5 text-sm"
             />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Loader2, RotateCcw } from 'lucide-react';
 import { Button, InlineConfirm } from '../../components/ui';
 import { AvisosCfdi } from './AvisosCfdi';
+import { c157 } from '../../components/ui/cls';
 
 interface SatBatchAlertData {
   cancelledWithPolizaCount: number;
@@ -94,7 +95,7 @@ export function useAvisosCfdi({
         title={reverseBlockedTitle}
         leftIcon={
           isReversingCancelled ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className={c157} aria-hidden="true" />
           ) : (
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           )

@@ -25,6 +25,7 @@ import { Bitacora } from './librecarga/Seguimiento';
 import { Conciliacion } from './librecarga/Conciliacion';
 import { useConsultaOrigen } from './librecarga/useConsultaOrigen';
 import { ReconstruccionEjercicio } from './reconstruccion/ReconstruccionEjercicio';
+import { c1, c3, c5 } from '../components/ui/cls';
 
 const sections = [
   'Bandeja', 'Estados bancarios', 'Por causa', 'Excepciones', 'Conciliación', 'Histórico', 'Reclasificación', 'Configuración', 'Rentabilidad',
@@ -103,7 +104,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
         </div>
       </nav>
       {area === 'Estados bancarios' && !bankActor && connected &&
-        <p role='status' className='text-xs text-slate-600'>{accessHint}</p>}
+        <p role='status' className={c1}>{accessHint}</p>}
       {area === 'Estados bancarios' && bankPanel}
       {link.isPending && <LoadingState title={connectionHint} />}
       {link.isError && (
@@ -149,7 +150,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
       {area === 'Bandeja' && (
         <>
           {connected && contact.data && <UltimoContacto status={contact.data} />}
-          {connected && contact.isError && <p role="alert" className='rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800'>No se pudo consultar la última comunicación. Actualiza la bandeja.</p>}
+          {connected && contact.isError && <p role="alert" className={c5}>No se pudo consultar la última comunicación. Actualiza la bandeja.</p>}
           <Bandeja
             q={q} connected={connected} relocating={relocating} page={page} filter={filter} selected={p?.id}
             refresh={() => { void q.refetch(); void link.refetch(); if (connected) void contact.refetch(); }}
@@ -190,7 +191,7 @@ export function LibreCargaView() {
   if (hasAdminAccess || !activeCompany || !showBridge(activeCompany, effectiveCompanyRole, isReadOnlySupportMode || isReadOnlyClient)) {
     return <p role='status' className='rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-700'>Esta integración no está disponible para la empresa seleccionada.</p>;
   }
-  if ((origin || mesBanco || cuentaOrigen || acuse) && (origin !== activeCompany.id || !mesBanco)) return <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+  if ((origin || mesBanco || cuentaOrigen || acuse) && (origin !== activeCompany.id || !mesBanco)) return <p role="alert" className={c3}>
     La empresa activa no corresponde al enlace bancario. Selecciona la empresa de origen y vuelve a abrir el enlace.
     {' '}<Link to="/integraciones/librecarga" search={{}} className={getButtonClasses('secondary', 'sm', 'ml-2')}>Salir de la consulta</Link>
   </p>;

@@ -4,6 +4,7 @@ import { CopyableChip } from '../../../components/ui/CopyableChip';
 import { formatShortDate } from '../../../lib/formatters';
 import type { RfcModulo11Result } from '../../../shared/accounting-engine';
 import type { useDatosComprobante } from './CfdiFacturaTab';
+import { c1, c245, c51, c93 } from '../../../components/ui/cls';
 
 function RfcCheckBadge({ rfcCheck }: { rfcCheck: RfcModulo11Result | null }) {
   const valid = Boolean(rfcCheck?.isValidCheckDigit);
@@ -35,7 +36,7 @@ export function DatosEmisorReceptor({
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pb-6 border-b border-slate-200">
         <div className="space-y-1.5 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className={c51}>
             <StatusBadge tone="blue">CFDI Versión {preview.comprobante.version}</StatusBadge>
             <span className="text-xs font-mono font-bold text-slate-700">
               {cfdi.direction === 'EMITIDO' ? 'FACTURA EMITIDA' : 'FACTURA RECIBIDA'}
@@ -55,7 +56,7 @@ export function DatosEmisorReceptor({
             {cfdi.emisorNombre}
           </h3>
           <div className="flex items-center gap-2 text-xs font-mono text-slate-600 flex-wrap">
-            <span className="inline-flex items-center gap-1.5">
+            <span className={c93}>
               <span>RFC:</span>
               <CopyableChip
                 value={cfdi.emisorRfc}
@@ -65,7 +66,7 @@ export function DatosEmisorReceptor({
             </span>
             <RfcCheckBadge rfcCheck={emisorRfcCheck} />
           </div>
-          <p className="text-xs text-slate-600">
+          <p className={c1}>
             Tipo de Comprobante: <strong className="text-slate-800">{tipoLabel}</strong>
           </p>
         </div>
@@ -87,7 +88,7 @@ export function DatosEmisorReceptor({
             />
           </div>
           <div className="flex sm:justify-end items-center gap-2 text-xs text-slate-600 pt-1">
-            <Calendar className="w-3.5 h-3.5 text-blue-700 shrink-0" aria-hidden="true" />
+            <Calendar className={c245} aria-hidden="true" />
             <span>
               Fecha: <strong className="font-mono">{formatShortDate(cfdi.fecha)}</strong>
             </span>
@@ -130,7 +131,7 @@ export function DatosEmisorReceptor({
           </span>
           <div className="font-bold text-slate-900 text-sm break-words">{cfdi.receptorNombre}</div>
           <div className="flex items-center gap-2 font-mono text-slate-700 mt-0.5 flex-wrap">
-            <span className="inline-flex items-center gap-1.5">
+            <span className={c93}>
               <span>RFC:</span>
               <CopyableChip
                 value={cfdi.receptorRfc}

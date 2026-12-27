@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { getButtonClasses } from '../../components/ui/Button';
 import { TableShell } from '../../components/ui/TableShell';
+import { c234 } from '../../components/ui/cls';
 
 type Props<T> = {
   rows: readonly T[];
@@ -25,7 +26,7 @@ export function TablaEjercicio<T>({ rows, title, columns, row, hideTitle, showCo
       {rows.length} renglones. Desplázate dentro de la tabla para revisar los siguientes.
     </p>}
     <div key={current} className="space-y-1.5">
-      {!hideTitle && <p className="text-xs font-semibold text-slate-700">{title}</p>}
+      {!hideTitle && <p className={c234}>{title}</p>}
       <TableShell caption={hideTitle ? title : 'Detalle de ' + title} stickyHeader={!(showCount && rows.length<=3) && rows.length>13}
         maxHeightClassName={rows.length<=13 ? 'max-h-96 sm:max-h-none' : 'max-h-96'}
         tableClassName="text-right text-xs font-mono tabular-nums sm:min-w-xl sm:[&_th]:px-2 sm:[&_td]:px-2

@@ -5,6 +5,7 @@ import { sanitizeFiscalDecimalInput } from './useAjustesFiscalParams';
 import type { useCedulaFiscal } from './AjustesFiscalTab';
 import { ResumenCedula } from './ResumenCedula';
 import { normalizeDecimalDraft } from './decimalFiscal';
+import { c1, c19, c199, c225, c51 } from '../../components/ui/cls';
 
 export function CedulaFiscal(estado: ReturnType<typeof useCedulaFiscal>) {
   const {
@@ -33,11 +34,11 @@ export function CedulaFiscal(estado: ReturnType<typeof useCedulaFiscal>) {
           >
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 border-b border-slate-200 pb-3">
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Coins className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+              <h2 className={c19}>
+                <Coins className={c199} aria-hidden="true" />
                 <span>Cálculo de Pagos Provisionales (LISR Art. 14 / RESICO)</span>
               </h2>
-              <p className="text-xs text-slate-600">
+              <p className={c1}>
                 Parámetros base utilizados para la Cédula Fiscal y determinación de impuestos a pagar el Día 17.
               </p>
             </div>
@@ -58,7 +59,7 @@ export function CedulaFiscal(estado: ReturnType<typeof useCedulaFiscal>) {
               <p>Cargando parámetros fiscales del periodo...</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className={c225}>
               {showCoefUtilidad && (
                 <FormField
                   htmlFor="p-cu"
@@ -111,7 +112,7 @@ export function CedulaFiscal(estado: ReturnType<typeof useCedulaFiscal>) {
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-200">
-            <div className="flex items-center gap-2 flex-wrap" role="status" aria-live="polite">
+            <div className={c51} role="status" aria-live="polite">
               {isFiscalDirty && <StatusBadge tone="amber">Cambios sin guardar</StatusBadge>}
               {isCoefInvalid ? (
                 <span className="text-xs font-medium text-red-700">

@@ -1,4 +1,5 @@
 import { SectionCard } from '../../components/ui';
+import { c130, c171, c6 } from '../../components/ui/cls';
 
 export function PolizasLoadingSkeleton() {
   return (
@@ -7,13 +8,13 @@ export function PolizasLoadingSkeleton() {
       {[0, 1, 2].map((idx) => (
         <div key={idx} aria-hidden="true">
           <SectionCard as="div" className="border-slate-200! p-4! animate-pulse" bodyClassName="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
+            <div className={c171}>
+              <div className={c130}>
                 <div className="h-6 w-24 rounded-lg bg-slate-200" />
                 <div className="h-4 w-20 rounded bg-slate-200" />
                 <div className="h-4 w-56 rounded bg-slate-200" />
               </div>
-              <div className="flex items-center gap-2">
+              <div className={c6}>
                 <div className="h-5 w-28 rounded bg-slate-200" />
                 <div className="h-6 w-20 rounded-full bg-slate-200" />
               </div>

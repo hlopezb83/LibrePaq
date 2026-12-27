@@ -3,6 +3,7 @@ import { Button, EmptyState, IconButton, LoadingState, SectionCard, StatusBadge,
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import type { AdminSatHealthResponse } from '../../shared/admin-types';
 import { formatAdminDateTime } from './adminFormatters';
+import { c0, c11, c26, c31, c38, c48, c68, c93, c99 } from '../../components/ui/cls';
 
 interface SatCompanyRfcCellProps {
   companyName: string;
@@ -13,9 +14,9 @@ interface SatCompanyRfcCellProps {
 export function SatCompanyRfcCell({ companyName, companyRfc, onInspectCompanyRfc }: SatCompanyRfcCellProps) {
   return (
     <th scope="row" className="py-2.5 px-3.5 text-left font-normal border-b border-slate-200">
-      <p className="font-bold text-slate-900">{companyName}</p>
+      <p className={c38}>{companyName}</p>
       <div className="flex flex-wrap items-center gap-2 mt-0.5">
-        <span className="font-mono text-[11px] text-slate-600">{companyRfc}</span>
+        <span className={c31}>{companyRfc}</span>
         {onInspectCompanyRfc && companyRfc && (
           <Button
             variant="ghost"
@@ -88,13 +89,13 @@ export function AdminSatFielTable({ expiringFiels, isLoading = false, isError = 
         className="border border-slate-200 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         tableClassName="text-xs border-separate border-spacing-0"
       >
-        <thead className="sticky top-0 z-10 bg-slate-50 text-slate-700 font-semibold uppercase tracking-wider text-[11px]">
+        <thead className={c68}>
           <tr>
-            <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Empresa / RFC</th>
-            <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">RFC Titular</th>
-            <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">No. Serie</th>
-            <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Vence</th>
-            <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50 text-right">Vigencia</th>
+            <th scope="col" className={c11}>Empresa / RFC</th>
+            <th scope="col" className={c11}>RFC Titular</th>
+            <th scope="col" className={c11}>No. Serie</th>
+            <th scope="col" className={c11}>Vence</th>
+            <th scope="col" className={c48}>Vigencia</th>
           </tr>
         </thead>
         <tbody className="text-slate-800">
@@ -105,9 +106,9 @@ export function AdminSatFielTable({ expiringFiels, isLoading = false, isError = 
             return (
               <tr key={copyKey} className="erp-virtual-row hover:bg-slate-50/80">
                 <SatCompanyRfcCell companyName={fiel.companyName} companyRfc={fiel.companyRfc} onInspectCompanyRfc={onInspectCompanyRfc} />
-                <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 border-b border-slate-200">{fiel.rfcTitular}</td>
-                <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 border-b border-slate-200">
-                  <div className="inline-flex items-center gap-1.5">
+                <td className={c99}>{fiel.rfcTitular}</td>
+                <td className={c99}>
+                  <div className={c93}>
                     <span>{fiel.numeroSerie}</span>
                     {fiel.numeroSerie && (
                       <IconButton
@@ -116,14 +117,14 @@ export function AdminSatFielTable({ expiringFiels, isLoading = false, isError = 
                         onClick={() => void copySerie(fiel.numeroSerie, copyKey)}
                         ariaLabel={`Copiar número de serie ${fiel.numeroSerie}`}
                         title={isCopied ? 'Copiado' : 'Copiar número de serie'}
-                        icon={isCopied ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+                        icon={isCopied ? <Check className={c26} aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                       />
                     )}
                   </div>
                 </td>
                 <td className="py-2.5 px-3.5 text-slate-700 border-b border-slate-200 whitespace-nowrap">{formatAdminDateTime(fiel.validTo)}</td>
                 <td className="py-2.5 px-3.5 text-right border-b border-slate-200">
-                  <StatusBadge tone={badge.tone} className="font-mono tabular-nums">{badge.label}</StatusBadge>
+                  <StatusBadge tone={badge.tone} className={c0}>{badge.label}</StatusBadge>
                 </td>
               </tr>
             );

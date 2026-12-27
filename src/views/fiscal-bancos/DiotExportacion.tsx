@@ -1,6 +1,7 @@
 import { AlertTriangle, Download, FileSpreadsheet, ShieldAlert, ShieldCheck, Upload } from 'lucide-react';
 import { Button, StatusBadge } from '../../components/ui';
 import type { useDeclaracionDiot } from './DiotDeclaracionTab';
+import { c1, c113, c186, c19, c193, c208, c94 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof useDeclaracionDiot>;
 
@@ -26,9 +27,9 @@ export function DiotExportacion({
   return (
     <div className="p-5 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
       <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <FileSpreadsheet className="w-5 h-5 text-blue-700" aria-hidden="true" />
+        <div className={c186}>
+          <h2 className={c19}>
+            <FileSpreadsheet className={c193} aria-hidden="true" />
             Declaración Informativa de Operaciones con Terceros — DIOT 2025/2026 (54 campos)
           </h2>
           {efosCount > 0 ? (
@@ -41,7 +42,7 @@ export function DiotExportacion({
               </StatusBadge>
             </span>
           ) : isSampleOnly69B ? (
-            <div className="inline-flex flex-wrap items-center gap-2">
+            <div className={c208}>
               <span
                 role="status"
                 title="La lista oficial del SAT Art. 69-B aún no ha sido importada; solo están cargados 4 RFCs de muestra"
@@ -75,18 +76,18 @@ export function DiotExportacion({
             </span>
           )}
         </div>
-        <p className="text-xs text-slate-600">
+        <p className={c1}>
           Proveedores con CFDIs pagados y contabilizados en {mesName} {diotData.ejercicio} ({diotData.rows.length} terceros reportables)
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 min-w-0">
+      <div className={c94}>
         <Button
           variant="secondary"
           disabled={!hasRows}
           title={!hasRows ? noRowsTitle : 'Exportar cédula DIOT a Excel (.CSV)'}
           onClick={onExportDiotCsv}
-          leftIcon={<Download className="w-4 h-4 text-slate-600" aria-hidden="true" />}
+          leftIcon={<Download className={c113} aria-hidden="true" />}
         >
           Exportar Excel (.CSV)
         </Button>

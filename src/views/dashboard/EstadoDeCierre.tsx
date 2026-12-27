@@ -4,6 +4,7 @@ import { Button, Kbd, SectionCard, StatusBadge, getButtonClasses } from '../../c
 import { DashboardAuditCard } from './DashboardAuditCard';
 import type { useControlesDeCierre } from './DashboardAuditBar';
 import { ControlesDeSaldos } from './ControlesDeSaldos';
+import { c26, c33, c78 } from '../../components/ui/cls';
 
 export function EstadoDeCierre(estado: ReturnType<typeof useControlesDeCierre>) {
   const {
@@ -35,7 +36,7 @@ export function EstadoDeCierre(estado: ReturnType<typeof useControlesDeCierre>) 
               efosCount > 0 ? (
                 <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
               ) : (
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                <ShieldCheck className={c26} aria-hidden="true" />
               )
             }
           >
@@ -60,7 +61,7 @@ export function EstadoDeCierre(estado: ReturnType<typeof useControlesDeCierre>) 
             kpis.cfdisPendientesContabilizar > 0 ? (
               <>
                 Existen{' '}
-                <strong className="font-mono tabular-nums text-slate-900">
+                <strong className={c33}>
                   {kpis.cfdisPendientesContabilizar}
                 </strong>{' '}
                 archivos XML esperando ser contabilizados en póliza.
@@ -102,7 +103,7 @@ export function EstadoDeCierre(estado: ReturnType<typeof useControlesDeCierre>) 
                   : `Contabilizar lote (${pendingCfdis.length})`}
               </Button>
             ) : (
-              <span className="text-[11px] font-mono text-slate-600">
+              <span className={c78}>
                 Atajo: <Kbd>Alt+2</Kbd>
               </span>
             )

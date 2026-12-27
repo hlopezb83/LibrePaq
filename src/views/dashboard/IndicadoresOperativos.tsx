@@ -3,12 +3,13 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, Landmark, TrendingU
 import { KpiCard } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { DashboardKpisGridProps } from './DashboardKpisGrid';
+import { c111, c33, c53, c61 } from '../../components/ui/cls';
 
 export function IndicadoresOperativos({ kpis, mesActualNombre, activeCompanyId, onOpenLedger, proporcionGastoIngreso, margenOperativo, razonCoberturaBancos }: Pick<DashboardKpisGridProps, 'kpis' | 'mesActualNombre' | 'activeCompanyId' | 'onOpenLedger' | 'proporcionGastoIngreso' | 'margenOperativo' | 'razonCoberturaBancos'>) {
   return (
     <section
       aria-label="Indicadores financieros principales"
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"
+      className={c111}
     >
       <KpiCard
         label="Ingresos del Periodo"
@@ -17,9 +18,9 @@ export function IndicadoresOperativos({ kpis, mesActualNombre, activeCompanyId, 
         iconTone="emerald"
         onClick={() => onOpenLedger(`${activeCompanyId}_400-00-000`)}
         footer={
-          <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 text-xs text-slate-600">
+          <div className={c53}>
             <span className="min-w-0">Base 100% Ingresos ({mesActualNombre})</span>
-            <span className="text-[11px] font-semibold text-blue-700 inline-flex items-center gap-1 shrink-0">
+            <span className={c61}>
               <BookOpen className="w-3 h-3" aria-hidden="true" />
               Auxiliar
             </span>
@@ -34,15 +35,15 @@ export function IndicadoresOperativos({ kpis, mesActualNombre, activeCompanyId, 
         iconTone="default"
         onClick={() => onOpenLedger(`${activeCompanyId}_600-00-000`)}
         footer={
-          <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 text-xs text-slate-600">
+          <div className={c53}>
             <span className="min-w-0">
               Absorción:{' '}
-              <strong className="font-mono tabular-nums text-slate-900">
+              <strong className={c33}>
                 {proporcionGastoIngreso}%
               </strong>{' '}
               s/venta
             </span>
-            <span className="text-[11px] font-semibold text-blue-700 inline-flex items-center gap-1 shrink-0">
+            <span className={c61}>
               <BookOpen className="w-3 h-3" aria-hidden="true" />
               Auxiliar
             </span>
@@ -63,7 +64,7 @@ export function IndicadoresOperativos({ kpis, mesActualNombre, activeCompanyId, 
           iconTone={kpis.utilidadNeta >= 0 ? 'blue' : 'red'}
           className="h-full group-hover:border-blue-500 group-hover:shadow-sm"
           footer={
-            <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 text-xs text-slate-600">
+            <div className={c53}>
               <span className="min-w-0">
                 Margen Neto:{' '}
                 <strong
@@ -74,7 +75,7 @@ export function IndicadoresOperativos({ kpis, mesActualNombre, activeCompanyId, 
                   {margenOperativo}%
                 </strong>
               </span>
-              <span className="text-[11px] font-semibold text-blue-700 inline-flex items-center gap-1 shrink-0">
+              <span className={c61}>
                 <span>Resultados</span>
                 <ArrowRight className="w-3 h-3" aria-hidden="true" />
               </span>
@@ -90,14 +91,14 @@ export function IndicadoresOperativos({ kpis, mesActualNombre, activeCompanyId, 
         iconTone="blue"
         onClick={() => onOpenLedger(`${activeCompanyId}_102-00-000`)}
         footer={
-          <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 text-xs text-slate-600">
+          <div className={c53}>
             <span className="min-w-0">
               Cobertura s/Pasivo:{' '}
-              <strong className="font-mono tabular-nums text-slate-900">
+              <strong className={c33}>
                 {razonCoberturaBancos === 'S/D' ? 'S/D' : `${razonCoberturaBancos}x`}
               </strong>
             </span>
-            <span className="text-[11px] font-semibold text-blue-700 inline-flex items-center gap-1 shrink-0">
+            <span className={c61}>
               <BookOpen className="w-3 h-3" aria-hidden="true" />
               Auxiliar
             </span>

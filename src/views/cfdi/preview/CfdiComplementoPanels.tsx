@@ -4,6 +4,7 @@ import { CopyableChip } from '../../../components/ui/CopyableChip';
 import { formatCurrency } from '../../../lib/formatters';
 import type { CfdiPreviewDoctoRelacionado, CfdiPreviewPagoItem } from '../../../shared/cfdi-preview-parser';
 import type { CfdiRelatedDoc } from '../../../shared/types';
+import { c120, c35, c88 } from '../../../components/ui/cls';
 export { CfdiComplementoNominaPanel, CfdiComplementoCartaPortePanel } from './CfdiNominaYTransporte';
 
 type PagoDoctoRow = CfdiPreviewDoctoRelacionado & {
@@ -31,7 +32,7 @@ export function CfdiComplementoPagosPanel({
       className="border border-blue-200 rounded-xl bg-blue-50/40 p-4 space-y-3 text-xs avoid-page-break"
     >
       <div className="flex items-center gap-2 font-bold text-blue-950">
-        <Banknote className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
+        <Banknote className={c120} aria-hidden="true" />
         <span>Complemento de Recepción de Pagos 2.0 (REP)</span>
       </div>
       {pagos.map((pago, idx) => (
@@ -86,7 +87,7 @@ export function CfdiComplementoPagosPanel({
                     return (
                       <tr key={`${d.idDocumento}-${dIdx}`}>
                         <td className="py-1.5 px-2.5 text-slate-800 break-all">
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className={c35}>
                             <CopyableChip
                               value={d.idDocumento}
                               copyKey={`rep-uuid-${d.idDocumento}-${dIdx}`}
@@ -102,7 +103,7 @@ export function CfdiComplementoPagosPanel({
                               <StatusBadge tone="red">Equivalencia inválida</StatusBadge>
                             )}
                           </div>
-                          <div className="text-[11px] text-slate-600 mt-0.5">
+                          <div className={c88}>
                             Moneda del documento: <strong>{d.monedaDr}</strong> • Equivalencia: <strong>{d.equivalenciaDr}</strong>
                             {d.objetoImpDr && <> • Objeto de impuesto: <strong>{d.objetoImpDr}</strong></>}
                             {d.impuestosDr && d.impuestosDr.length > 0 && (

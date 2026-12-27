@@ -12,6 +12,7 @@ import {
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { SatSoapFielPanel } from './sat-soap/SatSoapFielPanel';
 import { useAddCfdiManager } from './useAddCfdiManager';
+import { c12, c31 } from '../../components/ui/cls';
 
 type Tab605 = 'NOMINA' | 'DEDUCCIONES' | 'OTROS' | 'ALL';
 
@@ -101,7 +102,7 @@ export function AddCfdi605View() {
                   <th scope="col" className="text-left px-3 py-2">Estatus</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className={c12}>
                 {visibleCfdis.map((c) => {
                   const isDed = /^D(0[1-9]|10)$/i.test((c.usoCfdi || '').trim());
                   const isCashDed = isDed && c.tipoComprobante === 'I' && (c.formaPago || '').trim() === '01';
@@ -110,7 +111,7 @@ export function AddCfdi605View() {
                       <td className="px-3 py-2 font-mono whitespace-nowrap">{formatShortDate(c.fecha)}</td>
                       <td className="px-3 py-2">
                         <div className="font-medium text-slate-900 truncate max-w-xs">{c.emisorNombre}</div>
-                        <div className="font-mono text-[11px] text-slate-600">{c.emisorRfc}</div>
+                        <div className={c31}>{c.emisorRfc}</div>
                       </td>
                       <td className="px-3 py-2 font-mono">{c.tipoComprobante} · {c.usoCfdi || '—'}</td>
                       <td className="px-3 py-2 font-mono">

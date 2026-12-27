@@ -13,6 +13,7 @@ import { DeclaracionAnualLossesCard, exportDeclaracionAnualXlsx } from './Declar
 import { DeclaracionAnualConciliationCards, DeclaracionAnualPfBaseCard } from './DeclaracionAnualWorkpapers';
 import type { useDeclaracionAnual } from './DeclaracionAnualTab';
 import { useEntregaOperativa } from '../../hooks/useEntregaOperativa';
+import { c0, c143 } from '../../components/ui/cls';
 
 const REGIME_LABELS: Record<AnnualTaxRegimeType, string> = {
   PM_GENERAL: 'Persona Moral Régimen General (30%)',
@@ -64,7 +65,7 @@ export function ContenidoDeclaracionAnual(estado: ReturnType<typeof useDeclaraci
     return (
       <SectionCard as="div" className="p-8! text-center">
         <div role="status" aria-live="polite" aria-busy="true" className="text-xs text-slate-600 flex items-center justify-center gap-2">
-          <Loader2 className="w-4 h-4 animate-spin text-blue-700" aria-hidden="true" />
+          <Loader2 className={c143} aria-hidden="true" />
           <span>Calculando Declaración Anual, Ajuste por Inflación INPC, CUCA y CUFIN...</span>
         </div>
       </SectionCard>
@@ -127,7 +128,7 @@ export function ContenidoDeclaracionAnual(estado: ReturnType<typeof useDeclaraci
         actions={
           <>
             {!isPersonaFisica && (
-              <StatusBadge tone="slate" className="font-mono tabular-nums">
+              <StatusBadge tone="slate" className={c0}>
                 Factor Act. INPC: {determination.factorActualizacionInpc.toFixed(4)}
               </StatusBadge>
             )}

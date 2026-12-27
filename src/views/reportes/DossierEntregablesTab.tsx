@@ -4,6 +4,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { formatBalanceCutoffLabel, calculateDia17Deadline } from '../../shared/date-utils';
 import type { DeliverableTabId } from './deliverables/useExecutiveDeliverables';
 import { useDescargaDossier } from './deliverables/useDescargaDossier';
+import { c187, c240, c4 } from '../../components/ui/cls';
 
 interface DossierEntregablesTabProps {
   mesNombre: string;
@@ -48,7 +49,7 @@ export function DossierEntregablesTab({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={c4}>
             <Button
               variant="export"
               size="md"
@@ -92,9 +93,9 @@ export function DossierEntregablesTab({
             hint="Anexo 24 R.M.F. / NIF B-1"
             onClick={() => onOpenDeliverablesModal('BALANZA')}
             footer={
-              <div className="flex items-center justify-between text-[11px]">
+              <div className={c187}>
                 <span className="text-slate-600 font-medium">Sumas Iguales</span>
-                <span className="font-semibold text-blue-700">Vista previa →</span>
+                <span className={c240}>Vista previa →</span>
               </div>
             }
           />
@@ -109,11 +110,11 @@ export function DossierEntregablesTab({
           hint="NIF B-3 Integral con Análisis %"
           onClick={() => onOpenDeliverablesModal('RESULTADOS')}
           footer={
-            <div className="flex items-center justify-between text-[11px]">
+            <div className={c187}>
               <span className="text-slate-600 font-medium">
                 {isLoss ? 'Pérdida Neta' : 'Utilidad Neta'}
               </span>
-              <span className="font-semibold text-blue-700">Vista previa →</span>
+              <span className={c240}>Vista previa →</span>
             </div>
           }
         />
@@ -126,9 +127,9 @@ export function DossierEntregablesTab({
           hint="NIF B-6 Posición Financiera"
           onClick={() => onOpenDeliverablesModal('BALANCE')}
           footer={
-            <div className="flex items-center justify-between text-[11px]">
+            <div className={c187}>
               <span className="text-slate-600 font-medium">Total Activo</span>
-              <span className="font-semibold text-blue-700">Vista previa →</span>
+              <span className={c240}>Vista previa →</span>
             </div>
           }
         />
@@ -142,9 +143,9 @@ export function DossierEntregablesTab({
           hint="ISR Art. 14 / RESICO e IVA"
           onClick={() => onOpenDeliverablesModal('DIA17')}
           footer={
-            <div className="flex items-center justify-between text-[11px]">
+            <div className={c187}>
               <span className="text-slate-600 font-medium">Vencimiento</span>
-              <span className="font-semibold text-blue-700">Vista previa →</span>
+              <span className={c240}>Vista previa →</span>
             </div>
           }
         />

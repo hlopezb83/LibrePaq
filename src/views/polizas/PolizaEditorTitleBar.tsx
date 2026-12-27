@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { HelpCircle, Lock, X } from 'lucide-react';
 import { Button, IconButton, Kbd, StatusBadge } from '../../components/ui';
 import type { Company, PolizaType } from '../../shared/types';
+import { c25 } from '../../components/ui/cls';
 
 export function PolizaEditorTitle({
   editingPolizaId,
@@ -107,7 +108,7 @@ export function PolizaShortcutsPopover({ editingPolizaId }: { editingPolizaId: s
         aria-label="Ver atajos rápidos de teclado CONTPAQi"
         onClick={() => setShowShortcuts((prev) => !prev)}
         title="Ver atajos rápidos de teclado CONTPAQi"
-        leftIcon={<HelpCircle className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
+        leftIcon={<HelpCircle className={c25} aria-hidden="true" />}
         className={`text-[11px]! shadow-none! ${
           showShortcuts
             ? 'bg-blue-50! border-blue-300! text-blue-800!'

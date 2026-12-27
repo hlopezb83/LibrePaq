@@ -4,6 +4,7 @@ import { CompanyFielBadge } from './CompanyFielBadge';
 import { CompanyUserOwnerCell } from './CompanyUserOwnerCell';
 import { formatAdminDate } from './adminFormatters';
 import type { EnrichedAdminCompany } from './adminCompaniesHelpers';
+import { c25, c35, c49, c8, c98 } from '../../components/ui/cls';
 
 interface AdminCompaniesMobileListProps {
   companies: EnrichedAdminCompany[];
@@ -51,14 +52,14 @@ export function AdminCompaniesMobileList({
       {companies.map((c) => (
         <li key={c.id} className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <div className="inline-flex items-center gap-1">
+            <div className={c49}>
               <StatusBadge tone="blue" shape="tag" className="font-mono font-bold">{c.rfc}</StatusBadge>
               <IconButton
                 size="sm"
                 variant="ghost"
                 onClick={() => onCopyRfc(c.rfc, c.id)}
                 ariaLabel={`Copiar RFC ${c.rfc}`}
-                icon={copiedRfc === c.id ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
+                icon={copiedRfc === c.id ? <Check className={c98} aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
               />
             </div>
             <CompanyFielBadge company={c} />
@@ -71,7 +72,7 @@ export function AdminCompaniesMobileList({
           </div>
 
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className={c35}>
               <StatusBadge tone="slate" shape="tag" icon={<Calendar className="w-3 h-3" aria-hidden="true" />} className="font-mono">
                 P{String(c.currentPeriod).padStart(2, '0')} / {c.currentYear}
               </StatusBadge>
@@ -79,14 +80,14 @@ export function AdminCompaniesMobileList({
                 {(c.polizasCount ?? 0).toLocaleString('es-MX')} pól. · {(c.cfdisCount ?? 0).toLocaleString('es-MX')} CFDI
               </span>
             </div>
-            <span className="text-[11px] text-slate-600">{formatAdminDate(c.createdAt)}</span>
+            <span className={c8}>{formatAdminDate(c.createdAt)}</span>
           </div>
 
           <div className="pt-1">
             <Button
               variant="secondary"
               size="sm"
-              leftIcon={<Eye className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
+              leftIcon={<Eye className={c25} aria-hidden="true" />}
               onClick={(e) => onOpenDrawer(c.id, e.currentTarget)}
               className="relative min-h-9 w-full text-blue-700 border-blue-200 bg-blue-50 hover:bg-blue-100"
             >

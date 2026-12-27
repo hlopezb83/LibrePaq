@@ -5,6 +5,7 @@ import { AdminUserRoleControl, AdminUserStatusControl } from './AdminUserRowActi
 import { AdminUserWhatsAppAction } from './AdminUserWhatsAppAction';
 import { formatAdminDate } from './adminFormatters';
 import type { useDirectorioUsuarios } from './SuperAdminUsersTab';
+import { c1, c152, c198, c206, c239, c36, c6, c98 } from '../../components/ui/cls';
 
 export function TablaUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) {
   const {
@@ -23,25 +24,25 @@ export function TablaUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) 
           <thead className="sticky top-0 z-20 bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
             <tr>
               <th scope="col" className="lg:sticky lg:left-0 lg:z-30 py-2.5 px-2.5 border-b lg:border-r border-slate-200 bg-slate-50">Usuario / Correo</th>
-              <th scope="col" className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50">Despacho / Nivel de acceso</th>
-              <th scope="col" className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50">Canal / Acceso</th>
-              <th scope="col" className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50 text-right">Empresas</th>
-              <th scope="col" className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50">Registro</th>
-              <th scope="col" className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50">Último acceso</th>
-              <th scope="col" className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50 text-right">Estado / Control</th>
+              <th scope="col" className={c152}>Despacho / Nivel de acceso</th>
+              <th scope="col" className={c152}>Canal / Acceso</th>
+              <th scope="col" className={c198}>Empresas</th>
+              <th scope="col" className={c152}>Registro</th>
+              <th scope="col" className={c152}>Último acceso</th>
+              <th scope="col" className={c198}>Estado / Control</th>
             </tr>
           </thead>
           <tbody className="text-slate-700">
             {isLoading ? (
               Array.from({ length: 4 }).map((_, idx) => (
-                <tr key={`skeleton-${idx}`} aria-hidden="true" className="animate-pulse motion-reduce:animate-none">
-                  <td className="py-2.5 px-2.5 border-b border-slate-200"><div className="flex items-center gap-2"><div className="w-8 h-8 rounded-lg bg-slate-200 shrink-0" /><div><div className="h-3.5 w-28 bg-slate-200 rounded mb-1" /><div className="h-3 w-36 bg-slate-100 rounded" /></div></div></td>
-                  <td className="py-2.5 px-2.5 border-b border-slate-200"><div className="h-5 w-32 bg-slate-200 rounded-lg mb-1" /><div className="h-6 w-28 bg-slate-100 rounded-lg" /></td>
-                  <td className="py-2.5 px-2.5 border-b border-slate-200"><div className="h-4 w-16 bg-slate-200 rounded mb-1" /><div className="h-3 w-24 bg-slate-100 rounded" /></td>
-                  <td className="py-2.5 px-2.5 border-b border-slate-200 text-right"><div className="h-5 w-12 bg-slate-200 rounded-lg ml-auto" /></td>
-                  <td className="py-2.5 px-2.5 border-b border-slate-200"><div className="h-3.5 w-20 bg-slate-200 rounded" /></td>
-                  <td className="py-2.5 px-2.5 border-b border-slate-200"><div className="h-3.5 w-20 bg-slate-200 rounded" /></td>
-                  <td className="py-2.5 px-2.5 border-b border-slate-200 text-right"><div className="h-5 w-16 bg-slate-200 rounded-full ml-auto" /></td>
+                <tr key={`skeleton-${idx}`} aria-hidden="true" className={c206}>
+                  <td className={c36}><div className={c6}><div className="w-8 h-8 rounded-lg bg-slate-200 shrink-0" /><div><div className="h-3.5 w-28 bg-slate-200 rounded mb-1" /><div className="h-3 w-36 bg-slate-100 rounded" /></div></div></td>
+                  <td className={c36}><div className="h-5 w-32 bg-slate-200 rounded-lg mb-1" /><div className="h-6 w-28 bg-slate-100 rounded-lg" /></td>
+                  <td className={c36}><div className="h-4 w-16 bg-slate-200 rounded mb-1" /><div className="h-3 w-24 bg-slate-100 rounded" /></td>
+                  <td className={c239}><div className="h-5 w-12 bg-slate-200 rounded-lg ml-auto" /></td>
+                  <td className={c36}><div className="h-3.5 w-20 bg-slate-200 rounded" /></td>
+                  <td className={c36}><div className="h-3.5 w-20 bg-slate-200 rounded" /></td>
+                  <td className={c239}><div className="h-5 w-16 bg-slate-200 rounded-full ml-auto" /></td>
                 </tr>
               ))
             ) : users.length === 0 ? (
@@ -72,7 +73,7 @@ export function TablaUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) 
                               ariaLabel={`Copiar correo ${u.email}`}
                               title={copiedEmail === u.id ? 'Correo copiado' : `Copiar correo ${u.email}`}
                               className="hover:text-blue-700 hover:bg-blue-50 shrink-0"
-                              icon={copiedEmail === u.id ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
+                              icon={copiedEmail === u.id ? <Check className={c98} aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
                             />
                           </div>
                           <AdminUserWhatsAppAction user={u} copiedKey={copiedEmail} onCopyPhone={(phone, copyId) => void copyEmail(phone, copyId)} />
@@ -111,7 +112,7 @@ export function TablaUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) 
                         <AdminUserRoleControl user={u} currentRole={currentRole} isMutating={isMutating} idPrefix="desktop" onChangeUserRole={onChangeUserRole} />
                       )}
                     </td>
-                    <td className="py-2.5 px-2.5 border-b border-slate-200">
+                    <td className={c36}>
                       <div className="flex flex-col items-start gap-1">
                         <StatusBadge tone="slate" shape="tag" className="capitalize font-mono">
                           {u.provider}
@@ -123,7 +124,7 @@ export function TablaUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) 
                         ) : u.acquisitionSource === 'utm' ? (
                           <StatusBadge tone="blue" shape="tag">Campaña UTM</StatusBadge>
                         ) : (
-                          <span className="text-xs text-slate-600">Orgánico / Directo</span>
+                          <span className={c1}>Orgánico / Directo</span>
                         ))}
                       </div>
                     </td>

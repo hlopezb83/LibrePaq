@@ -2,6 +2,7 @@ import { EmptyState, LoadingState, SectionCard, StatusBadge, TableShell, type Ba
 import type { AdminSatHealthResponse } from '../../shared/admin-types';
 import { formatAdminDateTime } from './adminFormatters';
 import { SatCompanyRfcCell } from './AdminSatFielTable';
+import { c11, c134, c212, c48, c68, c99 } from '../../components/ui/cls';
 
 function getRequestStatusTone(estado: string): BadgeTone {
   const lower = estado.toLowerCase();
@@ -46,22 +47,22 @@ export function AdminSatRequestsTable({ recentRequests, isLoading, onInspectComp
         className="border border-slate-200 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         tableClassName="text-xs border-separate border-spacing-0"
       >
-        <thead className="sticky top-0 z-10 bg-slate-50 text-slate-700 font-semibold uppercase tracking-wider text-[11px]">
+        <thead className={c68}>
           <tr>
-            <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Empresa / RFC</th>
-            <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Tipo</th>
-            <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Estado</th>
-            <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Código / Mensaje SAT</th>
-            <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50 text-right">CFDIs</th>
-            <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50 text-right">Fecha</th>
+            <th scope="col" className={c11}>Empresa / RFC</th>
+            <th scope="col" className={c11}>Tipo</th>
+            <th scope="col" className={c11}>Estado</th>
+            <th scope="col" className={c11}>Código / Mensaje SAT</th>
+            <th scope="col" className={c48}>CFDIs</th>
+            <th scope="col" className={c48}>Fecha</th>
           </tr>
         </thead>
         <tbody className="text-slate-800">
           {(recentRequests ?? []).map((req) => (
             <tr key={req.id} className="erp-virtual-row hover:bg-slate-50/80">
               <SatCompanyRfcCell companyName={req.companyName} companyRfc={req.companyRfc} onInspectCompanyRfc={onInspectCompanyRfc} />
-              <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 border-b border-slate-200">{req.tipoSolicitud}</td>
-              <td className="py-2.5 px-3.5 border-b border-slate-200">
+              <td className={c99}>{req.tipoSolicitud}</td>
+              <td className={c212}>
                 <StatusBadge tone={getRequestStatusTone(req.estadoSolicitud)}>
                   {req.estadoSolicitud}
                 </StatusBadge>
@@ -72,7 +73,7 @@ export function AdminSatRequestsTable({ recentRequests, isLoading, onInspectComp
                   {req.mensajeSat || 'Sin mensaje adicional'}
                 </span>
               </td>
-              <td className="py-2.5 px-3.5 text-right font-semibold font-mono tabular-nums border-b border-slate-200">{req.cfdisDescargados.toLocaleString('es-MX')}</td>
+              <td className={c134}>{req.cfdisDescargados.toLocaleString('es-MX')}</td>
               <td className="py-2.5 px-3.5 text-right text-slate-700 whitespace-nowrap border-b border-slate-200">{formatAdminDateTime(req.createdAt)}</td>
             </tr>
           ))}

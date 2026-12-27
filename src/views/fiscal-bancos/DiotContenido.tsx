@@ -11,6 +11,7 @@ import { DiotSuppliersTable } from './DiotSuppliersTable';
 import { Importar69BModal } from './Importar69BModal';
 import type { useDeclaracionDiot } from './DiotDeclaracionTab';
 import { DiotExportacion } from './DiotExportacion';
+import { c151, c24, c26 } from '../../components/ui/cls';
 
 export function DiotContenido(estado: ReturnType<typeof useDeclaracionDiot>) {
   const {
@@ -79,7 +80,7 @@ export function DiotContenido(estado: ReturnType<typeof useDeclaracionDiot>) {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className={c151}>
         <KpiCard
           label="IVA Trasladado Cobrado"
           value={formatCurrency(diotData.totals.ivaTrasladadoCobrado)}
@@ -155,8 +156,8 @@ export function DiotContenido(estado: ReturnType<typeof useDeclaracionDiot>) {
               }}
               leftIcon={
                 isCopied
-                  ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-                  : <Copy className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+                  ? <Check className={c26} aria-hidden="true" />
+                  : <Copy className={c24} aria-hidden="true" />
               }
             >
               {isCopied ? '¡Copiado al Portapapeles!' : 'Copiar Contenido .TXT'}

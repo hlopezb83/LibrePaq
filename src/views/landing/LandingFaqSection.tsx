@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { StatusBadge } from '../../components/ui';
+import { c183 } from '../../components/ui/cls';
 
 const FAQ_ITEMS = [
   {
@@ -71,7 +72,7 @@ export function LandingFaqSection() {
           <StatusBadge tone="blue" className="px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider">
             RESOLVEMOS TUS DUDAS
           </StatusBadge>
-          <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold text-slate-900 text-balance">
+          <h2 className={c183}>
             Preguntas Frecuentes de Contadores, Empresas y RESICO
           </h2>
         </div>

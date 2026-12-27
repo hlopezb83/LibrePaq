@@ -3,6 +3,7 @@ import { AlertBanner, Button, SectionCard, StatusBadge } from '../../components/
 import { formatCurrency } from '../../lib/formatters';
 import { DashboardTieoutDetail } from './DashboardTieoutDetail';
 import type { useCruceContable } from './DashboardTieoutCard';
+import { c94 } from '../../components/ui/cls';
 
 export function CruceContable(estado: ReturnType<typeof useCruceContable>) {
   const {
@@ -38,7 +39,7 @@ export function CruceContable(estado: ReturnType<typeof useCruceContable>) {
         </>
       }
       actions={
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className={c94}>
           {!isLoading && !isError && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono tabular-nums min-w-0">
               {deltaPills.map((pill) => {

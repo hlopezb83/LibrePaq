@@ -6,6 +6,7 @@ import { matchesConciliacionQuery } from './useConciliacionFilters';
 import type { BankStatementTableProps } from './BankStatementTable';
 import { RevisionOrigen } from './RevisionOrigen';
 import { sourceGroup } from './consultaPorUuid';
+import { c0, c147 } from '../../components/ui/cls';
 
 const period = (line: BankStatementLine) => line.fecha.slice(0, 7);
 
@@ -45,7 +46,7 @@ export function useFiltroEstado(props: BankStatementTableProps) {
   const monthCount = data.statementLines.filter(row => period(row) === current).length;
   const control = props.focusedMatch ? null : <>
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 px-4 py-2 text-xs text-slate-700">
-      {receiptOnly ? <div className="flex flex-wrap items-center gap-3"><strong>Este estado ({monthCount})</strong><label className="flex items-center gap-2 font-medium">
+      {receiptOnly ? <div className={c147}><strong>Este estado ({monthCount})</strong><label className="flex items-center gap-2 font-medium">
         <input type="checkbox" className="h-4 w-4 rounded border-slate-300 accent-blue-700" checked={!month} onChange={e => choose(e.target.checked ? '' : current)} />
         Incluir anteriores ({data.statementLines.length - monthCount})
       </label></div> : months.length > 1 && <label className="flex flex-wrap items-center gap-2 font-medium">Mes del movimiento
@@ -85,7 +86,7 @@ function Seleccion({ group, hidden, onReview }: {
     <div role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1">
       {group ? <>
         <span>{group.rows.length} {group.debit ? 'retiro' : 'depósito'}{group.rows.length > 1 ? 's' : ''}</span>
-        <strong className="font-mono tabular-nums">{formatCurrency(group.amount)} MXN</strong>
+        <strong className={c0}>{formatCurrency(group.amount)} MXN</strong>
       </> : <span>Elige solo retiros o solo depósitos pendientes de la misma cuenta y mes.</span>}
       {hidden > 0 && <strong className="text-xs text-amber-900">Selección fuera del filtro · {hidden}</strong>}
     </div>

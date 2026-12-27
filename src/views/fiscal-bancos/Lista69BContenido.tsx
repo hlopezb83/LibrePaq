@@ -2,6 +2,7 @@ import { Download, ExternalLink, FileSpreadsheet, ShieldAlert, ShieldCheck, Uplo
 import { Button, ModalShell, StatusBadge } from '../../components/ui';
 import { Importar69BStatusPanels } from './Importar69BStatusPanels';
 import type { useImportarLista69B } from './Importar69BModal';
+import { c8, c9 } from '../../components/ui/cls';
 
 export function Lista69BContenido(estado: NonNullable<ReturnType<typeof useImportarLista69B>>) {
   const {
@@ -65,7 +66,7 @@ export function Lista69BContenido(estado: NonNullable<ReturnType<typeof useImpor
       }
     >
       <div className="bg-blue-50/70 border border-blue-200 p-3.5 rounded-xl space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className={c9}>
           <span className="font-bold text-blue-900">Base Activa en LibrePaq:</span>
           <StatusBadge tone="blue" shape="tag" className="tabular-nums">
             {currentDbSize.toLocaleString()} RFCs en lista negra
@@ -116,7 +117,7 @@ export function Lista69BContenido(estado: NonNullable<ReturnType<typeof useImpor
           <Upload className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Seleccionar archivo Listado_Completo_69-B.csv</span>
         </label>
-        <p className="text-[11px] text-slate-600">
+        <p className={c8}>
           {fileName ? `Archivo: ${fileName}` : 'Arrastra aquí el archivo CSV del SAT o selecciónalo manualmente'}
         </p>
       </div>

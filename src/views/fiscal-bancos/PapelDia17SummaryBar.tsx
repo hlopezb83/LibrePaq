@@ -3,6 +3,7 @@ import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatCurrency } from '../../lib/formatters';
 import { roundArt20Cff } from '../../shared/engine/sat-dyp-formatter';
 import type { FiscalWorkpaperResponse, RetencionDesgloseItem } from '../../shared/types';
+import { c124, c200, c215, c81 } from '../../components/ui/cls';
 
 export interface PapelDia17SummaryBarProps {
   cap: FiscalWorkpaperResponse['resumenLineaCapturaSat'];
@@ -28,14 +29,14 @@ export function PapelDia17SummaryBar({
 
   return (
     <SectionCard as="div" className="text-slate-900" bodyClassName="space-y-3 text-xs">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums">
+      <div className={c124}>
+        <div className={c215}>
           <div className="inline-flex items-center gap-3">
             <div>
-              <span className="text-[11px] font-sans font-bold uppercase text-slate-600 block">
+              <span className={c200}>
                 ISR Provisional
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className={c81}>
                 <strong className="text-sm text-slate-900">{formatCurrency(cap.isrProvisionalAPagar)}</strong>
                 <CopyableChip
                   value={String(isrEntero)}
@@ -50,10 +51,10 @@ export function PapelDia17SummaryBar({
           <div className="inline-flex items-center gap-3">
             <span className="text-slate-600 font-bold text-sm" aria-hidden="true">+</span>
             <div>
-              <span className="text-[11px] font-sans font-bold uppercase text-slate-600 block">
+              <span className={c200}>
                 IVA Definitivo
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className={c81}>
                 <strong className="text-sm text-slate-900">{formatCurrency(cap.ivaDefinitivoAPagar)}</strong>
                 <CopyableChip
                   value={String(ivaEntero)}
@@ -73,10 +74,10 @@ export function PapelDia17SummaryBar({
           <div className="inline-flex items-center gap-3">
             <span className="text-slate-600 font-bold text-sm" aria-hidden="true">+</span>
             <div>
-              <span className="text-[11px] font-sans font-bold uppercase text-slate-600 block">
+              <span className={c200}>
                 Ret. ISR + IVA
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className={c81}>
                 <strong className="text-sm text-slate-900">
                   {formatCurrency(retencionesTotal)}
                 </strong>

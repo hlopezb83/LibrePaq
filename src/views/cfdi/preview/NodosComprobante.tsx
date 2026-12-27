@@ -1,5 +1,6 @@
 import { ClearFiltersButton } from '../../../components/ui';
 import type { useVistaXml } from './CfdiXmlTab';
+import { c184, c83 } from '../../../components/ui/cls';
 
 type Estado = ReturnType<typeof useVistaXml>;
 
@@ -57,7 +58,7 @@ export function NodosComprobante({
       )}
 
       {showEmisor && (
-      <div className="pl-4 p-2.5 rounded-lg bg-slate-900/90 border border-slate-800/80">
+      <div className={c83}>
         <span className="text-blue-400 font-bold">&lt;cfdi:Emisor</span>
         <span className="text-slate-300">
           {' '}Rfc=<span className="text-amber-300">"{preview.emisor.rfc}"</span> Nombre=<span className="text-emerald-300">"{preview.emisor.nombre}"</span> RegimenFiscal=<span className="text-emerald-300">"{preview.emisor.regimenFiscal}"</span>
@@ -67,7 +68,7 @@ export function NodosComprobante({
       )}
 
       {showReceptor && (
-      <div className="pl-4 p-2.5 rounded-lg bg-slate-900/90 border border-slate-800/80">
+      <div className={c83}>
         <span className="text-blue-400 font-bold">&lt;cfdi:Receptor</span>
         <span className="text-slate-300">
           {' '}Rfc=<span className="text-amber-300">"{preview.receptor.rfc}"</span> Nombre=<span className="text-emerald-300">"{preview.receptor.nombre}"</span> DomicilioFiscalReceptor=<span className="text-emerald-300">"{preview.receptor.domicilioFiscalReceptor}"</span> RegimenFiscalReceptor=<span className="text-emerald-300">"{preview.receptor.regimenFiscalReceptor}"</span> UsoCFDI=<span className="text-emerald-300">"{preview.receptor.usoCfdi}"</span>
@@ -77,7 +78,7 @@ export function NodosComprobante({
       )}
 
       {filteredConceptos.length > 0 && (
-      <div className="pl-4 p-2.5 rounded-lg bg-slate-900/90 border border-slate-800/80">
+      <div className={c83}>
         <span className="text-purple-400 font-bold">&lt;cfdi:Conceptos&gt;</span>
         <div className="pl-4 space-y-1 text-slate-300">
           {filteredConceptos.map((c, idx) => (
@@ -100,25 +101,25 @@ export function NodosComprobante({
       )}
 
       {showImpuestos && (
-      <div className="pl-4 p-2.5 rounded-lg bg-slate-900/90 border border-slate-800/80">
-        <span className="text-yellow-400 font-bold">&lt;cfdi:Impuestos</span> TotalImpuestosTrasladados=<span className="text-amber-300">"{preview.impuestos.totalImpuestosTrasladados}"</span>
+      <div className={c83}>
+        <span className={c184}>&lt;cfdi:Impuestos</span> TotalImpuestosTrasladados=<span className="text-amber-300">"{preview.impuestos.totalImpuestosTrasladados}"</span>
         {totalRet > 0 && (
           <> TotalImpuestosRetenidos=<span className="text-amber-300">"{totalRet}"</span></>
         )}
-        <span className="text-yellow-400 font-bold">&gt;</span>
+        <span className={c184}>&gt;</span>
         <div className="pl-4 text-slate-300 space-y-1">
           {preview.impuestos.traslados.length > 0 && (
             <div>
-              <span className="text-yellow-400 font-bold">&lt;cfdi:Traslados&gt;</span>
+              <span className={c184}>&lt;cfdi:Traslados&gt;</span>
               {preview.impuestos.traslados.map((t, idx) => (
                 <div key={`xml-tras-${t.impuesto}-${idx}`} className="pl-4">
-                  <span className="text-yellow-400 font-bold">&lt;cfdi:Traslado</span> Base=<span className="text-amber-300">"{t.base}"</span> Impuesto=<span className="text-emerald-300">"{t.impuesto}"</span> TipoFactor=<span className="text-emerald-300">"{t.tipoFactor}"</span>
+                  <span className={c184}>&lt;cfdi:Traslado</span> Base=<span className="text-amber-300">"{t.base}"</span> Impuesto=<span className="text-emerald-300">"{t.impuesto}"</span> TipoFactor=<span className="text-emerald-300">"{t.tipoFactor}"</span>
                   {t.tasaOCuota && (
                     <> TasaOCuota=<span className="text-emerald-300">"{t.tasaOCuota}"</span></>
-                  )} Importe=<span className="text-amber-300">"{t.importe}"</span> <span className="text-yellow-400 font-bold">/&gt;</span>
+                  )} Importe=<span className="text-amber-300">"{t.importe}"</span> <span className={c184}>/&gt;</span>
                 </div>
               ))}
-              <span className="text-yellow-400 font-bold">&lt;/cfdi:Traslados&gt;</span>
+              <span className={c184}>&lt;/cfdi:Traslados&gt;</span>
             </div>
           )}
           {preview.impuestos.retenciones.length > 0 && (
@@ -133,12 +134,12 @@ export function NodosComprobante({
             </div>
           )}
         </div>
-        <span className="text-yellow-400 font-bold">&lt;/cfdi:Impuestos&gt;</span>
+        <span className={c184}>&lt;/cfdi:Impuestos&gt;</span>
       </div>
       )}
 
       {showTimbre && (
-      <div className="pl-4 p-2.5 rounded-lg bg-slate-900/90 border border-slate-800/80">
+      <div className={c83}>
         <span className="text-emerald-400 font-bold">&lt;tfd:TimbreFiscalDigital</span>
         <div className="pl-4 space-y-0.5 text-slate-300">
           <div>

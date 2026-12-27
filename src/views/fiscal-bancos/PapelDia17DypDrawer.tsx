@@ -4,6 +4,7 @@ import { Button, SectionCard, StatusBadge, type BadgeTone } from '../../componen
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { buildSatDypCasillas } from '../../shared/engine/sat-dyp-formatter';
 import type { FiscalWorkpaperResponse } from '../../shared/types';
+import { c113, c24, c249, c26, c34, c42, c8, c98 } from '../../components/ui/cls';
 
 export interface PapelDia17DypDrawerProps {
   workpaper: FiscalWorkpaperResponse;
@@ -74,12 +75,12 @@ export function PapelDia17DypDrawer({
           onClick={() => setIsOpen((prev) => !prev)}
           className="inline-flex items-center gap-2 text-xs font-bold text-slate-900 hover:text-blue-800 cursor-pointer"
         >
-          <ClipboardList className="w-4 h-4 text-blue-700" aria-hidden="true" />
+          <ClipboardList className={c34} aria-hidden="true" />
           <span>Guía DyP Casilla por Casilla (Art. 20 CFF · Pesos Enteros)</span>
           {isOpen ? (
-            <ChevronUp className="w-4 h-4 text-slate-600" aria-hidden="true" />
+            <ChevronUp className={c113} aria-hidden="true" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-slate-600" aria-hidden="true" />
+            <ChevronDown className={c113} aria-hidden="true" />
           )}
         </button>
 
@@ -91,8 +92,8 @@ export function PapelDia17DypDrawer({
           onClick={onCopyFullGuide}
           leftIcon={
             copiedFullGuide
-              ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-              : <Copy className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+              ? <Check className={c26} aria-hidden="true" />
+              : <Copy className={c24} aria-hidden="true" />
           }
           className={copiedFullGuide ? 'text-emerald-700' : ''}
         >
@@ -105,7 +106,7 @@ export function PapelDia17DypDrawer({
           <span className="visually-hidden" role="status" aria-live="polite">
             {copiedKey ? 'Valor de casilla DyP copiado al portapapeles' : copiedFullGuide ? 'Guía DyP completa copiada al portapapeles' : ''}
           </span>
-          <p className="text-[11px] text-slate-600">
+          <p className={c8}>
             Importes redondeados conforme al Art. 20 CFF (≤ $0.50 baja al entero anterior; &gt; $0.50 sube al siguiente). Haz clic en Copiar en cada casilla para capturar en el portal SAT DyP.
           </p>
           <div className="space-y-3">
@@ -124,7 +125,7 @@ export function PapelDia17DypDrawer({
                     </StatusBadge>
                     <span className="text-[11px] font-bold text-slate-800">{SECTION_TITLES[section]}</span>
                   </div>
-                  <div className="divide-y divide-slate-200">
+                  <div className={c42}>
                     {items.map((c) => {
                       const isCopied = copiedKey === c.id;
                       return (
@@ -136,10 +137,10 @@ export function PapelDia17DypDrawer({
                         >
                           <div className="min-w-0">
                             <div className="text-slate-900 font-medium break-words">{c.label}</div>
-                            <div className="text-[11px] text-slate-600">{c.satFieldHint}</div>
+                            <div className={c8}>{c.satFieldHint}</div>
                           </div>
                           <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                            <span className="font-mono tabular-nums font-bold text-slate-900">{c.formatted}</span>
+                            <span className={c249}>{c.formatted}</span>
                             <Button
                               size="sm"
                               variant="secondary"
@@ -149,7 +150,7 @@ export function PapelDia17DypDrawer({
                               onClick={() => void copyCasilla(String(c.valuePesos), c.id)}
                               leftIcon={
                                 isCopied
-                                  ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+                                  ? <Check className={c98} aria-hidden="true" />
                                   : <Copy className="w-3 h-3" aria-hidden="true" />
                               }
                             >

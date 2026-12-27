@@ -4,6 +4,7 @@ import { getMomVarianceColorClass } from './deliverables/DeliverableResultadosDo
 import type { AccountWithBalance } from '../../shared/types';
 import { fmtPct, fmtVarPct, signedMes, signedYtd } from './estadoResultadosHelpers';
 import type { useResultadosComparativos } from './EstadoResultadosTab';
+import { c12, c160, c44 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof useResultadosComparativos>;
 
@@ -53,7 +54,7 @@ export function TablaResultadosComparativos({
                 title={`Ver auxiliar de ${acc.code} — ${acc.name}`}
                 className="text-left cursor-pointer hover:underline"
               >
-                <span className="font-mono mr-2 text-blue-800 underline decoration-dotted whitespace-nowrap">{acc.code}</span>
+                <span className={c160}>{acc.code}</span>
                 {acc.name}
               </button>
             </td>
@@ -94,15 +95,15 @@ export function TablaResultadosComparativos({
       <thead>
         <tr className="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
           <th scope="col" className="py-2 px-3 text-left">Rubro Contable / Concepto</th>
-          <th scope="col" className="py-2 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">Del Mes</th>
-          <th scope="col" className="py-2 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">% Mes</th>
-          <th scope="col" className="py-2 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">Mes Ant.</th>
-          <th scope="col" className="py-2 px-2.5 text-right font-mono tabular-nums whitespace-nowrap" title="Variación Mensual (%)">Var. %</th>
-          <th scope="col" className="py-2 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">Acum. Ejerc.</th>
-          <th scope="col" className="py-2 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">% Acum.</th>
+          <th scope="col" className={c44}>Del Mes</th>
+          <th scope="col" className={c44}>% Mes</th>
+          <th scope="col" className={c44}>Mes Ant.</th>
+          <th scope="col" className={c44} title="Variación Mensual (%)">Var. %</th>
+          <th scope="col" className={c44}>Acum. Ejerc.</th>
+          <th scope="col" className={c44}>% Acum.</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-100">
+      <tbody className={c12}>
         {renderSectionHeader('(+) Ingresos Operativos (Ventas Netas)')}
         {renderRows(er.ingresos, 'ACREEDORA')}
         {renderSubtotal('Total de Ingresos Netos', p?.totalIngresos ?? 0, pm?.totalIngresos ?? 0, er.totalIngresos)}

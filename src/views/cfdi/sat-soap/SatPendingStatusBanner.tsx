@@ -10,6 +10,7 @@ import {
 import { AlertBanner, Button, SectionCard, StatusBadge } from '../../../components/ui';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { getSatTipoSolicitudLabel } from './satTipoLabels';
+import { c139, c199, c226, c245, c62, c67, c8, c93 } from '../../../components/ui/cls';
 
 interface SatPendingStatusBannerProps {
   pendingRequests: SatDownloadRequestRecord[];
@@ -35,12 +36,12 @@ export function SatPendingStatusBanner({
 
   return (
     <SectionCard as="div" className="p-4! border-blue-200! text-xs text-slate-900" bodyClassName="mt-0! space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className={c62}>
         <div className="font-bold flex items-center gap-2 text-slate-900 text-xs sm:text-sm">
           <span className="w-2.5 h-2.5 rounded-full bg-blue-700 shrink-0" aria-hidden="true" />
           <span>Solicitud en curso ante el SAT</span>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className={c67}>
           {onVerifyPending && (
             <Button
               variant="primary"
@@ -66,9 +67,9 @@ export function SatPendingStatusBanner({
       </div>
 
       {/* Timeline Visual de 3 Pasos */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div className={c226}>
         <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50/50 border border-emerald-200">
-          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+          <CheckCircle2 className={c199} aria-hidden="true" />
           <div className="text-[11px] leading-tight">
             <div className="font-bold text-emerald-950">1. Petición Aceptada</div>
             <div className="text-[11px] text-emerald-700">Firmada con e.firma</div>
@@ -85,7 +86,7 @@ export function SatPendingStatusBanner({
           <CloudDownload className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
           <div className="text-[11px] leading-tight">
             <div className="font-bold text-slate-700">3. Bóveda ADD</div>
-            <div className="text-[11px] text-slate-600">Auto-descarga de fondo</div>
+            <div className={c8}>Auto-descarga de fondo</div>
           </div>
         </div>
       </div>
@@ -105,18 +106,18 @@ export function SatPendingStatusBanner({
             key={r.id}
             className="flex flex-col sm:flex-row sm:items-center justify-between text-[11px] gap-0.5"
           >
-            <span className="inline-flex items-center gap-1.5">
+            <span className={c93}>
               {r.tipoSolicitud === 'EMITIDOS' ? (
                 <ArrowUpRight className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
               ) : (
-                <ArrowDownLeft className="w-3.5 h-3.5 text-blue-700 shrink-0" aria-hidden="true" />
+                <ArrowDownLeft className={c245} aria-hidden="true" />
               )}
               <span>
                 {getSatTipoSolicitudLabel(r.tipoSolicitud, isRegimen605)}:{' '}
                 <strong className="text-blue-900">{r.idSolicitudSat}</strong>
               </span>
             </span>
-            <span className="text-slate-600 text-[11px]">
+            <span className={c139}>
               ({r.fechaInicial} al {r.fechaFinal})
             </span>
           </div>

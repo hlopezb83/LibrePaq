@@ -4,6 +4,7 @@ import { AlertBanner, Button, InlineConfirm, SectionCard, StatusBadge } from '..
 import { useAuth } from '../../context/AuthContext';
 import { setLibreCargaEnabled } from '../../lib/librecarga/configuracion';
 import type { Company } from '../../shared/types';
+import { c252, c4 } from '../../components/ui/cls';
 
 export function AjustesIntegraciones({ company }: { company: Company }) {
   const [confirm, setConfirm] = useState(false);
@@ -27,8 +28,8 @@ export function AjustesIntegraciones({ company }: { company: Company }) {
 
   return (
     <SectionCard title='LibreCarga'>
-      <div className='space-y-3 text-xs text-slate-700'>
-        <div className='flex flex-wrap items-center gap-2'>
+      <div className={c252}>
+        <div className={c4}>
           <strong>{company.name} · {company.rfc}</strong>
           <StatusBadge tone={enabled ? 'emerald' : 'slate'}>
             {enabled ? 'Activada' : 'Desactivada'}

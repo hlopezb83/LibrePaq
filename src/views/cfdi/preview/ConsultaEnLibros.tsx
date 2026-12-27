@@ -4,6 +4,7 @@ import { useOptionalCompany } from '../../../context/CompanyContext';
 import { linkedPolizaSearch } from '../../../lib/linked-poliza';
 import { apiClient } from '../../../lib/api-client';
 import type { Poliza } from '../../../shared/types';
+import { c1 } from '../../../components/ui/cls';
 
 // La consulta permanece en Bancos. Operar requiere una decisión explícita y un periodo abierto.
 export function ConsultaEnLibros({ poliza }: { poliza: Poliza }) {
@@ -20,7 +21,7 @@ export function ConsultaEnLibros({ poliza }: { poliza: Poliza }) {
     enabled: allowed, retry: false,
   });
   if (!allowed || !lock.isSuccess || lock.isFetching || lock.data?.isLocked !== false) {
-    return <span className="text-xs text-slate-600">Para operar en Libros se requiere el periodo activo y abierto, con permiso de edición.</span>;
+    return <span className={c1}>Para operar en Libros se requiere el periodo activo y abierto, con permiso de edición.</span>;
   }
   return <Link to="/polizas" search={linkedPolizaSearch(poliza)} target="_blank" rel="noopener"
     className="rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-800">

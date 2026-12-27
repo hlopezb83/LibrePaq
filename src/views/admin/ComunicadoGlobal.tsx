@@ -4,6 +4,7 @@ import { AdminActiveBroadcastCard, BROADCAST_ALERT_TONES, type BroadcastType } f
 import { formatAdminDateTime, toIsoOrNull } from './adminFormatters';
 import type { useComunicado } from './SuperAdminBroadcastTab';
 import { CamposComunicado } from './CamposComunicado';
+import { c19, c59, c80 } from '../../components/ui/cls';
 
 const TYPE_OPTIONS: ReadonlyArray<{ id: BroadcastType; label: string }> = [
   { id: 'info', label: 'Informativo' },
@@ -21,11 +22,11 @@ export function ComunicadoGlobal(estado: ReturnType<typeof useComunicado>) {
   return (
     <SectionCard as="div" bodyClassName="space-y-4">
       <div>
-        <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+        <h2 className={c19}>
           <Megaphone className="w-5 h-5 text-amber-600" aria-hidden="true" />
           Avisos y Comunicados Globales (Cintillo Superior)
         </h2>
-        <p className="text-xs text-slate-600 mt-0.5">
+        <p className={c59}>
           Publica un cintillo destacado en la parte superior de LibrePaq Pro para todos los usuarios conectados en la nube
         </p>
       </div>
@@ -88,7 +89,7 @@ export function ComunicadoGlobal(estado: ReturnType<typeof useComunicado>) {
               busy={publishMutation.isPending}
               onCancel={cancelPending}
               onConfirm={() => publishMutation.mutate(pendingPayload)}
-              className="w-full justify-between"
+              className={c80}
             />
           )}
 

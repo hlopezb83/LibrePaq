@@ -1,6 +1,7 @@
 import { CopyableChip, StatusBadge, type BadgeTone } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { SatReconciliationFinding, SatReconciliationStatus } from '../../shared/sat-metadata-parser';
+import { c31, c8 } from '../../components/ui/cls';
 
 const STATUS_BADGE_MAP: Record<SatReconciliationStatus, { label: string; tone: BadgeTone }> = {
   MISSING_IN_VAULT: { label: 'Faltante en Bóveda', tone: 'amber' },
@@ -32,11 +33,11 @@ export function SatMetadataFindingRow({ finding: f }: SatMetadataFindingRowProps
       <td className="py-2 px-3 align-top max-w-[240px]">
         <div className="font-mono text-[11px] font-semibold text-slate-800">{f.rfcEmisor || '—'}</div>
         <div className="truncate text-slate-600">{f.nombreEmisor || '—'}</div>
-        <div className="font-mono text-[11px] text-slate-600">Rec: {f.rfcReceptor || '—'}</div>
+        <div className={c31}>Rec: {f.rfcReceptor || '—'}</div>
       </td>
       <td className="py-2 px-3 align-top whitespace-nowrap font-mono text-slate-700">
         <div>{f.fechaEmision.slice(0, 10) || '—'}</div>
-        <div className="text-[11px] text-slate-600">
+        <div className={c8}>
           Efecto {f.efectoComprobante} · SAT: {f.estatusSat}
         </div>
       </td>

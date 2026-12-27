@@ -4,6 +4,7 @@ import type { Company } from '../../shared/types';
 import { DESPACHO_ROLE_LABELS, DESPACHO_ROLES, type DespachoRole, type WorkspaceMemberRecord } from '../../shared/types/despacho-rbac.types';
 import { EmpresasDeMiembro } from './EmpresasDeMiembro';
 import { AccionesMiembro } from './AccionesMiembro';
+import { c25, c70 } from '../../components/ui/cls';
 
 const MEMBER_STATUS_TONE: Record<WorkspaceMemberRecord['status'], BadgeTone> = {
   ACTIVO: 'emerald',
@@ -32,7 +33,7 @@ export function AjustesEquipoRoleGuide() {
   return (
     <details className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-700">
       <summary className="cursor-pointer font-semibold text-slate-800 inline-flex items-center gap-1.5 select-none">
-        <HelpCircle className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
+        <HelpCircle className={c25} aria-hidden="true" />
         ¿Qué puede hacer cada rol en el despacho?
       </summary>
       <ul className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-700 pl-1">
@@ -125,7 +126,7 @@ export function AjustesEquipoMemberRow(props: AjustesEquipoMemberRowProps) {
       </td>
       <td className="py-2.5 px-3">{roleSelect}</td>
       <td className="py-2.5 px-3">{companiesControl}</td>
-      <td className="py-2.5 px-3 text-right">{actionsControl}</td>
+      <td className={c70}>{actionsControl}</td>
     </tr>
   );
 }

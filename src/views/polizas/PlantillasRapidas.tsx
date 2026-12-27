@@ -1,6 +1,7 @@
 import { Wand2 } from 'lucide-react';
 import { Button, Kbd, Select } from '../../components/ui';
 import type { useEncabezadoEditor } from './PolizaEditorHeader';
+import { c25 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof useEncabezadoEditor>;
 
@@ -19,7 +20,7 @@ export function PlantillasRapidas({
       {!editingPolizaId && (
         <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 w-full min-w-0 max-w-full">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
-            <Wand2 className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
+            <Wand2 className={c25} aria-hidden="true" />
             Plantillas Rápidas:
           </span>
           <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">

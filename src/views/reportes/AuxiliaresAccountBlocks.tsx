@@ -5,6 +5,7 @@ import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { AuxiliarAccountBlock } from './auxiliaresDiarioExport';
 import { UuidCopyCell } from './UuidCopyCell';
+import { c12 } from '../../components/ui/cls';
 
 export function AuxiliaresAccountBlocks({
   auxiliarBlocks,
@@ -78,7 +79,7 @@ function AccountEntries({ b, onSelectAccount }: { b: AuxiliarAccountBlock; onSel
                 <th scope="col" className="py-1.5 pl-2.5 pr-4 text-right">Saldo</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className={c12}>
               {b.entries.slice(block.start, block.end).map((e) => (
                 <tr key={e.movementId} className="hover:bg-blue-50/30">
                   <td className="py-1.5 px-2.5 font-mono tabular-nums whitespace-nowrap">{formatShortDate(e.fecha)}</td>

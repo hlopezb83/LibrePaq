@@ -9,6 +9,7 @@ import { useFiltroEstado } from './FiltroEstado';
 import { BankStatementEmptyRow } from './BankStatementEmptyRow';
 import { possibleMatches } from './posiblesCruces';
 import { BankStatementRows } from './BankStatementRows';
+import { c14, c145, c175, c253, c52, c76 } from '../../components/ui/cls';
 
 export interface BankStatementTableProps {
   reconData: BankReconciliationResponse;
@@ -81,7 +82,7 @@ export function BankStatementTable(props: BankStatementTableProps) {
       title={props.receiptOnly ? '1. Movimientos bancarios' : `1. Estado de Cuenta Bancario (${reconData.account.name})`}
       subtitle={isReadOnlyClient ? undefined : onCreatePolizaFromBank ? 'Selecciona los movimientos del banco y después sus contrapartidas en Libros.' : 'Importes originales en USD. Consulta las pólizas en Libro Mayor.'}
       actions={
-        <span className="text-[11px] font-mono tabular-nums text-slate-600">
+        <span className={c52}>
           {visibleLines.length} de {reconData.statementLines.length} movimientos
         </span>
       }
@@ -104,7 +105,7 @@ export function BankStatementTable(props: BankStatementTableProps) {
         className="max-h-[380px] overflow-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
       >
         <thead className="sticky top-0 z-10">
-            <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <tr className={c14}>
               {toggleLine && (
                 <th scope="col" className="py-2.5 px-2.5 w-10 text-center">
                   <span className="visually-hidden">Selección múltiple</span>
@@ -112,13 +113,13 @@ export function BankStatementTable(props: BankStatementTableProps) {
               )}
               <th scope="col" className="py-2.5 px-4 w-[110px]">Fecha</th>
               <th scope="col" className="py-2.5 px-3 min-w-[160px]">Concepto y referencia</th>
-              <th scope="col" className="py-2.5 px-4 w-[130px] text-right">Retiro (Cargo)</th>
-              <th scope="col" className="py-2.5 px-4 w-[130px] text-right">Depósito (Abono)</th>
+              <th scope="col" className={c253}>Retiro (Cargo)</th>
+              <th scope="col" className={c253}>Depósito (Abono)</th>
               <th scope="col" className="py-2.5 px-3 w-[130px] text-center">Conciliación</th>
               {!isReadOnlyClient && <th scope="col" className="py-2.5 px-4 w-[210px] text-right">Acción Contable</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200 text-xs">
+          <tbody className={c76}>
             {visibleLines.length === 0 ? (
               <BankStatementEmptyRow viewOnly={isReadOnlyClient}
                 reconData={reconData} showOnlyPending={showOnlyPending} onClearSearch={onClearSearch}
@@ -140,15 +141,15 @@ export function BankStatementTable(props: BankStatementTableProps) {
           </tbody>
           {visibleLines.length > 0 && (
             <tfoot className="sticky bottom-0 z-10 bg-slate-100 [&_td]:bg-slate-100">
-              <tr className="border-t-2 border-slate-300 font-mono text-xs font-bold text-slate-900">
+              <tr className={c175}>
                 <td colSpan={toggleLine ? 3 : 2} className="py-2.5 px-4 font-sans text-right uppercase tracking-wider text-slate-700">
                   {props.receiptOnly && filter.month && !hasSearch && !showOnlyPending ? 'Totales del estado' :
                     visibleLines.length < reconData.statementLines.length ? 'Totales del filtro' : 'Totales banco'} ({visibleLines.length})
                 </td>
-                <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
+                <td className={c145}>
                   <span className="xl:hidden">Retiros </span>{formatCurrency(totalCargos)}
                 </td>
-                <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
+                <td className={c145}>
                   <span className="xl:hidden">Depósitos </span>{formatCurrency(totalAbonos)}
                 </td>
                 <td colSpan={isReadOnlyClient ? 1 : 2} />

@@ -5,6 +5,7 @@ import { FlujosCapitalFlowPanel } from './FlujosCapitalFlowPanel';
 import type { useFlujosCapital } from './FlujosCapitalTab';
 import { ComparativoInteranual } from './ComparativoInteranual';
 import type { SubTabId } from './FlujosCapitalTab';
+import { c12, c125, c164, c193, c259, c6, c9 } from '../../components/ui/cls';
 
 const SUB_TABS: ReadonlyArray<TabBarItem<SubTabId>> = [
   { id: 'FLUJOS', label: 'Flujos de Efectivo (NIF B-2)' },
@@ -60,9 +61,9 @@ export function ContenidoFlujosCapital(estado: ReturnType<typeof useFlujosCapita
 
       <div id="nif-subpanel-CAPITAL" role="tabpanel" aria-labelledby="nif-subtab-CAPITAL" hidden={activeSubTab !== 'CAPITAL'}>
         <SectionCard as="div" className="p-4! sm:p-6!" bodyClassName="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Layers className="w-5 h-5 text-blue-700" aria-hidden="true" />
+          <div className={c9}>
+            <div className={c6}>
+              <Layers className={c193} aria-hidden="true" />
               <h3 className="text-sm font-bold text-slate-900 uppercase">Estado de Cambios en el Capital Contable (NIF B-4)</h3>
             </div>
             <span role={equityChanges.isBalanced ? 'status' : 'alert'} aria-live={equityChanges.isBalanced ? 'polite' : 'assertive'}>
@@ -78,28 +79,28 @@ export function ContenidoFlujosCapital(estado: ReturnType<typeof useFlujosCapita
           <TableShell
             caption="Estado de Cambios en el Capital Contable NIF B-4"
             stickyHeader
-            className="max-w-full rounded-xl border border-slate-200"
+            className={c259}
             tableClassName="text-xs"
           >
             <thead className="sticky top-0 bg-slate-100 text-slate-800 border-b border-slate-200 z-10">
               <tr>
                 <th scope="col" className="text-left px-3 py-2.5 font-bold">Concepto / Movimiento</th>
                 {equityChanges.columns.map((col) => (
-                  <th key={col.key} scope="col" className="text-right px-3 py-2.5 font-bold whitespace-nowrap">
+                  <th key={col.key} scope="col" className={c164}>
                     <div>{col.label}</div>
                     <div className="text-[11px] font-mono tabular-nums font-normal text-slate-700">{col.satRef}</div>
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className={c12}>
               {equityChanges.rows.map((row) => (
                 <tr key={row.id} className={row.rowType !== 'MOVEMENT' ? 'bg-slate-50 font-bold text-slate-900' : 'text-slate-700 hover:bg-blue-50/30'}>
                   <th scope="row" className="text-left px-3 py-2.5 font-semibold">{row.concepto}</th>
-                  <td className="text-right px-3 py-2.5 font-mono tabular-nums whitespace-nowrap">{formatCurrency(row.capitalSocial)}</td>
-                  <td className="text-right px-3 py-2.5 font-mono tabular-nums whitespace-nowrap">{formatCurrency(row.reservaLegal)}</td>
-                  <td className="text-right px-3 py-2.5 font-mono tabular-nums whitespace-nowrap">{formatCurrency(row.resultadosAcumulados)}</td>
-                  <td className="text-right px-3 py-2.5 font-mono tabular-nums whitespace-nowrap">{formatCurrency(row.resultadoEjercicio)}</td>
+                  <td className={c125}>{formatCurrency(row.capitalSocial)}</td>
+                  <td className={c125}>{formatCurrency(row.reservaLegal)}</td>
+                  <td className={c125}>{formatCurrency(row.resultadosAcumulados)}</td>
+                  <td className={c125}>{formatCurrency(row.resultadoEjercicio)}</td>
                   <td className="text-right px-3 py-2.5 font-mono font-bold text-blue-900 tabular-nums whitespace-nowrap">{formatCurrency(row.total)}</td>
                 </tr>
               ))}

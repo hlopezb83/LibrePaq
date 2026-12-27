@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { getButtonClasses } from '../../components/ui/Button';
 import type { RebuildDocument, RebuildWorkspace, WorkspaceCommand } from '../../lib/rebuild-workspace';
 import { PuenteEjercicio } from './PuenteEjercicio';
+import { c13, c141, c15, c180, c39, c43 } from '../../components/ui/cls';
 
 const field = 'mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900';
 const sel = field + ' erp-select-standalone';
@@ -36,7 +37,7 @@ export function OperacionesEjercicio({ workspace, supports, send }: Props) {
   return <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-700" aria-label="Preparación del ejercicio">
     <div className="space-y-2" hidden={!!preview}>
       {!model && editable && permission === 'prepare' && <>
-        <h3 className="text-sm font-bold text-slate-900">Iniciar reconstrucción</h3>
+        <h3 className={c15}>Iniciar reconstrucción</h3>
         <p className="text-slate-600">El corte conserva las pólizas y el catálogo del ejercicio en A. B tendrá auxiliares bancarios propios.</p>
         <button type="button" className={getButtonClasses('primary', 'sm')} onClick={() => setPreview({
           command:{action:'start',request:crypto.randomUUID()},
@@ -48,17 +49,17 @@ export function OperacionesEjercicio({ workspace, supports, send }: Props) {
       {model && editable && !supports.length && <p className="text-slate-600">Para acreditar cuentas, aperturas o distribuciones agrega un soporte
         vigente al expediente fiscal. Para incorporar líneas verificadas usa el estado recibido de LibreCarga sin volver a cargarlo.</p>}
     </div>
-    {editable && preview && <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-slate-800">
-      <h3 className="text-sm font-bold text-slate-900">Confirmar en el borrador · {year}</h3>
+    {editable && preview && <div className={c141}>
+      <h3 className={c15}>Confirmar en el borrador · {year}</h3>
       <p>{preview.description}</p>
       {preview.items && <ol className="max-h-72 list-inside list-decimal space-y-0.5 overflow-auto font-mono text-[11px]">
         {preview.items.map((item,index) => <li key={index}>{item}</li>)}
       </ol>}
-      <div className="flex flex-wrap gap-2">
+      <div className={c39}>
         <button type="button" className={getButtonClasses('secondary', 'sm')} onClick={() => {setPreview(undefined);setError('');}}>Volver</button>
         <button type="button" className={getButtonClasses('primary', 'sm')} onClick={() => void confirm()}>Confirmar en el borrador</button>
       </div>
-      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-red-800">{error}</p>}
+      {error && <p role="alert" className={c180}>{error}</p>}
     </div>}
   </section>;
 }
@@ -92,23 +93,23 @@ function Catalogo({ workspace, supports, prepare }: Omit<Props,'send'> & { prepa
     <h3 className="border-t border-slate-200 pt-3 text-sm font-bold text-slate-900">Catálogo bancario del borrador</h3>
     {!banks.length ? <p className="text-slate-600">Sin cuentas vigentes de LibreCarga. Verifica el enlace y el catálogo de origen.</p> :
       !pending.length && <p className="text-slate-600">Ya se incorporaron todas las cuentas disponibles.</p>}
-    {available.length !== pending.length && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-amber-950">Solicita a Tesorería aclarar las identidades duplicadas en LibreCarga.</p>}
+    {available.length !== pending.length && <p role="alert" className={c43}>Solicita a Tesorería aclarar las identidades duplicadas en LibreCarga.</p>}
     {available.length > 0 && supports.length > 0 && <form onSubmit={review} className="space-y-3">
       <p className="text-slate-600">Verifica el titular, la cuenta completa y la moneda en el original. Los códigos se asignan de nuevo en B.</p>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-        <label className="block font-medium text-slate-700">Cuenta de LibreCarga<select className={sel} name="bankId" defaultValue="" required>
+        <label className={c13}>Cuenta de LibreCarga<select className={sel} name="bankId" defaultValue="" required>
           <option value="" disabled>Selecciona una cuenta real</option>
           {available.map(b => <option key={b.bankId} value={b.bankId}>{bankLabel(b)}</option>)}
         </select></label>
-        <label className="block font-medium text-slate-700">Código en B<select className={sel} name="code" defaultValue="" required>
+        <label className={c13}>Código en B<select className={sel} name="code" defaultValue="" required>
           <option value="" disabled>Selecciona un código</option>
           {codes.map(code => <option key={code}>{code}</option>)}
         </select></label>
-        <label className="block font-medium text-slate-700">Vigente desde<input className={field} name="validFrom" type="date" required max={year+'-12-31'} value={since}
+        <label className={c13}>Vigente desde<input className={field} name="validFrom" type="date" required max={year+'-12-31'} value={since}
           onChange={e => setSince(e.target.value)} /></label>
-        <label className="block font-medium text-slate-700">Vigente hasta (opcional)<input className={field} name="validTo" type="date" min={since > year+'-01-01' ? since : year+'-01-01'} /></label>
+        <label className={c13}>Vigente hasta (opcional)<input className={field} name="validTo" type="date" min={since > year+'-01-01' ? since : year+'-01-01'} /></label>
       </div>
-      <label className="block font-medium text-slate-700">Soporte de la cuenta<select className={sel} name="document" defaultValue="" required>
+      <label className={c13}>Soporte de la cuenta<select className={sel} name="document" defaultValue="" required>
         <option value="" disabled>Selecciona un original del expediente</option>
         {supports.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
       </select></label>

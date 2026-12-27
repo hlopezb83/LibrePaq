@@ -1,6 +1,7 @@
 import { Crown, Database, Mail, UserCheck } from 'lucide-react';
 import { StatusBadge } from '../../components/ui';
 import type { AdminCompanySummary } from '../../shared/admin-types';
+import { c130, c238, c88 } from '../../components/ui/cls';
 
 interface CompanyUserOwnerCellProps {
   company: AdminCompanySummary & {
@@ -17,7 +18,7 @@ export function CompanyUserOwnerCell({ company }: CompanyUserOwnerCellProps) {
         </div>
         <div>
           <StatusBadge tone="slate">Sistema / Demo</StatusBadge>
-          <p className="text-[11px] text-slate-600 mt-0.5">Sin usuario asignado</p>
+          <p className={c88}>Sin usuario asignado</p>
         </div>
       </div>
     );
@@ -31,7 +32,7 @@ export function CompanyUserOwnerCell({ company }: CompanyUserOwnerCellProps) {
     .toUpperCase();
 
   return (
-    <div className="flex items-center gap-2.5">
+    <div className={c130}>
       <div
         aria-hidden="true"
         className={`w-8 h-8 rounded-lg font-bold text-[11px] flex items-center justify-center shrink-0 border ${
@@ -43,7 +44,7 @@ export function CompanyUserOwnerCell({ company }: CompanyUserOwnerCellProps) {
         {initials || 'US'}
       </div>
       <div className="min-w-0">
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className={c238}>
           <span className="font-bold text-slate-900 truncate">{company.userFullName}</span>
           {company.userIsSuperAdmin ? (
             <StatusBadge tone="amber" icon={<Crown className="w-2.5 h-2.5" aria-hidden="true" />}>

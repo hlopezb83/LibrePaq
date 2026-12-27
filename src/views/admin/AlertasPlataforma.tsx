@@ -3,6 +3,7 @@ import { Button, SectionCard, SegmentedControl } from '../../components/ui';
 import type { PlatformAlertStatus } from '../../shared/admin-types';
 import type { useAlertasVisibles } from './SuperAdminAlertsPanel';
 import { ListaAlertas } from './ListaAlertas';
+import { c108, c195, c59 } from '../../components/ui/cls';
 
 const FILTER_PILLS: ReadonlyArray<{ id: 'ALL' | PlatformAlertStatus; label: string }> = [
   { id: 'open', label: 'Abiertas' },
@@ -18,13 +19,13 @@ export function AlertasPlataforma(estado: ReturnType<typeof useAlertasVisibles>)
 
   return (
     <SectionCard as="div" bodyClassName="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className={c195}>
         <div>
-          <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <h2 className={c108}>
             <Bell className="w-4 h-4 text-amber-600" aria-hidden="true" />
             Alertas Proactivas de Plataforma
           </h2>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className={c59}>
             Detección temprana de certificados e.firma por vencer, picos de rechazo SAT y saturación de cuotas
           </p>
         </div>

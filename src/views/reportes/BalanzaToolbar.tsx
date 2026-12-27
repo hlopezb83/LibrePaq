@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, ShieldAlert } from 'lucide-react';
 import { Button, Checkbox, ClearFiltersButton, SearchInput, SegmentedControl, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
+import { c0 } from '../../components/ui/cls';
 
 export type BalanzaLevelScope = 'ALL' | 'MAYOR' | 'SUBCUENTAS' | 'AFECTABLES';
 
@@ -61,14 +62,14 @@ export function BalanzaToolbar({
         ) : (
           <StatusBadge tone="amber" icon={<AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />}>
             <span>
-              Diferencia en Balanza: <span className="font-mono tabular-nums">{formatCurrency(trialDiff)}</span>
+              Diferencia en Balanza: <span className={c0}>{formatCurrency(trialDiff)}</span>
             </span>
           </StatusBadge>
         )}
         {cancelledCount > 0 && (
           <StatusBadge tone="red" icon={<ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />}>
             <span>
-              <span className="font-mono tabular-nums">{cancelledCount}</span> CFDI(s) cancelado(s) con póliza viva
+              <span className={c0}>{cancelledCount}</span> CFDI(s) cancelado(s) con póliza viva
             </span>
           </StatusBadge>
         )}
@@ -111,7 +112,7 @@ export function BalanzaToolbar({
           containerClassName="items-center!"
           label={
             <span className="whitespace-nowrap">
-              Omitir cuentas en $0.00{zeroCount > 0 && <span className="font-mono tabular-nums"> ({zeroCount})</span>}
+              Omitir cuentas en $0.00{zeroCount > 0 && <span className={c0}> ({zeroCount})</span>}
             </span>
           }
         />

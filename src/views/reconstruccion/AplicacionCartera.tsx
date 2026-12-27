@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { SelectorMovimiento } from './SelectorMovimiento';
 import { ChangedDiary } from '../../lib/rebuild-approval';
+import { c2 } from '../../components/ui/cls';
 export {filterBank} from './SelectorMovimiento';
 import { Button } from '../../components/ui/Button';
 import { cents } from '../../lib/rebuild-fx';
@@ -146,7 +147,7 @@ export function AplicacionCartera({x,proposal,onChange,children}:Props) {
         {invoices.map(i=>{
           const part=parts.find(a=>a.invoice===i.invoice),folio=i.folio||i.invoice;
           return <div key={i.invoice} className="space-y-1 rounded border p-2">
-            <label className="wrap-anywhere"><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" type="checkbox" value={i.invoice} checked={!!part}
+            <label className="wrap-anywhere"><input className={c2} type="checkbox" value={i.invoice} checked={!!part}
               onChange={e=>change(i.invoice,e.target.checked?{amount:i.balance}:undefined)}/> {folio} · {i.name} · {i.balance} {i.currency}</label>
             {part && <div className="grid gap-2 sm:grid-cols-2">
               <label>Importe de factura {folio} · {i.currency}

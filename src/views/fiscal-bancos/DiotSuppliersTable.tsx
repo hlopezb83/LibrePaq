@@ -6,6 +6,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { Efos69BStatus } from '../../shared/types';
 import { DiotSupplierRows, getRowActosPagadosCents } from './DiotSupplierRows';
+import { c101, c14, c175, c220, c91 } from '../../components/ui/cls';
 
 export interface DiotSupplierRowWithEfos {
   rfc: string;
@@ -77,25 +78,25 @@ export function DiotSuppliersTable({
         className="max-h-[440px] overflow-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
       >
         <thead className="sticky top-0 z-10">
-          <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-            <th scope="col" className="py-2.5 px-2.5 whitespace-nowrap">Tercero / Operación</th>
-            <th scope="col" className="py-2.5 px-2.5 whitespace-nowrap">RFC Proveedor</th>
+          <tr className={c14}>
+            <th scope="col" className={c101}>Tercero / Operación</th>
+            <th scope="col" className={c101}>RFC Proveedor</th>
             <th scope="col" className="py-2.5 px-2.5">Nombre / Razón Social</th>
-            <th scope="col" className="py-2.5 px-2.5 text-right whitespace-nowrap">Actos Pagados</th>
-            <th scope="col" className="py-2.5 px-2.5 text-right whitespace-nowrap">IVA Acred.</th>
-            <th scope="col" className="py-2.5 px-2.5 text-right whitespace-nowrap">IVA Ret.</th>
-            <th scope="col" className="py-2.5 px-2.5 text-right whitespace-nowrap">ISR Ret.</th>
+            <th scope="col" className={c91}>Actos Pagados</th>
+            <th scope="col" className={c91}>IVA Acred.</th>
+            <th scope="col" className={c91}>IVA Ret.</th>
+            <th scope="col" className={c91}>ISR Ret.</th>
             <th scope="col" className="py-2.5 px-2.5">Línea Batch SAT (.txt)</th>
           </tr>
         </thead>
         <DiotSupplierRows rows={rows.slice(block.start, block.end)} onClassifySupplier={onClassifySupplier} copyBatchLine={copyBatchLine} copiedKey={copiedKey} />
         {rows.length > 0 && (
           <tfoot className="sticky bottom-0 z-10 bg-slate-100 [&_td]:bg-slate-100">
-            <tr className="border-t-2 border-slate-300 font-mono text-xs font-bold text-slate-900">
+            <tr className={c175}>
               <td colSpan={3} className="py-2.5 px-2.5 font-sans text-right uppercase tracking-wider text-slate-700">
                 Totales DIOT ({rows.length} proveedores):
               </td>
-              <td className="py-2.5 px-2.5 text-right whitespace-nowrap tabular-nums">
+              <td className={c220}>
                 {formatCurrency(fromCents(totalActosPagadosCents))}
               </td>
               <td className="py-2.5 px-2.5 text-right text-emerald-800 whitespace-nowrap tabular-nums">

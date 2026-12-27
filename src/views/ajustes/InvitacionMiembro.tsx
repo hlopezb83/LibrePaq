@@ -2,6 +2,7 @@ import { UserPlus } from 'lucide-react';
 import { Button, Checkbox, FormField, Input, Select } from '../../components/ui';
 import { DESPACHO_ROLE_LABELS, DESPACHO_ROLES, type DespachoRole } from '../../shared/types/despacho-rbac.types';
 import type { useEquipoDespacho } from './AjustesEquipoTab';
+import { c218, c4 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof useEquipoDespacho>;
 
@@ -49,7 +50,7 @@ export function InvitacionMiembro({
                 ? 'Empresas visibles (obligatorio seleccionar al menos 1 empresa para Cliente Solo Lectura):'
                 : 'Empresas visibles (si no marcas ninguna, tendrá acceso a todas):'}
             </legend>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={c4}>
               {workspaceCompanies.map((c) => (
                 <Checkbox
                   key={c.id}
@@ -59,7 +60,7 @@ export function InvitacionMiembro({
                   className="mt-0!"
                   label={
                     <span className="inline-flex items-center gap-1 text-[11px]">
-                      <span className="font-mono font-semibold text-slate-800">{c.rfc}</span>
+                      <span className={c218}>{c.rfc}</span>
                       <span className="text-slate-600 font-normal truncate max-w-[160px]">· {c.name}</span>
                     </span>
                   }

@@ -3,6 +3,7 @@ import {Button} from '../../components/ui/Button';
 import {formatAmount} from '../../shared/rebuild-comparison';
 import type {MatchScope,MatchStep} from '../../lib/rebuild-fee-match';
 import {amounts,hasBothRates,splitCredit,loadVat,sendVat,vatSteps,type VatChoice,type VatState,type Treatment} from '../../lib/rebuild-fee-vat';
+import { c2 } from '../../components/ui/cls';
 
 const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 const actions={prepare:'Enviar dictamen',approve:'Aprobar dictamen',reject:'Devolver dictamen'};
@@ -82,7 +83,7 @@ export function MesaDictamen({x,send}:Props){
       {steps.length>0 && (!prep || choice) && <>
         {undo && <p>La reversión devolverá el IVA a pendiente con una contrapartida. El cotejo seguirá vinculado.</p>}
         {(prep||steps.includes('approve')) && <label className="block">
-          <input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" name="vatVerified" type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/>{' '}
+          <input className={c2} name="vatVerified" type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/>{' '}
           {undo?'Verifiqué el dictamen original y el motivo de su reversión.':
             'Verifiqué el CFDI, el pago efectivo, el IVA desglosado, el destino del gasto y la proporción aplicable.'}</label>}
         <label>Fundamento y motivo del dictamen o de la devolución

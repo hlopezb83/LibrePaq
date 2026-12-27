@@ -5,6 +5,7 @@ import { StatusBadge, TableShell } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatCurrency } from '../../lib/formatters';
 import type { BusinessSegment, Poliza } from '../../shared/types';
+import { c0, c146 } from '../../components/ui/cls';
 
 interface PolizaCardMovementsTableProps {
   pol: Poliza;
@@ -24,7 +25,7 @@ export function PolizaCardMovementsTable({
   return (
     <>
       <div className="sm:hidden px-3 py-1.5 bg-slate-50/80 border-b border-slate-200 text-[11px] font-medium text-slate-600 flex items-center justify-between gap-2 no-print">
-        <span className="font-mono tabular-nums">
+        <span className={c0}>
           {pol.movements.length} partida{pol.movements.length === 1 ? '' : 's'}
         </span>
       </div>
@@ -51,7 +52,7 @@ export function PolizaCardMovementsTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 text-xs">
+        <tbody className={c146}>
           {pol.movements.map((mov, idx) => (
             <tr key={mov.id} className="hover:bg-blue-50/30 transition">
               <td className="py-2 px-2.5 sm:px-3.5">

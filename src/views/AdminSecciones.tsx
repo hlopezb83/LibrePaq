@@ -3,6 +3,7 @@ import { AlertBanner, Button, PageHeader, StatusBadge, TabBar, type BadgeTone, t
 import type { PlatformRole } from '../shared/admin-types';
 import { useSuperAdminManager, type SuperAdminTab } from './admin/useSuperAdminManager';
 import { AdminContenido } from './AdminContenido';
+import { c131, c23 } from '../components/ui/cls';
 
 function getRoleBadgeMeta(role: PlatformRole): { label: string; tone: BadgeTone } {
   if (role === 'SUPERADMIN') return { label: 'Dueño de Plataforma', tone: 'amber' };
@@ -18,21 +19,21 @@ export function AdminSecciones({m}: {m: ReturnType<typeof useSuperAdminManager>}
   const roleBadge = getRoleBadgeMeta(m.platformRole);
 
   const adminTabs: Array<TabBarItem<SuperAdminTab>> = [
-    { id: 'metrics', label: 'Métricas SaaS', icon: <LayoutDashboard className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
-    { id: 'users', label: 'Usuarios', count: usersCount, icon: <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
-    { id: 'companies', label: 'Empresas', count: companiesCount, icon: <Building2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
+    { id: 'metrics', label: 'Métricas SaaS', icon: <LayoutDashboard className={c23} aria-hidden="true" /> },
+    { id: 'users', label: 'Usuarios', count: usersCount, icon: <Users className={c23} aria-hidden="true" /> },
+    { id: 'companies', label: 'Empresas', count: companiesCount, icon: <Building2 className={c23} aria-hidden="true" /> },
     ...(m.canMonitor ? [{
-      id: 'integrations' as const, label: 'Integraciones', icon: <Plug className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      id: 'integrations' as const, label: 'Integraciones', icon: <Plug className={c23} aria-hidden="true" />
     }] : []),
-    { id: 'ads', label: 'Google Ads', icon: <Target className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
+    { id: 'ads', label: 'Google Ads', icon: <Target className={c23} aria-hidden="true" /> },
     {
       id: 'sat',
       label: 'Salud SAT',
       count: openAlertsCount > 0 ? openAlertsCount : undefined,
-      icon: <Activity className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      icon: <Activity className={c23} aria-hidden="true" />
     },
-    { id: 'broadcast', label: 'Comunicados', icon: <Megaphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
-    { id: 'audit', label: 'Auditoría', icon: <ClipboardList className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> }
+    { id: 'broadcast', label: 'Comunicados', icon: <Megaphone className={c23} aria-hidden="true" /> },
+    { id: 'audit', label: 'Auditoría', icon: <ClipboardList className={c23} aria-hidden="true" /> }
   ];
 
   const mutatingUserId = m.updateUserStatusMutation.isPending
@@ -73,7 +74,7 @@ export function AdminSecciones({m}: {m: ReturnType<typeof useSuperAdminManager>}
         }
         subtitle={
           <>
-            Sesión activa: <span className="font-semibold text-slate-800">{m.user?.email || 'Admin'}</span>
+            Sesión activa: <span className={c131}>{m.user?.email || 'Admin'}</span>
           </>
         }
         actions={

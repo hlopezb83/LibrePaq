@@ -4,6 +4,7 @@ import type { Decision, ReclassRow } from '../../lib/librecarga/reclasificacion'
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { Account } from '../../shared/types';
 import { input, money } from './comun';
+import { c254, c42 } from '../../components/ui/cls';
 
 export type AdjustmentLine = {
   row: ReclassRow;
@@ -51,8 +52,8 @@ export function ConfirmarAjustes({ review, close, approve }: {
           {reverse ? 'Confirmar reversión' : 'Aprobar ajustes'}
         </Button>
       </>}>
-      <div className='space-y-3 wrap-anywhere text-xs text-slate-700'>
-        <ul className='divide-y divide-slate-200' aria-label='Asientos a registrar'>
+      <div className={c254}>
+        <ul className={c42} aria-label='Asientos a registrar'>
           {lines.map(({ row, target, ruleId, ruleVersion }) => {
             const original = row.accountCode + ' · ' + row.accountName;
             const destination = target.code + ' · ' + target.name;

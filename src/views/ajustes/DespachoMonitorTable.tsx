@@ -3,6 +3,7 @@ import { Button, StatusBadge, TableShell } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatCurrency } from '../../lib/formatters';
 import type { DespachoClientHealthRow, FielTrafficLightStatus } from '../../lib/despacho-monitor.types';
+import { c112, c150, c166, c42, c98 } from '../../components/ui/cls';
 
 export interface DespachoMonitorTableProps {
   rows: DespachoClientHealthRow[];
@@ -40,7 +41,7 @@ export function DespachoMonitorTable({
           <th scope="col" className="py-2.5 pl-1.5 pr-3 text-right">Acciones</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-200">
+      <tbody className={c42}>
         {rows.map((row) => {
           const isActive = row.companyId === activeCompanyId;
           return (
@@ -72,7 +73,7 @@ export function DespachoMonitorTable({
               </th>
               <td className="py-2 px-1.5 whitespace-nowrap">
                 <div className="flex flex-wrap items-center gap-1 font-mono tabular-nums">
-                  <span className="font-bold text-slate-800">
+                  <span className={c112}>
                     P{String(row.periodo).padStart(2, '0')}/{row.ejercicio}
                   </span>
                   {row.periodLockStatus === 'BLOQUEADO_SAT' ? (
@@ -115,7 +116,7 @@ export function DespachoMonitorTable({
                 {row.dia17Ready ? (
                   <div className="space-y-0.5">
                     <span className="inline-flex items-center gap-1 text-emerald-800 font-semibold font-sans">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                      <CheckCircle2 className={c150} aria-hidden="true" />
                       Listo
                     </span>
                     <div
@@ -143,7 +144,7 @@ export function DespachoMonitorTable({
                     variant="secondary"
                     onClick={() => onDrillDown(row, 'ADD')}
                     title={`Ir a CFDIs ADD de ${row.companyName}`}
-                    leftIcon={<FileCode2 className="w-3 h-3 text-blue-700" aria-hidden="true" />}
+                    leftIcon={<FileCode2 className={c166} aria-hidden="true" />}
                     className="px-1.5! py-1! text-[11px]!"
                   >
                     CFDIs
@@ -153,7 +154,7 @@ export function DespachoMonitorTable({
                     variant="secondary"
                     onClick={() => onDrillDown(row, 'DIA17')}
                     title={`Ir a Bancos / Día 17 de ${row.companyName}`}
-                    leftIcon={<Landmark className="w-3 h-3 text-emerald-700" aria-hidden="true" />}
+                    leftIcon={<Landmark className={c98} aria-hidden="true" />}
                     className="px-1.5! py-1! text-[11px]!"
                   >
                     Día 17

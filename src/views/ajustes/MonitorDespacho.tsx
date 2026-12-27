@@ -13,6 +13,7 @@ import { DespachoMonitorMobileList } from './DespachoMonitorMobileList';
 import { DespachoMonitorTable } from './DespachoMonitorTable';
 import type { useMonitorDespacho } from './DespachoMonitorPanel';
 import { renderFielBadge, renderOverallPill } from './IndicadoresDespacho';
+import { c59 } from '../../components/ui/cls';
 
 export function MonitorDespacho(estado: ReturnType<typeof useMonitorDespacho>) {
   const {
@@ -165,7 +166,7 @@ export function MonitorDespacho(estado: ReturnType<typeof useMonitorDespacho>) {
           <h3 className="text-sm sm:text-base font-bold text-slate-900">
             Tablero Semáforo Multi-Cliente del Despacho
           </h3>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className={c59}>
             Cierre mensual, CFDIs del mes y por contabilizar, alertas EFOS 69-B, bancos, Día 17 (ISR, IVA y Retenciones) y vigencia e.firma por RFC.
           </p>
         </div>

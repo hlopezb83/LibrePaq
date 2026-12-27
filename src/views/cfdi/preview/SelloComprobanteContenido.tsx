@@ -1,6 +1,7 @@
 import { CreditCard, QrCode } from 'lucide-react';
 import { formatCurrency } from '../../../lib/formatters';
 import type { useSelloComprobante } from './CfdiFacturaStampFooter';
+import { c120 } from '../../../components/ui/cls';
 
 function formatTaxLabel(impuesto: string): string {
   if (impuesto === '001') return 'ISR';
@@ -30,7 +31,7 @@ export function SelloComprobanteContenido(estado: ReturnType<typeof useSelloComp
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start pt-2">
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
           <div className="flex items-center gap-2 text-slate-700 font-semibold">
-            <CreditCard className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
+            <CreditCard className={c120} aria-hidden="true" />
             <span>Condiciones Comerciales y Fiscales</span>
           </div>
           <p className="text-[11px] text-slate-600 leading-relaxed">

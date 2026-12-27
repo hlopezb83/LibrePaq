@@ -6,6 +6,7 @@ import {previewNext,type NextDiary,type NextDetail} from '../../lib/rebuild-next
 import {createTransfer,crossesMonth,transitAccounts,transferAmount,transferTarget,usesDollars} from '../../lib/rebuild-bank-transfer';
 import {formatAmount} from '../../shared/rebuild-comparison';
 import type {ProposedPayment} from './AplicacionCartera';
+import { c2 } from '../../components/ui/cls';
 
 const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 function title(from:string,to:string) {
@@ -85,7 +86,7 @@ export function TraspasoApertura({opening:x,onReady,children}:Props){
         {paid?<p role="status">{title(out.currency,into.currency)} por {formatAmount(paid)} MXN. Las comisiones se registran por separado.</p>:
           <p role="alert">Verifica el tipo de cambio. Ambos importes deben coincidir al centavo en pesos.</p>}
         {!transit && out.date!==into.date && <p>La póliza se registra el {out.date}. El ingreso del {into.date} se conserva como evidencia.</p>}
-        <label className="block"><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" name="transferVerified" type="checkbox" checked={verified} disabled={!valid}
+        <label className="block"><input className={c2} name="transferVerified" type="checkbox" checked={verified} disabled={!valid}
           onChange={e=>{clear();check(e.target.checked);}}/> Comprobé la titularidad de las dos cuentas, las fechas,
           los importes y el tipo de cambio en el soporte del traspaso.
           {transit && ' Confirmo el auxiliar de tránsito y la fecha de cada póliza.'}</label>

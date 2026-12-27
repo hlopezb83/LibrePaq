@@ -5,6 +5,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { formatSerieFolio } from '../../lib/services/cfdi-display.helpers';
 import type { useTablaCfdi } from './CfdiTable';
 import { TablaCfdiVacia } from './TablaCfdiVacia';
+import { c146 } from '../../components/ui/cls';
 
 export function TablaCfdiContenido(estado: ReturnType<typeof useTablaCfdi>) {
   const {
@@ -62,7 +63,7 @@ export function TablaCfdiContenido(estado: ReturnType<typeof useTablaCfdi>) {
             </tr>
           ))}
         </thead>
-        <tbody className="divide-y divide-slate-100 text-xs">
+        <tbody className={c146}>
           {isLoading ? (
             <tr>
               <td colSpan={columns.length} className="py-12 text-center text-slate-600 font-medium">

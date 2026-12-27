@@ -2,6 +2,7 @@ import { Building2, Cloud } from 'lucide-react';
 import { AlertBanner, Button, Checkbox, FormField, InlineConfirm, Input, SectionCard } from '../../../components/ui';
 import type { useConfiguracionDictamen } from './DeliverableConfigTab';
 import { FirmasDictamen } from './FirmasDictamen';
+import { c59 } from '../../../components/ui/cls';
 
 export function ConfiguracionDictamen(estado: ReturnType<typeof useConfiguracionDictamen>) {
   const {
@@ -20,7 +21,7 @@ export function ConfiguracionDictamen(estado: ReturnType<typeof useConfiguracion
           <h2 className="text-base font-bold text-slate-900">
             Configuración del Membrete, Logotipo, Notas y Firmas del Dictamen
           </h2>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className={c59}>
             Personaliza los datos del despacho contable, auditores titulados, notas ejecutivas y secciones del Dossier.
           </p>
         </div>

@@ -1,6 +1,7 @@
 import { Calculator, CheckCircle2, Clock } from 'lucide-react';
 import { StatusBadge } from '../../components/ui';
 import type { BankReconciliationResponse } from '../../shared/types';
+import { c34, c4 } from '../../components/ui/cls';
 
 export function EstadoPartidas({ reconData, pendingTotal, allMatched }: {
   reconData: BankReconciliationResponse; pendingTotal: number; allMatched: boolean;
@@ -8,11 +9,11 @@ export function EstadoPartidas({ reconData, pendingTotal, allMatched }: {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
       <div className="flex items-center gap-2 text-xs font-bold text-blue-800 uppercase tracking-wider">
-        <Calculator className="w-4 h-4 text-blue-700" aria-hidden="true" />
+        <Calculator className={c34} aria-hidden="true" />
         <span>Cédula Aritmética de Conciliación Bancaria ({reconData.account.code})</span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={c4}>
         {allMatched ? (
           <span
             role="status"

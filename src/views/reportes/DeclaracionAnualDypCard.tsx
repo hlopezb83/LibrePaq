@@ -8,6 +8,7 @@ import {
   formatAnnualSatDypWorkpaperText
 } from '../../shared/engine/annual-tax-dyp';
 import type { AnnualTaxSummaryResponse } from '../../shared/types/annual-tax.types';
+import { c12, c26, c52, c67 } from '../../components/ui/cls';
 
 interface DeclaracionAnualDypCardProps {
   summary: AnnualTaxSummaryResponse;
@@ -33,7 +34,7 @@ export function DeclaracionAnualDypCard({ summary }: DeclaracionAnualDypCardProp
             variant="secondary"
             size="sm"
             onClick={() => void handleCopyAll()}
-            leftIcon={copiedAll ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+            leftIcon={copiedAll ? <Check className={c26} aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
           >
             {copiedAll ? 'Guía copiada' : 'Copiar Guía DyP Anual'}
           </Button>
@@ -43,7 +44,7 @@ export function DeclaracionAnualDypCard({ summary }: DeclaracionAnualDypCardProp
         </div>
       }
     >
-      <div className="divide-y divide-slate-100">
+      <div className={c12}>
         {casillas.map((row) => (
           <div
             key={row.id}
@@ -55,11 +56,11 @@ export function DeclaracionAnualDypCard({ summary }: DeclaracionAnualDypCardProp
               <p className={`text-sm ${row.highlight ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>
                 {row.label}
               </p>
-              <p className="text-[11px] font-mono tabular-nums text-slate-600">
+              <p className={c52}>
                 Papel exacto: {formatCurrency(row.exactValue)}
               </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className={c67}>
               <span className="text-base font-mono font-bold tabular-nums text-slate-900">
                 ${row.satValue.toLocaleString('es-MX')}
               </span>

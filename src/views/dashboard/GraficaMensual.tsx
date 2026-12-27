@@ -1,5 +1,6 @@
 import { formatCurrency } from '../../lib/formatters';
 import type { useEvolucionMensual } from './DashboardTrendSection';
+import { c112, c215 } from '../../components/ui/cls';
 
 function formatCompactCurrency(val: number): string {
   if (val === 0) return '$0';
@@ -135,10 +136,10 @@ export function GraficaMensual(estado: ReturnType<typeof useEvolucionMensual>) {
           </div>
         ) : activeItem && (
           <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span className="font-bold text-slate-800">
+            <span className={c112}>
               Periodo activo: {activeItem.mesNombre} {companyYear}
             </span>
-            <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums">
+            <div className={c215}>
               <span className="text-blue-800">
                 Ing: <strong>{formatCurrency(activeItem.ingresos)}</strong>
               </span>

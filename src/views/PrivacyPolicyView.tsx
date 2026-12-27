@@ -2,24 +2,25 @@ import { Link } from '@tanstack/react-router';
 import { ArrowLeft, ShieldCheck, Lock, CheckCircle2 } from 'lucide-react';
 import { LibrePaqLogo } from '../components/LibrePaqLogo';
 import { SectionCard, StatusBadge } from '../components/ui';
+import { c192, c28, c41, c55, c56, c67 } from '../components/ui/cls';
 
 export function PrivacyPolicyView() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
       <a
         href="#main-content"
-        className="visually-hidden focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-blue-700 focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
+        className={c41}
       >
         Saltar al contenido principal
       </a>
       {/* Barra Superior */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
         <div className="max-w-5xl mx-auto px-3 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2">
-          <Link to="/" aria-label="Ir al inicio de LibrePaq Pro" className="flex items-center gap-2 shrink-0">
+          <Link to="/" aria-label="Ir al inicio de LibrePaq Pro" className={c67}>
             <span className="sm:hidden">
               <LibrePaqLogo variant="horizontal" size="xs" theme="light" showSubtitle={false} />
             </span>
-            <span className="hidden sm:inline-flex">
+            <span className={c192}>
               <LibrePaqLogo variant="horizontal" size="sm" theme="light" badge="PRO" />
             </span>
           </Link>
@@ -68,7 +69,7 @@ export function PrivacyPolicyView() {
           title="Identidad y Responsable del Tratamiento"
           className="sm:p-6"
         >
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className={c56}>
             <strong>LibrePaq Pro</strong> (accesible a través de <code>https://librepaq.com</code>) es un sistema contable y fiscal en la nube diseñado para personas físicas, morales y despachos contables en México. Nos comprometemos a salvaguardar la privacidad de tus datos personales, fiscales y empresariales mediante los más altos estándares de cifrado y soberanía de la información.
           </p>
         </SectionCard>
@@ -82,7 +83,7 @@ export function PrivacyPolicyView() {
           className="sm:p-6"
           bodyClassName="space-y-3"
         >
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className={c56}>
             Para brindarte acceso al sistema y permitir la contabilidad fiscal automatizada, recabamos exclusivamente:
           </p>
           <ul className="text-sm text-slate-600 space-y-2 list-disc pl-5">
@@ -105,16 +106,16 @@ export function PrivacyPolicyView() {
             El uso y la transferencia que LibrePaq Pro hace de la información recibida desde las APIs de Google se apegan estrictamente a la <strong>Política de Datos de Usuario de los Servicios de Google API (Google API Services User Data Policy)</strong>, incluidos los requisitos de Uso Limitado (Limited Use):
           </p>
           <ul className="text-sm text-slate-700 space-y-2 pl-1">
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <li className={c55}>
+              <CheckCircle2 className={c28} aria-hidden="true" />
               <span>Solo solicitamos los permisos básicos de autenticación (<code>email</code>, <code>profile</code> y <code>openid</code>) para verificar tu identidad y permitirte el acceso seguro.</span>
             </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <li className={c55}>
+              <CheckCircle2 className={c28} aria-hidden="true" />
               <span><strong>No vendemos, rentamos ni transferimos</strong> tus datos personales o fiscales a corredores de datos ni a terceros con fines comerciales o de publicidad.</span>
             </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <li className={c55}>
+              <CheckCircle2 className={c28} aria-hidden="true" />
               <span>No utilizamos tus datos personales ni tu información contable para entrenar modelos generalizados de inteligencia artificial sin tu expreso consentimiento.</span>
             </li>
           </ul>
@@ -129,7 +130,7 @@ export function PrivacyPolicyView() {
           className="sm:p-6"
           bodyClassName="space-y-3"
         >
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className={c56}>
             Tus datos son tratados exclusivamente para:
           </p>
           <ol className="text-sm text-slate-600 space-y-1.5 list-decimal pl-5">
@@ -151,7 +152,7 @@ export function PrivacyPolicyView() {
           className="sm:p-6"
           bodyClassName="space-y-3"
         >
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className={c56}>
             En LibrePaq Pro tu contabilidad nunca está secuestrada. Tienes pleno derecho de <strong>Acceso, Rectificación, Cancelación y Oposición (ARCO)</strong> sobre tus datos personales y contables. En cualquier momento puedes:
           </p>
           <ul className="text-sm text-slate-600 space-y-1.5 list-disc pl-5">

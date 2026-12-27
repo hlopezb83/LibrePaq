@@ -4,6 +4,7 @@ import { AlertBanner, Button, ClearFiltersButton, EmptyState, IconButton, Search
 import type { Company } from '../../shared/types';
 import type { CompanyAuditLogRecord } from '../../shared/types/despacho-rbac.types';
 import { getActionLabel, getEntityLabel, formatMetadataSummary, formatAuditDate } from './formatoBitacora';
+import { c1, c118, c12, c46, c8 } from '../../components/ui/cls';
 
 export interface AjustesBitacoraCardProps {
   activeCompany: Company | null;
@@ -80,7 +81,7 @@ export function AjustesBitacoraCard({
     >
 
       {!activeCompany ? (
-        <p className="text-xs text-slate-600">Selecciona una empresa activa para consultar su bitácora.</p>
+        <p className={c1}>Selecciona una empresa activa para consultar su bitácora.</p>
       ) : isError ? (
         <AlertBanner
           tone="danger"
@@ -125,12 +126,12 @@ export function AjustesBitacoraCard({
               const metaSummary = formatMetadataSummary(log.metadata);
               return (
                 <li key={log.id} className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 space-y-1 text-xs">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className={c46}>
                     <span className="font-semibold text-blue-900">{getActionLabel(log.action)}</span>
                     <span className="text-[11px] text-slate-600 whitespace-nowrap">{formatAuditDate(log.createdAt)}</span>
                   </div>
                   <p className="text-[11px] text-slate-800 font-medium break-all">{log.actorEmail}</p>
-                  <p className="text-[11px] text-slate-600">{getEntityLabel(log.entityType)}</p>
+                  <p className={c8}>{getEntityLabel(log.entityType)}</p>
                   {metaSummary && <p className="text-[11px] text-slate-600 break-words">{metaSummary}</p>}
                 </li>
               );
@@ -145,13 +146,13 @@ export function AjustesBitacoraCard({
           >
             <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
-                  <th scope="col" className="py-2 px-3 font-semibold">Fecha (CDMX)</th>
-                  <th scope="col" className="py-2 px-3 font-semibold">Usuario</th>
-                  <th scope="col" className="py-2 px-3 font-semibold">Acción</th>
-                  <th scope="col" className="py-2 px-3 font-semibold">Elemento y Detalle</th>
+                  <th scope="col" className={c118}>Fecha (CDMX)</th>
+                  <th scope="col" className={c118}>Usuario</th>
+                  <th scope="col" className={c118}>Acción</th>
+                  <th scope="col" className={c118}>Elemento y Detalle</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className={c12}>
                 {filteredLogs.map((log) => {
                   const metaSummary = formatMetadataSummary(log.metadata);
                   return (

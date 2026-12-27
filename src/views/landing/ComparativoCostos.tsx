@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { Button, StatusBadge } from '../../components/ui';
 import type { useCostoEstimado } from './LandingRoiCalculator';
 import { ParametrosCosto } from './ParametrosCosto';
+import { c1, c183, c88 } from '../../components/ui/cls';
 
 export function ComparativoCostos(estado: ReturnType<typeof useCostoEstimado>) {
   const {
@@ -15,7 +16,7 @@ export function ComparativoCostos(estado: ReturnType<typeof useCostoEstimado>) {
           <StatusBadge tone="emerald" className="px-3.5 py-1.5 text-xs font-bold tracking-wider">
             CALCULADORA DE RETORNO DE INVERSIÓN
           </StatusBadge>
-          <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold text-slate-900 text-balance">
+          <h2 className={c183}>
             Calcula Cuánto Dinero Ahorrará Tu Despacho al Año
           </h2>
           <p className="mt-3 text-sm text-slate-600 text-pretty">
@@ -32,15 +33,15 @@ export function ComparativoCostos(estado: ReturnType<typeof useCostoEstimado>) {
             {/* Detalle de costos */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-4 border-t border-slate-200">
               <div className="p-4 rounded-xl bg-white border border-slate-200">
-                <p className="text-xs text-slate-600">Gasto Estimado CONTPAQi®:</p>
+                <p className={c1}>Gasto Estimado CONTPAQi®:</p>
                 <p className="text-xl font-bold font-mono tabular-nums text-rose-700 mt-1">
                   ${costContpaqi.toLocaleString('es-MX')} MXN/año
                 </p>
-                <p className="text-[11px] text-slate-600 mt-0.5">Renovación anual + cobro por PC extra + soporte técnico</p>
+                <p className={c88}>Renovación anual + cobro por PC extra + soporte técnico</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white border border-emerald-300">
-                <p className="text-xs text-slate-600">Costo LibrePaq Pro:</p>
+                <p className={c1}>Costo LibrePaq Pro:</p>
                 <p className="text-xl font-bold font-mono tabular-nums text-emerald-700 mt-1">
                   ${costLibrePaq.toLocaleString('es-MX')} MXN
                 </p>

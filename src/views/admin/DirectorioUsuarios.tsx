@@ -7,6 +7,7 @@ import { ADMIN_ROLE_OPTIONS } from './adminFormatters';
 import { exportUsersCsv } from './adminCsvExport';
 import type { useDirectorioUsuarios } from './SuperAdminUsersTab';
 import { TablaUsuarios } from './TablaUsuarios';
+import { c119, c124, c19, c232, c52, c59 } from '../../components/ui/cls';
 
 export function DirectorioUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) {
   const {
@@ -18,19 +19,19 @@ export function DirectorioUsuarios(estado: ReturnType<typeof useDirectorioUsuari
 
   return (
     <SectionCard as="div" bodyClassName="space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className={c124}>
         <div>
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+          <h2 className={c19}>
             <UserCheck className="w-5 h-5 text-blue-600" aria-hidden="true" />
             Directorio de Usuarios y Roles de Plataforma
           </h2>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className={c59}>
             Consulta en tiempo real, niveles de acceso a consola y control de cuentas
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <span role="status" aria-live="polite" className="text-[11px] font-mono tabular-nums text-slate-600">
+          <span role="status" aria-live="polite" className={c52}>
             {total.toLocaleString('es-MX')} usuarios
           </span>
 
@@ -40,7 +41,7 @@ export function DirectorioUsuarios(estado: ReturnType<typeof useDirectorioUsuari
             id="admin-users-status-filter"
             value={query.status || 'ALL'}
             onChange={(e) => onQueryChange({ ...query, page: 1, status: e.target.value as AdminUsersPageQuery['status'] })}
-            className="font-semibold text-slate-700"
+            className={c232}
           >
             <option value="ALL">Todos los estatus</option>
             <option value="ACTIVO">Activos</option>
@@ -53,7 +54,7 @@ export function DirectorioUsuarios(estado: ReturnType<typeof useDirectorioUsuari
             id="admin-users-role-filter"
             value={query.role || 'ALL'}
             onChange={(e) => onQueryChange({ ...query, page: 1, role: e.target.value as AdminUsersPageQuery['role'] })}
-            className="font-semibold text-slate-700"
+            className={c232}
           >
             <option value="ALL">Todos los roles</option>
             {ADMIN_ROLE_OPTIONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
@@ -99,7 +100,7 @@ export function DirectorioUsuarios(estado: ReturnType<typeof useDirectorioUsuari
               onClick={() => onQueryChange({ ...query, page: 1, status: 'ALL' })}
               aria-label={`Quitar filtro de estatus ${statusFilter}`}
               rightIcon={<X className="w-3 h-3" aria-hidden="true" />}
-              className="rounded-full py-0.5 text-[11px] bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200"
+              className={c119}
             >
               <span>Estatus: {statusFilter === 'ACTIVO' ? 'Activos' : 'Suspendidos'}</span>
             </Button>

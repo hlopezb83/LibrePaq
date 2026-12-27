@@ -6,6 +6,7 @@ import { fromCents, sumCents } from '../../shared/accounting-engine';
 import type { BankReconciliationResponse } from '../../shared/types';
 import { matchesConciliacionQuery } from './useConciliacionFilters';
 import { BankBookRows } from './BankBookRows';
+import { c14, c145, c175, c253, c52, c76 } from '../../components/ui/cls';
 
 export interface BankBookMovementsTableProps {
   lastMatch?: { book: BankReconciliationResponse['bookMovements'][number] };
@@ -60,7 +61,7 @@ export function BankBookMovementsTable({
       subtitle={isWriteLocked || cleared ? undefined
         : 'Marca las partidas que corresponden al movimiento del banco.'}
       actions={
-        <span className="text-[11px] font-mono tabular-nums text-slate-600">
+        <span className={c52}>
           {visibleMovements.length} de {reconData.bookMovements.length} partidas
         </span>
       }
@@ -77,7 +78,7 @@ export function BankBookMovementsTable({
         className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
       >
         <thead className="sticky top-0 z-10">
-            <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <tr className={c14}>
               {toggleMov && (
                 <th scope="col" className="py-2.5 px-2.5 w-10 text-center">
                   <span className="visually-hidden">Selección múltiple</span>
@@ -87,12 +88,12 @@ export function BankBookMovementsTable({
               <th scope="col" className="py-2.5 px-4 w-[130px]">Póliza Contable</th>
               <th scope="col" className="py-2.5 px-4 w-[130px]">Referencia</th>
               <th scope="col" className="py-2.5 px-4 min-w-[200px]">Concepto en Libros</th>
-              <th scope="col" className="py-2.5 px-4 w-[130px] text-right">Cargo (Entrada)</th>
-              <th scope="col" className="py-2.5 px-4 w-[130px] text-right">Abono (Salida)</th>
+              <th scope="col" className={c253}>Cargo (Entrada)</th>
+              <th scope="col" className={c253}>Abono (Salida)</th>
               <th scope="col" className="py-2.5 px-4 w-[170px] text-center">Estatus en Banco</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200 text-xs">
+          <tbody className={c76}>
             {visibleMovements.length === 0 ? (
               <tr>
                 <td colSpan={toggleMov ? 8 : 7}>
@@ -133,14 +134,14 @@ export function BankBookMovementsTable({
           </tbody>
           {visibleMovements.length > 0 && (
             <tfoot className="sticky bottom-0 z-10 bg-slate-100 [&_td]:bg-slate-100">
-              <tr className="border-t-2 border-slate-300 font-mono text-xs font-bold text-slate-900">
+              <tr className={c175}>
                 <td colSpan={toggleMov ? 5 : 4} className="py-2.5 px-4 font-sans text-right uppercase tracking-wider text-slate-700">
                   Totales Libros ({visibleMovements.length}):
                 </td>
-                <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
+                <td className={c145}>
                   <span className="xl:hidden">Cargos </span>{formatCurrency(totalCargos)}
                 </td>
-                <td className="py-2.5 px-4 text-right whitespace-nowrap tabular-nums">
+                <td className={c145}>
                   <span className="xl:hidden">Abonos </span>{formatCurrency(totalAbonos)}
                 </td>
                 <td />

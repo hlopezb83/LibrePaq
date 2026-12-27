@@ -3,6 +3,7 @@ import { FormField } from '../../components/ui';
 import { isBankAccount } from '../../shared/bank-registry';
 import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 import type { useContabilizarCfdi } from './CfdiContabilizarModal';
+import { c225 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof useContabilizarCfdi>;
 
@@ -19,7 +20,7 @@ export function CuentasCfdi({
     selectedCounterAccountId, opLabel, counterLabel, previewError
   } = estado;
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div className={c225}>
       <FormField label={opLabel} htmlFor="auto-op-account">
         <AccountPickerCombobox
           id="auto-op-account"

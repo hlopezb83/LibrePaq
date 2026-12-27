@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, Sparkles } from 'lucide-react';
 import { Button, FormField, Input, StatusBadge } from '../../components/ui';
 import type { AjustesEmpresaTabProps } from './AjustesEmpresaTab';
+import { c166, c238 } from '../../components/ui/cls';
 
 type Estado = AjustesEmpresaTabProps;
 
@@ -26,7 +27,7 @@ export function CamposRfcDomicilio({
           hint={`${compRfc.length}/12 PM ó 13 PF ${isRfcValid ? '· Formato SAT válido' : '· Estructura incompleta'}`}
           labelExtra={
             isRfcValid && rfcModulo11 && (rfcModulo11.isValidCheckDigit || rfcModulo11.expectedCheckDigit) ? (
-              <div className="flex items-center gap-1.5 flex-wrap">
+              <div className={c238}>
                 {rfcModulo11.isValidCheckDigit ? (
                   <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>
                     SAT Módulo 11 OK
@@ -43,7 +44,7 @@ export function CamposRfcDomicilio({
                         onClick={() => setCompRfc(rfcModulo11.expectedRfc!)}
                         title={`Corregir dígito verificador SAT a ${rfcModulo11.expectedRfc}`}
                         aria-label={`Corregir dígito verificador del RFC a ${rfcModulo11.expectedRfc}`}
-                        leftIcon={<Sparkles className="w-3 h-3 text-blue-700" aria-hidden="true" />}
+                        leftIcon={<Sparkles className={c166} aria-hidden="true" />}
                         className="bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 py-0.5 px-2"
                       >
                         Corregir

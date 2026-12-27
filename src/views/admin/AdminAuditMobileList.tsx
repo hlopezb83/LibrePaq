@@ -9,6 +9,7 @@ import {
   METADATA_KEY_LABELS,
   TARGET_TYPE_LABELS
 } from './SuperAdminAuditTab';
+import { c26, c8 } from '../../components/ui/cls';
 
 interface AdminAuditMobileListProps {
   logs: AdminAuditLogEntry[];
@@ -94,13 +95,13 @@ export function AdminAuditMobileList({
                     size="sm"
                     variant="secondary"
                     onClick={() => onCopyTargetId(entry.targetId as string, entry.id)}
-                    leftIcon={copiedTargetId === entry.id ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+                    leftIcon={copiedTargetId === entry.id ? <Check className={c26} aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                   >
                     {copiedTargetId === entry.id ? 'ID copiado' : 'Copiar ID objetivo'}
                   </Button>
                 )}
                 {metadataEntries.length === 0 ? (
-                  <p className="text-[11px] text-slate-600">Sin metadatos adicionales registrados.</p>
+                  <p className={c8}>Sin metadatos adicionales registrados.</p>
                 ) : (
                   <dl className="space-y-1 text-[11px]">
                     {metadataEntries.map(([k, v]) => (

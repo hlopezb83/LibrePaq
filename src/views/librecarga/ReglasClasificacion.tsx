@@ -4,6 +4,7 @@ import { classificationLabels, type ClassificationRule } from '../../lib/libreca
 import type { ChangeRule } from '../../lib/librecarga/reclasificacion';
 import type { Account, BusinessSegment } from '../../shared/types';
 import { input } from './comun';
+import { c2, c243, c256, c82 } from '../../components/ui/cls';
 
 type Props = {
   company: string;
@@ -32,7 +33,7 @@ export function ReglasClasificacion({ company, year, rules, targets, segments, s
   const invalid = missing || !!dates || (!!concept && concept.length < 3) || badRfc
     || !categories.some(([key]) => key === draft.category) || !targetAvailable || !segmentAvailable;
   return (
-    <details className='rounded-xl border border-slate-200 bg-slate-50 p-3'>
+    <details className={c243}>
       <summary className='cursor-pointer text-xs font-semibold text-slate-700'>Reglas de clasificación ({rules.length})</summary>
       <p className='my-2 text-xs text-slate-600'>
         Cada versión orienta las sugerencias de esta empresa. Guardarla deja las pólizas intactas.
@@ -56,7 +57,7 @@ export function ReglasClasificacion({ company, year, rules, targets, segments, s
         {draft.sourceEvent && <p className='sm:col-span-2 lg:col-span-3'>Regla de compra aprobada.
           Coincidencia exacta con clave SAT {draft.satCode}. Para cambiarla, desactívala y crea otra regla.</p>}
         <fieldset className='contents' disabled={!!draft.sourceEvent}>
-        <label className='font-medium text-slate-700'>Documento
+        <label className={c82}>Documento
           <select className={input + ' erp-select-standalone'} value={draft.kind}
             onChange={e => update({ kind: e.target.value === 'purchase' ? 'purchase' : 'purchase_credit' })}>
             <option value='purchase'>Factura de proveedor</option>
@@ -77,28 +78,28 @@ export function ReglasClasificacion({ company, year, rules, targets, segments, s
         <label>RFC del proveedor
           <input className={input} maxLength={13} value={draft.rfc ?? ''} onChange={e => update({ rfc: e.target.value })} />
         </label>
-        <label className='font-medium text-slate-700'>Segmento
+        <label className={c82}>Segmento
           <select className={input + ' erp-select-standalone'} value={draft.segmentId ?? ''} onChange={e => update({ segmentId: e.target.value || null })}>
             <option value=''>Cualquier segmento</option>
             {segments.filter(s => s.isActive || s.id === draft.segmentId).map(s =>
               <option key={s.id} value={s.id}>{s.code} · {s.name}{!s.isActive && ' (inactivo)'}</option>)}
           </select>
         </label>
-        <label className='font-medium text-slate-700'>Clasificar como
+        <label className={c82}>Clasificar como
           <select className={input + ' erp-select-standalone'} value={draft.category} required onChange={e => update({ category: e.target.value })}>
             <option value=''>Elige una categoría</option>
             {categories.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
-        <label className='font-medium text-slate-700'>Cuenta sugerida
+        <label className={c82}>Cuenta sugerida
           <select className={input + ' erp-select-standalone'} value={draft.targetId} required onChange={e => update({ targetId: e.target.value })}>
             <option value=''>Elige una cuenta</option>
             {targets.map(a => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
           </select>
         </label>
         </fieldset>
-        {!draft.sourceEvent && <label className='flex items-center gap-2 text-xs text-slate-700'>
-          <input type='checkbox' className='h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700' checked={draft.active} onChange={e => update({ active: e.target.checked })} />
+        {!draft.sourceEvent && <label className={c256}>
+          <input type='checkbox' className={c2} checked={draft.active} onChange={e => update({ active: e.target.checked })} />
           Regla activa
         </label>}
         <div className='sm:col-span-2 lg:col-span-3 space-y-2'>

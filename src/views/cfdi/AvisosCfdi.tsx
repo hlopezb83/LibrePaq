@@ -1,6 +1,7 @@
 import { AlertCircle, AlertTriangle } from 'lucide-react';
 import { AlertBanner, Button } from '../../components/ui';
 import type { useAvisosCfdi } from './CfdiAlertsBanners';
+import { c4 } from '../../components/ui/cls';
 
 export function AvisosCfdi(estado: ReturnType<typeof useAvisosCfdi>) {
   const {
@@ -24,7 +25,7 @@ export function AvisosCfdi(estado: ReturnType<typeof useAvisosCfdi>) {
           onDismiss={onDismissSatBatchAlert}
           dismissLabel="Ocultar alerta de facturas canceladas con póliza"
           action={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={c4}>
               {renderReverseAction('secondary')}
               {satBatchAlert.alerts[0] && (
                 <Button

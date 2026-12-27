@@ -6,6 +6,7 @@ import {transitAccounts} from '../../lib/rebuild-bank-transfer';
 import {isYearLine,receivedInJanuary,yearTransferChoice} from '../../lib/rebuild-year-transfer';
 import type {ProposedPayment} from './AplicacionCartera';
 import {SelectorMovimiento} from './SelectorMovimiento';
+import { c2 } from '../../components/ui/cls';
 
 const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 function canSend(x:NextDiary){
@@ -101,7 +102,7 @@ export function TraspasoAnual({opening:x,onReady,children}:Props){
           <input className={field} name="yearReference" value={ref} maxLength={64} onChange={e=>{setRef(e.target.value);clear();}}/>
           Usa de 4 a 64 letras, números, puntos, guiones, diagonales o guiones bajos.</label>
       </>}
-      {bank && <label className="block"><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" type="checkbox" name="yearConfirmed" checked={checked}
+      {bank && <label className="block"><input className={c2} type="checkbox" name="yearConfirmed" checked={checked}
         onChange={e=>{clear();confirm(e.target.checked);}}/> Verifiqué la titularidad, el folio, la fecha y el importe de {bank.amount.replace(/^-/,'')} MXN con el comprobante de {arrival?'enero':'diciembre'}.</label>}
       <Button type="button" disabled={!command.success || busy} onClick={preview}>Revisar traspaso entre ejercicios</Button>
       {error && <p role="alert">{error}</p>}

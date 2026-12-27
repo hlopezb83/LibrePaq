@@ -6,6 +6,7 @@ import { exportCompaniesCsv } from './adminCsvExport';
 import { AdminCompaniesMobileList } from './AdminCompaniesMobileList';
 import type { useDirectorioEmpresas } from './SuperAdminCompaniesTab';
 import { TablaEmpresas } from './TablaEmpresas';
+import { c119 } from '../../components/ui/cls';
 
 export function DirectorioEmpresas(estado: ReturnType<typeof useDirectorioEmpresas>) {
   const {
@@ -55,7 +56,7 @@ export function DirectorioEmpresas(estado: ReturnType<typeof useDirectorioEmpres
               onClick={() => onQueryChange({ ...query, page: 1, ownerType: 'ALL' })}
               aria-label={`Quitar filtro de propietario ${ownerLabel}`}
               rightIcon={<X className="w-3 h-3" aria-hidden="true" />}
-              className="rounded-full py-0.5 text-[11px] bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200"
+              className={c119}
             >
               <span>Propietario: {ownerLabel}</span>
             </Button>
@@ -67,7 +68,7 @@ export function DirectorioEmpresas(estado: ReturnType<typeof useDirectorioEmpres
               onClick={() => onQueryChange({ ...query, page: 1, fielFilter: 'ALL' })}
               aria-label={`Quitar filtro de ${fielLabel}`}
               rightIcon={<X className="w-3 h-3" aria-hidden="true" />}
-              className="rounded-full py-0.5 text-[11px] bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200"
+              className={c119}
             >
               <span>{fielLabel}</span>
             </Button>

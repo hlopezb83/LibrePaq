@@ -5,6 +5,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { sanitizeDecimalInput } from './usePedimentoForm';
 import type { useEditorPedimento } from './PedimentoEditorModal';
 import { DatosPedimento } from './DatosPedimento';
+import { c0, c112, c226 } from '../../components/ui/cls';
 
 export function FormularioPedimento(estado: ReturnType<typeof useEditorPedimento>) {
   const {
@@ -58,7 +59,7 @@ export function FormularioPedimento(estado: ReturnType<typeof useEditorPedimento
               disabled={isSubmitDisabled}
               title={disabledTitle}
               leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
-              className="font-mono tabular-nums"
+              className={c0}
             >
               {isSaving
                 ? 'Guardando...'
@@ -87,7 +88,7 @@ export function FormularioPedimento(estado: ReturnType<typeof useEditorPedimento
 
         <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="font-bold text-slate-800">2. Liquidación al Comercio Exterior</span>
+            <span className={c112}>2. Liquidación al Comercio Exterior</span>
             <Button
               variant="ghost"
               size="sm"
@@ -137,7 +138,7 @@ export function FormularioPedimento(estado: ReturnType<typeof useEditorPedimento
 
         <div className="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200 space-y-2.5">
           <span className="font-bold text-blue-900 block">3. Asignación de Cuentas y Póliza Cuadrada</span>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className={c226}>
             <FormField htmlFor="ped-cuenta-iva" label="Cuenta IVA Aduanal">
               <AccountPickerCombobox
                 id="ped-cuenta-iva"
@@ -177,7 +178,7 @@ export function FormularioPedimento(estado: ReturnType<typeof useEditorPedimento
             </div>
             <div className="flex justify-between py-0.5 border-b border-blue-200/60">
               <span>[Cargo] Gastos Aduanales / DTA y PRV ({f.cuentaGastoCode})</span>
-              <span className="font-bold text-slate-800">{formatCurrency(f.dta + f.prv)}</span>
+              <span className={c112}>{formatCurrency(f.dta + f.prv)}</span>
             </div>
             <div className="flex justify-between py-0.5 text-blue-950 font-bold">
               <span>[Abono] Bancos / Agente ({f.cuentaBancoCode || 'selecciona la cuenta'})</span>

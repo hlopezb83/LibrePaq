@@ -6,6 +6,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { Efos69BStatus } from '../../shared/types';
 import type { DiotSuppliersTableProps, DiotSupplierRowWithEfos } from './DiotSuppliersTable';
+import { c101, c207, c238, c26, c76, c81 } from '../../components/ui/cls';
 
 const OP_LABELS: Record<string, string> = {
   '02': '02 Enajenación',
@@ -53,7 +54,7 @@ export function DiotSupplierRows({
   rows, onClassifySupplier, copyBatchLine, copiedKey
 }: DiotSupplierRowsProps) {
   return (
-    <tbody className="divide-y divide-slate-200 text-xs">
+    <tbody className={c76}>
       {rows.map((r) => {
         const rowKey = `${r.rfc}::${r.nombre}::${r.tipoOperacion}`;
         const isLineCopied = copiedKey === rowKey;
@@ -66,8 +67,8 @@ export function DiotSupplierRows({
               r.isEfos ? 'bg-red-50/70 hover:bg-red-50 transition' : 'hover:bg-blue-50/30 transition'
             }`}
           >
-            <td className="py-2.5 px-2.5 whitespace-nowrap">
-              <div className="flex items-center gap-1.5">
+            <td className={c101}>
+              <div className={c81}>
                 <StatusBadge tone="slate">
                   {TERCERO_LABELS[r.tipoTercero] ?? r.tipoTercero} · {OP_LABELS[r.tipoOperacion] ?? r.tipoOperacion}
                 </StatusBadge>
@@ -79,7 +80,7 @@ export function DiotSupplierRows({
                     aria-label={`Clasificar DIOT de ${r.nombre}`}
                     title={`Clasificar operación DIOT de ${r.rfc} en el Padrón Fiscal`}
                     leftIcon={<SlidersHorizontal className="w-3 h-3" aria-hidden="true" />}
-                    className="bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200"
+                    className={c207}
                   >
                     Clasificar
                   </Button>
@@ -87,7 +88,7 @@ export function DiotSupplierRows({
               </div>
             </td>
             <th scope="row" className="py-2.5 px-2.5 font-mono font-bold text-blue-800 whitespace-nowrap text-left">
-              <div className="flex items-center gap-1.5 flex-wrap">
+              <div className={c238}>
                 <CopyableChip value={r.rfc} ariaLabel={`Copiar RFC ${r.rfc}`} />
                 {r.isEfos && (
                   <span title={`Proveedor publicado en lista negra del SAT Art. 69-B (${EFOS_BADGE_LABELS[r.efosStatus] ?? r.efosStatus})`}>
@@ -122,7 +123,7 @@ export function DiotSupplierRows({
               {formatCurrency(r.isrRetenido)}
             </td>
             <td className="py-2.5 px-2.5 font-mono text-[11px] text-slate-600">
-              <div className="flex items-center gap-1.5">
+              <div className={c81}>
                 <code title={r.batchLine} className="max-w-[140px] truncate block">
                   {r.batchLine}
                 </code>
@@ -134,7 +135,7 @@ export function DiotSupplierRows({
                   title="Copiar línea batch SAT"
                   icon={
                     isLineCopied ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                      <Check className={c26} aria-hidden="true" />
                     ) : (
                       <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                     )

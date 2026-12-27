@@ -4,6 +4,7 @@ import {Button} from '../../components/ui/Button';
 import type {MatchScope,MatchStep} from '../../lib/rebuild-fee-match';
 import {loadMixed,matchingCharge,matchingProof,mixedSteps,sendMixed,serviceKey,
   type MixedChoice,type MixedDetail,type MixedState} from '../../lib/rebuild-mixed-services';
+import { c2 } from '../../components/ui/cls';
 
 const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 const actions={prepare:'Enviar servicio',approve:'Aprobar servicio',reject:'Devolver servicio'};
@@ -82,7 +83,7 @@ export function MesaServicios({x,send}:Props){
       {steps.length>0 && (!prep || choice) && <>
         {correcting && <p>Se conservará la póliza original. La contrapartida restaurará los saldos y liberará el concepto, el cargo y el soporte para corregirlos.</p>}
         {(prep||steps.includes('approve')) && <label className="block">
-          <input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" name="mixedVerified" type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/>{' '}
+          <input className={c2} name="mixedVerified" type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/>{' '}
           {correcting?'Verifiqué la póliza original, el motivo de corrección y el efecto de la reversión.':
             'Verifiqué el servicio recibido, su soporte, el egreso y el destino contable del gasto.'}</label>}
         <label>Motivo de la aplicación o devolución

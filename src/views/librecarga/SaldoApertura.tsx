@@ -1,5 +1,6 @@
 import type { Proposal, ReviewOptions } from '../../lib/librecarga/types';
 import { input, message, money } from './comun';
+import { c258, c97 } from '../../components/ui/cls';
 
 export function SaldoApertura({ p, accountLabel, error, options, change }: {
   p: Proposal;
@@ -34,10 +35,10 @@ export function SaldoApertura({ p, accountLabel, error, options, change }: {
           />
         </label>
       )}
-      <label className='flex items-start gap-2 text-xs text-slate-700'>
+      <label className={c258}>
         <input
           type='checkbox'
-          className='mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-blue-700 accent-blue-700'
+          className={c97}
           checked={options.openingVerified}
           onChange={(e) => change({ openingVerified: e.target.checked })}
         />{' '}

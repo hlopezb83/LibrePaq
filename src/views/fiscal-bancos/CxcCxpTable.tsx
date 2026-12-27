@@ -9,6 +9,7 @@ import type { CxcCxpBankMatchInfo } from '../../shared/engine/cxc-cxp-helpers';
 import { fromCents, sumCents } from '../../shared/engine/invariants-and-math';
 import type { CxcCxpAgingBucket, CxcCxpDocumentRow } from '../../shared/types';
 import { CarteraParcialidades } from './CarteraParcialidades';
+import { c14, c22, c26, c38, c76, c88 } from '../../components/ui/cls';
 
 export interface BucketMeta {
   key: CxcCxpAgingBucket;
@@ -53,7 +54,7 @@ export function CxcCxpTable({
         className="max-w-full"
       >
         <thead className="sticky top-0 z-10">
-          <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+          <tr className={c14}>
             <th scope="col" className="py-2.5 px-3 w-11"><span className="visually-hidden">Parcialidades</span></th>
             <th scope="col" className="py-2.5 px-3">{mode === 'CXC' ? 'Cliente (Receptor)' : 'Proveedor (Emisor)'}</th>
             <th scope="col" className="py-2.5 px-3">Serie-Folio / UUID</th>
@@ -62,7 +63,7 @@ export function CxcCxpTable({
             <th scope="col" className="py-2.5 px-3 min-w-[220px]">Pagado vs. Saldo Insoluto</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-200 text-xs">
+        <tbody className={c76}>
           {items.slice(block.start, block.end).map((row) => {
             const isExpanded = expandedIds.has(row.cfdiId);
             const bucketInfo = bucketMeta.find((b) => b.key === row.bucket) ?? bucketMeta[0]!;
@@ -96,7 +97,7 @@ export function CxcCxpTable({
                     <CopyableChip value={row.rfc} ariaLabel={`Copiar RFC ${row.rfc}`} className="mt-0.5" />
                   </th>
                   <td className="py-2.5 px-3 align-top whitespace-nowrap">
-                    <div className="font-semibold text-slate-900">{row.serieFolio || 'S/N'}</div>
+                    <div className={c22}>{row.serieFolio || 'S/N'}</div>
                     <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-600" title={row.uuid}>
                       <span>{row.uuid.slice(0, 8)}…{row.uuid.slice(-4)} ({row.moneda})</span>
                       <IconButton
@@ -107,7 +108,7 @@ export function CxcCxpTable({
                         title={isUuidCopied ? 'UUID copiado' : 'Copiar UUID completo'}
                         icon={
                           isUuidCopied
-                            ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                            ? <Check className={c26} aria-hidden="true" />
                             : <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                         }
                       />
@@ -128,7 +129,7 @@ export function CxcCxpTable({
                   <td className="py-2.5 px-3 align-top">
                     <div className="flex justify-between gap-3 text-[11px] font-mono tabular-nums mb-1 whitespace-nowrap">
                       <span className="text-emerald-800">Pagado: {formatCurrency(row.totalPagadoMxn)}</span>
-                      <span className="font-bold text-slate-900">Insoluto: {formatCurrency(row.saldoInsolutoMxn)}</span>
+                      <span className={c38}>Insoluto: {formatCurrency(row.saldoInsolutoMxn)}</span>
                     </div>
                     <div
                       role="progressbar"
@@ -141,7 +142,7 @@ export function CxcCxpTable({
                     >
                       <div className="h-full bg-emerald-600" style={{ width: `${paidPct}%` }} />
                     </div>
-                    <div className="text-[11px] text-slate-600 mt-0.5">
+                    <div className={c88}>
                       {row.parcialidades.length} {row.parcialidades.length === 1 ? 'parcialidad' : 'parcialidades'} ({paidPct}%)
                     </div>
                     {(bankMatchesByCfdiId?.get(row.cfdiId)?.length ?? 0) > 0 && (

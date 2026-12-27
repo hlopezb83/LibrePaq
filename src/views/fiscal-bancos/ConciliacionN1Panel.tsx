@@ -2,6 +2,7 @@ import { CheckCircle2, X } from 'lucide-react';
 import { Button, IconButton } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { BankN1MatchProposal } from '../../shared/types/bank-n1.types';
+import { c4, c9 } from '../../components/ui/cls';
 
 interface ConciliacionN1PanelProps {
   proposals: BankN1MatchProposal[];
@@ -28,7 +29,7 @@ export function ConciliacionN1Panel({
       aria-live="polite"
       className="bg-emerald-50/70 border border-emerald-300 rounded-2xl p-4 space-y-3 shadow-2xs"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className={c9}>
         <div className="min-w-0">
           <h3 className="text-sm font-bold text-emerald-950">
             Propuestas Agrupadas (Varios a 1) ({proposals.length})
@@ -37,7 +38,7 @@ export function ConciliacionN1Panel({
             Revisa los grupos de varias pólizas que suman un solo movimiento bancario antes de aplicar
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={c4}>
           <Button
             size="sm"
             variant="secondary"

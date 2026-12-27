@@ -3,6 +3,7 @@ import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge } from '../..
 import { AccountingRuleRow } from './AccountingRuleRow';
 import type { useReglasContables } from './AccountingRulesCard';
 import { CriteriosRegla } from './CriteriosRegla';
+import { c1, c130, c15, c188, c8 } from '../../components/ui/cls';
 
 export function FormularioReglasContables(estado: ReturnType<typeof useReglasContables>) {
   const {
@@ -13,13 +14,13 @@ export function FormularioReglasContables(estado: ReturnType<typeof useReglasCon
   return (
     <SectionCard as="div" className="p-0! overflow-x-clip" bodyClassName="mt-0!">
       <div className="p-5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
+        <div className={c130}>
           <div className="w-7 h-7 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center shrink-0">
             <BookMarked className="w-4 h-4" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Reglas Contables por RFC / ClaveProdServ y No Deducibles (801)</h3>
-            <p className="text-xs text-slate-600">Asigna cuentas automáticas y % de deducibilidad (Art. 28 LISR) al contabilizar CFDI.</p>
+            <h3 className={c15}>Reglas Contables por RFC / ClaveProdServ y No Deducibles (801)</h3>
+            <p className={c1}>Asigna cuentas automáticas y % de deducibilidad (Art. 28 LISR) al contabilizar CFDI.</p>
           </div>
         </div>
         <StatusBadge tone="blue" shape="pill">
@@ -29,8 +30,8 @@ export function FormularioReglasContables(estado: ReturnType<typeof useReglasCon
 
       <form onSubmit={handleSubmit} className="p-5 border-b border-slate-200 bg-slate-50/40 space-y-3">
         <CriteriosRegla estado={estado} />
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <span className="text-[11px] text-slate-600">
+        <div className={c188}>
+          <span className={c8}>
             Precedencia: <strong>RFC</strong> &gt; <strong>ClaveProdServ</strong> &gt; <strong>Uso CFDI</strong>. Prioridad: <strong>menor número = mayor prioridad</strong> (ej. 10 antes que 20). Deducibilidad &lt; 100% envía diferencia + IVA a cuenta 801.
           </span>
           <Button

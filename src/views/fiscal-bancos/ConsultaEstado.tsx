@@ -15,6 +15,7 @@ import { useEvidenciaBancaria } from './useEvidenciaBancaria';
 import { pendingBreakdown, verifiedMonth } from './evidenciaBancaria';
 import { ConciliacionArithmeticCard } from './ConciliacionArithmeticCard';
 import { formulaBanco } from './formulaBanco';
+import { c0, c1, c149 } from '../../components/ui/cls';
 
 type Props = { activeMonth?: number; activeYear?: number; raw: string; company: string; actor?: string; allowed: boolean; accessError: boolean };
 
@@ -84,19 +85,19 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
     <SectionCard title={data.account.name + ' · ' + periodLabel(year, month)}
       className="px-4! py-3!" bodyClassName="mt-2!"
       subtitle={`Auxiliar ${doc.accountCode} · ${doc.count} movimientos del estado`}
-      actions={doc.closing != null && <div className="text-xs text-slate-600">Saldo final{' '}
+      actions={doc.closing != null && <div className={c1}>Saldo final{' '}
         <strong className="whitespace-nowrap font-mono text-base tabular-nums text-slate-950">{formatCurrency(doc.closing)} {doc.currency}</strong>
       </div>}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-slate-200 pt-2">
-      <div className="text-xs text-slate-700">
-        <strong className="block text-slate-900">Del mes · <span className="font-mono tabular-nums">{current}</span> {current === 1 ? 'pendiente' : 'pendientes'}</strong>
-        <span>De meses anteriores · <span className="font-mono tabular-nums">{previous}</span></span>
+      <div className={c149}>
+        <strong className="block text-slate-900">Del mes · <span className={c0}>{current}</span> {current === 1 ? 'pendiente' : 'pendientes'}</strong>
+        <span>De meses anteriores · <span className={c0}>{previous}</span></span>
       </div>
       {focused ? <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
         {linked && source ? <div>
           <strong className="block">Mostrando el cruce seleccionado · <span className="whitespace-nowrap font-mono tabular-nums">{formatCurrency(source.cargoBanco || source.abonoBanco)} {doc.currency}</span></strong>
-          {source.cargoBanco ? 'Retiro' : 'Depósito'} del <span className="font-mono tabular-nums">{formatShortDate(source.fecha)}</span> · Conciliado con{' '}
-          <FolioEnLibros companyId={company} row={linked} /> del <span className="font-mono tabular-nums">{formatShortDate(linked.fecha)}</span>
+          {source.cargoBanco ? 'Retiro' : 'Depósito'} del <span className={c0}>{formatShortDate(source.fecha)}</span> · Conciliado con{' '}
+          <FolioEnLibros companyId={company} row={linked} /> del <span className={c0}>{formatShortDate(linked.fecha)}</span>
           {(linked.polizaPeriodo !== month || linked.polizaEjercicio !== year) &&
             <p className="text-slate-600">La póliza se muestra como referencia. El saldo conserva el corte del estado.</p>}
         </div> : <AlertBanner tone="danger" liveMode="alert">No se pudo verificar la contrapartida. Revisa el estado completo y la póliza antes de conciliar.</AlertBanner>}

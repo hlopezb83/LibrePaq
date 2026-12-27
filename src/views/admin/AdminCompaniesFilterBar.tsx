@@ -2,6 +2,7 @@ import { ArrowDownWideNarrow, ArrowUpNarrowWide, Building2, Download } from 'luc
 import { AdminSearchInput, Button, SegmentedControl, Select } from '../../components/ui';
 import type { AdminCompaniesPageQuery } from '../../shared/admin-types';
 import type { CompanySort } from './adminCompaniesHelpers';
+import { c6, c8 } from '../../components/ui/cls';
 
 interface AdminCompaniesFilterBarProps {
   total: number;
@@ -97,7 +98,7 @@ export function AdminCompaniesFilterBar({
         <div className="space-y-1.5">
           <div className="flex h-4 items-center justify-between gap-1">
             <p className={labelClass}>e.firma</p>
-            <span className="text-[11px] text-slate-600">«Registrada» incluye vencidas</span>
+            <span className={c8}>«Registrada» incluye vencidas</span>
           </div>
           <SegmentedControl
             size="sm"
@@ -110,7 +111,7 @@ export function AdminCompaniesFilterBar({
         </div>
         <div className="space-y-1.5 @min-[38rem]/directory:col-span-2 @min-[52rem]/directory:col-span-1">
           <label htmlFor="admin-companies-sort" className={`block ${labelClass}`}>Ordenar por</label>
-          <div className="flex items-center gap-2">
+          <div className={c6}>
             <Select
               size="sm"
               id="admin-companies-sort"

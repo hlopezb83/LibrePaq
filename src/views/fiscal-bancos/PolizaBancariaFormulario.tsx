@@ -4,6 +4,7 @@ import { Button, Checkbox, FormField, InlineConfirm, ModalShell, Select } from '
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { BankLinePolizaMultiLines, BankLineSinglePreviewTable } from './BankLinePolizaMultiLines';
 import type { usePolizaBancaria } from './BankLinePolizaModal';
+import { c22, c33, c80 } from '../../components/ui/cls';
 export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBancaria>) {
   const {
     line, isSubmitting, onClose, onSubmit, dialogRef, submitLock, affectable, bankAcc,
@@ -24,7 +25,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
         line ? (
           <>
             {formatShortDate(line.fecha)} · {line.referencia} · {isWithdrawal ? 'Retiro' : 'Depósito'}{' '}
-            <strong className="font-mono tabular-nums text-slate-900">{formatCurrency(amount)}</strong>
+            <strong className={c33}>{formatCurrency(amount)}</strong>
           </>
         ) : undefined
       }
@@ -81,7 +82,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
         >
           {notice}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700">
-            <span className="font-semibold text-slate-900">Concepto bancario:</span> {line.descripcion}
+            <span className={c22}>Concepto bancario:</span> {line.descripcion}
           </div>
           <div className="space-y-1.5">
             <span className="block text-[11px] font-bold uppercase text-slate-600">Atajos Rápidos</span>
@@ -188,7 +189,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
               confirmLabel="Descartar"
               onCancel={() => setConfirmDiscard(false)}
               onConfirm={() => { setConfirmDiscard(false); setIsDirty(false); onClose(); }}
-              className="w-full justify-between"
+              className={c80}
             />
           )}
         </form>

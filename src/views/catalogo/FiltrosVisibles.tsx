@@ -2,6 +2,7 @@ import { Filter, ShieldCheck } from 'lucide-react';
 import { Button, ClearFiltersButton, SearchInput, SegmentedControl, StatusBadge, TabBar } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { useFiltrosVisibles } from './CatalogoFilterBar';
+import { c0, c24, c26, c4, c93 } from '../../components/ui/cls';
 
 export function FiltrosVisibles(estado: ReturnType<typeof useFiltrosVisibles>) {
   const {
@@ -32,11 +33,11 @@ export function FiltrosVisibles(estado: ReturnType<typeof useFiltrosVisibles>) {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={c4}>
           <div
             role="group"
             aria-label="Expandir o contraer árbol de cuentas"
-            className="inline-flex items-center gap-1.5"
+            className={c93}
           >
             <Button
               variant="secondary"
@@ -80,8 +81,8 @@ export function FiltrosVisibles(estado: ReturnType<typeof useFiltrosVisibles>) {
 
           <StatusBadge
             tone="slate"
-            icon={<ShieldCheck className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />}
-            className="font-mono tabular-nums"
+            icon={<ShieldCheck className={c26} aria-hidden="true" />}
+            className={c0}
           >
             <strong>{filteredCount}</strong>/{totalCount}
           </StatusBadge>
@@ -99,7 +100,7 @@ export function FiltrosVisibles(estado: ReturnType<typeof useFiltrosVisibles>) {
 
       <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 mr-0.5 flex items-center gap-1.5 shrink-0">
-          <Filter className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+          <Filter className={c24} aria-hidden="true" />
           Filtros Rápidos:
         </span>
         <TabBar
@@ -114,7 +115,7 @@ export function FiltrosVisibles(estado: ReturnType<typeof useFiltrosVisibles>) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={c4}>
           <span role="status" aria-live="polite" className="text-slate-600 font-mono tabular-nums text-[11px]">
             Mostrando <strong>{filteredCount}</strong> cuentas en pantalla (
             <strong>{filteredSummaryTotals.countAffectable}</strong> cuentas afectables)

@@ -1,6 +1,7 @@
 import { Building2 } from 'lucide-react';
 import { Button, Checkbox, StatusBadge } from '../../components/ui';
 import type { AjustesEquipoMemberRowProps } from './AjustesEquipoMemberRow';
+import { c218, c23 } from '../../components/ui/cls';
 
 export function EmpresasDeMiembro({
   member: m, companies, canManageTeam, isEditing, editingCompanyIds, setEditingCompanyIds,
@@ -31,7 +32,7 @@ export function EmpresasDeMiembro({
             className="mt-0!"
             label={
               <span className="inline-flex items-center gap-1 text-[11px]">
-                <span className="font-mono font-semibold text-slate-800">{c.rfc}</span>
+                <span className={c218}>{c.rfc}</span>
                 <span className="text-slate-600 font-normal truncate max-w-[140px]">· {c.name}</span>
               </span>
             }
@@ -85,7 +86,7 @@ export function EmpresasDeMiembro({
         onClick={() => onStartEditCompanies(m, assignedIds)}
         className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-800 hover:underline disabled:text-slate-600 disabled:no-underline disabled:cursor-not-allowed cursor-pointer"
       >
-        <Building2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <Building2 className={c23} aria-hidden="true" />
         <span>
           {assignedIds.length === 0
             ? 'Todas las empresas'

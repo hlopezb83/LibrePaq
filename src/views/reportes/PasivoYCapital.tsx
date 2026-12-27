@@ -1,6 +1,7 @@
 import { SectionCard } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { useBalanceGeneral } from './BalanceGeneralTab';
+import { c12, c213, c31, c57, c66 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof useBalanceGeneral>;
 
@@ -19,21 +20,21 @@ export function PasivoYCapital({
     <SectionCard as="div" bodyClassName="h-full flex flex-col justify-between space-y-5">
       <div className="space-y-5">
         <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-900 bg-slate-100 border border-slate-200 px-3 py-2 rounded-xl">
+          <div className={c66}>
             <span>200 — Pasivo (Obligaciones)</span>
-            <span className="font-mono text-[11px] text-slate-600">Saldo | % Activo</span>
+            <span className={c31}>Saldo | % Activo</span>
           </div>
           <div className="space-y-1.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">Pasivo a Corto Plazo</div>
-            <div className="divide-y divide-slate-100">
-              {pasCp.length === 0 ? <p className="text-xs text-slate-600 italic py-2 px-2">Sin cuentas de pasivo a corto plazo.</p> : renderRows(pasCp, 'ACREEDORA')}
+            <div className={c57}>Pasivo a Corto Plazo</div>
+            <div className={c12}>
+              {pasCp.length === 0 ? <p className={c213}>Sin cuentas de pasivo a corto plazo.</p> : renderRows(pasCp, 'ACREEDORA')}
             </div>
             {nif && renderSubtotal('Total Pasivo a Corto Plazo', nif.totalPasivoCortoPlazo)}
           </div>
           {(pasLp.length > 0 || (nif && Math.abs(nif.totalPasivoLargoPlazo) >= 0.01)) && (
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">Pasivo a Largo Plazo</div>
-              <div className="divide-y divide-slate-100">{renderRows(pasLp, 'ACREEDORA')}</div>
+              <div className={c57}>Pasivo a Largo Plazo</div>
+              <div className={c12}>{renderRows(pasLp, 'ACREEDORA')}</div>
               {nif && renderSubtotal('Total Pasivo a Largo Plazo', nif.totalPasivoLargoPlazo)}
             </div>
           )}
@@ -41,22 +42,22 @@ export function PasivoYCapital({
         </div>
 
         <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-900 bg-slate-100 border border-slate-200 px-3 py-2 rounded-xl">
+          <div className={c66}>
             <span>300 — Capital Contable (Patrimonio)</span>
-            <span className="font-mono text-[11px] text-slate-600">Saldo | % Activo</span>
+            <span className={c31}>Saldo | % Activo</span>
           </div>
 
           <div className="space-y-1.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">Capital Contribuido</div>
-            <div className="divide-y divide-slate-100">
-              {capContrib.length === 0 ? <p className="text-xs text-slate-600 italic py-2 px-2">Sin movimientos en Capital Contribuido.</p> : renderRows(capContrib, 'ACREEDORA')}
+            <div className={c57}>Capital Contribuido</div>
+            <div className={c12}>
+              {capContrib.length === 0 ? <p className={c213}>Sin movimientos en Capital Contribuido.</p> : renderRows(capContrib, 'ACREEDORA')}
             </div>
             {nif && renderSubtotal('Total Capital Contribuido', nif.totalCapitalContribuido)}
           </div>
 
           <div className="space-y-1.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">Capital Ganado</div>
-            <div className="divide-y divide-slate-100">
+            <div className={c57}>Capital Ganado</div>
+            <div className={c12}>
               {renderRows(capGanado, 'ACREEDORA', true)}
               {onViewIncomeStatement ? (
                 <button

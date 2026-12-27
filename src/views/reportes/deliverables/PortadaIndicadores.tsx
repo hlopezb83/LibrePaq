@@ -2,6 +2,7 @@ import { formatCurrency } from '../../../lib/formatters';
 import { KpiCard, TableShell } from '../../../components/ui';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
 import type { prepararIndicadores } from './DeliverableCoverAndRatiosDoc';
+import { c115, c12, c237, c38, c47, c8 } from '../../../components/ui/cls';
 
 export function PortadaIndicadores(estado: ReturnType<typeof prepararIndicadores>) {
   const {
@@ -13,20 +14,20 @@ export function PortadaIndicadores(estado: ReturnType<typeof prepararIndicadores
   return (
     <article className="max-w-5xl mx-auto bg-white rounded-2xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5 print-page-break mb-8">
       <div className="border-b-2 border-slate-900 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0 flex-1">
+        <div className={c115}>
           {logoDataUrl && (
             <img src={logoDataUrl} alt={`Logo ${firmName}`} width={180} height={56} className="max-h-14 w-auto object-contain rounded shrink-0" />
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>
+            <div className={c47}>{firmName}</div>
             <h2 className="text-sm sm:text-base font-bold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
-            <div className="text-xs font-mono text-slate-600 mt-0.5 break-words">
-              RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal} • CP {company.codigoPostal}
+            <div className={c237}>
+              RFC: <span className={c38}>{company.rfc}</span> • {company.regimenFiscal} • CP {company.codigoPostal}
             </div>
             <div className="text-xs font-bold text-slate-800 mt-1.5 uppercase">
               Informe Ejecutivo a Socios, Razones Financieras y Notas Contables
             </div>
-            <div className="text-[11px] text-slate-600">
+            <div className={c8}>
               {cutoff} • Cifras en Pesos Mexicanos (MXN)
               {selectedSegmentLabel && <> • <strong className="text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
             </div>
@@ -115,7 +116,7 @@ export function PortadaIndicadores(estado: ReturnType<typeof prepararIndicadores
               <th scope="col" className="text-left py-1.5 px-3 hidden sm:table-cell print:table-cell">Interpretación</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className={c12}>
             {ratioRows.map((r) => (
               <tr key={r.name}>
                 <th scope="row" className="text-left py-1.5 px-3 font-semibold text-slate-900">{r.name}</th>

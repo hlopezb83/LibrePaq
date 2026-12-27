@@ -5,6 +5,7 @@ import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { AuxiliaresAccountBlocks, DiarioGeneralTable } from './AuxiliaresDiarioTables';
 import type { useAuxiliaresDiario } from './AuxiliaresDiarioTab';
+import { c0, c143, c171, c4, c81 } from '../../components/ui/cls';
 
 const BOOK_MODES: ReadonlyArray<TabBarItem<'DIARIO' | 'AUXILIAR'>> = [
   { id: 'DIARIO', label: 'Diario General', icon: <BookText className="w-3.5 h-3.5" aria-hidden="true" /> },
@@ -23,7 +24,7 @@ export function ContenidoAuxiliaresDiario(estado: ReturnType<typeof useAuxiliare
   return (
     <div className="space-y-4">
       <SectionCard as="div" className="p-4! no-print" bodyClassName="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className={c171}>
           <TabBar
             mode="group"
             tabs={BOOK_MODES}
@@ -33,7 +34,7 @@ export function ContenidoAuxiliaresDiario(estado: ReturnType<typeof useAuxiliare
             ariaLabel="Modo de libro contable"
           />
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={c4}>
             <Button
               variant="export"
               size="sm"
@@ -60,7 +61,7 @@ export function ContenidoAuxiliaresDiario(estado: ReturnType<typeof useAuxiliare
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-200 items-end">
           <FormField label="Periodo Desde" htmlFor="aux-period-from">
-            <Select id="aux-period-from" size="sm" value={periodFrom} onChange={(e) => { const v = Number(e.target.value); setPeriodFrom(v); if (v > periodTo) setPeriodTo(v); }} className="font-mono tabular-nums">
+            <Select id="aux-period-from" size="sm" value={periodFrom} onChange={(e) => { const v = Number(e.target.value); setPeriodFrom(v); if (v > periodTo) setPeriodTo(v); }} className={c0}>
               {MESES_SAT.map((m) => (
                 <option key={m.periodo} value={m.periodo}>P{String(m.periodo).padStart(2, '0')} - {m.nombre}</option>
               ))}
@@ -68,7 +69,7 @@ export function ContenidoAuxiliaresDiario(estado: ReturnType<typeof useAuxiliare
           </FormField>
 
           <FormField label="Periodo Hasta" htmlFor="aux-period-to">
-            <Select id="aux-period-to" size="sm" value={periodTo} onChange={(e) => { const v = Number(e.target.value); setPeriodTo(v); if (v < periodFrom) setPeriodFrom(v); }} className="font-mono tabular-nums">
+            <Select id="aux-period-to" size="sm" value={periodTo} onChange={(e) => { const v = Number(e.target.value); setPeriodTo(v); if (v < periodFrom) setPeriodFrom(v); }} className={c0}>
               {MESES_SAT.map((m) => (
                 <option key={m.periodo} value={m.periodo}>P{String(m.periodo).padStart(2, '0')} - {m.nombre}</option>
               ))}
@@ -86,7 +87,7 @@ export function ContenidoAuxiliaresDiario(estado: ReturnType<typeof useAuxiliare
           </FormField>
 
           <FormField label="Fecha Hasta (Opcional)" htmlFor="aux-date-to">
-            <div className="flex items-center gap-1.5">
+            <div className={c81}>
               <Input
                 id="aux-date-to" size="sm" type="date" value={dateTo}
                 aria-invalid={isDateRangeInvalid ? 'true' : 'false'}
@@ -162,7 +163,7 @@ export function ContenidoAuxiliaresDiario(estado: ReturnType<typeof useAuxiliare
       ) : isLoading ? (
         <SectionCard as="div" className="p-10! text-center">
           <div role="status" aria-live="polite" aria-busy="true" className="text-xs text-slate-600 flex items-center justify-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin text-blue-700" aria-hidden="true" />
+            <Loader2 className={c143} aria-hidden="true" />
             <span>Generando reporte contable del rango seleccionado...</span>
           </div>
         </SectionCard>

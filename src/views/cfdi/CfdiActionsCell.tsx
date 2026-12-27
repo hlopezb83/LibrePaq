@@ -17,6 +17,7 @@ import {
   getCfdiContabilizarDisabledReason,
   isCfdiNonContabilizable
 } from '../../lib/services/cfdi-display.helpers';
+import { c166, c24, c26 } from '../../components/ui/cls';
 
 interface CfdiActionsCellProps {
   row: CfdiDocument;
@@ -80,14 +81,14 @@ function CfdiActionsCellBase({
     {
       id: 'verify-sat',
       label: isVerifyingThisRow ? 'Consultando SAT...' : 'Verificar SAT',
-      icon: <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />,
+      icon: <ShieldCheck className={c26} aria-hidden="true" />,
       disabled: isVerifySatPending || isReadOnlyClient || isNoCfdi,
       onSelect: () => onVerifySat(row.id)
     },
     {
       id: 'view-xml',
       label: 'Ver XML',
-      icon: <Code2 className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />,
+      icon: <Code2 className={c24} aria-hidden="true" />,
       onSelect: () => onOpenXmlViewer(row)
     },
     ...(!row.polizaId
@@ -134,7 +135,7 @@ function CfdiActionsCellBase({
         onClick={() => onPreviewInvoice(row)}
         title={hasOriginalPdf ? isReadOnlyClient ? 'Ver documento' : 'Abrir documento y descargar el PDF original' : 'Ver Representación Impresa CFDI 4.0'}
         aria-label={hasOriginalPdf ? isReadOnlyClient ? `Ver documento ${folioLabel}` : `Ver documento y PDF original ${folioLabel}` : `Ver factura impresa ${folioLabel}`}
-        leftIcon={<FileText className="w-3 h-3 text-blue-700" aria-hidden="true" />}
+        leftIcon={<FileText className={c166} aria-hidden="true" />}
       >
         {hasOriginalPdf ? 'Documento' : 'Factura'}
       </Button>

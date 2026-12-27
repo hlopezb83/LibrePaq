@@ -1,6 +1,7 @@
 import { TableShell } from '../../components/ui';
 import type { Plan } from '../../lib/librecarga/types';
 import { money } from './comun';
+import { c0, c1, c155, c191, c85 } from '../../components/ui/cls';
 
 export function Partidas(
   { shown, currency, reversal }: { shown: Plan; currency: string; reversal: boolean },
@@ -25,8 +26,8 @@ export function Partidas(
       <p className='wrap-anywhere text-[13px] font-semibold text-slate-800'>{shown.poliza.concepto}</p>
       {shown.document && (
         <p className='wrap-anywhere text-xs text-slate-600'>
-          Comprobante de bóveda · <span className='font-mono text-[11px]'>{shown.document.uuid}</span> ·{' '}
-          <span className='font-mono tabular-nums'>{money(shown.document.amount, shown.document.currency)}</span>
+          Comprobante de bóveda · <span className={c191}>{shown.document.uuid}</span> ·{' '}
+          <span className={c0}>{money(shown.document.amount, shown.document.currency)}</span>
         </p>
       )}
       {rows.length
@@ -55,7 +56,7 @@ export function Partidas(
               ))}
             </ol>
             <TableShell caption='Partidas propuestas en pesos mexicanos' className='hidden @[44rem]:block' tableClassName='text-xs [&_td]:p-2 [&_th]:p-2'>
-              <thead className='border-b border-slate-200 bg-slate-50 text-slate-600'>
+              <thead className={c85}>
                 <tr>
                   <th className='font-semibold'>Cuenta</th>
                   <th className='font-semibold'>Referencia</th>
@@ -69,9 +70,9 @@ export function Partidas(
                   <tr key={i}>
                     <td className='font-mono'>{row.cuenta}</td>
                     <td><span className='font-mono'>{row.referencia}</span>{row.regla}</td>
-                    <td className='text-right font-mono tabular-nums whitespace-nowrap'>{row.cargo}</td>
-                    <td className='text-right font-mono tabular-nums whitespace-nowrap'>{row.abono}</td>
-                    <td className='font-mono tabular-nums'>{row.divisa}</td>
+                    <td className={c155}>{row.cargo}</td>
+                    <td className={c155}>{row.abono}</td>
+                    <td className={c0}>{row.divisa}</td>
                   </tr>
                 ))}
               </tbody>
@@ -79,7 +80,7 @@ export function Partidas(
           </div>
         )
         : (
-          <p className='text-xs text-slate-600'>
+          <p className={c1}>
             {reversal
               ? 'Se invertirá la póliza original en el período seleccionado.'
               : 'Se conservará el vínculo como evidencia sin crear movimientos.'}

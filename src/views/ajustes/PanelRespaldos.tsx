@@ -5,6 +5,7 @@ import { AjustesRespaldosMetricsCard } from './AjustesRespaldosMetricsCard';
 import { ContpaqMigrationWizardModal } from './ContpaqMigrationWizardModal';
 import type { usePanelRespaldos } from './AjustesRespaldosTab';
 import { ConfirmacionRestauracion } from './ConfirmacionRestauracion';
+import { c15, c167, c245 } from '../../components/ui/cls';
 
 export function PanelRespaldos(estado: ReturnType<typeof usePanelRespaldos>) {
   const {
@@ -24,8 +25,8 @@ export function PanelRespaldos(estado: ReturnType<typeof usePanelRespaldos>) {
             <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center">
               <Download className="w-5 h-5" aria-hidden="true" />
             </div>
-            <h3 className="text-sm font-bold text-slate-900">Respaldar Empresa Completa</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <h3 className={c15}>Respaldar Empresa Completa</h3>
+            <p className={c167}>
               Exporta todas tus cuentas, pólizas, movimientos, CFDIs, terceros y parámetros en un archivo portátil de respaldo LibrePaq.
             </p>
             <div className="p-2 rounded-lg bg-blue-50/60 border border-blue-100 text-[11px] text-blue-900 font-mono tabular-nums break-words">
@@ -66,8 +67,8 @@ export function PanelRespaldos(estado: ReturnType<typeof usePanelRespaldos>) {
             <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center">
               <Upload className="w-5 h-5" aria-hidden="true" />
             </div>
-            <h3 className="text-sm font-bold text-slate-900">Restaurar Respaldo Existente</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <h3 className={c15}>Restaurar Respaldo Existente</h3>
+            <p className={c167}>
               Carga un archivo de respaldo previo para restaurar la contabilidad completa de cualquier empresa sin afectar las demás.
             </p>
             <div className="p-2 rounded-lg bg-emerald-50/60 border border-emerald-100 text-[11px] text-emerald-900 break-words">
@@ -110,8 +111,8 @@ export function PanelRespaldos(estado: ReturnType<typeof usePanelRespaldos>) {
             <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 flex items-center justify-center">
               <FolderTree className="w-5 h-5" aria-hidden="true" />
             </div>
-            <h3 className="text-sm font-bold text-slate-900">Migrador de Catálogo CONTPAQi</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <h3 className={c15}>Migrador de Catálogo CONTPAQi</h3>
+            <p className={c167}>
               Importa hasta miles de cuentas desde Excel / CSV con las columnas estándar de CONTPAQi Contabilidad.
             </p>
             <div className="p-2 rounded-lg bg-purple-50/60 border border-purple-100 text-[11px] text-purple-900 font-mono break-words">
@@ -149,7 +150,7 @@ export function PanelRespaldos(estado: ReturnType<typeof usePanelRespaldos>) {
               variant="ghost"
               size="sm"
               className="w-full text-slate-600 hover:text-blue-900 hover:bg-blue-50/50"
-              leftIcon={<FileSpreadsheet className="w-3.5 h-3.5 text-blue-700 shrink-0" aria-hidden="true" />}
+              leftIcon={<FileSpreadsheet className={c245} aria-hidden="true" />}
               onClick={() => {
                 downloadCsvFile(
                   'plantilla_catalogo_cuentas_contpaqi.csv',

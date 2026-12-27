@@ -5,6 +5,7 @@ import { useListBlock, ListBlocks } from '../../components/ListBlocks';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
 import type { Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
+import { c14, c238, c70, c76 } from '../../components/ui/cls';
 
 const EFOS_LABELS: Record<Efos69BStatus, string> = {
   LIMPIO: '69-B Limpio',
@@ -47,7 +48,7 @@ export function PadronProveedoresTable({
       className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-xl"
     >
       <thead className="sticky top-0 z-10">
-          <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+          <tr className={c14}>
             <th scope="col" className="py-2.5 px-3">RFC</th>
             <th scope="col" className="py-2.5 px-3">Razón Social</th>
             <th scope="col" className="py-2.5 px-3">Rol</th>
@@ -55,10 +56,10 @@ export function PadronProveedoresTable({
             <th scope="col" className="py-2.5 px-3">Contrapartida</th>
             <th scope="col" className="py-2.5 px-3">IVA / DIOT</th>
             <th scope="col" className="py-2.5 px-3 text-center">Estatus 69-B SAT</th>
-            <th scope="col" className="py-2.5 px-3 text-right">Acción</th>
+            <th scope="col" className={c70}>Acción</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-200 text-xs">
+        <tbody className={c76}>
           {thirdParties.length === 0 ? (
             <tr>
               <td colSpan={8}>
@@ -85,7 +86,7 @@ export function PadronProveedoresTable({
               return (
                 <tr key={tp.id} className={`erp-virtual-row ${isEditing ? 'bg-blue-50/70' : 'hover:bg-blue-50/30'}`}>
                   <th scope="row" className="py-2.5 px-3 font-normal text-left">
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                    <div className={c238}>
                       <CopyableChip value={tp.rfc} ariaLabel={`Copiar RFC ${tp.rfc}`} />
                       {tpCheck.isValidCheckDigit ? (
                         <span title="Dígito verificador SAT Módulo 11 válido">
@@ -148,7 +149,7 @@ export function PadronProveedoresTable({
                       </StatusBadge>
                     )}
                   </td>
-                  <td className="py-2.5 px-3 text-right">
+                  <td className={c70}>
                     <div className="inline-flex items-center justify-end gap-1.5">
                       <Button
                         size="sm"

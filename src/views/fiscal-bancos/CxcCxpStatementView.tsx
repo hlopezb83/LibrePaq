@@ -4,6 +4,7 @@ import { Button, IconButton, StatusBadge, TableShell } from '../../components/ui
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { CxcCxpBankMatchInfo, CxcCxpPartyStatementGroup } from '../../shared/engine/cxc-cxp-helpers';
 import type { AgingMode } from './CxcCxpHeaderBuckets';
+import { c14, c170, c22, c251, c4, c70, c76, c93 } from '../../components/ui/cls';
 
 interface CxcCxpStatementViewProps {
   mode: AgingMode;
@@ -40,18 +41,18 @@ export function CxcCxpStatementView({
       className="max-h-[480px] overflow-y-auto"
     >
       <thead className="sticky top-0 z-10">
-        <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+        <tr className={c14}>
           <th scope="col" className="py-2.5 px-3 w-10"><span className="visually-hidden">Expandir</span></th>
           <th scope="col" className="py-2.5 px-3">{mode === 'CXC' ? 'Cliente' : 'Proveedor'}</th>
           <th scope="col" className="py-2.5 px-3 text-center">Docs</th>
-          <th scope="col" className="py-2.5 px-3 text-right">Total Facturado</th>
-          <th scope="col" className="py-2.5 px-3 text-right">Pagado REP</th>
-          <th scope="col" className="py-2.5 px-3 text-right">Saldo Insoluto</th>
+          <th scope="col" className={c70}>Total Facturado</th>
+          <th scope="col" className={c70}>Pagado REP</th>
+          <th scope="col" className={c70}>Saldo Insoluto</th>
           <th scope="col" className="py-2.5 px-3 text-center">Banco sin REP</th>
-          <th scope="col" className="py-2.5 px-3 text-right">Estado de Cuenta</th>
+          <th scope="col" className={c70}>Estado de Cuenta</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-200 text-xs">
+      <tbody className={c76}>
         {groups.map((g) => {
           const partyKey = `${g.rfc}::${g.nombre}`;
           const isExpanded = expandedRfcs.has(partyKey);
@@ -80,8 +81,8 @@ export function CxcCxpStatementView({
                   />
                 </td>
                 <th scope="row" className="py-2.5 px-3 text-left font-normal">
-                  <div className="font-semibold text-slate-900">{g.nombre}</div>
-                  <div className="font-mono tabular-nums text-[11px] text-slate-600">{g.rfc} · Máx. {g.maxDaysPast} días</div>
+                  <div className={c22}>{g.nombre}</div>
+                  <div className={c170}>{g.rfc} · Máx. {g.maxDaysPast} días</div>
                 </th>
                 <td className="py-2.5 px-3 text-center font-mono tabular-nums font-semibold">{g.docCount}</td>
                 <td className="py-2.5 px-3 text-right font-mono tabular-nums">{formatCurrency(g.totalOriginalMxn)}</td>
@@ -97,7 +98,7 @@ export function CxcCxpStatementView({
                   )}
                 </td>
                 <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                  <div className="inline-flex items-center gap-1.5">
+                  <div className={c93}>
                     <Button
                       size="sm"
                       variant="export-outline"
@@ -132,9 +133,9 @@ export function CxcCxpStatementView({
                             <div className="min-w-0">
                               <span className="font-mono font-bold text-slate-900 mr-2">{doc.serieFolio}</span>
                               <span className="text-slate-600 tabular-nums mr-2">{formatShortDate(doc.fecha)} ({doc.daysPast}d)</span>
-                              <span className="font-mono text-[11px] text-slate-600 break-all">{doc.uuid}</span>
+                              <span className={c251}>{doc.uuid}</span>
                             </div>
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className={c4}>
                               {bMatches.length > 0 && (
                                 <span
                                   title={bMatches.map((m) => `${m.fecha} ${m.referencia} (${formatCurrency(m.amount)} ${m.currency}): ${m.descripcion}`).join(' | ')}

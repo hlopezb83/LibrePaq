@@ -3,6 +3,7 @@ import { KpiCard, SectionCard, TabBar } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { CxcCxpAgingBucket } from '../../shared/types';
 import type { BucketMeta } from './CxcCxpTable';
+import { c208, c240 } from '../../components/ui/cls';
 
 export type AgingMode = 'CXC' | 'CXP';
 
@@ -49,7 +50,7 @@ export function CxcCxpHeaderBuckets({
         as="div"
         title="Control de Cartera PPD y Complementos de Pago 2.0"
         subtitle={
-          <span className="inline-flex flex-wrap items-center gap-2">
+          <span className={c208}>
             <span>Antigüedad de saldos insolutos al corte {formatShortDate(asOfDate)}</span>
             {hasCutoffToggle && periodEndIso && (
               <button
@@ -98,7 +99,7 @@ export function CxcCxpHeaderBuckets({
                   <span className="font-mono text-slate-600">
                     {docCount} {docCount === 1 ? 'doc.' : 'docs.'}
                   </span>
-                  {isActive && <span className="font-semibold text-blue-700">Filtro activo</span>}
+                  {isActive && <span className={c240}>Filtro activo</span>}
                 </span>
               }
               className="p-4 sm:p-4"

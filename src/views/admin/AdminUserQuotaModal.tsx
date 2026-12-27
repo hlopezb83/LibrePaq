@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Gauge } from 'lucide-react';
 import { InlineConfirm, ModalShell } from '../../components/ui';
 import { SuperAdminQuotaCard } from './SuperAdminQuotaCard';
+import { c191, c80 } from '../../components/ui/cls';
 
 export interface AdminUserQuotaTarget {
   userId: string;
@@ -65,7 +66,7 @@ export function AdminUserQuotaModal({ target, canEdit = true, onClose }: AdminUs
       subtitle={
         target ? (
           <>
-            {target.email} · <span className="font-mono text-[11px]">{target.workspaceId}</span>
+            {target.email} · <span className={c191}>{target.workspaceId}</span>
           </>
         ) : undefined
       }
@@ -81,7 +82,7 @@ export function AdminUserQuotaModal({ target, canEdit = true, onClose }: AdminUs
           confirmLabel="Descartar y cerrar"
           onCancel={() => setShowDiscardConfirm(false)}
           onConfirm={confirmDiscardAndClose}
-          className="w-full justify-between"
+          className={c80}
         />
       )}
 

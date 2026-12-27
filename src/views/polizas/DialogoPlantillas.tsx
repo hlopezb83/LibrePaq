@@ -5,6 +5,7 @@ import { createBlankTemplateDraftRow } from './polizaTemplateHelpers';
 import { PolizaTemplateBalanceSummary, PolizaTemplateRow } from './PolizaTemplateRow';
 import { PolizaTemplatesSavedList } from './PolizaTemplatesSavedList';
 import type { usePlantillasPoliza } from './PolizaTemplatesModal';
+import { c4, c9 } from '../../components/ui/cls';
 
 export function DialogoPlantillas(estado: ReturnType<typeof usePlantillasPoliza>) {
   const {
@@ -83,9 +84,9 @@ export function DialogoPlantillas(estado: ReturnType<typeof usePlantillasPoliza>
                 Cuentas no encontradas o no afectables: {Array.from(new Set(validation.missingAccountCodes.filter(Boolean))).join(', ') || 'sin seleccionar'}. Selecciona manualmente una cuenta afectable antes de guardar.
               </AlertBanner>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className={c9}>
               <span className="font-bold text-slate-700">Partidas de la plantilla</span>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className={c4}>
                 <SegmentedControl
                   ariaLabel="Modo de captura de partidas"
                   size="sm"

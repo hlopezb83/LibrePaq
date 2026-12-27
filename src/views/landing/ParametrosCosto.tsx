@@ -1,6 +1,7 @@
 import { Database, Users } from 'lucide-react';
 import { Button } from '../../components/ui';
 import type { useCostoEstimado } from './LandingRoiCalculator';
+import { c18, c224, c39 } from '../../components/ui/cls';
 
 export function ParametrosCosto(estado: ReturnType<typeof useCostoEstimado>) {
   const {
@@ -15,7 +16,7 @@ export function ParametrosCosto(estado: ReturnType<typeof useCostoEstimado>) {
         <div
           role="group"
           aria-label="Escenarios rápidos de despachos contables"
-          className="flex flex-wrap gap-2"
+          className={c39}
         >
           {[
             { rfcs: 1, users: 1, label: '1 RFC · Independiente' },
@@ -44,7 +45,7 @@ export function ParametrosCosto(estado: ReturnType<typeof useCostoEstimado>) {
 
       {/* Slider RFCs */}
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div className={c224}>
           <label htmlFor="rfcs-slider" className="text-xs sm:text-sm font-semibold text-slate-900 flex items-center gap-2">
             <Database className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
             <span>Empresas / RFCs Administrados:</span>
@@ -80,9 +81,9 @@ export function ParametrosCosto(estado: ReturnType<typeof useCostoEstimado>) {
 
       {/* Slider Contadores / Máquinas */}
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div className={c224}>
           <label htmlFor="users-slider" className="text-xs sm:text-sm font-semibold text-slate-900 flex items-center gap-2">
-            <Users className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+            <Users className={c18} aria-hidden="true" />
             <span>Contadores / Computadoras Concurrentes:</span>
           </label>
           <span className="text-base sm:text-xl font-bold font-mono text-emerald-700 bg-emerald-50 px-3 py-0.5 sm:px-3.5 sm:py-1 rounded-lg border border-emerald-200">

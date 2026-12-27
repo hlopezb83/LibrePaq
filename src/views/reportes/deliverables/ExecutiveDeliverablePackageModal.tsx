@@ -7,6 +7,7 @@ import { DeliverableHeaderActions, DeliverableModalHeader } from './DeliverableM
 import { useExecutiveDeliverables } from './useExecutiveDeliverables';
 import { ControlesEntregables } from './ControlesEntregables';
 import { DocumentosEntregables } from './DocumentosEntregables';
+import { c208, c218 } from '../../../components/ui/cls';
 
 export interface ExecutiveDeliverablePackageModalProps {
   company: Company;
@@ -44,7 +45,7 @@ export function ExecutiveDeliverablePackageModal({
       icon={<FileCheck2 className="w-5 h-5" aria-hidden="true" />}
       iconTone="blue"
       title={
-        <span className="inline-flex flex-wrap items-center gap-2">
+        <span className={c208}>
           <span>Centro de Entregables Contables y Fiscales</span>
           <StatusBadge tone="blue" shape="tag">
             Dossier ({d.selectedDocsCount}/6)
@@ -53,7 +54,7 @@ export function ExecutiveDeliverablePackageModal({
       }
       subtitle={
         <>
-          {company.name} • RFC: <span className="font-mono font-semibold text-slate-800">{company.rfc}</span> •{' '}
+          {company.name} • RFC: <span className={c218}>{company.rfc}</span> •{' '}
           {period === 13 ? formatBalanceCutoffLabel(year, period, d.mesNombre) : `${d.mesNombre} ${year}`}
           {d.selectedSegmentLabel ? ` • Segmento: ${d.selectedSegmentLabel}` : ''}
         </>

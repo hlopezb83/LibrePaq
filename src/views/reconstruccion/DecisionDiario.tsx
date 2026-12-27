@@ -9,6 +9,7 @@ import { ComisionIndependiente } from './ComisionIndependiente';
 import { reservedFeeAccount } from '../../lib/rebuild-payment-fee';
 import { ComprobanteDiario } from './ComprobanteDiario';
 import { mxnCents } from '../../lib/rebuild-fx';
+import { c2, c39 } from '../../components/ui/cls';
 
 
 export const labels={entry:'Póliza de diario',close:'Cierre contable y apertura siguiente',recover:'Recuperación en C'};
@@ -97,7 +98,7 @@ export function Decision({w,x,onConfirm}:{w:RebuildWorkspace;x:PostingList;onCon
           <label className="block">Fecha de la póliza
             <input name="postDate" className={field} type="date" min={w.year+'-01-01'} max={w.year+'-12-31'}
               value={date} onChange={e=>{setDate(e.target.value);setAdjust(false);}}/></label>
-          {date===w.year+'-12-31' && <label><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" name="postAdjust" type="checkbox" checked={adjust}
+          {date===w.year+'-12-31' && <label><input className={c2} name="postAdjust" type="checkbox" checked={adjust}
             onChange={e=>setAdjust(e.target.checked)}/> Ajuste del periodo 13</label>}
           {mode==='usd' && <label>Tipo de cambio · MXN por USD
             <input name="postRate" className={field} inputMode="decimal" value={fx} onChange={e=>setFx(e.target.value)}/></label>}
@@ -118,7 +119,7 @@ export function Decision({w,x,onConfirm}:{w:RebuildWorkspace;x:PostingList;onCon
       <p>{actions[choice.step]} · {labels[x.pending?.kind??kind]} · {w.year} · Libro {x.kind} · Revisión {x.revision}</p>
       <Button onClick={()=>setChoice(undefined)}>Volver</Button>{' '}
       <Button variant="primary" onClick={()=>onConfirm(choice)}>Confirmar en el diario de prueba</Button>
-    </div> : <div className="flex flex-wrap gap-2">{steps.map(step=>
+    </div> : <div className={c39}>{steps.map(step=>
       <Button key={step} disabled={!valid} onClick={()=>select(step)}>{actions[step]}</Button>)}</div>}
   </div>;
 }

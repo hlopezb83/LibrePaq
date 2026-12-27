@@ -12,6 +12,7 @@ import { ReportesHeaderBar } from './reportes/ReportesHeaderBar';
 import { DescargaSimulacion, resumenSimulado } from './reportes/DescargaSimulacion';
 import type { useVistaReportes } from './ReportesView';
 import { InformesContables } from './InformesContables';
+import { c173, c80 } from '../components/ui/cls';
 
 export function EstadoDeReportes(estado: ReturnType<typeof useVistaReportes>) {
   const {
@@ -86,7 +87,7 @@ export function EstadoDeReportes(estado: ReturnType<typeof useVistaReportes>) {
             <thead><tr className="border-b border-slate-200 bg-slate-50 font-sans text-[11px] uppercase text-slate-600"><th className="py-2 pr-3 text-left">Cuenta</th><th className="py-2 pl-2">Saldo inicial</th><th className="py-2 pl-2">Cargos</th><th className="py-2 pl-2">Abonos</th><th className="py-2 pl-2">Saldo final</th></tr></thead>
             <tbody>{data.trialBalance.map(a => (
               <tr className="border-t border-slate-200" key={a.id}>
-                <th scope="row" className="py-2 font-sans font-normal text-left"><span className="font-mono font-semibold">{a.code}</span> · {a.name}</th>
+                <th scope="row" className="py-2 font-sans font-normal text-left"><span className={c173}>{a.code}</span> · {a.name}</th>
                 {[a.initialBalanceComputed,a.periodCharges,a.periodCredits,a.finalBalance].map((value,i) =>
                   <td key={i} className="pl-2">{formatCurrency(value)}</td>)}
               </tr>
@@ -127,7 +128,7 @@ export function EstadoDeReportes(estado: ReturnType<typeof useVistaReportes>) {
             confirmLabel="Salir sin guardar"
             cancelLabel="Seguir editando"
             ariaLabel="Confirmar cambio de pestaña con cambios sin guardar en Declaración Anual"
-            className="w-full justify-between"
+            className={c80}
             onConfirm={() => {
               const target = pendingTab;
               setPendingTab(null);

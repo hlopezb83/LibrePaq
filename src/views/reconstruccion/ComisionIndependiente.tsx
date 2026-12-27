@@ -12,6 +12,7 @@ import type { PostingList, StandaloneChoice } from '../../lib/rebuild-posting';
 import { presentMoney } from '../../shared/rebuild-comparison';
 import { DetallePoliza } from './ComprobanteDiario';
 import type { ProposedPayment } from './AplicacionCartera';
+import { c2, c3 } from '../../components/ui/cls';
 
 const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 type Plan=Awaited<ReturnType<typeof standalonePlan>>;
@@ -91,7 +92,7 @@ export function ComisionIndependiente(props:Props) {
       <p className="wrap-anywhere">{bank.label} · Total {presentMoney(amount)} {currency} · Versión {bank.version}</p>
       {currency==='USD' && opening && <label className="block">Tipo de cambio · MXN por USD
         <input className={field} name="standaloneRate" value={fx} inputMode="decimal" onChange={e=>{clear();rate(e.target.value);}}/></label>}
-      <label className="block"><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" type="checkbox" name="separateVat" checked={separate}
+      <label className="block"><input className={c2} type="checkbox" name="separateVat" checked={separate}
         onChange={e=>{clear();setSeparate(e.target.checked);selectVat('');confirmDates(false);edit(empty());}}/> El banco cobró el IVA en otro renglón</label>
       {separate && <div className="space-y-1">
         <SelectorMovimiento key={bank.line} name="standaloneVatLine" label="Movimiento del IVA"
@@ -102,11 +103,11 @@ export function ComisionIndependiente(props:Props) {
           }}/>
         <p>{!eligible.length?'Sin otro egreso disponible. ':''}Comprueba las referencias. Elige dos egresos de la misma cuenta, versión y moneda del estado.
           En MXN pueden corresponder a días distintos del mismo mes. En USD deben ser del mismo día y tipo de cambio.</p>
-        {twoDates && <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+        {twoDates && <div className={c3}>
           <p>Comisión del {bank.date} · IVA del {vat.date}</p>
           <p>{opening?'Se registrarán dos pólizas, cada una en su fecha, con una sola autorización.':
             'Se aplicará el total a pagos por identificar en la fecha del último cargo. Se conservarán las dos fechas bancarias.'}</p>
-          <label><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" name="confirmVatDate" type="checkbox" checked={dates}
+          <label><input className={c2} name="confirmVatDate" type="checkbox" checked={dates}
             onChange={e=>{clear();confirmDates(e.target.checked);}}/> Verifiqué en el respaldo que el IVA corresponde a esta comisión.</label>
         </div>}
         {vat && <p className="wrap-anywhere">Comisión {bank.line} · IVA {vat.line} · Total {presentMoney(amount)} {currency}</p>}

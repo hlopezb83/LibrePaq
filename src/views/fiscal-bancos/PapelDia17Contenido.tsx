@@ -10,6 +10,7 @@ import { PapelDia17SummaryBar } from './PapelDia17SummaryBar';
 import { ResicoCashBasisBanner } from './ResicoCashBasisBanner';
 import type { usePanelDia17 } from './PapelDia17Tab';
 import { PapelDia17Calculo } from './PapelDia17Calculo';
+import { c0, c221 } from '../../components/ui/cls';
 
 export function PapelDia17Contenido(estado: ReturnType<typeof usePanelDia17>) {
   const {
@@ -104,13 +105,13 @@ export function PapelDia17Contenido(estado: ReturnType<typeof usePanelDia17>) {
                 <p className="text-xs mb-1">
                   Los comprobantes de proveedores en listado EFOS (Presunto o Definitivo) requieren seguimiento de materialidad o desvirtuación ante el SAT (Art. 69-B CFF).
                 </p>
-                <ul className="list-disc pl-4 text-[11px] space-y-0.5">
+                <ul className={c221}>
                   {(showAllEfos ? wpWarnings.efos69bWarnings : wpWarnings.efos69bWarnings.slice(0, 5)).map((w) => (
                     <li key={w.uuid}>
                       <StatusBadge tone={w.severity === 'PRESUNTO' ? 'amber' : 'red'} shape="tag" className="mr-1.5">
                         {w.severity === 'PRESUNTO' ? 'PRESUNTO' : 'DEFINITIVO'}
                       </StatusBadge>
-                      <strong className="font-mono">{w.rfc}</strong> · {w.fecha} · <span className="font-mono tabular-nums">{formatCurrency(w.total)}</span> · {w.message}
+                      <strong className="font-mono">{w.rfc}</strong> · {w.fecha} · <span className={c0}>{formatCurrency(w.total)}</span> · {w.message}
                     </li>
                   ))}
                 </ul>

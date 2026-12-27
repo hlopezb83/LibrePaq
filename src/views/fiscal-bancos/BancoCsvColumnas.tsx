@@ -3,6 +3,7 @@ import { AlertBanner, Button, FormField, ModalShell, SegmentedControl, Select, S
 import { formatCurrency } from '../../lib/formatters';
 import { BANK_CSV_PRESETS, type BankCsvAmountMode } from '../../shared/csv-bank-mapper';
 import type { useVistaCsvBanco } from './BankCsvMapperModal';
+import { c146, c35, c6, c9 } from '../../components/ui/cls';
 
 export function BancoCsvColumnas(estado: ReturnType<typeof useVistaCsvBanco>) {
   const {
@@ -53,7 +54,7 @@ export function BancoCsvColumnas(estado: ReturnType<typeof useVistaCsvBanco>) {
               </StatusBadge>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className={c6}>
             <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
               Cancelar
             </Button>
@@ -71,8 +72,8 @@ export function BancoCsvColumnas(estado: ReturnType<typeof useVistaCsvBanco>) {
       }
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Plantillas de banco">
+        <div className={c9}>
+          <div className={c35} role="group" aria-label="Plantillas de banco">
             {BANK_CSV_PRESETS.map((p) => (
               <Button
                 key={p.id}
@@ -132,7 +133,7 @@ export function BancoCsvColumnas(estado: ReturnType<typeof useVistaCsvBanco>) {
               <th scope="col" className="py-2 px-3 text-right whitespace-nowrap">Abono</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 text-xs">
+          <tbody className={c146}>
             {previewRows.map((row, idx) => (
               <tr key={`${row.fecha}-${idx}`} className="hover:bg-slate-50/80">
                 <td className="py-1.5 px-3 font-mono tabular-nums whitespace-nowrap">{row.fecha}</td>

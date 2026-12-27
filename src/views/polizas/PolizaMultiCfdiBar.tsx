@@ -4,6 +4,7 @@ import { Button, IconButton, Input, Select } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { CfdiDocument } from '../../shared/types';
 import { isValidSatUuid } from './polizaDirtyCheck';
+import { c120 } from '../../components/ui/cls';
 
 interface PolizaMultiCfdiBarProps {
   editingPolizaId: string | null;
@@ -49,7 +50,7 @@ export function PolizaMultiCfdiBar({
     <div className="p-3 sm:p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2.5 w-full max-w-full min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
         <div className="flex items-center gap-2 text-xs text-blue-950 min-w-0">
-          <Sparkles className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
+          <Sparkles className={c120} aria-hidden="true" />
           <div className="min-w-0">
             <span className="font-bold block">
               Comprobantes CFDI 4.0 Asociados ({cfdiUuids.length})
