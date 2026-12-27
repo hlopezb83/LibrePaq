@@ -79,6 +79,12 @@ test('Revisión de dos retiros, PDF del mes anterior, filtro y búsqueda sin alt
       expect(p.root.textContent).not.toContain('30 Sep');
       await p.click(p.root.querySelector('input[type=checkbox]')!);
       expect(p.root.textContent).toContain('30 Sep');
+      await p.click(button(p,'Añadir a revisión'));
+      await p.click(button(p,'Añadir a revisión'));
+      expect(button(p,'2 retiros · $4.64 · Buscar póliza existente')).toBeDefined();
+      expect(p.root.textContent).not.toContain('Crear Póliza');
+      await p.click(button(p,'Quitar de revisión'));
+      expect(button(p,'1 retiro · $0.64 · Buscar póliza existente')).toBeDefined();
       await render('30 Sep');
       expect(p.root.textContent).not.toContain('2 comisiones');
       await render('=4.00');

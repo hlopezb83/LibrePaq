@@ -77,7 +77,7 @@ export function BankStatementRows({
           )}
           <td className="py-2.5 px-4 font-mono text-slate-600 w-[110px] whitespace-nowrap">
             {formatShortDate(line.fecha)}
-            {isSelected && <span className="visually-hidden"> (Partida seleccionada para cruce)</span>}
+            {isSelected && !viewOnly && <span className="visually-hidden"> (Partida seleccionada para cruce)</span>}
           </td>
           <td className="py-2.5 px-4 font-mono font-bold text-slate-900 w-[130px] whitespace-nowrap">
             {line.referencia && <span className="xl:hidden">Ref. </span>}{line.referencia}
@@ -90,7 +90,8 @@ export function BankStatementRows({
               {isSelected ? 'Revisa la contrapartida en Libros.' : 'Marca esta fila para revisar en Libros.'}
             </div>}
             {inspect && !line.matchedMovementId && <button type="button" className="mt-1 block font-semibold text-blue-800 underline"
-              onClick={e => { e.stopPropagation(); inspect(line.id); }}>Revisar origen</button>}
+              aria-pressed={viewOnly ? isSelected : undefined} onClick={e => { e.stopPropagation(); inspect(line.id); }}>
+              {viewOnly ? isSelected ? 'Quitar de revisión' : 'Añadir a revisión' : 'Revisar origen'}</button>}
             {evidence && <DetalleMovimiento id={line.id} evidence={evidence} compact />}
           </td>
           <td className="py-2.5 px-4 text-right font-mono text-slate-900 font-semibold w-[130px] whitespace-nowrap tabular-nums">

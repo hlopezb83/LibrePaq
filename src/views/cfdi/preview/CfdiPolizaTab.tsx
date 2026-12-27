@@ -33,7 +33,7 @@ export function usePolizaComprobante({
     ? `Póliza Contable Registrada${cfdi.polizaFolio ? ` (${cfdi.polizaFolio})` : ''}`
     : 'Vista Previa Sugerida de Póliza Contable';
 
-  const { data: savedPoliza = null, isFetching: isLoadingSavedPoliza, refetch, isError } = useQuery({
+  const { data: savedPoliza = null, isFetching, refetch, isError } = useQuery({
     queryKey: ['poliza-preview', cfdi.companyId, cfdi.polizaId],
     queryFn: async () => {
       if (!cfdi.polizaId) return null;
@@ -43,6 +43,7 @@ export function usePolizaComprobante({
     enabled: Boolean(cfdi.companyId && cfdi.polizaId), retry: false
   });
 
+  const isLoadingSavedPoliza = isFetching && !savedPoliza;
   const activeMovements = savedPoliza
     ? savedPoliza.movements.map((m) => ({
         accountCode: m.accountCode,
@@ -56,7 +57,7 @@ export function usePolizaComprobante({
   const activeConcept = savedPoliza ? savedPoliza.concepto : autoPlan?.polizaConcept ?? '';
   const activeType = savedPoliza ? savedPoliza.tipo : autoPlan?.polizaType;
   const hasMovements = Boolean(savedPoliza || (!cfdi.polizaId && autoPlan));
-  const showEstimatedNotice = Boolean(cfdi.polizaId && !isLoadingSavedPoliza && !savedPoliza);
+  const showEstimatedNotice = Boolean(cfdi.polizaId && !isLoadingSavedPoliza && (!savedPoliza || isError));
   const handleOpenPolizaInBooks = () => {
     if (!savedPoliza || bankReview) return;
     onClose();

@@ -9,10 +9,21 @@ import { sourceGroup } from './consultaPorUuid';
 const period = (line: BankStatementLine) => line.fecha.slice(0, 7);
 
 export function useFiltroEstado(props: BankStatementTableProps) {
-  const { reconData: data, evidence, selectedLineIds, showOnlyPending, searchQuery = '', receiptOnly } = props;
+  const { reconData: data, evidence, showOnlyPending, searchQuery = '', receiptOnly } = props;
   const current = data.ejercicio + '-' + String(data.periodo).padStart(2, '0');
   const [month, choose] = useState(receiptOnly ? current : '');
   const [rowId, inspect] = useState<string>();
+  const [local, selectLocal] = useState<ReadonlySet<string>>(new Set());
+  const selectedLineIds = receiptOnly ? local : props.selectedLineIds;
+  function selectForReview(id: string) {
+    inspect(undefined);
+    selectLocal(before => {
+      const next = new Set(before);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
   const selected = data.statementLines.filter(row => selectedLineIds?.has(row.id));
   const visible = data.statementLines.filter(l => {
     if (month && period(l) !== month) return false;
@@ -51,5 +62,7 @@ export function useFiltroEstado(props: BankStatementTableProps) {
     {review && rows.length > 0 && <RevisionOrigen key={JSON.stringify([review, rows.map(r => r.id)])}
       data={data} rows={rows} actor={review} close={() => inspect(undefined)} />}
   </>;
-  return { visible, month, control, inspect: review ? (id: string) => inspect(selectedLineIds?.has(id) ? '*' : id) : undefined };
+  const inspectRow = (id: string) => inspect(selectedLineIds?.has(id) ? '*' : id);
+  return { visible, month, control, selectedLineIds, inspect: review && (!props.isReadOnlyClient || receiptOnly)
+    ? receiptOnly ? selectForReview : inspectRow : undefined };
 }

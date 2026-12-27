@@ -55,7 +55,6 @@ export function BankStatementTable(props: BankStatementTableProps) {
   onClearSearch,
   selectedLineId = null,
   onSelectLine,
-  selectedLineIds,
   onToggleLine,
   activeBankLineId = null,
   onTriggerCsvImport,
@@ -131,7 +130,7 @@ export function BankStatementTable(props: BankStatementTableProps) {
                 isCreatePolizaPending={isCreatePolizaPending} onCreatePolizaFromBank={onCreatePolizaFromBank}
                 isUnmatchPending={isUnmatchPending} onUnmatchBankLine={onUnmatchBankLine}
                 onDeleteBankLine={onDeleteBankLine} isDeletePending={isDeletePending} selectedLineId={selectedLineId}
-                selectedLineIds={selectedLineIds} activeBankLineId={activeBankLineId} toggleLine={toggleLine}
+                selectedLineIds={filter.selectedLineIds} activeBankLineId={activeBankLineId} toggleLine={toggleLine}
                 isLocked={isLocked} lockReason={lockReason} visibleLines={visibleLines.slice(block.start, block.end)}
                 confirmUnmatchId={confirmUnmatchId} confirmDeleteId={confirmDeleteId}
                 setConfirmDeleteId={setConfirmDeleteId} setConfirmUnmatchId={setConfirmUnmatchId}

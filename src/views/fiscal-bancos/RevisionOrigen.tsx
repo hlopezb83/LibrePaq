@@ -3,12 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { OriginalBancario } from '../../components/OriginalBancario';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankReconciliationResponse, BankStatementLine } from '../../shared/types';
-import { isValidSatUuid } from '../polizas/polizaDirtyCheck';
+import { z } from 'zod';
 import { original, reviewPeriods, reviewUuid, sourceGroup } from './consultaPorUuid';
 
 const Preview = lazy(async () => ({
   default: (await import('../cfdi/preview/CfdiInvoicePreviewModal')).CfdiInvoicePreviewModal,
 }));
+const fiscalId = z.guid();
 const options = { retry: false, gcTime: 0, refetchOnWindowFocus: false };
 type Props = { data: BankReconciliationResponse; actor: string; rows: BankStatementLine[]; close: () => void };
 
@@ -37,7 +38,7 @@ function Search({ group, data, actor }: Props & { group: NonNullable<ReturnType<
   const lookup = useQuery({ ...options, enabled: !!uuid,
     queryKey: ['polizas', scope.company, 'review-uuid', scope, data.ejercicio, data.periodo, uuid, debit, amount],
     queryFn: () => reviewUuid(data, group, uuid) });
-  const valid = isValidSatUuid(input.trim().toUpperCase());
+  const valid = fiscalId.safeParse(input.trim()).success;
   const result = lookup.isSuccess && !lookup.isFetching && uuid ? lookup.data : undefined;
   const pages = [...new Set(rows.map(r => pdf.data?.pages.get(r.id)))];
   const periods = reviewPeriods(group, data).map(p => String(p.month).padStart(2, '0') + '/' + p.year);

@@ -12,6 +12,7 @@ import { PolizaEditorModal, useEditorPoliza, type PolizaEditorModalProps } from 
 import { PolizaTemplatesModal, usePlantillasPoliza } from '../src/views/polizas/PolizaTemplatesModal';
 import { PolizaImportModal } from '../src/views/polizas/PolizaImportModal';
 
+import { conPantalla } from './piloto-dom';
 import { invoice } from './conciliacion-contexto-datos';
 import { createPolizaSnapshot } from '../src/views/polizas/polizaDirtyCheck';
 
@@ -137,7 +138,7 @@ test('Pedimento y plantilla avisan del descarte antes de salir', () => {
   expect(render(<DialogoPlantillas {...tpl} confirmDiscard/>)).toContain('¿Descartar cambios de la plantilla?');
 });
 
-test('El editor distingue clasificación y aprobación del cuadre sin duplicar el CFDI', () => {
+test('El editor distingue clasificación y aprobación del cuadre sin duplicar el CFDI', async () => {
   const props = editor(false,true);
   const draft = props.draftState;
   draft.missingApproval=true;
@@ -148,6 +149,13 @@ test('El editor distingue clasificación y aprobación del cuadre sin duplicar e
   const before=html();
   for (const copy of ['1 de 2 partidas por clasificar','Aprobación sin constancia','Ir a la primera pendiente',
     'Administrar CFDI (1)','Servicios Litoral','Sumas iguales']) expect(before).toContain(copy);
+  await conPantalla(async p=>{
+    await p.render(<PolizaEditorModal {...props}/>);
+    const jump = Array.from(document.querySelectorAll('button')).find(el=>el.textContent==='Ir a la primera pendiente');
+    expect(jump).toBeDefined();
+    await p.click(jump!);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Cuenta contable partida 1');
+  });
   draft.missingApproval=false;
   props.context.accounts=accounts;
   expect(html()).not.toContain('por clasificar');
