@@ -26,7 +26,7 @@ export function TablaEjercicio<T>({ rows, title, columns, row, hideTitle, showCo
     </p>}
     <div key={current} className="space-y-1.5">
       {!hideTitle && <p className="text-xs font-semibold text-slate-700">{title}</p>}
-      <TableShell caption={title} stickyHeader={!(showCount && rows.length<=3) && rows.length>13}
+      <TableShell caption={hideTitle ? title : 'Detalle de ' + title} stickyHeader={!(showCount && rows.length<=3) && rows.length>13}
         maxHeightClassName={rows.length<=13 ? 'max-h-96 sm:max-h-none' : 'max-h-96'}
         tableClassName="text-right text-xs font-mono tabular-nums sm:min-w-xl sm:[&_th]:px-2 sm:[&_td]:px-2
           max-sm:block max-sm:[&_tbody]:block max-sm:[&_thead]:sr-only

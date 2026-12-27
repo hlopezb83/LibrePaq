@@ -55,7 +55,7 @@ export function Bandeja({ q, connected, relocating, selected, filter, page, refr
             <>
               <div className='space-y-2'>
                 {q.isFetching && <p role="status" className='text-xs text-slate-600'>Actualizando la lista. Se muestran los resultados de la consulta anterior.</p>}
-                <TableShell caption='Propuestas contables' tableClassName='block text-xs sm:table'>
+                <TableShell caption='Bandeja de propuestas contables' tableClassName='block text-xs sm:table'>
                   <thead className='sr-only sm:not-sr-only'>
                     <tr className='border-b border-slate-200 bg-slate-50 text-slate-600'>
                       <th className='px-2.5 py-2 font-semibold'>Fecha</th>

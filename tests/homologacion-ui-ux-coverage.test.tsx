@@ -127,15 +127,17 @@ describe('Homologación UI/UX — cobertura de componentes actualizados', () => 
   });
 
   test('IndexView cubre splash oscuro y fallback autenticado', () => {
-    const prevStorage = globalThis.localStorage;
-    const prevWindow = (globalThis as { window?: unknown }).window;
+    const prevStorageDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    const prevWindowDesc = Object.getOwnPropertyDescriptor(globalThis, 'window');
     const store = new Map<string, string>([[AuthContext.GUEST_DEMO_KEY, 'true']]);
     Object.defineProperty(globalThis, 'window', {
       configurable: true,
+      writable: true,
       value: { location: { search: '', hash: '', pathname: '/' } }
     });
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
+      writable: true,
       value: {
         get length() { return store.size; },
         key: (i: number) => [...store.keys()][i] ?? null,
@@ -155,8 +157,10 @@ describe('Homologación UI/UX — cobertura de componentes actualizados', () => 
       expect(authed.length).toBeGreaterThan(0);
     } finally {
       authSpy.mockRestore();
-      Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: prevStorage });
-      Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWindow });
+      if (prevStorageDesc) Object.defineProperty(globalThis, 'localStorage', prevStorageDesc);
+      else Reflect.deleteProperty(globalThis, 'localStorage');
+      if (prevWindowDesc) Object.defineProperty(globalThis, 'window', prevWindowDesc);
+      else Reflect.deleteProperty(globalThis, 'window');
     }
   });
 
