@@ -1,5 +1,7 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { linkedPolizaSearch } from '../../lib/linked-poliza';
 import { OriginalBancario } from '../../components/OriginalBancario';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankReconciliationResponse, BankStatementLine } from '../../shared/types';
@@ -64,7 +66,7 @@ function Search({ group, data, actor }: Props & { group: NonNullable<ReturnType<
             e.preventDefault();
             if (valid && !lookup.isFetching) e.currentTarget.form?.requestSubmit();
           }}
-          onChange={e => { change(e.target.value); submit(''); open(false); }} placeholder="Pega el folio fiscal del original" />
+          onChange={e => { change(e.target.value); submit(''); open(false); }} placeholder="Pega el UUID de la factura o del REP" />
       </label>
       <button type="submit" className="min-h-10 rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white disabled:opacity-60" disabled={!valid || lookup.isFetching}>
         Buscar póliza existente
@@ -75,6 +77,17 @@ function Search({ group, data, actor }: Props & { group: NonNullable<ReturnType<
       <button type="button" className="underline" onClick={() => void lookup.refetch()}>Reintentar búsqueda del UUID</button> :
       result?.entry ? <div role="status" className="space-y-1 rounded-lg bg-white p-2">
         <strong>{result.entry.tipo} {result.entry.folio} · {formatShortDate(result.entry.fecha)}</strong>
+        {result.related && <div className="space-y-1 [overflow-wrap:anywhere]">
+          <p>REP {result.doc.serie}{result.doc.folio} · Factura {result.related.invoice.serie}{result.related.invoice.folio}</p>
+          <div className="flex flex-wrap gap-x-4 text-blue-800">
+            <Link to="/polizas" search={linkedPolizaSearch(result.entry)} target="_blank" rel="noopener"
+              className="py-2 font-semibold underline">Abrir {debit ? 'egreso' : 'ingreso'} {result.entry.folio}<span className="sr-only"> en otra pestaña</span></Link>
+            {result.related.journal && <Link to="/polizas" search={linkedPolizaSearch(result.related.journal)}
+              target="_blank" rel="noopener" className="py-2 font-semibold underline">
+              Abrir diario {result.related.journal.folio}<span className="sr-only"> en otra pestaña</span>
+            </Link>}
+          </div>
+        </div>}
         <p>{result.pending ? 'Contrapartida pendiente de clasificación en 999-99-999. Revisa con Contabilidad.' :
           'Revisa la contrapartida en Libros antes de conciliar.'} Esta consulta no confirma cruces.</p>
         <button type="button" className="font-semibold underline" aria-haspopup="dialog" onClick={() => open(true)}>Revisar póliza y CFDI</button>

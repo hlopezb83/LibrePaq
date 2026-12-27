@@ -45,7 +45,7 @@ export function resolveEffectiveFiscalTab(
 }
 
 export function useDiotBancosManager() {
-  const { activeCompany, activeCompanyId, isReadOnlyClient, isReadOnlySupportMode } = useCompany();
+  const { activeCompany, activeCompanyId, isReadOnlyClient, isReadOnlySupportMode, actorId, effectiveCompanyRole } = useCompany();
   const isReadOnly = isReadOnlyClient || isReadOnlySupportMode;
   const currentYear = activeCompany?.currentYear;
   const currentPeriod = activeCompany?.currentPeriod;
@@ -110,6 +110,7 @@ export function useDiotBancosManager() {
   const isPeriodLocked = Boolean(periodLock?.isLocked);
 
   const bancos = useBancosTabState({
+    actorId, role: effectiveCompanyRole,
     activeCompanyId,
     currentYear,
     currentPeriod,

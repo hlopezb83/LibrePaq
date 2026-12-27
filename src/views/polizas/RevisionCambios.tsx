@@ -15,24 +15,32 @@ export function RevisionCambios({ original, movements, accounts, fecha, pending 
       old.cargoMe !== (m.cargoMe ?? null) || old.abonoMe !== (m.abonoMe ?? null) || old.tipoCambio !== (m.tipoCambio ?? null);
   });
   const date = original.fecha !== fecha;
-  const code = (id?: string) => accounts.find(a => a.id === id)?.code ?? 'Sin cuenta';
+  const code = (id?: string, showName = false) => {
+    const account = accounts.find(a => a.id === id);
+    if (!account) return 'Sin cuenta';
+    return showName ? `${account.code} · ${account.name}` : account.code;
+  };
   if (pending) return <span role="status" className="text-sm font-semibold">Actualizando partidas…</span>;
   if (!changed.length && !amounts && !date) return null;
   const label = differentCount ? 'Cambió el número de partidas' :
     changed.length === 1 ? '1 cuenta modificada' : changed.length + ' cuentas modificadas';
-  return <details className="basis-full min-w-0 max-h-[22dvh] overflow-auto rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-950">
+  return <details className="basis-full min-w-0 max-h-[min(40dvh,20rem)] overflow-auto rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-950">
     <summary className="cursor-pointer font-semibold">{label} · {amounts ? 'Revisar importes' : 'Importes sin cambios'}
       {date ? ' · Fecha modificada' : ''} · {fecha ? formatShortDate(fecha) : 'Fecha pendiente'}</summary>
     {date && <p>Fecha anterior {formatShortDate(original.fecha)}</p>}
-    <ol className="mt-1 space-y-1 font-mono tabular-nums">
+    <ol className="mt-1 divide-y divide-blue-100 tabular-nums">
       {Array.from({ length: Math.max(before.length, movements.length) }, (_, i) => {
         const row = movements[i], old = before[i];
         if (row && old && row.accountId === old.accountId && row.cargo === old.cargo && row.abono === old.abono &&
           old.cargoMe === (row.cargoMe ?? null) && old.abonoMe === (row.abonoMe ?? null) &&
           old.tipoCambio === (row.tipoCambio ?? null)) return null;
-        return <li key={i}>Partida {i + 1} · {old ? code(old.accountId) : 'Nueva'} → {row ? code(row.accountId) : 'Eliminada'}
-          {old && amounts && ' · Antes ' + formatCurrency(old.cargo || old.abono)}
-          {row && ' · ' + (row.cargo ? 'Cargo ' : 'Abono ') + formatCurrency(row.cargo || row.abono)}</li>;
+        return <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-1">
+          <span className="min-w-0 [overflow-wrap:anywhere]">Partida {i + 1} · {old ? code(old.accountId) : 'Nueva'} → <strong>{row ? code(row.accountId, true) : 'Eliminada'}</strong></span>
+          <span className="flex flex-wrap gap-x-2">
+            {old && amounts && <span>Antes {formatCurrency(old.cargo || old.abono)}</span>}
+            {row && <span className="font-medium">{row.cargo ? 'Cargo ' : 'Abono '}{formatCurrency(row.cargo || row.abono)}</span>}
+          </span>
+        </li>;
       })}
     </ol>
   </details>;

@@ -16,6 +16,8 @@ import { useBancosCsvAndManualForm } from './useBancosCsvAndManualForm';
  */
 export function useBancosTabState(params: {
   activeCompanyId: string;
+  actorId?: string;
+  role?: string | null;
   currentYear?: number;
   currentPeriod?: number;
   accounts: AccountWithBalance[];
@@ -32,13 +34,21 @@ export function useBancosTabState(params: {
   const toast = useToast();
   const defaultPeriodDate = getDefaultDateForPeriod(currentYear, currentPeriod);
 
-  const selectionKey = JSON.stringify([activeCompanyId]);
-  const [selection, setSelection] = useState({ key: selectionKey, id: '' });
-  const setSelectedBankId = (id: string) => setSelection({ key: selectionKey, id });
+  // Sólo la última cuenta, en memoria de la sesión. Nunca se restauran partidas marcadas.
+  const selectionKey = JSON.stringify([activeCompanyId, params.actorId, params.role, isReadOnlyClient]);
+  const [selection, setSelection] = useState(() => {
+    const saved = params.actorId && queryClient.getQueryData<{ key: string; id: string }>(['bank-last-selection']);
+    return saved && saved.key === selectionKey ? saved : { key: selectionKey, id: '' };
+  });
   const selectedBankId = selection.key === selectionKey ? selection.id : '';
   useEffect(() => {
-    setSelection({ key: selectionKey, id: '' });
-  }, [selectionKey]);
+    if (selection.key !== selectionKey) setSelection({ key: selectionKey, id: '' });
+    if (params.actorId && enabled) {
+      queryClient.setQueryDefaults(['bank-last-selection'], { gcTime: Infinity });
+      queryClient.setQueryData(['bank-last-selection'], { key: selectionKey, id: selectedBankId });
+    }
+  }, [selection.key, selectionKey, queryClient, selectedBankId, params.actorId, enabled]);
+  const setSelectedBankId = (id: string) => setSelection({ key: selectionKey, id });
 
   const bankAccounts = useMemo(
     () => accounts.filter(a => a.companyId === activeCompanyId && bankEligible(a) && (registryActive || /^102[.-]/.test(a.code)) &&

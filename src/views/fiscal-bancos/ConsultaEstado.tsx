@@ -12,7 +12,7 @@ import { SectionCard } from '../../components/ui';
 import { BankStatementTable } from './BankStatementTable';
 import { BankBookMovementsTable } from './BankBookMovementsTable';
 import { useEvidenciaBancaria } from './useEvidenciaBancaria';
-import { verifiedMonth } from './evidenciaBancaria';
+import { pendingBreakdown, verifiedMonth } from './evidenciaBancaria';
 import { ConciliacionArithmeticCard } from './ConciliacionArithmeticCard';
 import { formulaBanco } from './formulaBanco';
 
@@ -79,6 +79,7 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
   const linked = focused && visible?.bookMovements[0];
   const source = focused && visible?.statementLines[0];
   const closing = data.summary.saldoBancoCierre;
+  const { current, previous } = pendingBreakdown(data);
   return <>
     <SectionCard title={data.account.name + ' · ' + periodLabel(year, month)}
       className="px-4! py-3!" bodyClassName="mt-2!"
@@ -87,11 +88,13 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
         <strong className="whitespace-nowrap text-base tabular-nums text-slate-950">{formatCurrency(doc.closing)} {doc.currency}</strong>
       </div>}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-slate-200 pt-2">
-      <p className="text-xs text-slate-600"><strong className="block text-sm text-slate-800">
-        {data.summary.movimientosPendientesBanco} pendientes acumulados</strong>Incluye meses anteriores</p>
+      <div className="text-sm text-slate-700">
+        <strong className="block text-slate-900">Del mes · {current} {current === 1 ? 'pendiente' : 'pendientes'}</strong>
+        <span>De meses anteriores · {previous}</span>
+      </div>
       {focused ? <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
         {linked && source ? <div>
-          <strong className="block">Mostrando el cruce seleccionado</strong>
+          <strong className="block">Mostrando el cruce seleccionado · <span className="whitespace-nowrap tabular-nums">{formatCurrency(source.cargoBanco || source.abonoBanco)} {doc.currency}</span></strong>
           {source.cargoBanco ? 'Retiro' : 'Depósito'} del {formatShortDate(source.fecha)} · Conciliado con{' '}
           <FolioEnLibros companyId={company} row={linked} /> del {formatShortDate(linked.fecha)}
           {(linked.polizaPeriodo !== month || linked.polizaEjercicio !== year) &&

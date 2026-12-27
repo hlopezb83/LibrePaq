@@ -49,8 +49,8 @@ test('Del acuse al auxiliar en consulta sin cambiar febrero, sin altas, con bús
       expect(list.mock.calls[0]?.[0]).toMatchObject({company:scope.company, actor:scope.actor, month:10, year:2026});
       const text = p.root.textContent;
       expect(p.root.querySelector('h2')?.textContent).toContain('octubre de 2026');
-      expect(p.root.textContent).toContain('5 pendientes acumulados');
-      expect(p.root.textContent).toContain('Incluye meses anteriores');
+      expect(p.root.textContent).toContain('Del mes · 3 pendientes');
+      expect(p.root.textContent).toContain('De meses anteriores · 2');
       expect(p.root.querySelector('.bank-concept .select-all')?.textContent).toBeTruthy();
       for (const label of ['Solo lectura', 'Revisar EGRESO-9', '00001234', '3 del mes', '2 de meses anteriores']) {
         expect(text).toContain(label);
@@ -61,7 +61,7 @@ test('Del acuse al auxiliar en consulta sin cambiar febrero, sin altas, con bús
       await visible(p, 'Comparación temporal activa');
       expect(p.root.textContent).not.toContain('Por capturar');
       expect(p.root.textContent).toContain('Saldos coinciden · 5 movimientos por conciliar');
-      expect(p.root.textContent).toContain('Este auxiliar aún no tiene partidas');
+      expect(p.root.textContent).toContain('Sin partidas en este periodo');
       expect(p.root.querySelector('details')?.open).toBe(false);
       expect(p.root.querySelector('a[href*="mesBanco"]')?.getAttribute('href')).toContain('2026-10');
       await p.click(button(p, 'Terminar comparación'));
