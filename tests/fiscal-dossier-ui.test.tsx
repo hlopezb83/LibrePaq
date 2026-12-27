@@ -31,7 +31,7 @@ const dossier: Dossier = {
   journal:[{id:'mov',code:'119-01-002',period:month,dr:4000,cr:0,ref:'P1',uuid:null,supplier:null,voucher:'pol-1'}]
 };
 
-function native<K extends 'form'|'button'|'select'>(tree: React.ReactNode, tag: K) {
+function native<K extends 'form'|'button'|'select'|'input'>(tree: React.ReactNode, tag: K) {
   type Props = React.ComponentProps<K>;
   const found: Props[] = [];
   React.Children.forEach(tree,node => {
@@ -263,4 +263,48 @@ test('La revisión valida el principal antes de enviar, actualiza Día 17 y mues
     await forms(after.tree).approve({...fields,validated:'40',credit:'30'});
     expect(p.request.mock.calls[3]?.[2]).toMatchObject({action:'approve',data:{previous:'revision',credit:3000}});
   } finally { p.restore(); }
+});
+
+test('Acuses ofrece sólo declaraciones vigentes sin acuse y permite volver a la captura manual',()=>{
+  const run=mock(()=>{});
+  const original={...declaration,id:'old',folio:'VIEJA'};
+  const pending={...declaration,id:'new',folio:'F-2',replaces:original.id};
+  const docs={...dossier,documents:[...dossier.documents,original,pending,{...declaration,id:'foreign',rfc:'otro',folio:'OTRA'}]};
+  const choose=(index:number,value:string)=>(view:React.ReactNode)=>{
+    Reflect.apply(native(view,'select')[index]!.onChange!,undefined,[{target:{value}}]);
+  };
+  const [,manual,prefilled,reset] = exercise(()=>EvidenceForm({dossier:docs,month,rfc:company.rfc,run}),[
+    choose(0,'ack'),choose(1,pending.id),choose(1,''),
+  ]);
+  expect(html(manual)).toContain('Declaración pendiente de acuse');
+  expect(html(prefilled)).toContain('F-2 · 2025-11-15');
+  for(const label of ['F-1 · 2025-11-15','VIEJA','OTRA','Versión anterior']) expect(html(prefilled)).not.toContain(label);
+  for(const field of ['folio','filedOn']){
+    const input=native(prefilled,'input').find(el=>el.name===field);
+    expect(input?.readOnly).toBe(true);
+    expect(input?.defaultValue).toBe(field==='folio'?'F-2':'2025-11-15');
+    expect(native(reset,'input').find(el=>el.name===field)?.readOnly).toBe(false);
+  }
+  expect(html(reset)).toContain('Versión anterior');
+  expect(run).not.toHaveBeenCalled();
+});
+
+test('El expediente diferencia acuse pendiente, fecha distinta e IVA retenido sin inferir un pago',async()=>{
+  const p=panel();
+  try{
+    p.request.mockResolvedValueOnce({...dossier,documents:[declaration]});
+    await click(p.draw().tree,'Consultar documentos');
+    const pending=p.draw();
+    expect(pending.markup).toContain('Una declaración sin acuse');
+    expect(pending.markup).toContain('Falta acuse');
+    p.request.mockResolvedValueOnce({...dossier,documents:[declaration,{...ack,filedOn:'2025-11-16'}]});
+    await click(pending.tree,'Actualizar cotejo');
+    const different=p.draw();
+    expect(different.markup).toContain('Fechas de presentación distintas');
+    expect(different.markup).not.toContain('misma fecha de presentación');
+    await click(different.tree,'Actualizar cotejo');
+    expect(p.draw().markup).toContain('Declaración y acuse con la misma fecha de presentación');
+    expect(p.draw().markup).toContain('IVA retenido · Pago por verificar');
+    expect(p.request.mock.calls.every(call=>call[2].action==='list')).toBe(true);
+  } finally {p.restore();}
 });

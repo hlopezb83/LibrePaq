@@ -22,7 +22,10 @@ export function FiscalDossier(scope: Scope) {
   const key = [scope.companyId,s.actorId,s.effectiveCompanyRole,scope.year,scope.period].join('-');
   return <section className="space-y-3 rounded-2xl border border-slate-300/90 bg-white p-4 sm:p-5 text-xs text-slate-800 shadow-2xs print:hidden">
     <button className="flex w-full items-center justify-between gap-2 text-left text-xs sm:text-sm font-bold text-slate-900 cursor-pointer" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-      <span>{open ? '−' : '+'} Expediente fiscal privado · <span className="font-mono">{s.activeCompany.rfc}</span> · <span className={c0}>{scope.period}/{scope.year}</span></span>
+      <span className="min-w-0 break-words">
+        {open ? '−' : '+'} Expediente fiscal privado · <span className="font-mono">{s.activeCompany.rfc}</span> · <span className={c0}>{scope.period}/{scope.year}</span>
+        <span className="mt-1 block text-xs font-normal text-slate-600">Declaraciones, acuses del SAT y recibos de pago</span>
+      </span>
     </button>
     {open && <Month key={key} {...scope} rfc={s.activeCompany.rfc} />}
   </section>;
@@ -70,6 +73,9 @@ function Month({ companyId,year,period,rfc }: Scope & { rfc: string }) {
   const book = data && data.company.id === companyId && data.periodo === period && data.ejercicio === year
     ? Math.round(data.ivaDefinitivo.ivaRetenidoPorPagar*100) : undefined;
   const last = state?.reviews[0];
+  const folios = [...new Set(active.map(x => x.folio))].map(folio =>
+    ({ folio, f: summarizeFolio(state?.documents ?? [],folio,book) }));
+  const missing = folios.filter(({f}) => f.declaration && !f.ack).length;
   return <fieldset disabled={busy} className="min-w-0 space-y-3 text-xs">
     <p className="font-sans text-xs leading-relaxed text-slate-600">En un despacho verificado, el titular tiene acceso automático. Para adjuntar o consultar documentos como colaborador, pide al titular que te autorice para esta empresa en Equipo y Bitácora.</p>
     <div className={c186}>
@@ -82,6 +88,10 @@ function Month({ companyId,year,period,rfc }: Scope & { rfc: string }) {
     </div>
     <p role="status" className={c121}>{busy ? 'Procesando…' : status}</p>
     {state && <>
+      {missing > 0 && <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 leading-relaxed text-amber-950">
+        <strong>{missing === 1 ? 'Una declaración sin acuse' : missing + ' declaraciones sin acuse'}</strong>
+        <p>En Adjuntar documento, elige Acuse y selecciona el folio de la declaración.</p>
+      </div>}
       <details className="rounded-xl border border-slate-200 bg-slate-50/50 p-3">
         <summary className="cursor-pointer font-semibold text-slate-800">Auxiliar de retenciones por proveedor · <span className={c0}>{state.journal.length}</span> movimientos</summary>
         <p className="mt-2 font-sans text-xs text-slate-600">Compare los cargos diferidos en 119 con los abonos exigibles en 216. Identifique manualmente los movimientos sin UUID o proveedor.</p>
@@ -95,11 +105,16 @@ function Month({ companyId,year,period,rfc }: Scope & { rfc: string }) {
         {state.documents.some(d => !last.documents.includes(d.id) && Date.parse(d.created) >= Date.parse(last.created)) &&
           ' Hay evidencia posterior. Revise diferencias antes de modificar la aplicación.'}</p>}
       {!state.documents.length && <p className={c3}>Faltan declaración y acuse. Adjunte el recibo cuando exista pago.</p>}
-      {[...new Set(active.map(x => x.folio))].map(folio => {
-        const f = summarizeFolio(state.documents,folio,book);
+      {folios.map(({ folio, f }) => {
+        const sameDate = f.declaration && f.ack && f.declaration.filedOn === f.ack.filedOn;
         const approved = last?.folio === folio && JSON.stringify(last.documents) === JSON.stringify(f.documents);
         return <article key={folio} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 text-xs">
-          <h4 className="text-xs font-bold text-slate-900"><span className="font-mono">Folio {folio}</span> · {approved && f.status === 'Pago por verificar' ? 'Revisado' : f.status}</h4>
+          <h4 className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-900">
+            <span className="break-all font-mono">Folio {folio}</span>
+            {sameDate ? <span className="font-medium text-slate-700">Declaración y acuse con la misma fecha de presentación</span> :
+              <span className="rounded-md bg-amber-100 px-2 py-1 font-semibold text-amber-950">{f.status}</span>}
+          </h4>
+          {sameDate && <p className="font-semibold text-slate-800">IVA retenido · {approved && f.status === 'Pago por verificar' ? 'Revisado' : f.status}</p>}
           {f.declared !== undefined && <p className={c149}>IVA retenido declarado <span className={c27}>{money(f.declared)}</span> · Recibos <span className={c27}>{money(f.paid)}</span> ·
             Pendiente <span className={c27}>{money(Math.max(0,f.declared-f.paid))}</span>{book !== undefined && <> · Libros menos declarado <span className={c27}>{money(book-f.declared)}</span></>}</p>}
           {active.filter(d => d.folio === folio).map(d => <div key={d.id} className="break-words space-y-0.5 text-xs text-slate-700">
@@ -122,6 +137,7 @@ function Month({ companyId,year,period,rfc }: Scope & { rfc: string }) {
           <button className="cursor-pointer font-medium text-blue-800 underline underline-offset-2" type="button" onClick={() => download(d)}>{d.name}</button> · <span className={c31}>SHA-256 {d.hash}</span></p>)}
         {state.reviews.map(r => <p key={r.id} className="break-words border-b border-slate-200 py-1.5 text-xs text-slate-700 last:border-b-0"><span className={c170}>{r.created}</span> · {r.author} · <span className="font-mono">{r.folio}</span> · {r.origins} · {r.reason} · <span className={c0}>{money(r.validated)}</span> validados · <span className={c0}>{money(r.credit)}</span> aplicado en <span className={c0}>{r.target}</span></p>)}
       </details>
+      <h4 className="text-sm font-bold text-slate-900">Adjuntar documento</h4>
       <EvidenceForm key={version} {...{ dossier:state,month,rfc,run }} />
     </>}
   </fieldset>;
