@@ -36,7 +36,7 @@ export function IndexView() {
   const shouldWaitForSession = loading && hasPotentialAuthSession();
 
   const splashScreen = (
-    <main className="min-h-dvh bg-[#051124] flex flex-col items-center justify-center px-4 text-center">
+    <main className="min-h-dvh bg-[#0A1120] flex flex-col items-center justify-center px-4 text-center">
       <div
         role="status"
         aria-live="polite"
@@ -44,7 +44,7 @@ export function IndexView() {
         className="flex flex-col items-center"
       >
         <LibrePaqLogo variant="horizontal" size="lg" theme="dark" />
-        <div className="mt-6 flex items-center justify-center gap-2.5 text-xs font-mono text-cyan-300">
+        <div className="mt-6 flex items-center justify-center gap-2.5 text-xs text-slate-300">
           <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping motion-reduce:animate-none" aria-hidden="true" />
           <span>Iniciando entorno fiscal seguro...</span>
         </div>
@@ -57,7 +57,7 @@ export function IndexView() {
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className="min-h-dvh bg-slate-50 p-4 sm:p-6 space-y-4 max-w-7xl mx-auto"
+      className="w-full space-y-4"
     >
       <span className="visually-hidden">Cargando tablero financiero...</span>
       <div className="h-20 bg-slate-200/80 rounded-2xl animate-pulse" />

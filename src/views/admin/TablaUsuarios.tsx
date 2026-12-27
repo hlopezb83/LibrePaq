@@ -62,7 +62,7 @@ export function TablaUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) 
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="font-bold text-slate-900 truncate" title={u.fullName}>{u.fullName}</p>
-                          <div className="text-[11px] text-slate-600 flex items-center gap-1 min-w-0">
+                          <div className="text-xs text-slate-600 flex items-center gap-1 min-w-0">
                             <Mail className="w-3 h-3 text-slate-600 shrink-0" aria-hidden="true" />
                             <span className="truncate" title={u.email}>{u.email}</span>
                             <IconButton
@@ -123,7 +123,7 @@ export function TablaUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) 
                         ) : u.acquisitionSource === 'utm' ? (
                           <StatusBadge tone="blue" shape="tag">Campaña UTM</StatusBadge>
                         ) : (
-                          <span className="text-[11px] text-slate-600">Orgánico / Directo</span>
+                          <span className="text-xs text-slate-600">Orgánico / Directo</span>
                         ))}
                       </div>
                     </td>
@@ -142,8 +142,8 @@ export function TablaUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) 
                         <span className="text-slate-600 font-medium font-mono tabular-nums">{u.companiesCount}</span>
                       )}
                     </td>
-                    <td className="py-2.5 px-2.5 text-slate-600 text-[11px] whitespace-nowrap border-b border-slate-200">{formatAdminDate(u.createdAt)}</td>
-                    <td className="py-2.5 px-2.5 text-slate-600 text-[11px] whitespace-nowrap border-b border-slate-200">{formatAdminDate(u.lastSignInAt)}</td>
+                    <td className="py-2.5 px-2.5 text-slate-600 text-xs whitespace-nowrap border-b border-slate-200">{formatAdminDate(u.createdAt)}</td>
+                    <td className="py-2.5 px-2.5 text-slate-600 text-xs whitespace-nowrap border-b border-slate-200">{formatAdminDate(u.lastSignInAt)}</td>
                     <td className="py-2.5 px-2.5 text-right whitespace-nowrap border-b border-slate-200">
                       <div className="inline-flex flex-col items-end gap-1.5">
                         <StatusBadge

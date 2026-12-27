@@ -43,7 +43,7 @@ export function AccountPickerDropdown({
       onMouseDown={(e) => e.preventDefault()}
       className="z-50 rounded-xl border border-slate-300 bg-white shadow-xl overflow-hidden"
     >
-      <div className="p-1.5 bg-slate-50 border-b border-slate-200 text-[10px] text-slate-600 flex justify-between items-center px-2.5">
+      <div className="p-1.5 bg-slate-50 border-b border-slate-200 text-2xs text-slate-600 flex justify-between items-center px-2.5">
         <span aria-live="polite">
           {filteredAccounts.length} cuenta{filteredAccounts.length === 1 ? '' : 's'} encontrada
           {filteredAccounts.length === 1 ? '' : 's'}

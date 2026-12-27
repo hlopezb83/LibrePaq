@@ -24,7 +24,7 @@ export function EncabezadoDelDespacho(estado: ReturnType<typeof useDespachoVacio
 
         {!isEditingName || isCreationBlocked ? (
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 break-words">
+            <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 break-words">
               {workspace?.name || 'Mi Despacho Contable'}
             </h1>
             {!isCreationBlocked && (

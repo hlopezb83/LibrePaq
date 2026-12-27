@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, Plug } from 'lucide-react';
-import { AlertBanner, Button, ModalShell, StatusBadge, Textarea, type BadgeTone } from '../../components/ui';
+import { AlertBanner, Button, FormField, ModalShell, StatusBadge, Textarea, type BadgeTone } from '../../components/ui';
 import {
   applyIntegrationAction, controlAllowed, getIntegrationPanel, states,
   type AdminAction, type AdminLink, type AdminDetail
@@ -20,6 +20,10 @@ const labels: Record<string, string> = {
   suspend: 'Recepción suspendida', resume: 'Recepción reanudada', diagnose: 'Diagnóstico',
   enabled: 'Módulo activado', disabled: 'Módulo desactivado', connected: 'Empresa vinculada', revoked: 'Vínculo revocado'
 };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const formatActor = (actor: string | null) =>
+  !actor ? { label: 'Sistema', detail: null } : UUID_RE.test(actor) ? { label: 'Administrador de plataforma', detail: actor } : { label: actor, detail: null };
 
 export function LinkState({ row }: { row: AdminLink }) {
   const silence = row.state === 'error' && row.alerts.includes('no_contact');
@@ -110,12 +114,10 @@ export function IntegrationDetail({ actor, company, close }: { actor: string; co
                   <p className="font-medium">{intent.action === 'resume'
                     ? '¿Reanudar la recepción? Se respetarán las pausas y suspensiones de LibreCarga.'
                     : '¿Suspender la recepción? Los movimientos nuevos quedarán en la cola de LibreCarga.'}</p>
-                  <label className="block space-y-1">
-                    <span className="font-semibold">Motivo</span>
-                    <Textarea autoFocus required value={reason} rows={2} maxLength={240} minLength={8} disabled={busy || stale}
+                  <FormField label="Motivo" htmlFor="integration-reason" required hint="De 8 a 240 caracteres. Evita datos personales o financieros." hintId="integration-reason-help">
+                    <Textarea id="integration-reason" autoFocus required value={reason} rows={2} maxLength={240} minLength={8} disabled={busy || stale}
                       onChange={e => setReason(e.target.value.replace(/[\r\n\t]+/g, ' '))} aria-describedby="integration-reason-help" />
-                  </label>
-                  <p id="integration-reason-help" className="text-xs text-slate-600">De 8 a 240 caracteres. Evita datos personales o financieros.</p>
+                  </FormField>
                   {stale && <AlertBanner tone="warning">La conexión cambió. Cancela y revisa el estado actualizado.</AlertBanner>}
                   <div className="flex flex-wrap justify-end gap-2">
                     <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={reset}>Cancelar</Button>
@@ -173,13 +175,19 @@ function History({ row }: { row: AdminDetail }) {
       ))}
       <h3 className="border-t border-slate-200 pt-3 font-semibold">Bitácora de integración</h3>
       {!row.history.length && <p className="text-slate-600">Sin intervenciones registradas.</p>}
-      {row.history.map((entry, index) => (
-        <div key={entry.at + index} className="break-words">
-          <p>{labels[entry.action] ?? 'Cambio del vínculo'} · {formatAdminDateTime(entry.at)}</p>
-          <p className="text-xs text-slate-600">{entry.actor ? 'Usuario ' + entry.actor : 'Sistema'}</p>
-          {entry.reason && <p>{entry.reason}</p>}
-        </div>
-      ))}
+      {row.history.map((entry, index) => {
+        const actorInfo = formatActor(entry.actor);
+        return (
+          <div key={entry.at + index} className="break-words">
+            <p>{labels[entry.action] ?? 'Cambio del vínculo'} · {formatAdminDateTime(entry.at)}</p>
+            <p className="text-xs text-slate-600">
+              {actorInfo.label}
+              {actorInfo.detail && <span className="font-mono text-[11px] text-slate-500 ml-1.5">({actorInfo.detail.slice(0, 8)}…)</span>}
+            </p>
+            {entry.reason && <p>{entry.reason}</p>}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -16,7 +16,7 @@ export interface InlineConfirmProps {
 
 const CONTAINER_TONES = {
   danger: 'bg-red-50 border-red-200 text-red-950',
-  warning: 'bg-amber-50 border-amber-300 text-amber-950',
+  warning: 'bg-amber-50 border-amber-200 text-amber-950',
   primary: 'bg-blue-50 border-blue-200 text-blue-950'
 } as const;
 

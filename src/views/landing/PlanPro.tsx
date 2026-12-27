@@ -5,17 +5,17 @@ import type { LandingPricingSectionProps } from './LandingPricingSection';
 export function PlanPro({ onOpenAuth }: Pick<LandingPricingSectionProps, 'onOpenAuth'>) {
   return (
     <div className="mt-3 md:mt-0 p-5 sm:p-8 pt-7 sm:pt-8 rounded-2xl bg-gradient-to-b from-blue-50/70 via-white to-white border-2 border-blue-600 flex flex-col justify-between relative shadow-xl shadow-blue-500/10">
-      <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-blue-700 text-white font-extrabold text-[10px] sm:text-xs uppercase tracking-wider font-mono shadow-md flex items-center gap-1 whitespace-nowrap">
+      <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-blue-700 text-white font-extrabold text-2xs sm:text-xs uppercase tracking-wider shadow-md flex items-center gap-1 whitespace-nowrap">
         <Zap className="w-3.5 h-3.5 fill-current text-yellow-300 shrink-0" aria-hidden="true" />
         <span>100% Gratis por Lanzamiento</span>
       </div>
 
       <div>
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-mono font-bold text-blue-700 uppercase tracking-widest">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-bold text-blue-700 uppercase tracking-widest">
             Despacho Profesional
           </span>
-          <span className="line-through text-xs font-mono text-slate-600">
+          <span className="line-through text-xs text-slate-600 whitespace-nowrap">
             Antes $499/mes
           </span>
         </div>
@@ -27,7 +27,7 @@ export function PlanPro({ onOpenAuth }: Pick<LandingPricingSectionProps, 'onOpen
             <span className="text-4xl font-extrabold text-emerald-700 font-mono">$0</span>
             <span className="text-slate-600 text-sm">MXN / mes</span>
           </div>
-          <p className="text-xs text-blue-700 mt-1 font-mono font-bold">
+          <p className="text-xs text-blue-700 mt-1 font-bold">
             Tiempo Limitado • Nube Gestionada Incluida
           </p>
         </div>

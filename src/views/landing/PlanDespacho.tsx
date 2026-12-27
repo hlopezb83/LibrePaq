@@ -6,11 +6,11 @@ export function PlanDespacho({ onOpenAuth }: Pick<LandingPricingSectionProps, 'o
   return (
     <div className="p-5 sm:p-8 rounded-2xl bg-white border border-slate-200 flex flex-col justify-between shadow-xs">
       <div>
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-mono font-bold text-slate-600 uppercase tracking-widest">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">
             Firmas y Corporativos
           </span>
-          <span className="line-through text-xs font-mono text-slate-600">
+          <span className="line-through text-xs text-slate-600 whitespace-nowrap">
             Antes $1,299/mes
           </span>
         </div>
@@ -22,7 +22,7 @@ export function PlanDespacho({ onOpenAuth }: Pick<LandingPricingSectionProps, 'o
             <span className="text-4xl font-extrabold text-slate-900 font-mono">$0</span>
             <span className="text-slate-600 text-sm">MXN / mes</span>
           </div>
-          <p className="text-xs text-blue-700 mt-1 font-mono font-medium">Acceso total sin costo en fase de lanzamiento</p>
+          <p className="text-xs text-blue-700 mt-1 font-medium">Acceso total sin costo en fase de lanzamiento</p>
         </div>
 
         <ul className="space-y-3 text-sm text-slate-700 border-t border-slate-200 pt-6">

@@ -95,7 +95,7 @@ export function TablaEmpresas(estado: ReturnType<typeof useDirectorioEmpresas>) 
                   <td className="py-2.5 px-2.5 border-b border-slate-200 max-w-[185px]"><CompanyUserOwnerCell company={c} /></td>
                   <td className="py-2.5 px-2.5 max-w-[165px] border-b border-slate-200">
                     <p className="truncate text-slate-700" title={c.regimenFiscal}>{c.regimenFiscal}</p>
-                    <p className="font-mono text-[11px] text-slate-600">C.P. {c.codigoPostal}</p>
+                    <p className="font-mono text-xs text-slate-600">C.P. {c.codigoPostal}</p>
                   </td>
                   <td className="py-2.5 px-2.5 border-b border-slate-200 whitespace-nowrap">
                     <StatusBadge tone="slate" shape="tag" icon={<Calendar className="w-3 h-3" aria-hidden="true" />} className="font-mono">
@@ -104,11 +104,11 @@ export function TablaEmpresas(estado: ReturnType<typeof useDirectorioEmpresas>) 
                   </td>
                   <td className="py-2.5 px-2.5 border-b border-slate-200 whitespace-nowrap">
                     <div className="flex flex-col items-start gap-1">
-                      <span className="text-[11px] font-semibold font-mono tabular-nums text-slate-800 whitespace-normal">{(c.polizasCount ?? 0).toLocaleString('es-MX')} pól. · {(c.cfdisCount ?? 0).toLocaleString('es-MX')} CFDI</span>
+                      <span className="text-xs font-semibold font-mono tabular-nums text-slate-800 whitespace-normal">{(c.polizasCount ?? 0).toLocaleString('es-MX')} pól. · {(c.cfdisCount ?? 0).toLocaleString('es-MX')} CFDI</span>
                       <CompanyFielBadge company={c} />
                     </div>
                   </td>
-                  <td className="py-2.5 px-2.5 text-slate-600 text-[11px] border-b border-slate-200 whitespace-nowrap">
+                  <td className="py-2.5 px-2.5 text-slate-600 text-xs border-b border-slate-200 whitespace-nowrap">
                     {formatAdminDate(c.createdAt)}
                   </td>
                   <td className="py-2.5 px-2.5 text-right border-b border-slate-200 whitespace-nowrap">

@@ -15,7 +15,7 @@ export function LandingFeaturesSection() {
     <section id="caracteristicas" className="scroll-mt-16 py-14 sm:py-20 lg:py-24 bg-slate-50/70 border-t border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-          <StatusBadge tone="blue" className="px-3.5 py-1.5 text-xs font-mono font-bold uppercase tracking-widest">
+          <StatusBadge tone="blue" className="px-3.5 py-1.5 text-xs font-bold uppercase tracking-widest">
             Cumplimiento Fiscal 100% SAT
           </StatusBadge>
           <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold text-slate-900 text-balance">
@@ -111,7 +111,7 @@ export function LandingFeaturesSection() {
                 <span className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 shrink-0">
                   <UserCheck className="w-5 h-5" aria-hidden="true" />
                 </span>
-                <StatusBadge tone="slate" shape="tag" className="px-2.5 py-0.5 text-[11px] font-mono font-bold uppercase tracking-wider">
+                <StatusBadge tone="slate" shape="tag" className="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider">
                   MÓDULO EXTRA INCLUIDO · SUELDOS Y SALARIOS (605)
                 </StatusBadge>
               </div>

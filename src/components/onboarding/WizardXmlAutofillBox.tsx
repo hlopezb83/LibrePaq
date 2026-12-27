@@ -143,7 +143,7 @@ export function WizardXmlAutofillBox({
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="font-mono text-[10px] uppercase opacity-85">
+                  <span className="font-mono text-2xs uppercase opacity-85">
                     {cand.role === 'EMISOR' ? 'Emisor de la Factura' : 'Receptor de la Factura'}
                   </span>
                   <span className="font-mono font-bold">{cand.rfc}</span>

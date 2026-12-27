@@ -15,7 +15,7 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
           <StatusBadge
             tone="emerald"
             icon={<CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />}
-            className="px-3.5 py-1.5 text-xs font-mono font-bold shadow-xs"
+            className="px-3.5 py-1.5 text-xs font-bold shadow-xs"
           >
             PROMOCIÓN DE LANZAMIENTO: TODOS LOS PLANES $0 MXN
           </StatusBadge>
@@ -32,7 +32,7 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
           <div className="p-5 sm:p-8 rounded-2xl bg-white border border-slate-200 flex flex-col justify-between shadow-xs">
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold text-slate-600 uppercase tracking-widest">
+                <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">
                   Despacho Inicial
                 </span>
                 <StatusBadge tone="slate" shape="tag">
@@ -47,7 +47,7 @@ export function LandingPricingSection({ onOpenAuth }: LandingPricingSectionProps
                   <span className="text-4xl font-extrabold text-slate-900 font-mono">$0</span>
                   <span className="text-slate-600 text-sm">MXN / gratis</span>
                 </div>
-                <p className="text-xs text-emerald-700 mt-1 font-mono font-medium">Almacenamiento nube incluido</p>
+                <p className="text-xs text-emerald-700 mt-1 font-medium">Almacenamiento nube incluido</p>
               </div>
 
               <ul className="space-y-3 text-sm text-slate-700 border-t border-slate-200 pt-6">

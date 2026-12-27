@@ -74,7 +74,7 @@ export function ControlesDespacho(estado: ReturnType<typeof useCabecera>) {
                     : 'bg-emerald-50! text-emerald-800! border-emerald-200! hover:bg-emerald-100!'
                 }`}
               >
-                <span className="hidden @[840px]:inline">
+                <span className="text-[11px] font-semibold">
                   {isPeriodLocked ? 'Cerrado' : 'Abierto'}
                 </span>
               </Button>
@@ -120,6 +120,7 @@ export function ControlesDespacho(estado: ReturnType<typeof useCabecera>) {
               className="py-1! rounded-xl!"
             >
               <span className="hidden @[840px]:inline">Iniciar Sesión</span>
+              <span className="@[840px]:hidden">Entrar</span>
             </Button>
           )}
         </div>

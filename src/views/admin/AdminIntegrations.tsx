@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Activity, Bell, CheckCircle2, Clock3, PauseCircle, Plug } from 'lucide-react';
-import { AdminPaginationBar, AdminSearchInput, AlertBanner, Button, KpiCard, SectionCard, Select } from '../../components/ui';
+import { AdminPaginationBar, AdminSearchInput, AlertBanner, Button, EmptyState, KpiCard, LoadingState, SectionCard, Select, TableShell } from '../../components/ui';
 import { controlAllowed, cloudSupportSession, getIntegrationPanel, states, type AdminLink } from '../../lib/librecarga/admin';
 import { formatAdminDateTime } from './adminFormatters';
 import { IntegrationDetail, LinkState } from './IntegrationDetail';
@@ -17,7 +17,7 @@ export function AdminIntegrations({ actor, initialCompany }: { actor: string; in
     mutationFn: (id: string) => cloudSupportSession('end', id),
     onSuccess: () => session.refetch()
   });
-  if (session.isPending) return <p role="status">Verificando sesión…</p>;
+  if (session.isPending) return <LoadingState title="Verificando sesión…" />;
   if (session.error) return (
     <AlertBanner tone="danger" action={<Button size="sm" onClick={() => void session.refetch()}>Reintentar</Button>}>
       No se pudo comprobar el acceso al panel.
@@ -84,16 +84,19 @@ function Directory({ actor, initialCompany }: { actor: string; initialCompany?: 
             {Object.entries(states).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
           </Select>
         </div>
-        {list.isPending ? <p role="status">Consultando integraciones…</p> : list.error ? (
+        {list.isPending ? <LoadingState title="Consultando integraciones…" /> : list.error ? (
           <AlertBanner tone="danger" action={<Button size="sm" onClick={() => void list.refetch()}>Reintentar</Button>}>
             {list.error.message}
           </AlertBanner>
         ) : data && (
           <>
             {data.items.length ? <DirectoryRows rows={data.items} open={setSelection} /> : (
-              <p role="status" className="rounded-xl border border-dashed p-7 text-center text-sm text-slate-600">
-                {search || state !== 'all' ? 'No hay integraciones que coincidan con los filtros.' : 'Ninguna empresa ha activado LibreCarga.'}
-              </p>
+              <EmptyState
+                variant="dashed"
+                tone="slate"
+                icon={<Plug className="size-5" aria-hidden="true" />}
+                title={search || state !== 'all' ? 'No hay integraciones que coincidan con los filtros.' : 'Ninguna empresa ha activado LibreCarga.'}
+              />
             )}
             <AdminPaginationBar page={page} totalPages={pages} total={data.total} pageSize={data.pageSize}
               itemLabel="empresas" isFetching={list.isFetching} onPageChange={setPage} />
@@ -107,30 +110,43 @@ function Directory({ actor, initialCompany }: { actor: string; initialCompany?: 
 
 function DirectoryRows({ rows, open }: { rows: AdminLink[]; open: (id: string) => void }) {
   return (
-    <div className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-slate-200 lg:rounded-xl lg:border lg:border-slate-200">
-      <div aria-hidden="true" className="hidden rounded-t-xl bg-slate-50 p-3 text-xs font-semibold text-slate-600 lg:grid lg:grid-cols-12 lg:gap-3">
-        <span className="col-span-3">Empresa y RFC</span><span className="col-span-2">Estado</span>
-        <span className="col-span-3">Último contacto</span><span className="col-span-2">En cola / fallidos</span>
-      </div>
-      {rows.map(row => (
-        <article key={row.companyId} className="grid min-w-0 grid-cols-2 items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm lg:grid-cols-12 lg:rounded-none lg:border-0">
-          <div className="col-span-2 min-w-0 lg:col-span-3">
-            <h3 className="break-words font-semibold text-slate-900">{row.name}</h3>
-            <span className="font-mono text-xs text-slate-600">{row.rfc}</span>
-          </div>
-          <div className="col-span-2 lg:col-span-2"><LinkState row={row} /></div>
-          <div className="text-xs text-slate-700 lg:col-span-3">
-            <span className="block text-slate-500 lg:sr-only">Último contacto</span>
-            {formatAdminDateTime(row.lastContactAt)}
-          </div>
-          <div className="text-xs tabular-nums text-slate-700 lg:col-span-2">
-            <span className="block text-slate-500 lg:sr-only">En cola / fallidos</span>
-            {controlAllowed(row) && row.lastContactAt ? <>{row.queued} / <strong className={row.failed ? 'text-red-700' : ''}>{row.failed}</strong></> : '—'}
-          </div>
-          <Button size="sm" variant="secondary" className="col-span-2 lg:justify-self-end"
-            onClick={() => open(row.companyId)} aria-label={'Ver detalle de ' + row.name}>Ver detalle</Button>
-        </article>
-      ))}
-    </div>
+    <TableShell
+      caption="Directorio de integraciones con LibreCarga"
+      stickyHeader
+      className="max-h-[68vh] rounded-xl border border-slate-200"
+      tableClassName="border-separate border-spacing-0"
+    >
+      <thead className="bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
+        <tr>
+          <th scope="col" className="py-2.5 px-3 border-b border-slate-200 bg-slate-50">Empresa y RFC</th>
+          <th scope="col" className="py-2.5 px-3 border-b border-slate-200 bg-slate-50">Estado</th>
+          <th scope="col" className="py-2.5 px-3 border-b border-slate-200 bg-slate-50">Último contacto</th>
+          <th scope="col" className="py-2.5 px-3 border-b border-slate-200 bg-slate-50">En cola / fallidos</th>
+          <th scope="col" className="py-2.5 px-3 border-b border-slate-200 bg-slate-50 text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody className="text-slate-700 text-xs">
+        {rows.map(row => (
+          <tr key={row.companyId} className="hover:bg-slate-50/80 transition">
+            <th scope="row" className="py-2.5 px-3 border-b border-slate-200 text-left font-normal">
+              <div className="font-semibold text-slate-900 break-words">{row.name}</div>
+              <span className="font-mono text-xs text-slate-600">{row.rfc}</span>
+            </th>
+            <td className="py-2.5 px-3 border-b border-slate-200"><LinkState row={row} /></td>
+            <td className="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-xs text-slate-700">
+              {formatAdminDateTime(row.lastContactAt)}
+            </td>
+            <td className="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-xs tabular-nums text-slate-700">
+              {controlAllowed(row) && row.lastContactAt ? <>{row.queued} / <strong className={row.failed ? 'text-red-700' : ''}>{row.failed}</strong></> : '—'}
+            </td>
+            <td className="py-2.5 px-3 border-b border-slate-200 text-right whitespace-nowrap">
+              <Button size="sm" variant="secondary" onClick={() => open(row.companyId)} aria-label={'Ver detalle de ' + row.name}>
+                Ver detalle
+              </Button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </TableShell>
   );
 }

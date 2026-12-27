@@ -68,7 +68,7 @@ export function LandingFaqSection() {
     <section id="faq" className="scroll-mt-16 py-14 sm:py-20 lg:py-24 bg-slate-50/70 border-t border-slate-200">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-10 sm:mb-14">
-          <StatusBadge tone="blue" className="px-3.5 py-1.5 text-xs font-mono font-bold uppercase tracking-wider">
+          <StatusBadge tone="blue" className="px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider">
             RESOLVEMOS TUS DUDAS
           </StatusBadge>
           <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold text-slate-900 text-balance">

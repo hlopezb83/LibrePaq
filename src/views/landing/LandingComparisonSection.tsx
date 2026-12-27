@@ -8,7 +8,7 @@ export function LandingComparisonSection() {
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
           <StatusBadge
             tone="blue"
-            className="px-3 py-1 text-xs font-mono font-bold uppercase tracking-wider mb-3"
+            className="px-3 py-1 text-xs font-bold uppercase tracking-wider mb-3"
           >
             Comparativa Frente a Frente
           </StatusBadge>

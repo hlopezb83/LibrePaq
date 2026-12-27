@@ -57,7 +57,7 @@ export function LandingFooterSection() {
             <p className="mt-4 text-slate-300 leading-relaxed">
               Sistema Contable y Fiscal en la Nube con Contabilidad Electrónica SAT Anexo 24 y Bóveda CFDI 4.0.
             </p>
-            <p className="mt-3 text-cyan-300 font-mono font-medium">
+            <p className="mt-3 text-cyan-300 font-medium">
               Hecho en México para Contadores Mexicanos <span aria-hidden="true">🇲🇽</span>
             </p>
           </div>
