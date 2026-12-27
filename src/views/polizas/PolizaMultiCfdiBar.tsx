@@ -44,7 +44,8 @@ export function PolizaMultiCfdiBar({
     [...allCfdis, ...pendingCfdis].map((c) => [c.uuid.toUpperCase(), c])
   );
 
-  return (
+  const linked = cfdiLookup.get(cfdiUuids[0]?.toUpperCase() ?? '');
+  const controls = (
     <div className="p-3 sm:p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2.5 w-full max-w-full min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
         <div className="flex items-center gap-2 text-xs text-blue-950 min-w-0">
@@ -177,4 +178,14 @@ export function PolizaMultiCfdiBar({
       )}
     </div>
   );
+  if (!editingPolizaId || !cfdiUuids.length) return controls;
+  return <details className="min-w-0 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-950">
+    <summary className="cursor-pointer wrap-anywhere">
+      <strong>Administrar CFDI ({cfdiUuids.length})</strong> · {linked ?
+        [[linked.serie, linked.folio].filter(Boolean).join('-') || linked.uuid,
+          linked.direction === 'RECIBIDO' ? linked.emisorNombre : linked.receptorNombre,
+          linked.total.toFixed(2) + ' ' + linked.moneda].join(' · ') : cfdiUuids[0]}
+    </summary>
+    {controls}
+  </details>;
 }

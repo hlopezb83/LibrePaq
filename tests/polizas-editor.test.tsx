@@ -12,6 +12,8 @@ import { PolizaEditorModal, useEditorPoliza, type PolizaEditorModalProps } from 
 import { PolizaTemplatesModal, usePlantillasPoliza } from '../src/views/polizas/PolizaTemplatesModal';
 import { PolizaImportModal } from '../src/views/polizas/PolizaImportModal';
 
+import { conPantalla } from './piloto-dom';
+import { invoice } from './conciliacion-contexto-datos';
 import { createPolizaSnapshot } from '../src/views/polizas/polizaDirtyCheck';
 
 test('Editar desde otro periodo conserva el folio y distingue importes, cuentas y fecha', () => {
@@ -134,4 +136,28 @@ test('Pedimento y plantilla avisan del descarte antes de salir', () => {
   if (!ped || !tpl) throw Error('Sin estado');
   expect(render(<FormularioPedimento {...ped} confirmDiscard/>)).toContain('¿Descartar pedimento?');
   expect(render(<DialogoPlantillas {...tpl} confirmDiscard/>)).toContain('¿Descartar cambios de la plantilla?');
+});
+
+test('El editor distingue clasificación y aprobación del cuadre sin duplicar el CFDI', async () => {
+  const props = editor(false,true);
+  const draft = props.draftState;
+  draft.missingApproval=true;
+  draft.cfdiUuids=[invoice.uuid];
+  props.context.allCfdis=[invoice];
+  props.context.accounts=props.context.accounts.map(a=>a.id===draft.movements[0]?.accountId?{...a,code:'999-99-999'}:a);
+  const html = () => render(<PolizaEditorModal {...props}/>).replace(/<[^>]+>/g, '');
+  const before=html();
+  for (const copy of ['1 de 2 partidas por clasificar','Aprobación sin constancia','Ir a la primera pendiente',
+    'Administrar CFDI (1)','Servicios Litoral','Sumas iguales']) expect(before).toContain(copy);
+  await conPantalla(async p=>{
+    await p.render(<PolizaEditorModal {...props}/>);
+    const jump = Array.from(document.querySelectorAll('button')).find(el=>el.textContent==='Ir a la primera pendiente');
+    expect(jump).toBeDefined();
+    await p.click(jump!);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Cuenta contable partida 1');
+  });
+  draft.missingApproval=false;
+  props.context.accounts=accounts;
+  expect(html()).not.toContain('por clasificar');
+  expect(html()).not.toContain('Aprobación sin constancia');
 });

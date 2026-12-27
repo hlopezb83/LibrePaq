@@ -45,7 +45,8 @@ describe('Ronda 19 Ola 3 — CFDI Preview, XML Viewer, Simulator & Contabilizar 
     expect(polizaTabSrc).toContain('savedPoliza.movements');
     expect(polizaTabSrc).toContain('Abrir póliza en Libros');
     expect(polizaTabSrc).toContain("to: '/polizas'");
-    expect(polizaTabSrc).toContain('Proyección estimada');
+    expect(polizaTabSrc).toContain('Reintentar consulta');
+    expect(polizaTabSrc).not.toContain('Proyección estimada');
   });
 
   test('2. [UI-M01 & UI-A07] CfdiXmlTab & CfdiXmlViewerModal: surface="dark", ariaLabel, AlertBanner danger + Reintentar y disabled sin XML', () => {

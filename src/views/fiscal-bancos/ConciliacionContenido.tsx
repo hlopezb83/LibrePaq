@@ -127,7 +127,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
         <>
           {!usd && <ConciliacionArithmeticCard verified={verified} reconData={reconData} reconFormula={reconFormula} bankStatementFinalBalance={actions.bankStatementBalance} bankBalanceDraft={actions.bankBalanceDraft} hasCapturedBankBalance={actions.hasCapturedBankBalance} closureSaveStatus={actions.closureSaveStatus} onBankBalanceDraftChange={actions.handleBankBalanceChange} isLocked={isWriteLocked} />}
           {(searchQuery.trim() || showOnlyPending) && <p className="text-xs text-slate-600">Los filtros solo afectan las tablas. La cédula incluye todos los movimientos al cierre del mes.</p>}
-          <BankStatementTable evidence={evidence}
+          <BankStatementTable actor={props.actor} evidence={evidence}
             reconData={reconData} isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnly}
             isCreatePolizaPending={isCreatePolizaPending || actions.customCreatePolizaMutation.isPending}
             onCreatePolizaFromBank={usd ? undefined : (lineId) => actions.setPolizaModalLine(reconData.statementLines.find((l) => l.id === lineId) ?? null)}

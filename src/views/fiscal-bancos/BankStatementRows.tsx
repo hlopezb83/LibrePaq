@@ -11,6 +11,7 @@ type BankStatementRowsProps = Pick<BankStatementTableProps,
   'onUnmatchBankLine' | 'onDeleteBankLine' | 'isDeletePending' | 'selectedLineId' |
   'selectedLineIds' | 'activeBankLineId'
 > & {
+  inspect?: (id: string) => void; current?: number;
   candidates?: ReturnType<typeof possibleMatches>;
   viewOnly?: boolean;
   toggleLine: ((lineId: string) => void) | undefined;
@@ -26,13 +27,14 @@ export function BankStatementRows({
   isCreatePolizaPending, onCreatePolizaFromBank, isUnmatchPending, onUnmatchBankLine,
   onDeleteBankLine, isDeletePending, selectedLineId, selectedLineIds, activeBankLineId,
   toggleLine, isLocked, lockReason, visibleLines, confirmUnmatchId, confirmDeleteId,
-  setConfirmDeleteId, setConfirmUnmatchId, evidence, viewOnly, candidates
+  setConfirmDeleteId, setConfirmUnmatchId, evidence, viewOnly, candidates, inspect, current = 0
 }: BankStatementRowsProps) {
   return (
     visibleLines.map((line) => {
       const possible = candidates?.get(line.id);
       const first = possible?.[0];
-      const needsReview = evidence?.failed || evidence?.entries.has(line.id);
+      const previous = !!inspect && line.ejercicio * 100 + line.periodo < current;
+      const needsReview = previous || evidence?.failed || evidence?.entries.has(line.id);
       const isSelected = selectedLineIds ? selectedLineIds.has(line.id) : selectedLineId === line.id;
       const isRowMutating = activeBankLineId === line.id;
       const canSelect = !isLocked && !line.matchedMovementId && Boolean(toggleLine);
@@ -40,9 +42,7 @@ export function BankStatementRows({
         <tr
           key={line.id}
           tabIndex={canSelect ? 0 : undefined}
-          onClick={() => {
-            if (canSelect && toggleLine) toggleLine(line.id);
-          }}
+          onClick={() => { if (canSelect && toggleLine) toggleLine(line.id); }}
           onKeyDown={(e) => {
             if (e.target === e.currentTarget && canSelect && toggleLine && (e.key === 'Enter' || e.key === ' ')) {
               e.preventDefault();
@@ -67,9 +67,7 @@ export function BankStatementRows({
                   disabled={isLocked}
                   onChange={() => !isLocked && toggleLine(line.id)}
                   label={
-                    <span className="visually-hidden">
-                      Marcar {line.referencia} ({formatCurrency(line.cargoBanco || line.abonoBanco)}) para cruce
-                    </span>
+                    <span className="visually-hidden">Marcar {formatShortDate(line.fecha)} · {line.referencia || line.descripcion} ({formatCurrency(line.cargoBanco || line.abonoBanco)}) para cruce</span>
                   }
                   containerClassName="inline-flex! items-center! gap-0!"
                   className="mt-0! accent-blue-700"
@@ -79,10 +77,10 @@ export function BankStatementRows({
           )}
           <td className="py-2.5 px-4 font-mono text-slate-600 w-[110px] whitespace-nowrap">
             {formatShortDate(line.fecha)}
-            {isSelected && <span className="visually-hidden"> (Partida seleccionada para cruce)</span>}
+            {isSelected && !viewOnly && <span className="visually-hidden"> (Partida seleccionada para cruce)</span>}
           </td>
           <td className="py-2.5 px-4 font-mono font-bold text-slate-900 w-[130px] whitespace-nowrap">
-            <span className="xl:hidden">Ref. </span>{line.referencia}
+            {line.referencia && <span className="xl:hidden">Ref. </span>}{line.referencia}
           </td>
           <td className="bank-concept py-2.5 px-4 text-slate-800 font-medium max-w-[280px] align-top">
             <div className="max-w-[280px] truncate max-md:max-w-none max-md:whitespace-normal wrap-anywhere" title={line.descripcion}>{line.descripcion}</div>
@@ -91,6 +89,9 @@ export function BankStatementRows({
               {possible.length === 1 && <p>{first.concepto} · Ref. {first.referencia || '—'}</p>}
               {isSelected ? 'Revisa la contrapartida en Libros.' : 'Marca esta fila para revisar en Libros.'}
             </div>}
+            {inspect && !line.matchedMovementId && <button type="button" className="mt-1 block font-semibold text-blue-800 underline"
+              aria-pressed={viewOnly ? isSelected : undefined} onClick={e => { e.stopPropagation(); inspect(line.id); }}>
+              {viewOnly ? isSelected ? 'Quitar de revisión' : 'Añadir a revisión' : 'Revisar origen'}</button>}
             {evidence && <DetalleMovimiento id={line.id} evidence={evidence} compact />}
           </td>
           <td className="py-2.5 px-4 text-right font-mono text-slate-900 font-semibold w-[130px] whitespace-nowrap tabular-nums">
@@ -117,8 +118,8 @@ export function BankStatementRows({
                 {possible && first && canSelect && !isSelected && <Button size="sm" variant="primary"
                   onClick={() => toggleLine?.(line.id)}>
                   Marcar para cruce</Button>}
-                <details open={!first && !isSelected}>
-                <summary className={first || isSelected ? 'cursor-pointer rounded p-2 text-xs font-semibold text-slate-700' : 'hidden'}>Más acciones</summary>
+                <details open={!previous && !first && !isSelected}>
+                <summary className={previous || first || isSelected ? 'cursor-pointer rounded p-2 text-xs font-semibold text-slate-700' : 'hidden'}>Más acciones</summary>
                 <div className="inline-flex flex-wrap items-center gap-1.5">
                 {onCreatePolizaFromBank ? <Button
                   size="sm"
@@ -158,7 +159,7 @@ export function BankStatementRows({
                       disabled={isDeletePending || isLocked}
                       onClick={() => setConfirmDeleteId(line.id)}
                       title={isLocked ? lockReason : 'Eliminar línea bancaria mal importada'}
-                      ariaLabel={`Eliminar movimiento bancario ${line.referencia}`}
+                      ariaLabel={`Eliminar movimiento bancario ${line.referencia || formatShortDate(line.fecha) + " " + line.descripcion}`}
                       className="text-slate-600 hover:text-red-700 hover:bg-red-50 border-slate-200 hover:border-red-200"
                       icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
                     />

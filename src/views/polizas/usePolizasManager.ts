@@ -162,6 +162,8 @@ export function usePolizasManager() {
     filteredPolizas, filteredPolizasTotals, ...searchFilters, clearAllFilters, compactMode, setCompactMode,
     expandedIds, setExpandedIds, confirmDeleteId, setConfirmDeleteId, confirmReverseId, setConfirmReverseId,
     copiedPolizaId, isEditorOpen, setIsEditorOpen, editingPolizaId,
+    missingApproval: editingPoliza?.origin === 'ADD_AUTO' && (editingPoliza.reviewStatus ?? 'APROBADA') === 'APROBADA' &&
+      (!editingPoliza.approvedBy || !editingPoliza.approvedAt),
     editingFolio: editingPoliza?.folio, editingPolizaPeriodo,
     editorSessionId, initialSnapshot, handleUseActivePeriodDate,
     tipo, setTipo, fecha, setFecha, concepto, setConcepto,

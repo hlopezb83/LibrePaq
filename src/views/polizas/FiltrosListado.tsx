@@ -138,7 +138,7 @@ export function FiltrosListado(estado: ReturnType<typeof useFiltrosListado>) {
           </div>
         </div>
 
-        {searchQuery.trim() && (
+        {searchQuery.trim() && !estado.busy && !estado.unavailable && (
           <AlertBanner
             tone="blue"
             className="py-2! px-3! rounded-xl!"
@@ -170,7 +170,7 @@ export function FiltrosListado(estado: ReturnType<typeof useFiltrosListado>) {
           setMaxAmount={setMaxAmount}
         />
 
-        <PolizasTotalsBar
+        {!estado.busy && !estado.unavailable && <PolizasTotalsBar
           totalCount={total}
           filteredCount={count}
           totals={filteredTotals}
@@ -178,7 +178,7 @@ export function FiltrosListado(estado: ReturnType<typeof useFiltrosListado>) {
           currentPeriod={currentPeriod}
           periodFrom={periodFrom}
           periodTo={periodTo}
-        />
+        />}
       </SectionCard>
     </>
   );

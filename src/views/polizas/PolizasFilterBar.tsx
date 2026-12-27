@@ -5,6 +5,7 @@ import { type PolizaPeriodScope } from './filterPolizas';
 import { FiltrosListado } from './FiltrosListado';
 
 export interface PolizasFilterBarProps {
+  busy?: boolean; unavailable?: boolean;
   currentYear?: number;
   currentPeriod?: number;
   summary?: import('../../shared/journal-query').JournalIndex;
@@ -47,6 +48,7 @@ export interface PolizasFilterBarProps {
 }
 
 export function useFiltrosListado({
+  busy, unavailable,
   currentYear,
   currentPeriod,
   polizas, summary,
@@ -112,7 +114,7 @@ export function useFiltrosListado({
     hasAdvancedFilters || filterTipo !== 'ALL' || originFilter !== 'ALL' || searchQuery.trim() !== '';
 
   return {
-    currentYear, currentPeriod, polizas, summary, filteredPolizas, filterTipo, setFilterTipo,
+    busy, unavailable, currentYear, currentPeriod, polizas, summary, filteredPolizas, filterTipo, setFilterTipo,
     originFilter, setOriginFilter, searchQuery, setSearchQuery, periodScope, setPeriodScope,
     periodFrom, setPeriodFrom, periodTo, setPeriodTo, minAmount, setMinAmount, maxAmount,
     setMaxAmount, onClearFilters, compactMode, setCompactMode, filteredTotals, isPeriodLocked,

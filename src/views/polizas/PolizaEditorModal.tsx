@@ -174,7 +174,7 @@ export function useEditorPoliza({
   }, [dialogRef, confirmDiscard, cancelDiscard, isBalanced, movements.length, missingAccountCount, isPendingSave, isPeriodLocked, editingPolizaId, affectableAccounts, concepto, setMovements, handleRequestQuickTemplate]);
 
   return {
-    initialSnapshot, editingFolio: draftState.editingFolio, editingPolizaPeriodo: draftState.editingPolizaPeriodo,
+    initialSnapshot, missingApproval: draftState.missingApproval, editingFolio: draftState.editingFolio, editingPolizaPeriodo: draftState.editingPolizaPeriodo,
     dialogRef, isOpen, editingPolizaId, tipo, fecha, concepto, cfdiUuid, cfdiUuids, formError,
     movements, totalCargos, totalAbonos, difference, isBalanced, isDateDifferentPeriod,
     activeCompany, currentYear, currentPeriod, isPeriodLocked, predictedNextFolio,

@@ -89,7 +89,7 @@ function Bandeja({ scope: initial, readOnly, configure, initialMonth, focusRecei
       !receipts.length ? <p role="status">Sin estados recibidos para este mes. Comprueba la entrega y el acuse en LibreCarga.</p> :
       receipts.map(versions => <DocumentoBancario
         key={JSON.stringify([period, versions[0]?.id, versions[0]?.version, versions[0]?.accountId, query.dataUpdatedAt])}
-        scope={scope} versions={versions} originBank={originBank} focusReceipt={period === initialMonth ? focusReceipt : undefined}
+        scope={scope} versions={versions} originBank={originBank} focusReceipt={submit.isSuccess ? submit.variables.id : period === initialMonth ? focusReceipt : undefined}
         remember={remember ? id => remember(period, id) : undefined} submit={readOnly ? undefined : confirm} configure={configure} disabled={disabled} />)}
   </SectionCard>;
 }

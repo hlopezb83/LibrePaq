@@ -1,4 +1,4 @@
-import { RevisionCambios } from './RevisionCambios';
+import { RevisionCambios, ClasificacionEditor } from './RevisionCambios';
 import { formatShortDate } from '../../lib/formatters';
 import { ReceiptText } from 'lucide-react';
 import { ModalShell } from '../../components/ui';
@@ -97,6 +97,7 @@ export function DialogoPoliza(estado: ReturnType<typeof useEditorPoliza>) {
         </>
       }
     >
+      <ClasificacionEditor estado={estado} />
       <PolizaEditorHeader
         editingPolizaId={editingPolizaId}
         currentYear={currentYear}
