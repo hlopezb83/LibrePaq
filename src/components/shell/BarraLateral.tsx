@@ -65,7 +65,7 @@ export function BarraLateral(estado: ReturnType<typeof useBarraLateral>) {
                     aria-hidden="true"
                   />
                 </span>
-                <span className="text-slate-300 group-hover:text-white text-[11px] font-mono flex items-center gap-0.5">
+                <span className="text-slate-300 group-hover:text-white text-[11px] flex items-center gap-0.5">
                   <ChevronRight className="w-3 h-3" aria-hidden="true" />
                   <span aria-hidden="true">Abrir</span>
                 </span>

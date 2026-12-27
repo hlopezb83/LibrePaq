@@ -14,7 +14,7 @@ export function PrivacyPolicyView() {
       </a>
       {/* Barra Superior */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
-        <div className="max-w-5xl mx-auto px-3 sm:px-6 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2">
           <Link to="/" aria-label="Ir al inicio de LibrePaq Pro" className="flex items-center gap-2 shrink-0">
             <span className="sm:hidden">
               <LibrePaqLogo variant="horizontal" size="xs" theme="light" showSubtitle={false} />
@@ -96,7 +96,7 @@ export function PrivacyPolicyView() {
           headingLevel="h2"
           iconTone="blue"
           icon={<Lock className="w-4 h-4" aria-hidden="true" />}
-          title="3. Uso de Datos de Servicios de Google"
+          title="Uso de Datos de Servicios de Google"
           badge={<StatusBadge tone="blue" shape="tag">Google API Limited Use</StatusBadge>}
           className="sm:p-6 bg-blue-50/50! border-blue-200!"
           bodyClassName="space-y-3"

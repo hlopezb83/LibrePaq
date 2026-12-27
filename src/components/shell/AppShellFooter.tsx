@@ -47,11 +47,11 @@ export function AppShellFooter({
       <div className="max-w-[1800px] mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         {/* Indicadores de Entorno Fiscal y Régimen SAT */}
         <div className="flex items-center gap-2 min-w-0">
-          <span className="flex items-center gap-1.5 font-mono text-slate-300 font-medium truncate">
+          <span className="flex items-center gap-1.5 text-slate-300 font-medium truncate">
             <span className={`w-2 h-2 rounded-full shrink-0 ${currentTheme.bg}`} aria-hidden="true" />
             <span
               title={activeCompany.regimenFiscal}
-              className="font-mono text-slate-300 text-[11px] truncate max-w-md"
+              className="text-slate-300 text-[11px] truncate max-w-md"
             >
               Régimen {activeCompany.regimenFiscal}
             </span>
@@ -75,7 +75,7 @@ export function AppShellFooter({
             rel="noopener noreferrer"
             aria-label="Abrir Manual de Usuario en PDF (abre en nueva pestaña)"
             title="Abrir o descargar el Manual de Usuario de LibrePaq Pro (PDF)"
-            className="erp-touch-target dark-focus-ring inline-flex items-center gap-1 min-h-[24px] px-2 py-1 rounded-md bg-[#111C35] hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 font-mono text-[11px] transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] touch-manipulation cursor-pointer"
+            className="erp-touch-target dark-focus-ring inline-flex items-center gap-1 min-h-[24px] px-2 py-1 rounded-md bg-[#111C35] hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 text-[11px] transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] touch-manipulation cursor-pointer"
           >
             <BookOpen className="w-3 h-3 text-emerald-400" aria-hidden="true" />
             <span className="hidden sm:inline">Manual PDF</span>
@@ -86,7 +86,7 @@ export function AppShellFooter({
             onClick={onOpenShortcuts}
             aria-label="Abrir guía de atajos de teclado (F1)"
             title="Abrir Centro Unificado de Atajos de Teclado (F1 o ?)"
-            className="erp-touch-target dark-focus-ring inline-flex items-center gap-1 min-h-[24px] px-2 py-1 rounded-md bg-[#111C35] hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 font-mono text-[11px] transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] touch-manipulation cursor-pointer"
+            className="erp-touch-target dark-focus-ring inline-flex items-center gap-1 min-h-[24px] px-2 py-1 rounded-md bg-[#111C35] hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 text-[11px] transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] touch-manipulation cursor-pointer"
           >
             <Keyboard className="w-3 h-3 text-blue-400" aria-hidden="true" />
             <span className="hidden sm:inline">Atajos</span>
@@ -109,13 +109,9 @@ export function AppShellFooter({
               {!hasAccounts ? (
                 'Sin cuentas / Verificando'
               ) : isTrialBalanced ? (
-                <>
-                  Balanza Cuadrada <span aria-hidden="true">✔</span>
-                </>
+                'Balanza Cuadrada'
               ) : (
-                <>
-                  Balanza Descuadrada <span aria-hidden="true">⚠</span>
-                </>
+                'Balanza Descuadrada'
               )}
             </span>
           </span>

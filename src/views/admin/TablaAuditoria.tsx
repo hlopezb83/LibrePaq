@@ -67,7 +67,7 @@ export function TablaAuditoria(estado: ReturnType<typeof useHistorialAdmin>) {
                           icon={isExpanded ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
                         />
                       </td>
-                      <th scope="row" className="py-2.5 px-3.5 font-mono text-[11px] font-semibold text-slate-900 whitespace-nowrap text-left border-b border-slate-200">{formatAdminDateTime(entry.createdAt, true)}</th>
+                      <th scope="row" className="py-2.5 px-3.5 font-mono text-xs font-semibold text-slate-900 whitespace-nowrap text-left border-b border-slate-200">{formatAdminDateTime(entry.createdAt, true)}</th>
                       <td className="py-2.5 px-3.5 border-b border-slate-200">
                         <p className="font-semibold text-slate-900">{entry.actorEmail}</p>
                         {entry.actorUserId && <p className="font-mono text-[11px] text-slate-600">{entry.actorUserId}</p>}
@@ -81,7 +81,7 @@ export function TablaAuditoria(estado: ReturnType<typeof useHistorialAdmin>) {
                         <span className="font-semibold text-slate-800">{TARGET_TYPE_LABELS[entry.targetType] ?? entry.targetType}</span>
                         {entry.targetId && <p className="font-mono text-[11px] text-slate-600">{entry.targetId}</p>}
                       </td>
-                      <td className="py-2.5 px-3.5 max-w-md border-b border-slate-200"><p className="text-[11px] text-slate-700 line-clamp-2" title={summary}>{summary}</p></td>
+                      <td className="py-2.5 px-3.5 max-w-md border-b border-slate-200"><p className="text-xs text-slate-700 line-clamp-2" title={summary}>{summary}</p></td>
                     </tr>
                     {isExpanded && (
                       <tr id={`audit-meta-${entry.id}`} className="bg-slate-50/90">

@@ -132,6 +132,7 @@ export function BuscadorGlobal(estado: ReturnType<typeof useBuscadorGlobal>) {
         >
           {flattenedItems.length === 0 ? (
             <EmptyState
+              surface="dark"
               variant="plain"
               tone="slate"
               icon={<Search className="w-6 h-6" aria-hidden="true" />}
@@ -142,12 +143,11 @@ export function BuscadorGlobal(estado: ReturnType<typeof useBuscadorGlobal>) {
                   tipo de póliza (<code>Diario</code>) o módulo (<code>Balanza</code>).
                 </>
               }
-              className="[&_h3]:text-white [&_p]:text-slate-300"
             />
           ) : (
             groupedCategories.map((group) => (
               <div key={group.categoryTitle} role="group" aria-label={group.categoryTitle} className="space-y-1">
-                <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                <div className="px-2.5 pt-1.5 pb-1 text-2xs font-bold uppercase tracking-wider text-slate-300">
                   {group.categoryTitle}
                 </div>
                 {group.entries.map(({ item, globalIndex }) => (

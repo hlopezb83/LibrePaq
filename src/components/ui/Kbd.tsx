@@ -22,7 +22,7 @@ export function Kbd({
       : tone === 'primary'
         ? 'text-blue-800 bg-blue-50 border-blue-200'
         : 'text-slate-700 bg-slate-100 border-slate-300';
-  const sizeClass = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-1.5 py-0.5 text-[10px]';
+  const sizeClass = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-1.5 py-0.5 text-2xs';
   const displayClass = /\bhidden\b/.test(className) ? '' : 'inline-flex';
 
   return (

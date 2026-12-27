@@ -66,7 +66,7 @@ export function AdminSearchInput({
         autoCapitalize="none"
         spellCheck={false}
         enterKeyHint="search"
-        className={`rounded-xl ${isFetching ? 'pr-14' : ''}`}
+        className={isFetching ? 'pr-14' : ''}
       />
       {isFetching && (
         <Loader2

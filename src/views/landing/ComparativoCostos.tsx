@@ -12,7 +12,7 @@ export function ComparativoCostos(estado: ReturnType<typeof useCostoEstimado>) {
     <section id="calculadora" className="scroll-mt-16 py-14 sm:py-20 lg:py-24 bg-white relative border-t border-slate-200">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
-          <StatusBadge tone="emerald" className="px-3.5 py-1.5 text-xs font-mono font-bold tracking-wider">
+          <StatusBadge tone="emerald" className="px-3.5 py-1.5 text-xs font-bold tracking-wider">
             CALCULADORA DE RETORNO DE INVERSIÓN
           </StatusBadge>
           <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold text-slate-900 text-balance">
@@ -55,7 +55,7 @@ export function ComparativoCostos(estado: ReturnType<typeof useCostoEstimado>) {
           {/* Tarjeta de Ahorro Destacado en Navy Focal Contrast */}
           <div className="dark-surface lg:col-span-5 bg-gradient-to-br from-[#0B254E] via-[#0E336B] to-[#081C3C] text-white rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden shadow-xl">
             <div aria-live="polite" aria-atomic="true">
-              <span className="inline-block px-3.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span className="inline-block px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 Ahorro del {savingsPercent}% en licenciamiento
               </span>
 
@@ -67,7 +67,7 @@ export function ComparativoCostos(estado: ReturnType<typeof useCostoEstimado>) {
                 ${annualSavings.toLocaleString('es-MX')} <span className="text-lg font-sans font-medium text-emerald-300">MXN</span>
               </p>
 
-              <p className="mt-1.5 text-xs font-mono font-semibold text-cyan-200 tabular-nums">
+              <p className="mt-1.5 text-xs font-semibold text-cyan-200 tabular-nums">
                 Equivalente a ${monthlySavings.toLocaleString('es-MX')} MXN/mes retenidos
               </p>
             </div>

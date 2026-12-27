@@ -93,7 +93,7 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
               <StatusBadge
                 tone="emerald"
                 dot
-                className="hidden 2xl:inline-flex font-mono px-3 py-1 truncate max-w-[180px]"
+                className="hidden 2xl:inline-flex px-3 py-1 truncate max-w-[180px]"
               >
                 Conectado: {user.email?.split('@')[0]}
               </StatusBadge>

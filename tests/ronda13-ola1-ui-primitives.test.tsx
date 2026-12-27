@@ -102,7 +102,7 @@ describe('Ronda 13 — Ola 1: Tokens CSS, Primitivos UI y Accesibilidad P0', () 
         onCancel={() => {}}
       />
     );
-    expect(html).toContain('bg-amber-50 border-amber-300 text-amber-950');
+    expect(html).toContain('bg-amber-50 border-amber-200 text-amber-950');
     expect(html).toContain('animate-spin');
 
     const src = readProjectFile('src/components/ui/InlineConfirm.tsx');
