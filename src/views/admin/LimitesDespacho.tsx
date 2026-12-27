@@ -2,6 +2,7 @@ import { FormField, Input, Select } from '../../components/ui';
 import type { WorkspacePlanTier } from '../../shared/admin-types';
 import { MAX_CFDIS_LIMIT, MAX_COMPANIES_LIMIT, MAX_STORAGE_MB_LIMIT, PLAN_OPTIONS } from './useWorkspaceQuotaForm';
 import type { useCuotaDespacho } from './SuperAdminQuotaCard';
+import { c0, c135 } from '../../components/ui/cls';
 
 const PLAN_LABELS: Record<WorkspacePlanTier, string> = {
   FREE: 'Gratuito (FREE)',
@@ -18,7 +19,7 @@ export function LimitesDespacho(estado: ReturnType<typeof useCuotaDespacho>) {
   } = estado;
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className={c135}>
         <FormField htmlFor={planTierId} label="Plan">
           <Select
             size="sm"
@@ -49,7 +50,7 @@ export function LimitesDespacho(estado: ReturnType<typeof useCuotaDespacho>) {
             onChange={(e) => setMaxCompaniesInput(e.target.value)}
             aria-invalid={!companiesValid}
             disabled={disabled}
-            className="font-mono tabular-nums"
+            className={c0}
           />
         </FormField>
 
@@ -67,7 +68,7 @@ export function LimitesDespacho(estado: ReturnType<typeof useCuotaDespacho>) {
             onChange={(e) => setMaxCfdisInput(e.target.value)}
             aria-invalid={!cfdisValid}
             disabled={disabled}
-            className="font-mono tabular-nums"
+            className={c0}
           />
         </FormField>
 
@@ -86,7 +87,7 @@ export function LimitesDespacho(estado: ReturnType<typeof useCuotaDespacho>) {
             aria-invalid={!storageValid}
             aria-describedby={storageHintId}
             disabled={disabled}
-            className="font-mono tabular-nums"
+            className={c0}
           />
         </FormField>
       </div>

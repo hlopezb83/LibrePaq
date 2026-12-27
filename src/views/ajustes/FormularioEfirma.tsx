@@ -1,9 +1,11 @@
 import { Save, Upload } from 'lucide-react';
+import { SatFielSecuritySeals } from '../../components/fiel/SatFielSecuritySeals';
 import { AlertBanner, Button, SectionCard } from '../../components/ui';
 import { AjustesEfirmaStatusCard } from './AjustesEfirmaStatusCard';
 import { AjustesSoapHistoryCard } from './AjustesSoapHistoryCard';
 import type { useFormularioEfirma } from './AjustesEfirmaTab';
 import { CargaCertificados } from './CargaCertificados';
+import { c1, c19, c34, c8 } from '../../components/ui/cls';
 
 export function FormularioEfirma(estado: ReturnType<typeof useFormularioEfirma>) {
   const {
@@ -37,11 +39,11 @@ export function FormularioEfirma(estado: ReturnType<typeof useFormularioEfirma>)
               className="space-y-4"
             >
             <div className="border-b border-slate-200 pb-3">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Upload className="w-4 h-4 text-blue-700" aria-hidden="true" />
+              <h2 className={c19}>
+                <Upload className={c34} aria-hidden="true" />
                 Actualizar Certificado Digital del SAT (.cer y .key)
               </h2>
-              <p className="text-xs text-slate-600">
+              <p className={c1}>
                 Tus archivos se protegen desde tu navegador antes de enviarse y nunca se comparten con terceros.
               </p>
             </div>
@@ -54,6 +56,8 @@ export function FormularioEfirma(estado: ReturnType<typeof useFormularioEfirma>)
 
             <CargaCertificados estado={estado} />
 
+            <SatFielSecuritySeals />
+
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
               <div id="efirma-pass-status" role="status" aria-live="polite" className="min-w-0">
                 {hasIncompletePair ? (
@@ -65,7 +69,7 @@ export function FormularioEfirma(estado: ReturnType<typeof useFormularioEfirma>)
                     Tus archivos ya están cargados. Ingresa tu contraseña para autorizar la descarga del SAT.
                   </span>
                 ) : (
-                  <span className="text-[11px] text-slate-600">
+                  <span className={c8}>
                     {!fielStatus?.hasCredentials && (!cerFile || !keyFile)
                       ? 'Selecciona tus archivos .cer y .key del SAT'
                       : !fielPass

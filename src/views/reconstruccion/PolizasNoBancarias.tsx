@@ -4,6 +4,7 @@ import { presentMoney } from '../../shared/rebuild-comparison';
 import { confirmJournals, journalTotal, previewJournals, type JournalPreview, type JournalSelection } from '../../lib/rebuild-journals';
 import type { RebuildWorkspace } from '../../lib/rebuild-workspace';
 import { TablaEjercicio, Celda } from './TablaEjercicio';
+import { c141, c2, c210, c39 } from '../../components/ui/cls';
 
 type Props = { workspace:RebuildWorkspace; busy:boolean; refresh:()=>Promise<void> };
 const periodName=(n:number)=>n===13?'P13 · Ajustes':'P'+String(n).padStart(2,'0');
@@ -33,14 +34,14 @@ export function SeleccionPolizas({ workspace:w, report, submit }:{
         <Celda label="Partidas">{j.lines}</Celda><Celda label="Cargos MXN">{presentMoney(j.debit)}</Celda>
         <Celda label="Abonos MXN">{presentMoney(j.credit)}</Celda>
         {canEdit && !command && <Celda label="Incorporar">
-          <input type="checkbox" className="size-5" aria-label={'Incorporar '+j.kind+' '+j.folio+' · '+periodName(j.period)+' · '+j.date}
+          <input type="checkbox" className={c2} aria-label={'Incorporar '+j.kind+' '+j.folio+' · '+periodName(j.period)+' · '+j.date}
             checked={selected.includes(j.id)} disabled={selected.length>=100 && !selected.includes(j.id)}
             onChange={e=>setSelected(e.target.checked?[...selected,j.id]:selected.filter(id=>id!==j.id))} />
         </Celda>}
       </tr>} />
     {canEdit && !command && <>
-      <label className="block">Soporte fiscal del ejercicio
-        <select className="block w-full rounded-md border p-2" value={digest} onChange={e=>setDigest(e.target.value)}>
+      <label className={c210}>Soporte fiscal del ejercicio
+        <select className="erp-select-standalone mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" value={digest} onChange={e=>setDigest(e.target.value)}>
           <option value="">Selecciona el soporte</option>
           {docs.map(d=><option key={d.id} value={d.digest}>{d.label}</option>)}
         </select>
@@ -50,10 +51,10 @@ export function SeleccionPolizas({ workspace:w, report, submit }:{
         request:crypto.randomUUID(),journals:rows.map(j=>j.id),evidence:digest
       })}>Revisar selección · {rows.length}</Button>
     </>}
-    {canEdit && command && <div className="space-y-2 rounded-lg bg-blue-50 p-3">
+    {canEdit && command && <div className={c141}>
       <p className="wrap-anywhere">{document?.label}</p>
       <p>Se conservarán las cuentas de origen, los importes y el periodo de cada póliza en el borrador B.</p>
-      <div className="flex flex-wrap gap-2">
+      <div className={c39}>
         <Button onClick={()=>setCommand(undefined)}>Volver a la selección</Button>
         <Button variant="primary" disabled={!document} onClick={()=>submit(command)}>Confirmar pólizas en B</Button>
       </div>

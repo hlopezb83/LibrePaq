@@ -5,6 +5,7 @@ import { apiClient } from '../../lib/api-client';
 import { computeThreeWayTieout } from '../../shared/engine/three-way-tieout.engine';
 import type { Company } from '../../shared/types';
 import { CruceContable } from './CruceContable';
+import { c157 } from '../../components/ui/cls';
 
 interface DashboardTieoutCardProps {
   company: Company;
@@ -131,7 +132,7 @@ export function useCruceContable({ company, mesActualNombre }: DashboardTieoutCa
             : 'Discrepancia ADD ↔ Libros ↔ DIOT';
 
   const statusIcon = isLoading ? (
-    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+    <Loader2 className={c157} aria-hidden="true" />
   ) : isError ? (
     <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
   ) : !hasTieoutActivity ? (

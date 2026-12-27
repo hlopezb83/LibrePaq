@@ -4,6 +4,7 @@ import { formatBalanceCutoffLabel } from '../../../shared/date-utils';
 import type { Company, AccountWithBalance } from '../../../shared/types';
 import { TableShell } from '../../../components/ui';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
+import { c105, c107, c115, c158, c197, c30, c32, c37, c38, c42, c47, c77, c8 } from '../../../components/ui/cls';
 
 interface DeliverableBalanzaDocProps {
   company: Company;
@@ -63,28 +64,28 @@ export function DeliverableBalanzaDoc({
   });
 
   return (
-    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5 print-page-break mb-8">
-      <div className="border-b-2 border-slate-900 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0 flex-1">
+    <article className={c32}>
+      <div className={c30}>
+        <div className={c115}>
           {logoDataUrl && (
-            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={160} height={48} loading="lazy" className="max-h-12 w-auto object-contain rounded shrink-0" />
+            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={160} height={48} loading="lazy" className={c105} />
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>
-            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
-            <div className="text-xs font-mono text-slate-600">
-              RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal} • CP {company.codigoPostal}
+            <div className={c47}>{firmName}</div>
+            <h2 className={c37}>{company.name}</h2>
+            <div className={c158}>
+              RFC: <span className={c38}>{company.rfc}</span> • {company.regimenFiscal} • CP {company.codigoPostal}
             </div>
-            <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
+            <div className={c107}>
               Balanza de Comprobación (Anexo 24 R.M.F. / NIF B-1)
             </div>
-            <div className="text-[11px] text-slate-600">
+            <div className={c8}>
               Periodo Contable: <strong>{periodLabel}</strong> • Cifras en Pesos Mexicanos (MXN)
               {selectedSegmentLabel && <> • <strong className="text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
             </div>
           </div>
         </div>
-        <div className="text-right text-[11px] text-slate-600 font-mono tabular-nums shrink-0">
+        <div className={c77}>
           <div>Folio: DOC-BAL-{year}-{String(period).padStart(2, '0')}</div>
           <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
           {isBalanced ? (
@@ -117,7 +118,7 @@ export function DeliverableBalanzaDoc({
             <th scope="col" className="py-2 px-2.5 text-right">Saldo Final</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-200">
+        <tbody className={c42}>
           {visibleRows.map((row) => (
             <tr
               key={row.id}
@@ -133,9 +134,9 @@ export function DeliverableBalanzaDoc({
               <td className={`py-1 px-2.5 ${row.level === 3 ? 'pl-6' : ''}`}>{row.name}</td>
               <td className="py-1 px-2 text-center font-mono text-[11px] text-slate-600 whitespace-nowrap tabular-nums">{row.satGroupCode}</td>
               <td className="py-1 px-1.5 text-center font-mono text-[11px] font-bold text-slate-700 whitespace-nowrap">{row.nature === 'DEUDORA' ? 'D' : 'A'}</td>
-              <td className="py-1 px-2.5 text-right font-mono whitespace-nowrap tabular-nums">{formatCurrency(row.initialBalanceComputed)}</td>
-              <td className="py-1 px-2.5 text-right font-mono whitespace-nowrap tabular-nums">{row.periodCharges > 0 ? formatCurrency(row.periodCharges) : '—'}</td>
-              <td className="py-1 px-2.5 text-right font-mono whitespace-nowrap tabular-nums">{row.periodCredits > 0 ? formatCurrency(row.periodCredits) : '—'}</td>
+              <td className={c197}>{formatCurrency(row.initialBalanceComputed)}</td>
+              <td className={c197}>{row.periodCharges > 0 ? formatCurrency(row.periodCharges) : '—'}</td>
+              <td className={c197}>{row.periodCredits > 0 ? formatCurrency(row.periodCredits) : '—'}</td>
               <td className="py-1 px-2.5 text-right font-mono font-semibold whitespace-nowrap tabular-nums">{formatCurrency(row.finalBalance)}</td>
             </tr>
           ))}

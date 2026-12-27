@@ -4,6 +4,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { appendBlankDraftMovement } from './polizaDirtyCheck';
 import { PolizaMovementRow } from './PolizaMovementRow';
 import type { useTablaMovimientos } from './PolizaMovementsTable';
+import { c0, c4, c6, c76 } from '../../components/ui/cls';
 
 export function TablaMovimientos(estado: ReturnType<typeof useTablaMovimientos>) {
   const {
@@ -17,15 +18,15 @@ export function TablaMovimientos(estado: ReturnType<typeof useTablaMovimientos>)
   return (
     <div className="border border-slate-300 rounded-xl overflow-x-clip shadow-2xs w-full min-w-0 max-w-full">
       <div className="bg-slate-50 px-3 sm:px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 min-w-0">
-        <div className="flex items-center gap-2">
+        <div className={c6}>
           <span className="text-xs font-bold text-slate-800">
-            Movimientos Contables (<span className="font-mono tabular-nums">{movements.length}</span> partidas)
+            Movimientos Contables (<span className={c0}>{movements.length}</span> partidas)
           </span>
           <span className="text-[11px] text-slate-600 font-mono">
             • Pulsa <Kbd className="bg-white!">=</Kbd> para cuadrar
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={c4}>
           <Button
             variant={movements.some(m => /\bIVA\b/i.test(m.concepto)) ? 'secondary' : 'export-outline'}
             size="sm"
@@ -99,7 +100,7 @@ export function TablaMovimientos(estado: ReturnType<typeof useTablaMovimientos>)
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200 text-xs">
+          <tbody className={c76}>
             {movements.map((mov, idx) => (
               <PolizaMovementRow
                 key={mov._rowId || `mov-${idx}`}

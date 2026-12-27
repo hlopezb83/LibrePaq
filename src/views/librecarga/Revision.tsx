@@ -17,6 +17,7 @@ import { SaldoApertura } from './SaldoApertura';
 import { ConfirmarPropuesta } from './ConfirmarPropuesta';
 import { Soporte } from './Soporte';
 import { RecordarClasificacion } from './RecordarClasificacion';
+import { c13 } from '../../components/ui/cls';
 
 export type ReviewDraft = { key: string; options: ReviewOptions; reason: string };
 
@@ -111,7 +112,7 @@ export function Revision(
       subtitle={connectionHint && 'Solo consulta. ' + connectionHint}
       actions={<Button size='sm' variant='ghost' onClick={close}>Cerrar detalle</Button>}
     >
-      <div className='space-y-4 wrap-anywhere'>
+      <div className='space-y-4 wrap-anywhere text-xs text-slate-700'>
         <DetallePropuesta company={company} p={p} />
         <Soporte p={p} />
         {connected && p.company_id === company.id && p.kind === 'purchase' && p.status === 'approved' &&
@@ -121,7 +122,7 @@ export function Revision(
         <Relaciones p={p} reasonId={reasonId} blockHint={blockHint} />
         {editable && (
           <fieldset disabled={busy} className='min-w-0 space-y-3'>
-            <label className='block'>
+            <label className={c13}>
               Fecha de contabilización<input
                 type='date'
                 min={minimum}
@@ -167,7 +168,7 @@ export function Revision(
               />
             )}
             <div className='space-y-2 border-t pt-3'>
-              <label className='block'>
+              <label className={c13}>
                 Motivo del rechazo<input
                   className={input}
                   maxLength={500}

@@ -7,6 +7,7 @@ import { AdminCompanySupportBar } from './AdminCompanySupportBar';
 import { AdminCompanyDeleteZone } from './AdminCompanyDeleteZone';
 import type { useDetalleEmpresa } from './SuperAdminCompanyDrawer';
 import { ResumenEmpresa } from './ResumenEmpresa';
+import { c1, c148, c251, c4, c49, c80, c98 } from '../../components/ui/cls';
 
 export function DetalleEmpresa(estado: ReturnType<typeof useDetalleEmpresa>) {
   const {
@@ -31,9 +32,9 @@ export function DetalleEmpresa(estado: ReturnType<typeof useDetalleEmpresa>) {
       titleId="company-drawer-title"
       title={detail?.company.name || 'Expediente de Empresa Fiscal'}
       subtitle={
-        <span className="inline-flex items-center gap-2 flex-wrap">
+        <span className={c148}>
           {detail && (
-            <span className="inline-flex items-center gap-1">
+            <span className={c49}>
               <StatusBadge tone="blue" shape="tag" className="font-mono font-bold">
                 {detail.company.rfc}
               </StatusBadge>
@@ -43,11 +44,11 @@ export function DetalleEmpresa(estado: ReturnType<typeof useDetalleEmpresa>) {
                 onClick={() => void copy(detail.company.rfc, 'rfc')}
                 ariaLabel="Copiar RFC"
                 title={copiedKey === 'rfc' ? 'RFC copiado' : 'Copiar RFC'}
-                icon={copiedKey === 'rfc' ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
+                icon={copiedKey === 'rfc' ? <Check className={c98} aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
               />
             </span>
           )}
-          <span className="font-mono text-[11px] text-slate-600 break-all">ID: {companyId || '—'}</span>
+          <span className={c251}>ID: {companyId || '—'}</span>
         </span>
       }
       closeLabel="Cerrar expediente de empresa"
@@ -96,12 +97,12 @@ export function DetalleEmpresa(estado: ReturnType<typeof useDetalleEmpresa>) {
                 setConfirmDiscardQuota(false);
                 onClose();
               }}
-              className="w-full justify-between"
+              className={c80}
             />
           )}
 
           {companyId && detail.company.ownerType !== 'demo' && canMonitorIntegration(platformRole, !!support) && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={c4}>
               <Button
                 size="sm" variant="secondary"
                 disabled={busy || quotaState.isDirty}
@@ -113,7 +114,7 @@ export function DetalleEmpresa(estado: ReturnType<typeof useDetalleEmpresa>) {
               >
                 Ver integración con LibreCarga
               </Button>
-              {quotaState.isDirty && <p className="text-xs text-slate-600">Guarda o descarta la cuota antes de cambiar de sección.</p>}
+              {quotaState.isDirty && <p className={c1}>Guarda o descarta la cuota antes de cambiar de sección.</p>}
             </div>
           )}
 

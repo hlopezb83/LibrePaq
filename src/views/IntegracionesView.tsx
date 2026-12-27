@@ -1,19 +1,22 @@
 import { Link } from '@tanstack/react-router';
-import { SectionCard } from '../components/ui';
+import { Plug } from 'lucide-react';
+import { getButtonClasses, LoadingState, PageHeader, SectionCard } from '../components/ui';
 import { useMcpAccess } from './librecarga/useMcpAccess';
+import { c167 } from '../components/ui/cls';
 
 export function IntegracionesView() {
   const { waiting, identity } = useMcpAccess();
-  if (waiting) return <p role="status">Verificando tu autorización…</p>;
-  return <div className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
-    <h1 className="text-2xl font-semibold">Integraciones</h1>
-    <SectionCard title="LibreCarga" bodyClassName="space-y-2">
-      <p>Vincula tu empresa, configura las equivalencias y revisa documentos recibidos.</p>
-      <Link to="/integraciones/librecarga" className="text-blue-800 underline">Abrir LibreCarga</Link>
+  if (waiting) return <LoadingState title="Verificando tu autorización…" />;
+  return <div className="space-y-4">
+    <PageHeader icon={<Plug className="w-5 h-5" aria-hidden="true" />} title="Integraciones"
+      subtitle="Conecta herramientas externas y asistentes de IA para operar con esta empresa." />
+    <SectionCard title="LibreCarga" bodyClassName="space-y-2.5">
+      <p className={c167}>Vincula tu empresa, configura las equivalencias y revisa documentos recibidos.</p>
+      <Link to="/integraciones/librecarga" className={getButtonClasses('secondary', 'sm')}>Abrir LibreCarga</Link>
     </SectionCard>
-    {identity && <SectionCard title="Asistentes de IA y MCP" bodyClassName="space-y-2">
-      <p>Conecta Codex, consulta sus permisos y administra las claves de esta empresa.</p>
-      <Link to="/integraciones/asistentes-mcp" className="text-blue-800 underline">Administrar conexiones MCP</Link>
+    {identity && <SectionCard title="Asistentes de IA y MCP" bodyClassName="space-y-2.5">
+      <p className={c167}>Conecta Codex, consulta sus permisos y administra las claves de esta empresa.</p>
+      <Link to="/integraciones/asistentes-mcp" className={getButtonClasses('secondary', 'sm')}>Administrar conexiones MCP</Link>
     </SectionCard>}
   </div>;
 }

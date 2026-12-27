@@ -5,6 +5,7 @@ import { Button, SectionCard, StatusBadge } from '../../components/ui';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { formatCurrency } from '../../lib/formatters';
 import type { FiscalWorkpaperResponse } from '../../shared/types';
+import { c142, c16, c22, c29 } from '../../components/ui/cls';
 
 export function PapelDia17UsdCard({
   workpaper,
@@ -36,7 +37,7 @@ export function PapelDia17UsdCard({
   const isUtilidad = workpaper.fluctuacionCambiaria.tipoDiferencia === 'UTILIDAD_CAMBIARIA';
   return (
     <SectionCard as="div" bodyClassName="space-y-2.5">
-      <div className="border-b border-slate-200 pb-2 flex flex-wrap items-center justify-between gap-2">
+      <div className={c142}>
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
           <Coins className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
           3. Fluctuación Cambiaria USD (NIF B-15)
@@ -55,9 +56,9 @@ export function PapelDia17UsdCard({
 
       <div className="space-y-2 text-xs">
         <dl className="space-y-1.5 font-mono tabular-nums pt-1">
-          <div className="flex justify-between">
-            <dt className="font-sans text-slate-600">Saldo USD en CFDI/Bancos:</dt>
-            <dd className="font-semibold text-slate-900">
+          <div className={c16}>
+            <dt className={c29}>Saldo USD en CFDI/Bancos:</dt>
+            <dd className={c22}>
               $
               {workpaper.fluctuacionCambiaria.saldoMonedaExtranjeraUsd.toLocaleString('en-US', {
                 minimumFractionDigits: 2,
@@ -66,15 +67,15 @@ export function PapelDia17UsdCard({
               USD
             </dd>
           </div>
-          <div className="flex justify-between">
-            <dt className="font-sans text-slate-600">Valuación Cierre DOF (MXN):</dt>
-            <dd className="font-semibold text-slate-900">
+          <div className={c16}>
+            <dt className={c29}>Valuación Cierre DOF (MXN):</dt>
+            <dd className={c22}>
               {formatCurrency(workpaper.fluctuacionCambiaria.valuacionCierreDofMxn)}
             </dd>
           </div>
-          <div className="flex justify-between">
-            <dt className="font-sans text-slate-600">Saldo en Libros (MXN):</dt>
-            <dd className="font-semibold text-slate-900">
+          <div className={c16}>
+            <dt className={c29}>Saldo en Libros (MXN):</dt>
+            <dd className={c22}>
               {formatCurrency(workpaper.fluctuacionCambiaria.valuacionLibrosMxn)}
             </dd>
           </div>

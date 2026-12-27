@@ -3,8 +3,9 @@ import {Button} from '../../components/ui/Button';
 import {issuerEligible,issuerSteps,loadIssuers,sendIssuer,
   type IssuerDetail,type IssuerView,type IssuerInput} from '../../lib/rebuild-fee-issuers';
 import type {MatchScope,MatchStep} from '../../lib/rebuild-fee-match';
+import { c2 } from '../../components/ui/cls';
 
-const field='block w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 const action={prepare:'Proponer emisor',approve:'Aprobar emisor',reject:'Devolver propuesta'};
 function label(b:IssuerDetail['account']){return b.bank+' · •••• '+b.last4+' · '+b.currency;}
 function Detail({d}:{d:IssuerDetail}){
@@ -52,7 +53,7 @@ export function MesaEmisores({x,send}:Props){
         {!x.accounts.length && <p>Comprueba la vinculación de las cuentas de LibreCarga y su vigencia en el libro.</p>}
         {!x.documents.length && <p>Incorpora el soporte del banco al expediente fiscal de este ejercicio.</p>}
         <label className="block">Cuenta bancaria
-          <select name="issuerBank" aria-label="Cuenta bancaria" className={field} value={bank} onChange={e=>{
+          <select name="issuerBank" aria-label="Cuenta bancaria" className={field + ' erp-select-standalone'} value={bank} onChange={e=>{
             const b=x.accounts.find(a=>a.bankId===e.target.value);
             pick(e.target.value);start(b?.from??'');end(b?.to??'');name('');support('');update();
           }}>
@@ -71,7 +72,7 @@ export function MesaEmisores({x,send}:Props){
             className={field} onChange={e=>{end(e.target.value);update();}}/></label>
         </div>
         <label className="block">Soporte del emisor
-          <select name="issuerDocument" aria-label="Soporte del emisor" className={field} value={document} onChange={e=>{support(e.target.value);update();}}>
+          <select name="issuerDocument" aria-label="Soporte del emisor" className={field + ' erp-select-standalone'} value={document} onChange={e=>{support(e.target.value);update();}}>
             <option value="">Selecciona evidencia del expediente</option>
             {x.documents.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}
           </select>
@@ -81,7 +82,7 @@ export function MesaEmisores({x,send}:Props){
       {withdrawing && <p role="alert">La baja conserva los movimientos y deja en revisión los cotejos de esta autorización.</p>}
       {!!steps.length && <>
         {steps.some(s=>s!=='reject') && <label className="block">
-          <input name="issuerVerified" type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/>{' '}
+          <input className={c2} name="issuerVerified" type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/>{' '}
           Verifiqué la cuenta, el RFC y la evidencia</label>}
         <label className="block">Motivo del emisor
           <textarea name="issuerReason" className={field} maxLength={400} value={reason} placeholder="De 12 a 400 caracteres"

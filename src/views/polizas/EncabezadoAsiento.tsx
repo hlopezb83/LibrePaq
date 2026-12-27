@@ -4,6 +4,7 @@ import type { PolizaType } from '../../shared/types';
 import { PolizaMultiCfdiBar } from './PolizaMultiCfdiBar';
 import type { useEncabezadoEditor } from './PolizaEditorHeader';
 import { PlantillasRapidas } from './PlantillasRapidas';
+import { c0 } from '../../components/ui/cls';
 
 export function EncabezadoAsiento(estado: ReturnType<typeof useEncabezadoEditor>) {
   const {
@@ -98,7 +99,7 @@ export function EncabezadoAsiento(estado: ReturnType<typeof useEncabezadoEditor>
                 focusConcepto();
               }
             }}
-            className="font-mono tabular-nums"
+            className={c0}
           />
         </FormField>
 

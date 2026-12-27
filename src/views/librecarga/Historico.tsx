@@ -6,6 +6,7 @@ import { historyLabels, historyReport, type HistoryFilter, type HistoryRow } fro
 import { kindLabel } from '../../lib/librecarga/types';
 import { input, message, months, Pager, statuses } from './comun';
 import { originLink } from './Soporte';
+import { c1, c121, c3, c42 } from '../../components/ui/cls';
 
 const xmlLabels = {
   same: 'XML idéntico', different: 'El XML difiere', origin: 'XML solo en origen',
@@ -29,7 +30,7 @@ function HistoricalRecord({ row }: { row: HistoryRow }) {
   const origin = row.id && originLink(row.id);
   const differs = row.sat && row.checkedAt && row.verified && row.sat.toUpperCase() !== row.verified.toUpperCase();
   return (
-    <li className='grid items-start gap-3 py-4 text-sm wrap-anywhere md:grid-cols-[1fr_1.25fr_1.4fr]'>
+    <li className='grid items-start gap-3 py-4 text-xs text-slate-700 wrap-anywhere md:grid-cols-[1fr_1.25fr_1.4fr]'>
       <div>
         <strong>{row.reference || row.uuid}</strong>
         <p>{row.kind ? kindLabel[row.kind] : 'CFDI en Bóveda'} · {row.date}</p>
@@ -43,7 +44,7 @@ function HistoricalRecord({ row }: { row: HistoryRow }) {
       <div className='space-y-1'>
         {row.uuid && <p className='font-mono text-xs'>{row.uuid}</p>}
         {row.activeUses + row.cancelledUses > 1 && (
-          <p className='rounded-md bg-amber-50 p-2 text-amber-950'>
+          <p className={c3}>
             UUID compartido · {row.activeUses} {row.activeUses === 1 ? 'fuente activa' : 'fuentes activas'} y {row.cancelledUses} de baja.
             Identifica la operación vigente antes de considerar una reversión.
           </p>
@@ -53,7 +54,7 @@ function HistoricalRecord({ row }: { row: HistoryRow }) {
         {row.checkedAt && row.verified
           ? <p>Verificación SAT · {row.verified} · {row.checkedAt.slice(0, 10)}</p>
           : row.sat && <p>Sin verificación SAT registrada</p>}
-        {differs && <p className="rounded-md bg-amber-50 p-2 text-amber-950">
+        {differs && <p className={c3}>
           La Bóveda y la última verificación del SAT difieren. Actualiza la vigencia antes de decidir sobre la póliza.
         </p>}
         {row.confirmed !== null && (
@@ -91,7 +92,7 @@ export function Historico({ company, year }: { company: string; year: number }) 
   });
   return (
     <SectionCard title={'Cruce documental · ' + year}>
-      <p className='text-sm'>
+      <p className={c1}>
         Consulta de solo lectura. Compara la última versión recibida con la Bóveda.
         Los candidatos por folio siguen separados hasta confirmar el UUID.
       </p>
@@ -102,16 +103,16 @@ export function Historico({ company, year }: { company: string; year: number }) 
           setPage(0);
           setSearch(draft.trim());
         }}>
-        <label>Mes
-          <select className={input} value={month} onChange={(e) => {
+        <label className={c121}>Mes
+          <select className={input + ' erp-select-standalone'} value={month} onChange={(e) => {
             setMonth(Number(e.target.value));
             setPage(0);
           }}>
             {months.map((name, n) => <option key={name} value={n}>{name}</option>)}
           </select>
         </label>
-        <label>Resultado
-          <select className={input} value={filter} onChange={(e) => {
+        <label className={c121}>Resultado
+          <select className={input + ' erp-select-standalone'} value={filter} onChange={(e) => {
             const value = e.target.value;
             if (value === 'all' || Object.hasOwn(historyLabels, value)) setFilter(value as HistoryFilter);
             setPage(0);
@@ -122,7 +123,7 @@ export function Historico({ company, year }: { company: string; year: number }) 
             ))}
           </select>
         </label>
-        <label>UUID, referencia o folio de póliza
+        <label className={c121}>UUID, referencia o folio de póliza
           <input type='search' className={input} maxLength={128} value={draft} onChange={(e) => setDraft(e.target.value)} />
         </label>
         <Button type='submit' variant='primary' disabled={q.isFetching}>Consultar</Button>
@@ -138,7 +139,7 @@ export function Historico({ company, year }: { company: string; year: number }) 
               {q.data.total > 0 && ' · ' + q.data.uniqueUuids + (q.data.uniqueUuids === 1 ? ' UUID distinto' : ' UUID distintos')}
               {search && ' · Búsqueda «' + search + '»'}
             </p>
-            <ul aria-label='Cruce documental' className='divide-y divide-slate-200'>
+            <ul aria-label='Cruce documental' className={c42}>
               {q.data.rows.map((row, i) => <HistoricalRecord key={row.id || row.uuid || i} row={row} />)}
             </ul>
             <Pager page={page} total={q.data.total} size={pageSize} change={setPage} />

@@ -1,6 +1,7 @@
 import { CheckCircle2, FileKey, KeyRound, UploadCloud } from 'lucide-react';
 import { Button, StatusBadge } from '../../../components/ui';
 import type { useCargaCertificado } from './SatFielDropzone';
+import { c169, c88 } from '../../../components/ui/cls';
 
 export function CargaCertificadoContenido(estado: ReturnType<typeof useCargaCertificado>) {
   const {
@@ -69,7 +70,7 @@ export function CargaCertificadoContenido(estado: ReturnType<typeof useCargaCert
               ? '¡Ambos archivos de tu e.firma están listos!'
               : 'Arrastra aquí tus archivos .cer y .key de tu e.firma'}
           </div>
-          <p className="text-[11px] text-slate-600 mt-0.5">
+          <p className={c88}>
             Puedes soltar ambos archivos al mismo tiempo o hacer clic para seleccionarlos juntos
           </p>
         </div>
@@ -85,7 +86,7 @@ export function CargaCertificadoContenido(estado: ReturnType<typeof useCargaCert
               : 'bg-slate-50 border-slate-200 text-slate-600'
           }`}
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className={c169}>
             <FileKey className={`w-4 h-4 shrink-0 ${hasCer ? 'text-emerald-600' : 'text-slate-500'}`} aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
               <span className="font-bold text-[11px] uppercase block tracking-wider text-slate-600">
@@ -142,7 +143,7 @@ export function CargaCertificadoContenido(estado: ReturnType<typeof useCargaCert
               : 'bg-slate-50 border-slate-200 text-slate-600'
           }`}
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className={c169}>
             <KeyRound className={`w-4 h-4 shrink-0 ${hasKey ? 'text-emerald-600' : 'text-slate-500'}`} aria-hidden="true" />
             <div className="min-w-0">
               <span className="font-bold text-[11px] uppercase block tracking-wider text-slate-600">

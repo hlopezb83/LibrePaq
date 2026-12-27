@@ -6,6 +6,7 @@ import { canManageLibreCarga } from '../lib/librecarga/acceso';
 import { bridgeAvailable } from '../lib/librecarga/configuracion';
 import { useAjustesState, type AjustesTab } from './ajustes/useAjustesState';
 import { ConfiguracionDespacho } from './ConfiguracionDespacho';
+import { c23 } from '../components/ui/cls';
 
 export function useAjustesDelDespacho() {
   const s = useAjustesState();
@@ -31,22 +32,22 @@ export function useAjustesDelDespacho() {
   };
 
   const ajustesTabs: Array<TabBarItem<AjustesTab>> = [
-    { id: 'directorio', label: 'Directorio', icon: <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
-    { id: 'empresa', label: 'Empresa y Reglas', icon: <Building2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
+    { id: 'directorio', label: 'Directorio', icon: <Users className={c23} aria-hidden="true" /> },
+    { id: 'empresa', label: 'Empresa y Reglas', icon: <Building2 className={c23} aria-hidden="true" /> },
     {
       id: 'efirma',
       label: 'e.Firma / SAT',
-      icon: <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />,
+      icon: <KeyRound className={c23} aria-hidden="true" />,
       count: s.fielStatus?.hasCredentials ? 'Activa' : undefined
     },
-    { id: 'fiscal', label: 'Cédula Día 17', icon: <Coins className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
-    { id: 'respaldos', label: 'Respaldos', icon: <HardDrive className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
-    { id: 'atajos', label: 'Atajos F1', icon: <Keyboard className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> },
-    { id: 'equipo', label: 'Equipo y Bitácora', icon: <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> }
+    { id: 'fiscal', label: 'Cédula Día 17', icon: <Coins className={c23} aria-hidden="true" /> },
+    { id: 'respaldos', label: 'Respaldos', icon: <HardDrive className={c23} aria-hidden="true" /> },
+    { id: 'atajos', label: 'Atajos F1', icon: <Keyboard className={c23} aria-hidden="true" /> },
+    { id: 'equipo', label: 'Equipo y Bitácora', icon: <ShieldCheck className={c23} aria-hidden="true" /> }
   ];
 
   if (manageIntegrations) {
-    ajustesTabs.push({ id: 'integraciones', label: 'Integraciones', icon: <Plug className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> });
+    ajustesTabs.push({ id: 'integraciones', label: 'Integraciones', icon: <Plug className={c23} aria-hidden="true" /> });
   }
 
   const needsActiveCompany =

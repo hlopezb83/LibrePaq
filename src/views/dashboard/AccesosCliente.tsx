@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { ArrowRight, Calculator, FileCheck2, FileSpreadsheet, Printer, Scale, TrendingUp, Wallet } from 'lucide-react';
 import { Button, SectionCard } from '../../components/ui';
 import type { DashboardClientPortalSectionProps } from './DashboardClientPortalSection';
+import { c120, c34, c88 } from '../../components/ui/cls';
 
 interface PortalShortcutItem {
   to: '/reportes' | '/fiscal-bancos';
@@ -49,12 +50,12 @@ export function AccesosCliente({ mesActualNombre, onOpenDeliverables }: Pick<Das
             >
               <div>
                 <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                  <Icon className="w-4 h-4 text-blue-700" aria-hidden="true" />
+                  <Icon className={c34} aria-hidden="true" />
                   {item.title}
                 </div>
-                <p className="text-[11px] text-slate-600 mt-0.5">{item.description}</p>
+                <p className={c88}>{item.description}</p>
               </div>
-              <ArrowRight className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
+              <ArrowRight className={c120} aria-hidden="true" />
             </Link>
           );
         })}

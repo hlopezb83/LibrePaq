@@ -17,6 +17,7 @@ import { ConciliacionToolbar } from './ConciliacionToolbar';
 import type { usePanelConciliacion } from './ConciliacionBancosTab';
 import { ConciliacionSeleccion } from './ConciliacionSeleccion';
 import { EstadosLibreCarga, useEstadosLibreCarga } from './EstadosLibreCarga';
+import { c1, c194 } from '../../components/ui/cls';
 
 export function ConciliacionContenido(estado: ReturnType<typeof usePanelConciliacion>) {
   const {
@@ -93,7 +94,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
       </>}
 
       {isErrorRecon ? (
-        <div role="alert" className="max-w-lg mx-auto my-8">
+        <div role="alert" className={c194}>
           <EmptyState
             variant="card"
             tone="red"
@@ -110,7 +111,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
           />
         </div>
       ) : bankAccounts.length === 0 && !isLoadingRecon ? (
-        <div className="max-w-lg mx-auto my-8">
+        <div className={c194}>
           <EmptyState
             variant="card"
             tone="blue"
@@ -127,7 +128,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
       ) : (
         <>
           {!usd && <ConciliacionArithmeticCard actor={props.actor} verified={verified} reconData={reconData} reconFormula={reconFormula} bankStatementFinalBalance={actions.bankStatementBalance} bankBalanceDraft={actions.bankBalanceDraft} hasCapturedBankBalance={actions.hasCapturedBankBalance} closureSaveStatus={actions.closureSaveStatus} onBankBalanceDraftChange={actions.handleBankBalanceChange} isLocked={isWriteLocked} />}
-          {(searchQuery.trim() || showOnlyPending) && <p className="text-xs text-slate-600">Los filtros solo afectan las tablas. La cédula incluye todos los movimientos al cierre del mes.</p>}
+          {(searchQuery.trim() || showOnlyPending) && <p className={c1}>Los filtros solo afectan las tablas. La cédula incluye todos los movimientos al cierre del mes.</p>}
           <BankStatementTable actor={props.actor} evidence={evidence}
             reconData={reconData} isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnly}
             isCreatePolizaPending={isCreatePolizaPending || actions.customCreatePolizaMutation.isPending}

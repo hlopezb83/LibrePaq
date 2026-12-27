@@ -3,6 +3,7 @@ import { Button, ModalShell, StatusBadge } from '../../components/ui';
 import { downloadCatalogoTemplateCsv, type CatalogoCsvImportPreview } from '../../lib/services/catalogo-csv.service';
 import type { useVistaImportacion } from './CatalogoCsvImportPreviewModal';
 import { CambiosDelCatalogo } from './CambiosDelCatalogo';
+import { c148, c24, c6 } from '../../components/ui/cls';
 
 const FORMAT_LABELS: Record<NonNullable<CatalogoCsvImportPreview['fileFormat']>, string> = {
   CSV: 'CSV / Excel',
@@ -24,7 +25,7 @@ export function VistaImportacion(estado: ReturnType<typeof useVistaImportacion>)
       busy={isImporting}
       titleId="csv-preview-title"
       title={
-        <span className="inline-flex items-center gap-2 flex-wrap">
+        <span className={c148}>
           <span>Vista Previa de Importación de Catálogo</span>
           {preview?.fileFormat && (
             <StatusBadge tone="purple">{FORMAT_LABELS[preview.fileFormat]}</StatusBadge>
@@ -44,12 +45,12 @@ export function VistaImportacion(estado: ReturnType<typeof useVistaImportacion>)
               variant="secondary"
               size="sm"
               onClick={downloadCatalogoTemplateCsv}
-              leftIcon={<Download className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
+              leftIcon={<Download className={c24} aria-hidden="true" />}
             >
               Descargar plantilla CSV
             </Button>
 
-            <div className="flex items-center gap-2">
+            <div className={c6}>
               <Button variant="secondary" size="md" disabled={isImporting} onClick={onClose}>
                 Cancelar
               </Button>

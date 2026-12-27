@@ -2,6 +2,7 @@ import { flexRender } from '@tanstack/react-table';
 import { FolderTree, Loader2, Plus, Upload } from 'lucide-react';
 import { Button, ClearFiltersButton, EmptyState, TableShell } from '../../components/ui';
 import type { useArbolDeCuentas } from './CatalogoTable';
+import { c146 } from '../../components/ui/cls';
 
 export function ArbolDeCuentas(estado: ReturnType<typeof useArbolDeCuentas>) {
   const {
@@ -79,6 +80,8 @@ export function ArbolDeCuentas(estado: ReturnType<typeof useArbolDeCuentas>) {
                   className={`py-2 px-1.5 ${
                     header.column.id === 'actions'
                       ? 'md:sticky md:right-0 bg-slate-50 z-20 md:shadow-[-1px_0_0_#e2e8f0]'
+                      : header.column.id === 'finalBalance'
+                      ? 'pr-3'
                       : ''
                   }`}
                 >
@@ -90,7 +93,7 @@ export function ArbolDeCuentas(estado: ReturnType<typeof useArbolDeCuentas>) {
             </tr>
           ))}
         </thead>
-        <tbody className="divide-y divide-slate-100 text-xs">
+        <tbody className={c146}>
           {isLoading ? (
             <tr>
               <td colSpan={columns.length} className="py-12 text-center text-slate-600">
@@ -153,6 +156,8 @@ export function ArbolDeCuentas(estado: ReturnType<typeof useArbolDeCuentas>) {
                             ? `md:sticky md:right-0 z-10 ${stickyActionsBg} ${
                                 isSelected ? 'group-hover:bg-blue-50' : 'group-hover:bg-slate-50'
                               } md:shadow-[-1px_0_0_#e2e8f0]`
+                            : cell.column.id === 'finalBalance'
+                            ? 'pr-3'
                             : ''
                         }`}
                       >

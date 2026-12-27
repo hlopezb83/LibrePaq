@@ -4,6 +4,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { computeArt57LossCarryforwards } from '../../shared/engine/annual-tax-balances.helper';
 import type { usePerdidasAnuales } from './DeclaracionAnualLossesCard';
+import { c1, c117, c12, c143, c15 } from '../../components/ui/cls';
 
 export function TablaPerdidasAnuales(estado: NonNullable<ReturnType<typeof usePerdidasAnuales>>) {
   const {
@@ -17,10 +18,10 @@ export function TablaPerdidasAnuales(estado: NonNullable<ReturnType<typeof usePe
     <SectionCard bodyClassName="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
         <div>
-          <h3 className="text-sm font-bold text-slate-900">
+          <h3 className={c15}>
             Pérdidas Fiscales por Año de Origen (Art. 57 LISR · 10 años)
           </h3>
-          <p className="text-xs text-slate-600">
+          <p className={c1}>
             Actualización automática con INPC hasta junio de {ejercicio} y aplicación PEPS (más antigua primero) contra utilidad fiscal.
           </p>
         </div>
@@ -89,7 +90,7 @@ export function TablaPerdidasAnuales(estado: NonNullable<ReturnType<typeof usePe
 
       {isLoading ? (
         <div role="status" aria-live="polite" aria-busy="true" className="py-4 text-xs text-slate-600 flex items-center gap-2">
-          <Loader2 className="w-4 h-4 animate-spin text-blue-700" aria-hidden="true" />
+          <Loader2 className={c143} aria-hidden="true" />
           <span>Cargando pérdidas fiscales registradas...</span>
         </div>
       ) : isError ? (
@@ -112,7 +113,7 @@ export function TablaPerdidasAnuales(estado: NonNullable<ReturnType<typeof usePe
         />
       ) : (
         <TableShell caption="Pérdidas fiscales por amortizar conforme al Art. 57 LISR" tableClassName="text-xs">
-          <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
+          <thead className={c117}>
             <tr>
               <th scope="col" className="py-1.5 px-2 text-left">Año</th>
               <th scope="col" className="py-1.5 px-2 text-left">Vigencia (10 años)</th>
@@ -122,7 +123,7 @@ export function TablaPerdidasAnuales(estado: NonNullable<ReturnType<typeof usePe
               {!isReadOnly && <th scope="col" className="py-1.5 px-2 text-right no-print">Acción</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className={c12}>
             {losses.map((l) => {
               const age = ejercicio - l.lossYear;
               const expired = age > 10 || l.lossYear >= ejercicio;

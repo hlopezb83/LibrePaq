@@ -3,6 +3,7 @@ import { Button, IconButton, InlineConfirm, Input } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { usePieEditor } from './PolizaEditorFooter';
 import { TotalesDelAsiento } from './TotalesDelAsiento';
+import { c35 } from '../../components/ui/cls';
 
 export function ControlesPieEditor(estado: ReturnType<typeof usePieEditor>) {
   const {
@@ -33,7 +34,7 @@ export function ControlesPieEditor(estado: ReturnType<typeof usePieEditor>) {
             {onSaveAsTemplate && !isPeriodLocked && !isEmpty && (
               namingTemplate ? (
                 <div
-                  className="flex flex-wrap items-center gap-1.5"
+                  className={c35}
                   onKeyDown={(e) => {
                     if (e.key === 'Escape' && !isPendingSave && !isSavingTemplate) {
                       e.preventDefault();

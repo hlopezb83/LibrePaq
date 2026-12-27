@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, TrendingUp } from 'lucide-react';
 import { KpiCard, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { CashFlowLineItem, CashFlowStatementData } from '../../shared/types/extended-statements.types';
+import { c0, c12, c193, c227, c259, c6 } from '../../components/ui/cls';
 
 function CashFlowSection({ title, items, totalLabel, totalAmount, emptyLabel }: {
   title: string; items: readonly CashFlowLineItem[]; totalLabel: string; totalAmount: number; emptyLabel: string;
@@ -11,7 +12,7 @@ function CashFlowSection({ title, items, totalLabel, totalAmount, emptyLabel }: 
       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 px-1">{title}</h4>
       <TableShell
         caption={title}
-        className="max-w-full rounded-xl border border-slate-200"
+        className={c259}
         tableClassName="text-xs"
       >
         <thead className="bg-slate-100 text-slate-800 border-b border-slate-200">
@@ -20,7 +21,7 @@ function CashFlowSection({ title, items, totalLabel, totalAmount, emptyLabel }: 
             <th scope="col" className="text-right px-3 py-2 font-bold whitespace-nowrap">Importe MXN</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className={c12}>
           {items.length === 0 ? (
             <tr><td colSpan={2} className="text-xs text-slate-600 italic px-3 py-2">{emptyLabel}</td></tr>
           ) : (
@@ -61,13 +62,13 @@ export function FlujosCapitalFlowPanel({
     <SectionCard as="div" className="p-4! sm:p-6! max-w-4xl mx-auto" bodyClassName="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
         <div className="flex flex-col gap-0.5">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-blue-700" aria-hidden="true" />
+          <div className={c6}>
+            <TrendingUp className={c193} aria-hidden="true" />
             <h3 className="text-sm font-bold text-slate-900 uppercase">Estado de Flujos de Efectivo — Método Indirecto (NIF B-2)</h3>
           </div>
           {cashFlowWindowLabel && (
             <p className="text-[11px] text-slate-600 pl-7">
-              Ventana: <span className="font-mono tabular-nums">{cashFlowWindowLabel}</span>
+              Ventana: <span className={c0}>{cashFlowWindowLabel}</span>
             </p>
           )}
         </div>
@@ -78,14 +79,14 @@ export function FlujosCapitalFlowPanel({
           >
             {cashFlow.isReconciled ? 'Reconciliado con Caja y Bancos' : (
               <span>
-                Diferencia: <span className="font-mono tabular-nums">{formatCurrency(cashFlow.diferenciaReconciliacion)}</span>
+                Diferencia: <span className={c0}>{formatCurrency(cashFlow.diferenciaReconciliacion)}</span>
               </span>
             )}
           </StatusBadge>
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className={c227}>
         <KpiCard label="Flujo Operación" value={formatCurrency(cashFlow.flujoNetoOperacion)} valueClassName={cashFlow.flujoNetoOperacion < 0 ? 'text-red-700' : 'text-emerald-800'} />
         <KpiCard label="Flujo Inversión" value={formatCurrency(cashFlow.flujoNetoInversion)} valueClassName={cashFlow.flujoNetoInversion < 0 ? 'text-red-700' : 'text-slate-900'} />
         <KpiCard label="Flujo Financiamiento" value={formatCurrency(cashFlow.flujoNetoFinanciamiento)} valueClassName={cashFlow.flujoNetoFinanciamiento < 0 ? 'text-red-700' : 'text-slate-900'} />

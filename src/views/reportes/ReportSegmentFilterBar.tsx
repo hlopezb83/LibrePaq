@@ -1,6 +1,7 @@
 import { AlertTriangle, Layers, Loader2 } from 'lucide-react';
 import { Select, StatusBadge } from '../../components/ui';
 import type { BusinessSegment } from '../../shared/types';
+import { c157, c23, c25, c4, c94 } from '../../components/ui/cls';
 
 export interface ReportSegmentFilterBarProps {
   segments: ReadonlyArray<BusinessSegment>;
@@ -33,12 +34,12 @@ export function ReportSegmentFilterBar({
     <div
       className={`flex flex-wrap items-center justify-between gap-2.5 text-xs no-print ${className}`.trim()}
     >
-      <div className="flex flex-wrap items-center gap-2 min-w-0">
+      <div className={c94}>
         <label
           htmlFor={id}
           className="inline-flex items-center gap-1.5 font-semibold text-slate-700 whitespace-nowrap"
         >
-          <Layers className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
+          <Layers className={c25} aria-hidden="true" />
           <span>{label}</span>
         </label>
         <Select
@@ -57,21 +58,21 @@ export function ReportSegmentFilterBar({
             </option>
           ))}
         </Select>
-        <StatusBadge tone={activeSegment ? 'blue' : 'slate'}>
-          {activeSegment
-            ? `${activeSegment.code} — ${activeSegment.name}`
-            : 'Consolidado (Toda la empresa)'}
-        </StatusBadge>
+        {activeSegment && (
+          <StatusBadge tone="blue">
+            {activeSegment.code} — {activeSegment.name}
+          </StatusBadge>
+        )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={c4}>
         {isLoading && (
           <span
             role="status"
             aria-live="polite"
             className="inline-flex items-center gap-1.5 text-[11px] font-medium text-blue-800"
           >
-            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            <Loader2 className={c157} aria-hidden="true" />
             <span>Cargando segmento...</span>
           </span>
         )}
@@ -80,7 +81,7 @@ export function ReportSegmentFilterBar({
             role="alert"
             className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-medium text-red-700"
           >
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <AlertTriangle className={c23} aria-hidden="true" />
             <span>{errorMessage?.trim() || 'No se pudo cargar el segmento.'}</span>
           </span>
         )}

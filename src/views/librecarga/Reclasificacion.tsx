@@ -11,6 +11,7 @@ import {
 import { input, message, months, Pager } from './comun';
 import { ReglasClasificacion } from './ReglasClasificacion';
 import { SeleccionAjustes } from './SeleccionAjustes';
+import { c1, c82 } from '../../components/ui/cls';
 
 type Action = { rule: ChangeRule } | Decision;
 const filters = { all: 'Todas', pending: 'Sin ajuste', adjusted: 'Con ajuste', reversed: 'Revertidas' };
@@ -62,20 +63,20 @@ export function Reclasificacion({ company, year }: { company: string; year: numb
   const version = [company, year, month, filter, page, search, query.dataUpdatedAt, options.dataUpdatedAt].join(':');
   return (
     <SectionCard title={'Reclasificación de gastos · ' + year}>
-      <p className='text-sm'>
+      <p className={c1}>
         Revisa cada partida de la cuenta 601-01-003. Los ajustes se registran en pólizas separadas
         y conservan el documento y los impuestos originales.
       </p>
-      <fieldset className='min-w-0 space-y-4 pt-3' disabled={write.isPending}>
+      <fieldset className='min-w-0 space-y-4 pt-3 text-xs text-slate-700' disabled={write.isPending}>
         <form className='grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_2fr_auto]'
           onSubmit={e => { e.preventDefault(); refresh(); }}>
-          <label>Mes
-            <select className={input} value={month} onChange={e => { setMonth(Number(e.target.value)); setPage(0); }}>
+          <label className={c82}>Mes
+            <select className={input + ' erp-select-standalone'} value={month} onChange={e => { setMonth(Number(e.target.value)); setPage(0); }}>
               {months.map((label, i) => <option value={i} key={label}>{label}</option>)}
             </select>
           </label>
-          <label>Partidas
-            <select className={input} value={filter} onChange={e => {
+          <label className={c82}>Partidas
+            <select className={input + ' erp-select-standalone'} value={filter} onChange={e => {
               const value = e.target.value;
               if (Object.hasOwn(filters, value)) setFilter(value as ReclassQuery['p_filter']);
               setPage(0);
@@ -83,7 +84,7 @@ export function Reclasificacion({ company, year }: { company: string; year: numb
               {Object.entries(filters).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
           </label>
-          <label>Buscar póliza, UUID o proveedor
+          <label className={c82}>Buscar póliza, UUID o proveedor
             <input className={input} type='search' maxLength={128} value={draft} onChange={e => setDraft(e.target.value)} />
           </label>
           <Button type='submit' disabled={loading}>Consultar</Button>

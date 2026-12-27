@@ -9,11 +9,12 @@ import { ComisionIndependiente } from './ComisionIndependiente';
 import { reservedFeeAccount } from '../../lib/rebuild-payment-fee';
 import { ComprobanteDiario } from './ComprobanteDiario';
 import { mxnCents } from '../../lib/rebuild-fx';
+import { c2, c39 } from '../../components/ui/cls';
 
 
 export const labels={entry:'Póliza de diario',close:'Cierre contable y apertura siguiente',recover:'Recuperación en C'};
 const actions={prepare:'Preparar propuesta',review:'Validar para el titular',approve:'Aprobar operación',reject:'Devolver propuesta'};
-const field='w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 const empty=()=>({account:'',debit:'0',credit:'0'});
 
 function Partidas({x,lines,update,rate}:{x:PostingList;lines:JournalLine[];update:(rows:JournalLine[])=>void;rate?:string}) {
@@ -24,7 +25,7 @@ function Partidas({x,lines,update,rate}:{x:PostingList;lines:JournalLine[];updat
     <p>Elige auxiliares distintos en {rate===undefined?'MXN':'USD'}. Los movimientos de banco requieren conciliación.</p>
     {lines.map((l,i)=><div key={i} className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
       <label className="min-w-0">Cuenta {i+1}
-        <select name={'postAccount'+i} className={field} value={l.account} onChange={e=>change(i,{account:e.target.value})}>
+        <select name={'postAccount'+i} className={field + ' erp-select-standalone'} value={l.account} onChange={e=>change(i,{account:e.target.value})}>
           <option value="">Selecciona una cuenta</option>
           {x.accounts.filter(a=>!reservedFeeAccount(a) && (rate===undefined?a.selectable:a.currency==='USD' && a.bank===false))
             .map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
@@ -77,7 +78,7 @@ export function Decision({w,x,onConfirm}:{w:RebuildWorkspace;x:PostingList;onCon
     <fieldset disabled={!!choice} className="min-w-0 space-y-3">
       {prepare && <>
         <label className="block">Operación
-          <select name="postKind" className={field} value={mode} onChange={e=>{
+          <select name="postKind" className={field + ' erp-select-standalone'} value={mode} onChange={e=>{
             setMode(e.target.value as typeof mode);setDoc('');setAutomatic(undefined);setFeeMonth(undefined);setFx('');setDate('');
             setAdjust(false);setLines([empty(),empty()]);setReason('');
           }}>
@@ -97,7 +98,7 @@ export function Decision({w,x,onConfirm}:{w:RebuildWorkspace;x:PostingList;onCon
           <label className="block">Fecha de la póliza
             <input name="postDate" className={field} type="date" min={w.year+'-01-01'} max={w.year+'-12-31'}
               value={date} onChange={e=>{setDate(e.target.value);setAdjust(false);}}/></label>
-          {date===w.year+'-12-31' && <label><input name="postAdjust" type="checkbox" checked={adjust}
+          {date===w.year+'-12-31' && <label><input className={c2} name="postAdjust" type="checkbox" checked={adjust}
             onChange={e=>setAdjust(e.target.checked)}/> Ajuste del periodo 13</label>}
           {mode==='usd' && <label>Tipo de cambio · MXN por USD
             <input name="postRate" className={field} inputMode="decimal" value={fx} onChange={e=>setFx(e.target.value)}/></label>}
@@ -106,7 +107,7 @@ export function Decision({w,x,onConfirm}:{w:RebuildWorkspace;x:PostingList;onCon
           (w.year+1)+'. El libro quedará cerrado para ajustes. No se enviarán declaraciones.' :
           'El titular podrá activar C tras la revisión independiente de los movimientos posteriores a B.'}</p>}
         <label className="block">Soporte del expediente {mode==='standalone' && 'del mes, distinto del desglose'}{december && 'de diciembre'}
-          <select className={field} name="postDocument" value={doc} onChange={e=>setDoc(e.target.value)}>
+          <select className={field + ' erp-select-standalone'} name="postDocument" value={doc} onChange={e=>setDoc(e.target.value)}>
             <option value="">Selecciona un soporte</option>
             {docs.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}
           </select></label>
@@ -118,7 +119,7 @@ export function Decision({w,x,onConfirm}:{w:RebuildWorkspace;x:PostingList;onCon
       <p>{actions[choice.step]} · {labels[x.pending?.kind??kind]} · {w.year} · Libro {x.kind} · Revisión {x.revision}</p>
       <Button onClick={()=>setChoice(undefined)}>Volver</Button>{' '}
       <Button variant="primary" onClick={()=>onConfirm(choice)}>Confirmar en el diario de prueba</Button>
-    </div> : <div className="flex flex-wrap gap-2">{steps.map(step=>
+    </div> : <div className={c39}>{steps.map(step=>
       <Button key={step} disabled={!valid} onClick={()=>select(step)}>{actions[step]}</Button>)}</div>}
   </div>;
 }

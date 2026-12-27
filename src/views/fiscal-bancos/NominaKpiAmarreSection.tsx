@@ -7,6 +7,7 @@ import type { PayrollExtendedAmarre, SubsidioCurpAlert } from '../../shared/engi
 import type { PayrollPeriodSummary } from '../../shared/types/payroll-summary.types';
 import { NominaReceiptsTable } from './NominaReceiptsTable';
 import { NominaIndicadores } from './NominaIndicadores';
+import { c1, c15 } from '../../components/ui/cls';
 
 export function NominaSubsidioAlertsBanner({ alerts }: { alerts?: SubsidioCurpAlert[] }) {
   if (!alerts || alerts.length === 0) return null;
@@ -64,10 +65,10 @@ export function NominaKpiAmarreSection({ summary, extendedAmarre, periodLabel, i
       <SectionCard bodyClassName="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
           <div className="min-w-0">
-            <h2 id="nomina-amarre-heading" className="text-sm font-bold text-slate-900">
+            <h2 id="nomina-amarre-heading" className={c15}>
               Amarre ISR Retenido por Salarios vs. Contabilidad ({summary.cuentaIsrCode})
             </h2>
-            <p className="text-xs text-slate-600">
+            <p className={c1}>
               Compara la suma de ISR retenido en CFDIs Tipo N vigentes contra los abonos del periodo en balanza
             </p>
           </div>

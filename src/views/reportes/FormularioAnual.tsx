@@ -5,6 +5,7 @@ import { fromCents } from '../../shared/accounting-engine';
 import { DeclaracionAnualSyncBanners } from './DeclaracionAnualSyncBanners';
 import type { useDatosAnuales } from './DeclaracionAnualInputsCard';
 import { parseDraftNumber } from './camposDeclaracionAnual';
+import { c1, c15, c4, c46 } from '../../components/ui/cls';
 
 export function FormularioAnual(estado: ReturnType<typeof useDatosAnuales>) {
   const {
@@ -26,8 +27,8 @@ export function FormularioAnual(estado: ReturnType<typeof useDatosAnuales>) {
       <form onSubmit={handleSubmit} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div className="space-y-0.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-bold text-slate-900">
+          <div className={c4}>
+            <h3 className={c15}>
               {isPersonaFisica
                 ? `Parámetros Anuales Persona Física (${inputs.ejercicio})`
                 : `Parámetros Anuales, INPC, CUCA y CUFIN (${inputs.ejercicio})`}
@@ -38,7 +39,7 @@ export function FormularioAnual(estado: ReturnType<typeof useDatosAnuales>) {
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-600">
+          <p className={c1}>
             Captura los saldos para recalcular la Declaración Anual.
             {lastSavedText && <span className="ml-1.5 font-medium text-slate-700">• Último guardado: {lastSavedText}</span>}
           </p>
@@ -112,7 +113,7 @@ export function FormularioAnual(estado: ReturnType<typeof useDatosAnuales>) {
           const noteId = field.exampleNote ? `${inputId}-note` : undefined;
           return (
             <div key={field.key} className="space-y-1">
-              <div className="flex items-center justify-between gap-2">
+              <div className={c46}>
                 <label htmlFor={inputId} className="text-xs font-semibold text-slate-800">{field.label}</label>
                 <span id={hintId} className="text-[11px] font-medium text-slate-600">{field.unit} • {effectiveHint}</span>
               </div>

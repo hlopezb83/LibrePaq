@@ -4,6 +4,7 @@ import { admiteSoporte, TrabajoBancario } from './TrabajoBancario';
 import { ComparativoEjercicio } from './ComparativoEjercicio';
 import { OperacionesEjercicio } from './OperacionesEjercicio';
 import { SoportesEjercicio } from './SoportesEjercicio';
+import { c3 } from '../../components/ui/cls';
 const profiles = { prepare: 'Preparación', review: 'Revisión del despacho', read: 'Solo consulta' };
 
 type ContentProps = {
@@ -26,7 +27,7 @@ export function ContenidoEjercicio({ workspace, period, busy, send }: ContentPro
       'El comparativo muestra los cortes originales de A y B. Consulta los cambios posteriores en el diario vigente.' :
       'Los cambios se guardan en el borrador B.'}
       {period === 13 && ' Incluye los ajustes de cierre del periodo 13.'}</p>
-    {blocked && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-950">
+    {blocked && <p role="alert" className={c3}>
       Preparación detenida. Revisa con el despacho los soportes y las versiones de LibreCarga antes de continuar.
     </p>}
     <SoportesEjercicio key={'soportes/' + version} workspace={workspace} />

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Calculator, FileCheck2, FileCode2, FolderTree, Lock, LockOpen, ShieldCheck } from 'lucide-react';
 import { AlertBanner, Button, InlineConfirm, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import type { Company } from '../../shared/types';
+import { c135, c137, c162, c214, c34, c46, c80 } from '../../components/ui/cls';
 
 export interface AjustesEmpresaComplianceCardsProps {
   activeCompany: Company;
@@ -35,8 +36,8 @@ export function AjustesEmpresaComplianceCards({
       {/* Tarjeta: Candado Fiscal de Periodo */}
       <SectionCard as="div" className="p-0! overflow-x-clip" bodyClassName="mt-0!">
         <div className="p-5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-            <Lock className="w-4 h-4 text-blue-700" aria-hidden="true" />
+          <div className={c214}>
+            <Lock className={c34} aria-hidden="true" />
             <span>Control y Candado Fiscal</span>
           </div>
           <StatusBadge tone="slate" shape="tag">
@@ -84,7 +85,7 @@ export function AjustesEmpresaComplianceCards({
                   togglePeriodLockMutation.mutate(!(periodLock?.isLocked ?? false));
                 }
               }}
-              className="w-full justify-between"
+              className={c80}
             />
           ) : (
             <Button
@@ -121,24 +122,24 @@ export function AjustesEmpresaComplianceCards({
 
       {/* Tarjeta: Estructura y Máscara de Cuentas */}
       <SectionCard as="div" bodyClassName="space-y-3">
-        <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-          <FolderTree className="w-4 h-4 text-blue-700" aria-hidden="true" />
+        <div className={c214}>
+          <FolderTree className={c34} aria-hidden="true" />
           <span>Estructura y Catálogo Contable</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div className={c162}>
             <span className="font-bold text-slate-700 block text-[11px]">Máscara Contable</span>
             <span className="font-mono font-bold text-blue-900 bg-white px-2 py-0.5 rounded border border-slate-300 inline-block mt-1">
               {compMask}
             </span>
-            <p className="text-[11px] text-slate-600 mt-1">
+            <p className={c137}>
               3 niveles estándar reglamentados por Anexo 24.
             </p>
           </div>
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div className={c162}>
             <span className="font-bold text-slate-700 block text-[11px]">Catálogo Oficial</span>
             <span className="text-slate-900 font-bold block mt-1">SAT Anexo 24</span>
-            <p className="text-[11px] text-slate-600 mt-1">
+            <p className={c137}>
               Compatible con CONTPAQi Contabilidad.
             </p>
           </div>
@@ -147,9 +148,9 @@ export function AjustesEmpresaComplianceCards({
 
       {/* Tarjeta: Estándares Fiscales SAT (KPIs blancas limpias) */}
       <SectionCard as="div" bodyClassName="space-y-3.5 text-xs">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-            <ShieldCheck className="w-4 h-4 text-blue-700" aria-hidden="true" />
+        <div className={c46}>
+          <div className={c214}>
+            <ShieldCheck className={c34} aria-hidden="true" />
             <span>Garantía de Conformidad Fiscal</span>
           </div>
           <StatusBadge tone="emerald">Normativa SAT</StatusBadge>
@@ -158,7 +159,7 @@ export function AjustesEmpresaComplianceCards({
           LibrePaq Pro opera bajo las especificaciones técnicas obligatorias del Servicio de Administración Tributaria.
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className={c135}>
           <KpiCard
             label="Contabilidad Electrónica"
             value="Anexo 24 RMF"

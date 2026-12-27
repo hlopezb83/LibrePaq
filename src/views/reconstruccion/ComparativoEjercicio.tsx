@@ -1,8 +1,10 @@
+import { TableShell } from '../../components/ui/TableShell';
 import { Celda, TablaEjercicio } from './TablaEjercicio';
 import {
   accountAmounts, groupAmounts, movementStatus, presentMoney, transitKey,
   type RebuildAccount, type RebuildCash, type RebuildComparison
 } from '../../shared/rebuild-comparison';
+import { c0, c1, c149, c15, c3, c31, c42 } from '../../components/ui/cls';
 
 const periodNames = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto',
   'Septiembre','Octubre','Noviembre','Diciembre','Ajustes de cierre'];
@@ -62,30 +64,29 @@ function BankBook({ book, draft, cash }: {
 }) {
   const accounts = book.accounts.filter(a => a.isBank && a.postable);
   const clearances = clearanceIndex(cash);
-  return <section className="rounded-xl border p-4" aria-labelledby={book.id}>
-    <h3 id={book.id} className="font-semibold">{draft ? 'B · Reconstrucción' : 'A · Corte original'}</h3>
-    <p>{book.journals.toLocaleString('es-MX')} {book.journals === 1 ? 'póliza' : 'pólizas'} en el diario</p>
-    {accounts.length === 0 && <p>Sin auxiliares bancarios. Verifica el catálogo y la acreditación de cada cuenta.</p>}
+  return <section className="rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-700" aria-labelledby={book.id}>
+    <h3 id={book.id} className={c15}>{draft ? 'B · Reconstrucción' : 'A · Corte original'}</h3>
+    <p className="text-slate-600">{book.journals.toLocaleString('es-MX')} {book.journals === 1 ? 'póliza' : 'pólizas'} en el diario</p>
+    {accounts.length === 0 && <p className="mt-1 text-slate-600">Sin auxiliares bancarios. Verifica el catálogo y la acreditación de cada cuenta.</p>}
     {accounts.map(account => {
       const amounts = accountAmounts(account);
-      return <details key={account.id} className="mt-3 rounded-lg border p-3">
-        <summary className="cursor-pointer">
-          <strong>{account.code}</strong> · {account.name} · {amounts.lines.toLocaleString('es-MX')} {amounts.lines === 1 ? 'partida' : 'partidas'}
+      return <details key={account.id} className="mt-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+        <summary className="cursor-pointer font-medium text-slate-800">
+          <strong className="font-mono">{account.code}</strong> · {account.name} · <span className="tabular-nums">{amounts.lines.toLocaleString('es-MX')}</span> {amounts.lines === 1 ? 'partida' : 'partidas'}
         </summary>
-        <p>{draft ? 'Apertura' : 'Saldo inicial registrado en catálogo'} (MXN) · {amounts.opening ?? 'Por comprobar'}</p>
+        <p className="mt-1.5 text-slate-600">{draft ? 'Apertura' : 'Saldo inicial registrado en catálogo'} (MXN) · <span className={c0}>{amounts.opening ?? 'Por comprobar'}</span></p>
         {cash?.openings.filter(o => o.accountId === account.id).map(o =>
           <Opening key={o.proposal} entry={o} index={clearances} />)}
-        {account.months.length === 0 ? <p>Sin movimientos en esta versión.</p> :
-          <div className="overflow-x-auto"><table className="w-full text-right tabular-nums">
-            <caption>Movimientos en pesos mexicanos</caption>
-            <thead><tr><th scope="col">Periodo</th><th scope="col">Cargos</th><th scope="col">Abonos</th></tr></thead>
-            <tbody>{account.months.map(m => {
+        {account.months.length === 0 ? <p className="mt-1 text-slate-600">Sin movimientos en esta versión.</p> :
+          <TableShell caption="Movimientos en pesos mexicanos" className="mt-2" tableClassName="text-right text-xs font-mono tabular-nums">
+            <thead className="border-b border-slate-200 bg-slate-50 font-sans text-slate-600"><tr><th scope="col" className="px-2 py-1.5 text-left font-semibold">Periodo</th><th scope="col" className="px-2 py-1.5 text-right font-semibold">Cargos</th><th scope="col" className="px-2 py-1.5 text-right font-semibold">Abonos</th></tr></thead>
+            <tbody className={c42}>{account.months.map(m => {
               const byMonth = accountAmounts(account, m.period);
-              return <tr key={m.period}><th scope="row">{periodNames[m.period]}</th>
-                <td>{byMonth.debit}</td><td>{byMonth.credit}</td></tr>;
+              return <tr key={m.period}><th scope="row" className="px-2 py-1.5 text-left font-sans font-normal">{periodNames[m.period]}</th>
+                <td className="px-2 py-1.5">{byMonth.debit}</td><td className="px-2 py-1.5">{byMonth.credit}</td></tr>;
             })}</tbody>
-            <tfoot><tr><th scope="row">Total</th><td>{amounts.debit}</td><td>{amounts.credit}</td></tr></tfoot>
-          </table></div>}
+            <tfoot className="border-t border-slate-300 font-semibold"><tr><th scope="row" className="px-2 py-1.5 text-left font-sans">Total</th><td className="px-2 py-1.5">{amounts.debit}</td><td className="px-2 py-1.5">{amounts.credit}</td></tr></tfoot>
+          </TableShell>}
       </details>;
     })}
   </section>;
@@ -94,7 +95,7 @@ function BankBook({ book, draft, cash }: {
 const state = { pending: 'Por confirmar', approved: 'Aprobado', rejected: 'Rechazado' };
 
 function ShortId({ value }: { value: string }) {
-  return <span title={value}>{value.length > 20 ? value.slice(0, 8) + '…' + value.slice(-6) : value}</span>;
+  return <span title={value} className={c31}>{value.length > 20 ? value.slice(0, 8) + '…' + value.slice(-6) : value}</span>;
 }
 
 function CashReview({ data, accounts }: { data: RebuildCash; accounts: RebuildAccount[] }) {
@@ -157,19 +158,19 @@ export function ComparativoEjercicio({ comparison: model }: { comparison: Rebuil
   const { snapshot, draft } = model.books;
   const pending = snapshot.journals - draft.journals;
   return <article className="space-y-4" aria-label="Comparativo de reconstrucción">
-    <header>
-      <p className="font-medium">Comparativo de simulación · Revisión {model.revision}</p>
-      <h2 className="text-xl font-semibold">{model.company} · Ejercicio {model.year}</h2>
-      <p>Corte del diario en UTC · {new Date(model.capturedAt).toISOString().slice(0, 19).replace('T', ' ')}</p>
+    <header className="space-y-0.5">
+      <p className="text-xs font-medium text-slate-600">Comparativo de simulación · Revisión {model.revision}</p>
+      <h2 className={c15}>{model.company} · Ejercicio {model.year}</h2>
+      <p className="font-mono text-[11px] text-slate-600 tabular-nums">Corte del diario en UTC · {new Date(model.capturedAt).toISOString().slice(0, 19).replace('T', ' ')}</p>
     </header>
-    {model.sourceChanged && <p role="alert">El origen cambió después del corte. Detén la preparación y pide al despacho que revise las diferencias.</p>}
-    <p><strong>{pending.toLocaleString('es-MX')} {pending === 1 ? 'póliza' : 'pólizas'} {model.cash ? 'por incorporar al borrador' : 'sin propuesta'}</strong> de {snapshot.journals.toLocaleString('es-MX')} originales.</p>
-    <p>Abre un auxiliar para ver sus movimientos. Un mismo código puede representar cuentas distintas en cada versión.</p>
+    {model.sourceChanged && <p role="alert" className={c3}>El origen cambió después del corte. Detén la preparación y pide al despacho que revise las diferencias.</p>}
+    <p className={c149}><strong>{pending.toLocaleString('es-MX')} {pending === 1 ? 'póliza' : 'pólizas'} {model.cash ? 'por incorporar al borrador' : 'sin propuesta'}</strong> de {snapshot.journals.toLocaleString('es-MX')} originales.</p>
+    <p className={c1}>Abre un auxiliar para ver sus movimientos. Un mismo código puede representar cuentas distintas en cada versión.</p>
     <div className="grid gap-4 lg:grid-cols-2">
       <BankBook book={snapshot} draft={false} />
       <BankBook book={draft} draft cash={model.cash} />
     </div>
     {model.cash && <CashReview data={model.cash} accounts={draft.accounts} />}
-    <p>Todos los cambios se simulan en el borrador. El diario original permanece intacto y el cierre requiere su propia revisión.</p>
+    <p className={c1}>Todos los cambios se simulan en el borrador. El diario original permanece intacto y el cierre requiere su propia revisión.</p>
   </article>;
 }

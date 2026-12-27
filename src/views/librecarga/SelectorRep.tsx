@@ -2,6 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { repCandidates } from '../../lib/librecarga/servicio';
 import type { BridgeData } from '../../lib/librecarga/types';
 import { input, message, money } from './comun';
+import { c210 } from '../../components/ui/cls';
 
 type Props = {
   reps: UseQueryResult<Awaited<ReturnType<typeof repCandidates>>>;
@@ -13,9 +14,9 @@ type Props = {
 export function SelectorRep({ reps, batch, value, select }: Props) {
   return (
     <>
-      <label className='block'>
+      <label className={c210}>
         REP recibido de la bóveda
-        <select className={input} value={value || ''} onChange={(e) => select(e.target.value)}>
+        <select className={input + ' erp-select-standalone'} value={value || ''} onChange={(e) => select(e.target.value)}>
           <option value=''>Seleccionar REP de la factura</option>
           {reps.data?.map((r) => (
             <option key={r.uuid} value={r.uuid}>

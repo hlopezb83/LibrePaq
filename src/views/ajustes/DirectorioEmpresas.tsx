@@ -5,6 +5,7 @@ import { AjustesWhatsAppCard } from './AjustesWhatsAppCard';
 import { ConfirmDeleteCompanyModal } from './ConfirmDeleteCompanyModal';
 import { DespachoMonitorPanel } from './DespachoMonitorPanel';
 import type { useDirectorioEmpresas } from './AjustesDirectorioTab';
+import { c1, c51 } from '../../components/ui/cls';
 
 export function DirectorioEmpresas(estado: ReturnType<typeof useDirectorioEmpresas>) {
   const {
@@ -20,7 +21,7 @@ export function DirectorioEmpresas(estado: ReturnType<typeof useDirectorioEmpres
       <SectionCard as="div" bodyClassName="mt-0!">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className={c51}>
               <Users className="w-5 h-5 text-blue-700 shrink-0" aria-hidden="true" />
               <h2 className="text-base sm:text-lg font-bold text-slate-900">
                 Directorio de Empresas Registradas (Multi-RFC)
@@ -29,7 +30,7 @@ export function DirectorioEmpresas(estado: ReturnType<typeof useDirectorioEmpres
                 {companies.length} {companies.length === 1 ? 'empresa' : 'empresas'}
               </StatusBadge>
             </div>
-            <p className="text-xs text-slate-600">
+            <p className={c1}>
               {canViewDespachoMonitor || canCreateCompany
                 ? 'Conmuta al instante entre razones sociales o supervisa el semáforo fiscal y contable de todo tu despacho.'
                 : 'Consulta las empresas autorizadas para tu usuario en modo solo lectura.'}

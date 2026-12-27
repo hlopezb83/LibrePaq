@@ -7,6 +7,7 @@ import { AjustesEquipoMemberRow, AjustesEquipoRoleGuide, resolveActiveRoleLabel 
 import type { useEquipoDespacho } from './AjustesEquipoTab';
 import { PermisosExpediente } from './PermisosExpediente';
 import { InvitacionMiembro } from './InvitacionMiembro';
+import { c1, c118, c12, c173, c218, c8 } from '../../components/ui/cls';
 
 export function EquipoDespacho(estado: ReturnType<typeof useEquipoDespacho>) {
   const {
@@ -51,8 +52,8 @@ export function EquipoDespacho(estado: ReturnType<typeof useEquipoDespacho>) {
 
             <InvitacionMiembro estado={estado} />
 
-            <p className="text-[11px] text-slate-600">
-              Nota: LibrePaq Pro no envía correo automático al autorizar. Comparte el enlace <span className="font-mono font-semibold text-slate-800">{typeof window !== 'undefined' ? window.location.origin : 'https://librepaq.com'}</span> para que la persona active su acceso iniciando sesión con ese mismo correo.
+            <p className={c8}>
+              Nota: LibrePaq Pro no envía correo automático al autorizar. Comparte el enlace <span className={c218}>{typeof window !== 'undefined' ? window.location.origin : 'https://librepaq.com'}</span> para que la persona active su acceso iniciando sesión con ese mismo correo.
             </p>
 
             {lastAuthorized && (
@@ -69,7 +70,7 @@ export function EquipoDespacho(estado: ReturnType<typeof useEquipoDespacho>) {
                   </Button>
                 }
               >
-                <strong>Acceso autorizado para {lastAuthorized.email}</strong> ({DESPACHO_ROLE_LABELS[lastAuthorized.role]}). Pídele iniciar sesión con ese correo en <span className="font-mono font-semibold">{typeof window !== 'undefined' ? window.location.origin : 'https://librepaq.com'}</span>.
+                <strong>Acceso autorizado para {lastAuthorized.email}</strong> ({DESPACHO_ROLE_LABELS[lastAuthorized.role]}). Pídele iniciar sesión con ese correo en <span className={c173}>{typeof window !== 'undefined' ? window.location.origin : 'https://librepaq.com'}</span>.
               </AlertBanner>
             )}
           </>
@@ -100,7 +101,7 @@ export function EquipoDespacho(estado: ReturnType<typeof useEquipoDespacho>) {
             {toFriendlyErrorMessage(membersError, 'Error al cargar los miembros del despacho.')}
           </AlertBanner>
         ) : membersLoading ? (
-          <p role="status" aria-live="polite" aria-busy="true" className="text-xs text-slate-600">Cargando miembros del despacho...</p>
+          <p role="status" aria-live="polite" aria-busy="true" className={c1}>Cargando miembros del despacho...</p>
         ) : members.length === 0 ? (
           <EmptyState
             variant="dashed"
@@ -131,14 +132,14 @@ export function EquipoDespacho(estado: ReturnType<typeof useEquipoDespacho>) {
             >
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
-                  <th scope="col" className="py-2 px-3 font-semibold">Correo</th>
-                  <th scope="col" className="py-2 px-3 font-semibold">Estatus</th>
-                  <th scope="col" className="py-2 px-3 font-semibold">Rol</th>
-                  <th scope="col" className="py-2 px-3 font-semibold">Empresas</th>
+                  <th scope="col" className={c118}>Correo</th>
+                  <th scope="col" className={c118}>Estatus</th>
+                  <th scope="col" className={c118}>Rol</th>
+                  <th scope="col" className={c118}>Empresas</th>
                   <th scope="col" className="py-2 px-3 text-right font-semibold">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className={c12}>
                 {members.map((m) => (
                   <AjustesEquipoMemberRow key={m.id} variant="table" member={m} isEditing={editingMemberId === m.id} {...sharedRowProps} />
                 ))}

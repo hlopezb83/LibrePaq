@@ -30,13 +30,13 @@ export function CompanySwitchConfirmView({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
           {activeCompany && (
             <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 block">
+              <span className="text-2xs font-bold uppercase tracking-wider text-slate-600 block">
                 Sesión que se cerrará:
               </span>
               <div className="flex items-center gap-2">
                 <div
                   aria-hidden="true"
-                  className={`w-6 h-6 rounded-md ${currentTheme.bg} ${currentTheme.text} font-mono font-bold text-[10px] flex items-center justify-center shrink-0`}
+                  className={`w-6 h-6 rounded-md ${currentTheme.bg} ${currentTheme.text} font-mono font-bold text-2xs flex items-center justify-center shrink-0`}
                 >
                   {getCompanyInitials(activeCompany.name)}
                 </div>
@@ -44,20 +44,20 @@ export function CompanySwitchConfirmView({
                   {activeCompany.name}
                 </span>
               </div>
-              <span className="font-mono text-[10px] text-slate-600 block">
+              <span className="font-mono text-2xs text-slate-600 block">
                 RFC: {activeCompany.rfc}
               </span>
             </div>
           )}
 
           <div className="p-3 rounded-xl bg-blue-50/70 border-2 border-blue-600 shadow-xs space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-blue-800 block">
+            <span className="text-2xs font-bold uppercase tracking-wider text-blue-800 block">
               Nueva Empresa Activa:
             </span>
             <div className="flex items-center gap-2">
               <div
                 aria-hidden="true"
-                className={`w-6 h-6 rounded-md ${targetTheme.bg} ${targetTheme.text} font-mono font-bold text-[10px] flex items-center justify-center shrink-0 shadow-2xs`}
+                className={`w-6 h-6 rounded-md ${targetTheme.bg} ${targetTheme.text} font-mono font-bold text-2xs flex items-center justify-center shrink-0 shadow-2xs`}
               >
                 {getCompanyInitials(pendingTargetCompany.name)}
               </div>

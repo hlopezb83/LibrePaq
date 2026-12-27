@@ -6,6 +6,7 @@ import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { InventoryMethod } from '../../shared/types/cost-of-sales.types';
 import { parseNonNeg } from './useInventarioCosto';
 import type { usePanelInventario } from './InventarioCostoTab';
+import { c151 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof usePanelInventario>;
 
@@ -22,7 +23,7 @@ export function InventarioCostoCaptura({
     setConfirmPoliza, purchasesFromBalance, hasOverride
   } = estado;
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className={c151}>
       <FormField
         label="Método de Registro"
         htmlFor="inv-method"

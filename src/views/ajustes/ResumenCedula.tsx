@@ -3,6 +3,7 @@ import { ArrowRight, Coins } from 'lucide-react';
 import { SectionCard, StatusBadge, getButtonClasses } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { useCedulaFiscal } from './AjustesFiscalTab';
+import { c108, c154, c249, c34 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof useCedulaFiscal>;
 
@@ -21,8 +22,8 @@ export function ResumenCedula({
       <div className="space-y-4">
         <SectionCard as="div" bodyClassName="space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Coins className="w-4 h-4 text-blue-700" aria-hidden="true" />
+            <h3 className={c108}>
+              <Coins className={c34} aria-hidden="true" />
               Cédula Fiscal del Periodo
             </h3>
             <StatusBadge tone="blue" shape="tag">
@@ -30,25 +31,25 @@ export function ResumenCedula({
             </StatusBadge>
           </div>
           <div className="space-y-2 text-xs">
-            <div className="flex justify-between py-1 border-b border-slate-100">
+            <div className={c154}>
               <span className="text-slate-600">Ingresos Acumulados:</span>
-              <span className="font-mono tabular-nums font-bold text-slate-900">
+              <span className={c249}>
                 {fiscalWp && !isLoadingFiscalWp && !isErrorFiscalWp ? formatCurrency(fiscalWp.isrProvisional.ingresosAcumuladosEjercicio) : '—'}
               </span>
             </div>
-            <div className="flex justify-between py-1 border-b border-slate-100">
+            <div className={c154}>
               <span className="text-slate-600">Utilidad Estimada:</span>
-              <span className="font-mono tabular-nums font-bold text-slate-900">
+              <span className={c249}>
                 {fiscalWp && !isLoadingFiscalWp && !isErrorFiscalWp ? formatCurrency(fiscalWp.isrProvisional.utilidadFiscalEstimada) : '—'}
               </span>
             </div>
-            <div className="flex justify-between py-1 border-b border-slate-100">
+            <div className={c154}>
               <span className="text-slate-600">ISR Provisional a Pagar:</span>
               <span className="font-mono tabular-nums font-bold text-emerald-700">
                 {fiscalWp && !isLoadingFiscalWp && !isErrorFiscalWp ? formatCurrency(fiscalWp.isrProvisional.isrNetoAPagar) : '—'}
               </span>
             </div>
-            <div className="flex justify-between py-1 border-b border-slate-100">
+            <div className={c154}>
               <span className="text-slate-600">IVA Definitivo a Pagar:</span>
               <span className="font-mono tabular-nums font-bold text-blue-700">
                 {fiscalWp && !isLoadingFiscalWp && !isErrorFiscalWp ? formatCurrency(fiscalWp.ivaDefinitivo.ivaNetoAPagar) : '—'}

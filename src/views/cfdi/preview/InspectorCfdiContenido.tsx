@@ -6,6 +6,7 @@ import { CfdiPolizaTab } from './CfdiPolizaTab';
 import { CfdiXmlTab } from './CfdiXmlTab';
 import type { useInspectorCfdi } from './CfdiInvoicePreviewModal';
 import type { PreviewTabId } from './CfdiInvoicePreviewModal';
+import { c150, c24, c35 } from '../../../components/ui/cls';
 
 const PREVIEW_TABS: ReadonlyArray<TabBarItem<PreviewTabId>> = [
   { id: 'FACTURA', label: 'Factura SAT', icon: <FileText className="w-3.5 h-3.5" aria-hidden="true" /> },
@@ -48,7 +49,7 @@ export function InspectorCfdiContenido(estado: ReturnType<typeof useInspectorCfd
               className="text-slate-600 hover:text-blue-700"
               icon={
                 copiedText === 'UUID' ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                  <Check className={c150} aria-hidden="true" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                 )
@@ -65,7 +66,7 @@ export function InspectorCfdiContenido(estado: ReturnType<typeof useInspectorCfd
       bodyClassName="scrollable-panel"
       headerExtra={
         effectiveCfdi ? (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className={c35}>
           {fromLibreCarga && !isReadOnlyClient && <LibreCargaPdfButton key={effectiveCfdi.id} company={effectiveCfdi.companyId} source={{document:effectiveCfdi.id}} reference={effectiveCfdi.folio}/>}
           {!fromLibreCarga && <a
             href={satVerifUrl}
@@ -75,7 +76,7 @@ export function InspectorCfdiContenido(estado: ReturnType<typeof useInspectorCfd
             aria-label="Verificar CFDI en portal del SAT (abre en nueva pestaña)"
             className={getButtonClasses('secondary', 'sm')}
           >
-            <ExternalLink className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+            <ExternalLink className={c24} aria-hidden="true" />
             <span>SAT</span>
             <span className="sr-only">(abre en nueva pestaña)</span>
           </a>}

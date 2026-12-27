@@ -1,5 +1,6 @@
 import type { Proposal, ReviewOptions } from '../../lib/librecarga/types';
 import { input, message, money } from './comun';
+import { c258, c97 } from '../../components/ui/cls';
 
 export function SaldoApertura({ p, accountLabel, error, options, change }: {
   p: Proposal;
@@ -10,7 +11,7 @@ export function SaldoApertura({ p, accountLabel, error, options, change }: {
 }) {
   const data = p.data;
   return (
-    <div className='rounded-md border p-3 space-y-2'>
+    <div className='rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 text-xs text-slate-700'>
       <p>Auxiliar de cotejo <strong>{accountLabel}</strong></p>
       {error && <p role='alert'>{message(error)}</p>}
       <p>
@@ -34,9 +35,10 @@ export function SaldoApertura({ p, accountLabel, error, options, change }: {
           />
         </label>
       )}
-      <label>
+      <label className={c258}>
         <input
           type='checkbox'
+          className={c97}
           checked={options.openingVerified}
           onChange={(e) => change({ openingVerified: e.target.checked })}
         />{' '}

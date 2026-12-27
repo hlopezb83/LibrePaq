@@ -1,6 +1,7 @@
 import { BookOpen, Pencil, Plus, X } from 'lucide-react';
 import { Button, IconButton, Kbd } from '../../components/ui';
 import type { AccountWithBalance } from '../../shared/types';
+import { c166, c49, c98 } from '../../components/ui/cls';
 
 export interface CatalogoKeyboardShortcutsBarProps {
   selectedAccount: AccountWithBalance | null;
@@ -20,44 +21,44 @@ export function CatalogoKeyboardShortcutsBar({
   onClearSelection
 }: CatalogoKeyboardShortcutsBarProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[10.5px] text-slate-600 font-mono no-print">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-600 font-mono no-print">
       <div className="hidden md:flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1">
+        <span className={c49}>
           <Kbd>F3</Kbd>
           <span>Buscar</span>
         </span>
         <span className="text-slate-300" aria-hidden="true">|</span>
-        <span className="inline-flex items-center gap-1">
+        <span className={c49}>
           <Kbd>↑↓</Kbd>
           <span>Navegar</span>
         </span>
         {!isWriteBlocked && (
           <>
             <span className="text-slate-300" aria-hidden="true">|</span>
-            <span className="inline-flex items-center gap-1">
+            <span className={c49}>
               <Kbd>Enter/F2</Kbd>
               <span>Editar</span>
             </span>
             <span className="text-slate-300" aria-hidden="true">|</span>
-            <span className="inline-flex items-center gap-1">
+            <span className={c49}>
               <Kbd>Insert</Kbd>
               <span>+ Subcuenta</span>
             </span>
           </>
         )}
         <span className="text-slate-300" aria-hidden="true">|</span>
-        <span className="inline-flex items-center gap-1">
+        <span className={c49}>
           <Kbd>→</Kbd>
           <Kbd>←</Kbd>
           <span>Plegar/Desplegar</span>
         </span>
         <span className="text-slate-300" aria-hidden="true">|</span>
-        <span className="inline-flex items-center gap-1" title="Pulsa Espacio o haz clic en el código, nombre o botón Mayor para abrir el Libro Mayor (clic en la fila solo selecciona)">
+        <span className={c49} title="Pulsa Espacio o haz clic en el código, nombre o botón Mayor para abrir el Libro Mayor (clic en la fila solo selecciona)">
           <Kbd>Espacio</Kbd>
           <span>Abrir Mayor (clic en código, nombre o botón Mayor; la fila solo selecciona)</span>
         </span>
         <span className="text-slate-300" aria-hidden="true">|</span>
-        <span className="inline-flex items-center gap-1">
+        <span className={c49}>
           <Kbd>Esc</Kbd>
           <span>Deseleccionar</span>
         </span>
@@ -79,7 +80,7 @@ export function CatalogoKeyboardShortcutsBar({
                 onClick={() => onOpenLedger(selectedAccount.id)}
                 title={`Abrir Libro Mayor de ${selectedAccount.code} (Espacio)`}
                 aria-label={`Abrir Libro Mayor de ${selectedAccount.code}`}
-                leftIcon={<BookOpen className="w-3 h-3 text-blue-700" aria-hidden="true" />}
+                leftIcon={<BookOpen className={c166} aria-hidden="true" />}
                 className="min-h-[24px]! py-0.5! px-1.5! text-[11px]!"
               >
                 Mayor
@@ -105,7 +106,7 @@ export function CatalogoKeyboardShortcutsBar({
                 onClick={() => onOpenCreateSubaccount(selectedAccount)}
                 title={`Crear subcuenta bajo ${selectedAccount.code} (Insert)`}
                 aria-label={`Crear subcuenta bajo ${selectedAccount.code}`}
-                leftIcon={<Plus className="w-3 h-3 text-emerald-700" aria-hidden="true" />}
+                leftIcon={<Plus className={c98} aria-hidden="true" />}
                 className="min-h-[24px]! py-0.5! px-1.5! text-[11px]!"
               >
                 Subcuenta

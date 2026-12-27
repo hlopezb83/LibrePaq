@@ -1,6 +1,7 @@
 import { AlertBanner, Checkbox, KpiCard, Select, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { useVistaImportacion } from './CatalogoCsvImportPreviewModal';
+import { c169, c67 } from '../../components/ui/cls';
 
 export function CambiosDelCatalogo(estado: ReturnType<typeof useVistaImportacion>) {
   const {
@@ -124,7 +125,7 @@ export function CambiosDelCatalogo(estado: ReturnType<typeof useVistaImportacion
                 const isUpdate = preview.toUpdate.some((u) => u.code === r.code);
                 return (
                   <div key={r.code} className="px-3 py-1.5 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className={c169}>
                       <span className="font-mono font-bold text-blue-900 shrink-0">{r.code}</span>
                       <span title={r.name} className="truncate text-slate-800">{r.name}</span>
                       {r.satGroupCode && (
@@ -133,7 +134,7 @@ export function CambiosDelCatalogo(estado: ReturnType<typeof useVistaImportacion
                         </StatusBadge>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className={c67}>
                       <span className="font-mono tabular-nums text-[11px] text-slate-700">
                         {formatCurrency(r.initialBalance ?? 0)}
                       </span>

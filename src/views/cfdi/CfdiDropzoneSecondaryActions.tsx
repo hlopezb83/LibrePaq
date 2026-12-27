@@ -1,5 +1,6 @@
 import { FileArchive, FilePlus2, FileSearch, FileSpreadsheet } from 'lucide-react';
 import { Button, DropdownMenu, Kbd, type DropdownMenuItem } from '../../components/ui';
+import { c24, c25, c26 } from '../../components/ui/cls';
 
 interface CfdiDropzoneSecondaryActionsProps {
   isReadOnlyClient: boolean;
@@ -26,7 +27,7 @@ export function CfdiDropzoneSecondaryActions({
           {
             id: 'simulator',
             label: 'Extranjero / Sin CFDI (Alt+S)',
-            icon: <FilePlus2 className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />,
+            icon: <FilePlus2 className={c24} aria-hidden="true" />,
             onSelect: onOpenSimulator
           } satisfies DropdownMenuItem
         ]
@@ -36,7 +37,7 @@ export function CfdiDropzoneSecondaryActions({
           {
             id: 'sat-metadata',
             label: 'Conciliar Metadata SAT',
-            icon: <FileSearch className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />,
+            icon: <FileSearch className={c25} aria-hidden="true" />,
             onSelect: onOpenSatMetadata
           } satisfies DropdownMenuItem
         ]
@@ -44,7 +45,7 @@ export function CfdiDropzoneSecondaryActions({
     {
       id: 'export-csv',
       label: 'Exportar Excel',
-      icon: <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />,
+      icon: <FileSpreadsheet className={c26} aria-hidden="true" />,
       disabled: !hasVisibleCfdis,
       onSelect: onExportCsv
     },
@@ -63,14 +64,14 @@ export function CfdiDropzoneSecondaryActions({
 
   return (
     <>
-      <div className="hidden lg:contents">
+      <div className="hidden 2xl:contents">
         {!isReadOnlyClient && (
           <Button
             variant="secondary"
             size="md"
             onClick={onOpenSimulator}
             title="Registrar comprobante extranjero (Invoice) o gasto sin CFDI (Alt+S)"
-            leftIcon={<FilePlus2 className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
+            leftIcon={<FilePlus2 className={c24} aria-hidden="true" />}
           >
             <span>Extranjero / Sin CFDI</span>
             <Kbd>Alt+S</Kbd>
@@ -82,7 +83,7 @@ export function CfdiDropzoneSecondaryActions({
             size="md"
             onClick={onOpenSatMetadata}
             title="Auditar Metadata SAT (.txt) contra la Bóveda ADD (solo lectura)"
-            leftIcon={<FileSearch className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
+            leftIcon={<FileSearch className={c25} aria-hidden="true" />}
           >
             <span>Conciliar Metadata SAT</span>
           </Button>
@@ -120,7 +121,7 @@ export function CfdiDropzoneSecondaryActions({
         )}
       </div>
 
-      <div className="lg:hidden">
+      <div className="2xl:hidden">
         <DropdownMenu
           triggerLabel="Más acciones"
           triggerVariant="secondary"

@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 import { LibrePaqLogo } from '../../components/LibrePaqLogo';
 import { Button, getButtonClasses } from '../../components/ui';
+import { c193, c222, c71 } from '../../components/ui/cls';
 
 interface LandingCtaSectionProps {
   onOpenAuth?: () => void;
@@ -23,7 +24,7 @@ export function LandingCtaSection({ onOpenAuth }: LandingCtaSectionProps) {
               variant="secondary"
               size="lg"
               onClick={onOpenAuth}
-              rightIcon={<ArrowRight className="w-5 h-5 text-blue-700" aria-hidden="true" />}
+              rightIcon={<ArrowRight className={c193} aria-hidden="true" />}
               className="dark-focus-ring w-full sm:w-auto px-8 py-4 text-blue-900 font-extrabold text-base shadow-xl shadow-blue-950/20"
             >
               <span>Acceder al Tablero Fiscal Gratis</span>
@@ -38,7 +39,7 @@ export function LandingCtaSection({ onOpenAuth }: LandingCtaSectionProps) {
               )}
             >
               <span>Ir a Mi Despacho</span>
-              <ArrowRight className="w-5 h-5 text-blue-700" aria-hidden="true" />
+              <ArrowRight className={c193} aria-hidden="true" />
             </Link>
           )}
         </div>
@@ -50,14 +51,14 @@ export function LandingCtaSection({ onOpenAuth }: LandingCtaSectionProps) {
 export function LandingFooterSection() {
   return (
     <footer className="dark-surface bg-[#0A1120] border-t border-slate-800 text-slate-300 text-xs pt-14 sm:pt-16 pb-24 sm:pb-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className={c222}>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
           <div>
             <LibrePaqLogo variant="horizontal" size="md" theme="dark" badge="PRO" />
             <p className="mt-4 text-slate-300 leading-relaxed">
               Sistema Contable y Fiscal en la Nube con Contabilidad Electrónica SAT Anexo 24 y Bóveda CFDI 4.0.
             </p>
-            <p className="mt-3 text-cyan-300 font-mono font-medium">
+            <p className="mt-3 text-cyan-300 font-medium">
               Hecho en México para Contadores Mexicanos <span aria-hidden="true">🇲🇽</span>
             </p>
           </div>
@@ -65,13 +66,13 @@ export function LandingFooterSection() {
           <div>
             <h2 className="font-bold text-white text-sm mb-3">Módulos Contables</h2>
             <ul className="space-y-2">
-              <li><a href="#mod-cierre" className="hover:text-white transition-colors cursor-pointer">Candados y Cierre P13</a></li>
-              <li><a href="#mod-polizas" className="hover:text-white transition-colors cursor-pointer">Pólizas y Movimientos</a></li>
-              <li><a href="#mod-catalogo" className="hover:text-white transition-colors cursor-pointer">Catálogo de Cuentas SAT</a></li>
-              <li><a href="#mod-boveda" className="hover:text-white transition-colors cursor-pointer">Bóveda CFDI 4.0 (ADD)</a></li>
-              <li><a href="#mod-bancos" className="hover:text-white transition-colors cursor-pointer">DIOT y Bancos</a></li>
-              <li><a href="#mod-activos" className="hover:text-white transition-colors cursor-pointer">Activos Fijos e INPC</a></li>
-              <li><a href="#mod-anual-605" className="hover:text-white transition-colors cursor-pointer">Declaración Anual 605 (Extra)</a></li>
+              <li><a href="#mod-cierre" className={c71}>Candados y Cierre P13</a></li>
+              <li><a href="#mod-polizas" className={c71}>Pólizas y Movimientos</a></li>
+              <li><a href="#mod-catalogo" className={c71}>Catálogo de Cuentas SAT</a></li>
+              <li><a href="#mod-boveda" className={c71}>Bóveda CFDI 4.0 (ADD)</a></li>
+              <li><a href="#mod-bancos" className={c71}>DIOT y Bancos</a></li>
+              <li><a href="#mod-activos" className={c71}>Activos Fijos e INPC</a></li>
+              <li><a href="#mod-anual-605" className={c71}>Declaración Anual 605 (Extra)</a></li>
             </ul>
           </div>
 

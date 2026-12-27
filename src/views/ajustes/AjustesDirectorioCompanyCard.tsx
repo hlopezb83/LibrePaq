@@ -3,6 +3,7 @@ import { Button, IconButton, StatusBadge } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { validateRfcModulo11 } from '../../shared/accounting-engine';
 import type { Company } from '../../shared/types';
+import { c156, c51, c69, c81, c93 } from '../../components/ui/cls';
 
 interface AjustesDirectorioCompanyCardProps {
   company: Company;
@@ -42,7 +43,7 @@ export function AjustesDirectorioCompanyCard({
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className={c51}>
               <span className="font-bold text-sm text-slate-900 leading-snug">{c.name}</span>
               {isCurrent && (
                 <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>
@@ -59,7 +60,7 @@ export function AjustesDirectorioCompanyCard({
         </div>
 
         <div className="flex items-center gap-2 text-xs font-mono flex-wrap pt-1">
-          <span className="inline-flex items-center gap-1.5">
+          <span className={c93}>
             <CopyableChip value={c.rfc} label={`RFC: ${c.rfc}`} ariaLabel={`Copiar RFC ${c.rfc}`} />
             {m11.isValidCheckDigit ? (
               <span title="Dígito verificador SAT Módulo 11 válido" className="text-emerald-700 text-[11px] cursor-help">
@@ -79,20 +80,20 @@ export function AjustesDirectorioCompanyCard({
               </span>
             ) : null}
           </span>
-          <span className="bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700">
+          <span className={c156}>
             CP: {c.codigoPostal || 'Sin C.P.'}
           </span>
-          <span className="bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700">
+          <span className={c156}>
             Ejercicio: {c.currentYear}
           </span>
-          <span className="bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700">
+          <span className={c156}>
             Periodo: P{String(c.currentPeriod || 1).padStart(2, '0')}
           </span>
         </div>
       </div>
 
       <div className="mt-5 pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className={c51}>
           {isCurrent ? (
             <Button
               size="sm"
@@ -115,7 +116,7 @@ export function AjustesDirectorioCompanyCard({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className={c81}>
           {!isCurrent && canDeleteCompany && (
             <IconButton
               size="md"
@@ -123,7 +124,7 @@ export function AjustesDirectorioCompanyCard({
               onClick={() => onRequestDeleteCompany(c)}
               ariaLabel={`Eliminar empresa ${c.name}`}
               title={`Eliminar empresa ${c.name}`}
-              className="text-slate-600 hover:text-red-700 hover:bg-red-50"
+              className={c69}
               icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
             />
           )}

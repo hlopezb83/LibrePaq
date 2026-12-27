@@ -5,6 +5,7 @@ import { LibrePaqLogo } from '../../components/LibrePaqLogo';
 import { Button, StatusBadge, getButtonClasses } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import type { User } from '@supabase/supabase-js';
+import { c140 } from '../../components/ui/cls';
 
 interface LandingNavbarProps {
   user: User | null;
@@ -59,7 +60,7 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
 
           {/* Menú de navegación desktop */}
           <nav aria-label="Navegación principal" className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-sm font-semibold text-slate-700">
-            <a href="#comparativa" className="hover:text-blue-600 transition-colors flex items-center gap-1.5 whitespace-nowrap">
+            <a href="#comparativa" className={c140}>
               <span>vs. CONTPAQi®</span>
               <StatusBadge tone="blue" shape="tag">
                 Alternativa
@@ -68,13 +69,13 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
             <a href="#caracteristicas" className="hover:text-blue-600 transition-colors whitespace-nowrap">
               Módulos Fiscales
             </a>
-            <a href="#calculadora" className="hover:text-blue-600 transition-colors flex items-center gap-1.5 whitespace-nowrap">
+            <a href="#calculadora" className={c140}>
               <span>Calculadora</span>
               <StatusBadge tone="emerald" shape="tag">
                 Ahorro
               </StatusBadge>
             </a>
-            <a href="#precios" className="hover:text-blue-600 transition-colors flex items-center gap-1.5 whitespace-nowrap">
+            <a href="#precios" className={c140}>
               <span>Planes</span>
               <StatusBadge tone="amber" shape="tag">
                 $0 MXN
@@ -93,7 +94,7 @@ export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarP
               <StatusBadge
                 tone="emerald"
                 dot
-                className="hidden 2xl:inline-flex font-mono px-3 py-1 truncate max-w-[180px]"
+                className="hidden 2xl:inline-flex px-3 py-1 truncate max-w-[180px]"
               >
                 Conectado: {user.email?.split('@')[0]}
               </StatusBadge>

@@ -5,6 +5,7 @@ import { CfdiComplementoCartaPortePanel, CfdiComplementoNominaPanel, CfdiComplem
 import { CfdiFacturaStampFooter } from './CfdiFacturaStampFooter';
 import type { useDatosComprobante } from './CfdiFacturaTab';
 import { DatosEmisorReceptor } from './DatosEmisorReceptor';
+import { c42, c70, c8 } from '../../../components/ui/cls';
 
 function formatObjetoImpLabel(objetoImp: string): string {
   if (objetoImp === '01') return '01 (No objeto)';
@@ -64,12 +65,12 @@ export function DatosComprobanteContenido(estado: ReturnType<typeof useDatosComp
             <tr className="bg-slate-100 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
               <th scope="col" className="py-2.5 px-3">Clave ProdServ</th>
               <th scope="col" className="py-2.5 px-3">Descripción del Concepto</th>
-              <th scope="col" className="py-2.5 px-3 text-right">Cantidad</th>
-              <th scope="col" className="py-2.5 px-3 text-right">Valor Unitario</th>
-              <th scope="col" className="py-2.5 px-3 text-right">Importe Subtotal</th>
+              <th scope="col" className={c70}>Cantidad</th>
+              <th scope="col" className={c70}>Valor Unitario</th>
+              <th scope="col" className={c70}>Importe Subtotal</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200">
+          <tbody className={c42}>
             {preview.conceptos.map((concepto, idx) => (
               <tr key={`${concepto.claveProdServ}-${concepto.noIdentificacion || idx}`}>
                 <td className="py-3 px-3 font-mono text-blue-800 font-semibold align-top">
@@ -82,7 +83,7 @@ export function DatosComprobanteContenido(estado: ReturnType<typeof useDatosComp
                 </td>
                 <td className="py-3 px-3 align-top">
                   <div className="font-medium text-slate-900">{concepto.descripcion}</div>
-                  <div className="text-[11px] text-slate-600">
+                  <div className={c8}>
                     {concepto.unidad || 'Unidad'} ({concepto.claveUnidad}){' '}
                     <span aria-hidden="true">•</span> Objeto de impuesto:{' '}
                     {formatObjetoImpLabel(concepto.objetoImp)}

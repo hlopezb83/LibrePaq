@@ -21,6 +21,7 @@ export interface SectionCardProps {
   iconTone?: SectionCardIconTone;
   badge?: React.ReactNode;
   actions?: React.ReactNode;
+  flush?: boolean;
   headerClassName?: string;
   bodyClassName?: string;
   className?: string;
@@ -40,6 +41,7 @@ export function SectionCard({
   iconTone = 'blue',
   badge,
   actions,
+  flush = false,
   headerClassName = '',
   bodyClassName = '',
   className = '',
@@ -54,10 +56,10 @@ export function SectionCard({
     <Wrapper
       id={id}
       aria-labelledby={as === 'section' && title ? titleId : undefined}
-      className={`min-w-0 max-w-full bg-white rounded-2xl border border-slate-300/90 shadow-2xs p-4 sm:p-5 ${className}`.trim()}
+      className={`min-w-0 max-w-full bg-white rounded-2xl border border-slate-300/90 shadow-2xs ${flush ? 'overflow-hidden' : 'p-4 sm:p-5'} ${className}`.trim()}
     >
       {hasHeader && (
-        <div className={`flex flex-wrap items-start sm:items-center justify-between gap-3 ${headerClassName}`.trim()}>
+        <div className={`flex flex-wrap items-start sm:items-center justify-between gap-3 ${flush ? 'px-4 sm:px-5 py-3.5 border-b border-slate-200' : ''} ${headerClassName}`.trim()}>
           <div className="flex items-start sm:items-center gap-3 min-w-[min(240px,100%)] flex-1">
             {icon && (
               <div
@@ -84,7 +86,7 @@ export function SectionCard({
           {actions && <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full min-w-0">{actions}</div>}
         </div>
       )}
-      <div className={`min-w-0 ${hasHeader ? 'mt-4' : ''} ${bodyClassName}`.trim()}>{children}</div>
+      <div className={`min-w-0 ${hasHeader && !flush ? 'mt-4' : ''} ${bodyClassName}`.trim()}>{children}</div>
     </Wrapper>
   );
 }

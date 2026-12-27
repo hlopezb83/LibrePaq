@@ -137,7 +137,7 @@ export function CentroAtajos(estado: ReturnType<typeof useCentroAtajos>) {
 
               {item.targetRoute && (
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-600 font-mono text-[10px]">
+                  <span className="text-slate-600 font-mono text-2xs">
                     Módulo: {item.categoryLabel}
                   </span>
                   <button

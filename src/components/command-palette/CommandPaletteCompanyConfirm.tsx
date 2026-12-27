@@ -23,7 +23,7 @@ export function CommandPaletteCompanyConfirm({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
         {activeCompany && (
           <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-700 space-y-0.5">
-            <span className="text-[10px] font-bold uppercase text-slate-300 block">
+            <span className="text-2xs font-bold uppercase text-slate-300 block">
               Empresa Actual
             </span>
             <span className="font-bold text-slate-100 block truncate">{activeCompany.name}</span>
@@ -33,7 +33,7 @@ export function CommandPaletteCompanyConfirm({
           </div>
         )}
         <div className="p-3 rounded-xl bg-blue-950/60 border-2 border-blue-500 space-y-0.5">
-          <span className="text-[10px] font-bold uppercase text-blue-200 block">
+          <span className="text-2xs font-bold uppercase text-blue-200 block">
             Empresa Destino
           </span>
           <span className="font-bold text-white block truncate">{targetCompany.name}</span>

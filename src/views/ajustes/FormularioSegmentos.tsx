@@ -1,6 +1,7 @@
 import { Layers, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { AlertBanner, Button, Checkbox, EmptyState, FormField, IconButton, InlineConfirm, Input, SectionCard, StatusBadge, TableShell } from '../../components/ui';
 import type { useSegmentosNegocio } from './BusinessSegmentsCard';
+import { c1, c118, c12 } from '../../components/ui/cls';
 
 export function FormularioSegmentos(estado: ReturnType<typeof useSegmentosNegocio>) {
   const {
@@ -87,7 +88,7 @@ export function FormularioSegmentos(estado: ReturnType<typeof useSegmentosNegoci
         )}
 
         {isLoading ? (
-          <p role="status" aria-live="polite" aria-busy="true" className="text-xs text-slate-600">
+          <p role="status" aria-live="polite" aria-busy="true" className={c1}>
             Cargando segmentos...
           </p>
         ) : segments.length === 0 ? (
@@ -107,13 +108,13 @@ export function FormularioSegmentos(estado: ReturnType<typeof useSegmentosNegoci
           >
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
-                <th scope="col" className="py-2 px-3 font-semibold">Código</th>
-                <th scope="col" className="py-2 px-3 font-semibold">Nombre</th>
-                <th scope="col" className="py-2 px-3 font-semibold">Estatus</th>
+                <th scope="col" className={c118}>Código</th>
+                <th scope="col" className={c118}>Nombre</th>
+                <th scope="col" className={c118}>Estatus</th>
                 {!isReadOnly && <th scope="col" className="py-2 px-3 text-right font-semibold">Acciones</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className={c12}>
               {segments.map((seg) => (
                 <tr
                   key={seg.id}

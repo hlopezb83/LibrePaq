@@ -1,6 +1,7 @@
 import { FileCheck2, Landmark, Plus, UploadCloud } from 'lucide-react';
 import { Button, ClearFiltersButton, EmptyState } from '../../components/ui';
 import type { BankStatementTableProps } from './BankStatementTable';
+import { c25 } from '../../components/ui/cls';
 
 type BankStatementEmptyRowProps = Pick<BankStatementTableProps,
   'reconData' | 'showOnlyPending' | 'onClearSearch' | 'onTriggerCsvImport' |
@@ -60,7 +61,7 @@ export function BankStatementEmptyRow({
                   size="sm"
                   variant="secondary"
                   onClick={onOpenPdfImport}
-                  leftIcon={<FileCheck2 className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
+                  leftIcon={<FileCheck2 className={c25} aria-hidden="true" />}
                 >
                   Importar PDF Bancario
                 </Button>

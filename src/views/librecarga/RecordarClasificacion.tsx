@@ -13,7 +13,7 @@ export function RecordarClasificacion({ company, source }: { company: string; so
     enabled: open, retry: false, staleTime: 0, refetchOnWindowFocus: false,
   });
   return (
-    <section className='space-y-3 rounded-lg border border-slate-200 p-3 text-sm'>
+    <section className='space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700'>
       <Button size='sm' variant='secondary' aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? 'Ocultar clasificación' : 'Recordar clasificación'}
       </Button>
@@ -64,8 +64,8 @@ export function FormularioRegla({ origin, rules = [] }: { origin: RuleOrigin; ru
       <p>{segmentId ? 'Solo para el mismo segmento.' : 'Para cualquier segmento.'} Solo en esta empresa y en facturas
         de proveedor. Las notas de crédito y las pólizas existentes quedan intactas.</p>
       <fieldset disabled={save.isPending} className='grid gap-2 sm:grid-cols-2'>
-        <label className='sm:col-span-2'>Clasificar como
-          <select className={input} required value={category} onChange={e => select(e.target.value)}>
+        <label className='sm:col-span-2 font-medium text-slate-700'>Clasificar como
+          <select className={input + ' erp-select-standalone'} required value={category} onChange={e => select(e.target.value)}>
             <option value=''>Elige una categoría</option>
             {Object.entries(classificationLabels).filter(([k]) => k !== 'gastos_terceros').map(([k, label]) =>
               <option key={k} value={k}>{label}</option>)}

@@ -2,6 +2,7 @@ import { Check, Copy, Server } from 'lucide-react';
 import { EmptyState, IconButton, SectionCard, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatShortDate } from '../../lib/formatters';
+import { c12, c153, c26, c34, c93 } from '../../components/ui/cls';
 
 function getSoapStatusTone(estado: string): BadgeTone {
   const upper = estado.trim().toUpperCase();
@@ -35,7 +36,7 @@ export function AjustesSoapHistoryCard({
   return (
     <SectionCard as="div" bodyClassName="space-y-3">
       <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
-        <Server className="w-4 h-4 text-blue-700" aria-hidden="true" />
+        <Server className={c34} aria-hidden="true" />
         Historial de Descargas del SAT con e.firma
       </h3>
       <TableShell
@@ -63,7 +64,7 @@ export function AjustesSoapHistoryCard({
             <th scope="col" className="py-2 px-2.5">Fecha</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className={c12}>
           {(soapRequests ?? []).map((req) => {
             const folioFull = req.idSolicitudSat || '';
             const copied = copiedKey === folioFull;
@@ -73,7 +74,7 @@ export function AjustesSoapHistoryCard({
                 aria-label={`Solicitud SAT ${folioFull}, tipo ${req.tipoSolicitud}, estado ${req.estadoSolicitud}`}
               >
                 <th scope="row" className="py-2 px-2.5 font-mono font-normal text-slate-900 whitespace-nowrap text-left">
-                  <div className="inline-flex items-center gap-1.5">
+                  <div className={c93}>
                     <span title={folioFull}>
                       {req.idSolicitudSat ? `${req.idSolicitudSat.slice(0, 16)}…` : 'Sin folio SAT'}
                     </span>
@@ -84,10 +85,10 @@ export function AjustesSoapHistoryCard({
                         onClick={() => void copy(folioFull, folioFull)}
                         ariaLabel={`Copiar folio SAT ${folioFull}`}
                         title={copied ? 'Folio SAT copiado' : 'Copiar folio completo de solicitud SAT'}
-                        className="text-slate-600 hover:text-blue-700 hover:bg-blue-50"
+                        className={c153}
                         icon={
                           copied ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                            <Check className={c26} aria-hidden="true" />
                           ) : (
                             <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                           )

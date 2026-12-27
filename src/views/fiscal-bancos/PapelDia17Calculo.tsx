@@ -4,6 +4,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { roundArt20Cff } from '../../shared/engine/sat-dyp-formatter';
 import { PapelDia17ParamsForm } from './PapelDia17ParamsForm';
 import type { usePanelDia17 } from './PapelDia17Tab';
+import { c113, c15, c191, c34, c4, c59, c80 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof usePanelDia17>;
 
@@ -34,8 +35,8 @@ export function PapelDia17Calculo({
         <div className="flex items-start gap-2.5 min-w-0">
           <Calculator className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-bold text-slate-900">
+            <div className={c4}>
+              <h2 className={c15}>
                 Papel de Trabajo Fiscal Día 17 — Parámetros de Cálculo ({workpaper.company.regimenFiscal})
               </h2>
               <StatusBadge tone="blue" className="font-mono">
@@ -52,7 +53,7 @@ export function PapelDia17Calculo({
                 </StatusBadge>
               )}
             </div>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className={c59}>
               {isResicoPf
                 ? 'RESICO Persona Física (Art. 113-E LISR): tributa sobre ingresos brutos cobrados; ajusta saldo a favor de IVA o tipo de cambio DOF'
                 : isResico
@@ -73,7 +74,7 @@ export function PapelDia17Calculo({
             disabled={hasUnsavedParams}
             onClick={handleCopySatDyp}
             title={hasUnsavedParams ? unsavedTitle : 'Copiar datos estructurados para llenar el formulario de Declaraciones y Pagos (DyP) en el portal del SAT'}
-            leftIcon={copiedSatDyp ? <Check className="w-4 h-4 text-emerald-700" aria-hidden="true" /> : <Copy className="w-4 h-4 text-slate-600" aria-hidden="true" />}
+            leftIcon={copiedSatDyp ? <Check className="w-4 h-4 text-emerald-700" aria-hidden="true" /> : <Copy className={c113} aria-hidden="true" />}
           >
             <span className={copiedSatDyp ? 'text-emerald-700 font-bold' : ''}>
               {copiedSatDyp ? '¡Copiado para DyP!' : 'Copiar para DyP SAT'}
@@ -86,7 +87,7 @@ export function PapelDia17Calculo({
               disabled={hasUnsavedParams}
               title={hasUnsavedParams ? unsavedTitle : 'Abrir Cédula y Firmas Día 17 para impresión PDF'}
               onClick={() => onOpenDeliverable('DIA17')}
-              leftIcon={<FileText className="w-4 h-4 text-blue-700" aria-hidden="true" />}
+              leftIcon={<FileText className={c34} aria-hidden="true" />}
               className="border-blue-300 text-blue-900"
             >
               Cédula y Firmas Día 17 (PDF)
@@ -119,9 +120,9 @@ export function PapelDia17Calculo({
           busy={genTaxProvisionMutation.isPending}
           confirmLabel={genTaxProvisionMutation.isPending ? 'Contabilizando...' : 'Confirmar Póliza'}
           cancelLabel="Cancelar"
-          className="w-full justify-between"
+          className={c80}
           message={
-            <span className="font-mono text-[11px]">
+            <span className={c191}>
               {unpostedPaidCfdisCount > 0 && (
                 <strong className="block font-sans text-amber-950 mb-0.5">
                   Advertencia: hay {unpostedPaidCfdisCount} CFDI(s) pagado(s) sin póliza contable; los saldos en Balanza (118/208/113) podrían diferir de la Cédula Día 17.

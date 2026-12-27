@@ -5,6 +5,7 @@ import { CfdiSimulatorAmountsSection } from './CfdiSimulatorAmountsSection';
 import { CfdiSimulatorHeader } from './CfdiSimulatorHeader';
 import type { useComprobanteExtranjero } from './CfdiSimulatorModal';
 import { ComprobanteExtranjeroCaptura } from './ComprobanteExtranjeroCaptura';
+import { c148, c6 } from '../../components/ui/cls';
 
 const DEDUCTIBLE_LABELS: Record<number, string> = {
   100: '100% deducible',
@@ -34,7 +35,7 @@ export function ComprobanteExtranjeroContenido(estado: ReturnType<typeof useComp
       iconTone={isForeign ? 'blue' : 'amber'}
       title="Registro de Comprobante Extranjero / Gastos Sin CFDI"
       subtitle={
-        <span className="inline-flex items-center gap-2 flex-wrap">
+        <span className={c148}>
           <StatusBadge tone={derivedPeriod.isDifferentFromActive ? 'amber' : 'blue'} shape="tag">
             {derivedPeriod.isDifferentFromActive
               ? `Afectará ${derivedPeriod.label} · activo ${activePeriodLabel}`
@@ -67,7 +68,7 @@ export function ComprobanteExtranjeroContenido(estado: ReturnType<typeof useComp
         <AlertBanner
           tone="warning"
           action={
-            <div className="flex items-center gap-2">
+            <div className={c6}>
               <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmDiscard(false)}>
                 Seguir editando
               </Button>

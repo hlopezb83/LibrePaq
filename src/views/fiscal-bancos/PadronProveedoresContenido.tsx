@@ -4,6 +4,7 @@ import { Importar69BModal } from './Importar69BModal';
 import { PadronProveedoresForm } from './PadronProveedoresForm';
 import { PadronProveedoresTable } from './PadronProveedoresTable';
 import type { usePanelPadron } from './PadronProveedoresTab';
+import { c1, c130, c15, c188, c193, c78 } from '../../components/ui/cls';
 
 export function PadronProveedoresContenido(estado: ReturnType<typeof usePanelPadron>) {
   const {
@@ -23,13 +24,13 @@ export function PadronProveedoresContenido(estado: ReturnType<typeof usePanelPad
     <div className="space-y-5">
       <SectionCard as="div" bodyClassName="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
-          <div className="flex items-center gap-2.5">
-            <Users className="w-5 h-5 text-blue-700" aria-hidden="true" />
+          <div className={c130}>
+            <Users className={c193} aria-hidden="true" />
             <div>
-              <h2 className="text-sm font-bold text-slate-900">
+              <h2 className={c15}>
                 Padrón Fiscal por RFC, Cuentas Contables Predeterminadas y Lista 69-B SAT
               </h2>
-              <p className="text-xs text-slate-600">
+              <p className={c1}>
                 Asigna la cuenta de gasto/ingreso por proveedor o cliente para que el Contabilizador Automático de CFDIs use cuentas específicas
               </p>
             </div>
@@ -86,7 +87,7 @@ export function PadronProveedoresContenido(estado: ReturnType<typeof usePanelPad
           onReset={resetForm}
         />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className={c188}>
           <div className="flex flex-wrap items-center gap-2 flex-1">
             <div className="w-full sm:w-80">
               <label htmlFor="padron-search" className="visually-hidden">
@@ -108,7 +109,7 @@ export function PadronProveedoresContenido(estado: ReturnType<typeof usePanelPad
               />
             )}
           </div>
-          <span role="status" aria-live="polite" className="text-[11px] font-mono text-slate-600">
+          <span role="status" aria-live="polite" className={c78}>
             Mostrando <strong>{filteredThirdParties.length}</strong> de {thirdParties.length} terceros
           </span>
         </div>

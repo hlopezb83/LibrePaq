@@ -3,6 +3,7 @@ import { BookmarkCheck, Pencil, Play, Trash2 } from 'lucide-react';
 import { Button, EmptyState, IconButton, InlineConfirm, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { PolizaTemplate } from '../../shared/types';
+import { c170, c35, c38, c4 } from '../../components/ui/cls';
 
 interface PolizaTemplatesSavedListProps {
   templates: PolizaTemplate[];
@@ -52,10 +53,10 @@ export function PolizaTemplatesSavedList({
         return (
           <div key={tpl.id} className="p-3 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold text-slate-900">{tpl.name}</span>
+              <div className={c4}>
+                <span className={c38}>{tpl.name}</span>
                 <StatusBadge tone="blue" shape="tag">{tpl.tipo}</StatusBadge>
-                <span className="font-mono tabular-nums text-[11px] text-slate-600">
+                <span className={c170}>
                   {tpl.movementsJson.length} partidas
                   {sumCargo > 0 ? ` · ${formatCurrency(sumCargo)}` : ''}
                   {sumCargoPct > 0 ? ` · ${sumCargoPct}%` : ''}
@@ -67,7 +68,7 @@ export function PolizaTemplatesSavedList({
                 </p>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className={c35}>
               {!isWriteBlocked && (
                 isConfirming ? (
                   <InlineConfirm

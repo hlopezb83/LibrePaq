@@ -2,6 +2,7 @@ import { formatCurrency } from '../../../lib/formatters';
 import { computeDossierBankReconSummary } from '../../../lib/excel-bancarios-cxc-sheets';
 import { TableShell } from '../../../components/ui';
 import type { prepararBancosCartera } from './DeliverableBancosCxcDoc';
+import { c12, c16, c205, c27, c92 } from '../../../components/ui/cls';
 
 type Estado = NonNullable<ReturnType<typeof prepararBancosCartera>>;
 
@@ -36,19 +37,19 @@ export function ConciliacionesDelInforme({
             <div className="px-3 grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono tabular-nums">
               <div className="rounded border border-slate-200 p-2.5 space-y-1 bg-slate-50/50">
                 <div className="font-sans font-bold text-[11px] uppercase text-slate-600">Lado Banco</div>
-                <div className="flex justify-between"><span>Saldo Edo. Cuenta:</span><span>{s.hasCapturedBankBalance ? formatCurrency(s.saldoEstadoCuenta) : 'Por capturar'}</span></div>
-                <div className="flex justify-between"><span>(+) Dep. en Tránsito:</span><span className="text-emerald-800">{formatCurrency(s.cargosContablesEnTransito)}</span></div>
-                <div className="flex justify-between"><span>(-) Pagos en Tránsito:</span><span className="text-red-700">-{formatCurrency(s.abonosContablesEnTransito)}</span></div>
-                <div className="flex justify-between font-bold border-t border-slate-200 pt-1">
+                <div className={c16}><span>Saldo Edo. Cuenta:</span><span>{s.hasCapturedBankBalance ? formatCurrency(s.saldoEstadoCuenta) : 'Por capturar'}</span></div>
+                <div className={c16}><span>(+) Dep. en Tránsito:</span><span className="text-emerald-800">{formatCurrency(s.cargosContablesEnTransito)}</span></div>
+                <div className={c16}><span>(-) Pagos en Tránsito:</span><span className="text-red-700">-{formatCurrency(s.abonosContablesEnTransito)}</span></div>
+                <div className={c92}>
                   <span>(=) Conciliado Banco:</span><span>{s.hasCapturedBankBalance ? formatCurrency(s.saldoConciliadoBanco) : 'Pendiente'}</span>
                 </div>
               </div>
               <div className="rounded border border-slate-200 p-2.5 space-y-1 bg-slate-50/50">
                 <div className="font-sans font-bold text-[11px] uppercase text-slate-600">Lado Libros</div>
-                <div className="flex justify-between"><span>Saldo Final Libros:</span><span>{formatCurrency(s.saldoFinalLibros)}</span></div>
-                <div className="flex justify-between"><span>(+) Dep. Banco No Reg.:</span><span className="text-emerald-800">{formatCurrency(s.depositosBancoNoRegistrados)}</span></div>
-                <div className="flex justify-between"><span>(-) Cargos Banco No Reg.:</span><span className="text-red-700">-{formatCurrency(s.cargosBancoNoRegistrados)}</span></div>
-                <div className="flex justify-between font-bold border-t border-slate-200 pt-1">
+                <div className={c16}><span>Saldo Final Libros:</span><span>{formatCurrency(s.saldoFinalLibros)}</span></div>
+                <div className={c16}><span>(+) Dep. Banco No Reg.:</span><span className="text-emerald-800">{formatCurrency(s.depositosBancoNoRegistrados)}</span></div>
+                <div className={c16}><span>(-) Cargos Banco No Reg.:</span><span className="text-red-700">-{formatCurrency(s.cargosBancoNoRegistrados)}</span></div>
+                <div className={c92}>
                   <span>(=) Conciliado Libros:</span><span>{formatCurrency(s.saldoConciliadoLibros)}</span>
                 </div>
               </div>
@@ -79,11 +80,11 @@ export function ConciliacionesDelInforme({
                       <th scope="col" className="text-left py-1 px-2">Fecha</th>
                       <th scope="col" className="text-left py-1 px-2">Ref. / Póliza</th>
                       <th scope="col" className="text-left py-1 px-2">Concepto</th>
-                      <th scope="col" className="text-right py-1 px-2">Cargo</th>
-                      <th scope="col" className="text-right py-1 px-2">Abono</th>
+                      <th scope="col" className={c205}>Cargo</th>
+                      <th scope="col" className={c205}>Abono</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className={c12}>
                     {visiblePending.map((r, idx) => (
                       <tr key={`${r.origen}-${r.ref}-${idx}`}>
                         <td className="py-1 px-2 font-sans text-slate-700 whitespace-nowrap">{r.origen}</td>
@@ -98,9 +99,9 @@ export function ConciliacionesDelInforme({
                 </TableShell>
                 {hiddenPendingCount > 0 && (
                   <p className="mt-1 text-[11px] font-sans tabular-nums text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
-                    Se muestran <span className="font-mono tabular-nums font-semibold">{visiblePending.length}</span> de{' '}
-                    <span className="font-mono tabular-nums font-semibold">{pendingRows.length}</span> partidas en tránsito (
-                    <span className="font-mono tabular-nums font-semibold">{hiddenPendingCount}</span> partida(s) adicionales fuera de esta vista PDF; consulta el detalle completo en Excel/CSV).
+                    Se muestran <span className={c27}>{visiblePending.length}</span> de{' '}
+                    <span className={c27}>{pendingRows.length}</span> partidas en tránsito (
+                    <span className={c27}>{hiddenPendingCount}</span> partida(s) adicionales fuera de esta vista PDF; consulta el detalle completo en Excel/CSV).
                   </p>
                 )}
               </div>

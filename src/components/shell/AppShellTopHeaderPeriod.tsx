@@ -87,7 +87,7 @@ export function AppShellTopHeaderPeriod({
           value={currentPeriod}
           onChange={(e) => updatePeriod(currentYear, Number(e.target.value))}
           containerClassName="min-w-0 max-w-full"
-          className="text-[11px] sm:text-xs font-bold text-slate-800 bg-transparent border-transparent py-1 pl-1.5 pr-6"
+          className="text-[11px] sm:text-xs font-bold text-slate-800 bg-transparent border-transparent py-1 pl-1.5"
         >
           {MESES_SAT.map((m) => (
             <option key={m.periodo} value={m.periodo}>
@@ -106,7 +106,7 @@ export function AppShellTopHeaderPeriod({
           value={currentYear}
           onChange={(e) => updatePeriod(Number(e.target.value), currentPeriod)}
           containerClassName="shrink-0"
-          className="text-[11px] sm:text-xs font-bold font-mono text-blue-800 bg-transparent border-transparent py-1 pl-1.5 pr-6"
+          className="text-[11px] sm:text-xs font-bold font-mono text-blue-800 bg-transparent border-transparent py-1 pl-1.5"
         >
           {years.map((yr) => (
             <option key={yr} value={yr}>

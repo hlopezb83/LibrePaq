@@ -6,6 +6,7 @@ import { toCents } from '../../shared/engine/invariants-and-math';
 import { InventarioCostoPolizaPreview } from './InventarioCostoPolizaPreview';
 import type { usePanelInventario } from './InventarioCostoTab';
 import { InventarioCostoCaptura } from './InventarioCostoCaptura';
+import { c151, c194, c208, c23 } from '../../components/ui/cls';
 
 export function InventarioCostoContenido(estado: ReturnType<typeof usePanelInventario>) {
   const {
@@ -17,7 +18,7 @@ export function InventarioCostoContenido(estado: ReturnType<typeof usePanelInven
 
   if (isError) {
     return (
-      <div role="alert" className="max-w-lg mx-auto my-8">
+      <div role="alert" className={c194}>
         <EmptyState
           variant="card"
           tone="red"
@@ -57,7 +58,7 @@ export function InventarioCostoContenido(estado: ReturnType<typeof usePanelInven
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className={c151}>
         <KpiCard label="Inventario Inicial" value={formatCurrency(liveCost.initialInventory)} />
         <KpiCard
           label={`${method === 'PERPETUO' ? 'Entradas Almacén' : 'Compras Netas'} (${hasOverride ? 'Manual' : method === 'PERPETUO' ? 'Balanza 115' : 'Balanza 501'})`}
@@ -76,7 +77,7 @@ export function InventarioCostoContenido(estado: ReturnType<typeof usePanelInven
       <SectionCard
         as="div"
         title={
-          <span className="inline-flex flex-wrap items-center gap-2">
+          <span className={c208}>
             <span>Control de Inventarios y Costo de lo Vendido (Art. 39 LISR)</span>
             {isDirty && <StatusBadge tone="amber">Cambios sin guardar</StatusBadge>}
           </span>
@@ -136,7 +137,7 @@ export function InventarioCostoContenido(estado: ReturnType<typeof usePanelInven
             title={data.polizaId ? 'Ya existe una póliza de costo de ventas vinculada en este periodo' : polizaTitle}
             onClick={handlePolizaClick}
             className="max-w-full min-w-0"
-            leftIcon={<Calculator className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+            leftIcon={<Calculator className={c23} aria-hidden="true" />}
           >
             {createPolizaMutation.isPending
               ? 'Registrando...'

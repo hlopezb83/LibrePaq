@@ -2,6 +2,7 @@ import { FileSpreadsheet, Filter, GitMerge, Loader2, Lock, Plus, Printer, Refres
 import { Button, DropdownMenu, SearchInput, SectionCard } from '../../components/ui';
 import { SelectorCuentaBancaria } from './SelectorCuentaBancaria';
 import type { useHerramientasBanco } from './ConciliacionToolbar';
+import { c113, c34, c4, c94 } from '../../components/ui/cls';
 
 export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramientasBanco>) {
   const {
@@ -52,7 +53,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
       </div>
 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={c4}>
           <Button
             variant="secondary"
             aria-pressed={showOnlyPending}
@@ -94,7 +95,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
             {isBusyUpload ? (
               <Loader2 className="w-4 h-4 animate-spin text-blue-600" aria-hidden="true" />
             ) : (
-              <UploadCloud className="w-4 h-4 text-slate-600" aria-hidden="true" />
+              <UploadCloud className={c113} aria-hidden="true" />
             )}
             <span>{isParsingXlsx ? 'Procesando Excel...' : isCsvUploading ? 'Importando...' : 'Importar CSV / TXT / XLSX'}</span>
           </label>}
@@ -106,7 +107,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
               disabled={isWriteLocked || !hasBankAccounts}
               title={isWriteLocked ? lockTitle : !hasBankAccounts ? 'Sin cuenta bancaria 102-*' : 'Importar movimientos desde estado de cuenta bancario PDF'}
               onClick={onOpenPdfImport}
-              leftIcon={<Sparkles className="w-4 h-4 text-blue-700" aria-hidden="true" />}
+              leftIcon={<Sparkles className={c34} aria-hidden="true" />}
               className="border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-blue-800"
             >
               Importar PDF Bancario
@@ -117,7 +118,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
               disabled={isWriteLocked || !hasBankAccounts}
               onClick={onOpenAddLine}
               title={isWriteLocked ? lockTitle : !hasBankAccounts ? 'Sin cuenta bancaria 102-*' : 'Agregar Línea Manual al Estado de Cuenta'}
-              leftIcon={isWriteLocked ? <Lock className="w-4 h-4 text-slate-600" aria-hidden="true" /> : <Plus className="w-4 h-4 text-slate-600" aria-hidden="true" />}
+              leftIcon={isWriteLocked ? <Lock className={c113} aria-hidden="true" /> : <Plus className={c113} aria-hidden="true" />}
             >
               Agregar Línea
             </Button>
@@ -140,7 +141,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
               disabled={!canExport}
               onClick={onPrintPdf}
               title={!canExport ? 'Sin datos de conciliación para imprimir' : 'Imprimir / Guardar PDF Cédula Formal de Conciliación'}
-              leftIcon={<Printer className="w-4 h-4 text-slate-600" aria-hidden="true" />}
+              leftIcon={<Printer className={c113} aria-hidden="true" />}
             >
               PDF
             </Button>
@@ -148,7 +149,7 @@ export function ConciliacionHerramientas(estado: ReturnType<typeof useHerramient
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className={c94}>
           {!estado.nominalUsd && !estado.individualOnly && <div className="hidden lg:contents">
             <Button
               variant="export-outline"

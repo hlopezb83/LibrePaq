@@ -1,6 +1,7 @@
 import { AlertTriangle } from 'lucide-react';
 import { AlertBanner, Button, FormField, Input, ModalShell } from '../../components/ui';
 import type { usePanelRespaldos } from './AjustesRespaldosTab';
+import { c0, c173 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof usePanelRespaldos>;
 
@@ -33,7 +34,7 @@ export function ConfirmacionRestauracion({
           pendingRestore ? (
             <>
               Archivo de <strong className="text-slate-900">{pendingRestore.backupName}</strong> (
-              <span className="font-mono font-semibold">{pendingRestore.backupRfc}</span>)
+              <span className={c173}>{pendingRestore.backupRfc}</span>)
             </>
           ) : undefined
         }
@@ -97,8 +98,8 @@ export function ConfirmacionRestauracion({
             )}
 
             <p className="text-slate-700 leading-relaxed">
-              Se cargarán <strong className="font-mono tabular-nums">{pendingRestore.polCount} pólizas</strong> y{' '}
-              <strong className="font-mono tabular-nums">{pendingRestore.accCount} cuentas</strong>. Los registros actuales de esa empresa serán reemplazados por el estado del respaldo.
+              Se cargarán <strong className={c0}>{pendingRestore.polCount} pólizas</strong> y{' '}
+              <strong className={c0}>{pendingRestore.accCount} cuentas</strong>. Los registros actuales de esa empresa serán reemplazados por el estado del respaldo.
             </p>
           </>
         )}

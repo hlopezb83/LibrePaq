@@ -4,6 +4,7 @@ import { AdminTableEmptyState, Button, IconButton, StatusBadge, TableShell } fro
 import { formatAdminDateTime } from './adminFormatters';
 import type { useHistorialAdmin } from './SuperAdminAuditTab';
 import { getActionBadge, formatMetadataValue, TARGET_TYPE_LABELS, METADATA_KEY_LABELS, formatMetadataSummary } from './formatoAuditoria';
+import { c11, c131, c206, c212, c22, c224, c26, c31, c40, c68, c8 } from '../../components/ui/cls';
 
 export function TablaAuditoria(estado: ReturnType<typeof useHistorialAdmin>) {
   const {
@@ -18,26 +19,26 @@ export function TablaAuditoria(estado: ReturnType<typeof useHistorialAdmin>) {
         tableClassName="border-separate border-spacing-0"
         className="hidden md:block max-h-[65vh]"
       >
-          <thead className="sticky top-0 z-10 bg-slate-50 text-slate-700 font-semibold uppercase tracking-wider text-[11px]">
+          <thead className={c68}>
             <tr>
               <th scope="col" className="py-2.5 px-2.5 border-b border-slate-200 bg-slate-50 w-10"><span className="visually-hidden">Detalles</span></th>
-              <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Fecha / Hora</th>
-              <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Actor</th>
-              <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Acción</th>
-              <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Objetivo</th>
-              <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Resumen</th>
+              <th scope="col" className={c11}>Fecha / Hora</th>
+              <th scope="col" className={c11}>Actor</th>
+              <th scope="col" className={c11}>Acción</th>
+              <th scope="col" className={c11}>Objetivo</th>
+              <th scope="col" className={c11}>Resumen</th>
             </tr>
           </thead>
           <tbody className="text-slate-800">
             {isLoading && logs.length === 0 ? (
               [0, 1, 2, 3].map((idx) => (
-                <tr key={idx} aria-hidden="true" className="animate-pulse motion-reduce:animate-none">
+                <tr key={idx} aria-hidden="true" className={c206}>
                   <td className="py-3 px-2.5 border-b border-slate-200"><div className="h-5 w-5 rounded bg-slate-200 mx-auto" /></td>
-                  <td className="py-3 px-3.5 border-b border-slate-200"><div className="h-3.5 w-28 rounded bg-slate-200" /></td>
-                  <td className="py-3 px-3.5 border-b border-slate-200"><div className="h-3.5 w-36 rounded bg-slate-200" /></td>
-                  <td className="py-3 px-3.5 border-b border-slate-200"><div className="h-5 w-28 rounded-full bg-slate-200" /></td>
-                  <td className="py-3 px-3.5 border-b border-slate-200"><div className="h-3.5 w-20 rounded bg-slate-200" /></td>
-                  <td className="py-3 px-3.5 border-b border-slate-200"><div className="h-3.5 w-48 rounded bg-slate-200" /></td>
+                  <td className={c40}><div className="h-3.5 w-28 rounded bg-slate-200" /></td>
+                  <td className={c40}><div className="h-3.5 w-36 rounded bg-slate-200" /></td>
+                  <td className={c40}><div className="h-5 w-28 rounded-full bg-slate-200" /></td>
+                  <td className={c40}><div className="h-3.5 w-20 rounded bg-slate-200" /></td>
+                  <td className={c40}><div className="h-3.5 w-48 rounded bg-slate-200" /></td>
                 </tr>
               ))
             ) : logs.length === 0 ? (
@@ -67,40 +68,40 @@ export function TablaAuditoria(estado: ReturnType<typeof useHistorialAdmin>) {
                           icon={isExpanded ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
                         />
                       </td>
-                      <th scope="row" className="py-2.5 px-3.5 font-mono text-[11px] font-semibold text-slate-900 whitespace-nowrap text-left border-b border-slate-200">{formatAdminDateTime(entry.createdAt, true)}</th>
-                      <td className="py-2.5 px-3.5 border-b border-slate-200">
-                        <p className="font-semibold text-slate-900">{entry.actorEmail}</p>
-                        {entry.actorUserId && <p className="font-mono text-[11px] text-slate-600">{entry.actorUserId}</p>}
+                      <th scope="row" className="py-2.5 px-3.5 font-mono text-xs font-semibold text-slate-900 whitespace-nowrap text-left border-b border-slate-200">{formatAdminDateTime(entry.createdAt, true)}</th>
+                      <td className={c212}>
+                        <p className={c22}>{entry.actorEmail}</p>
+                        {entry.actorUserId && <p className={c31}>{entry.actorUserId}</p>}
                       </td>
                       <td className="py-2.5 px-3.5 whitespace-nowrap border-b border-slate-200">
                         <span title={entry.action}>
                           <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
                         </span>
                       </td>
-                      <td className="py-2.5 px-3.5 border-b border-slate-200">
-                        <span className="font-semibold text-slate-800">{TARGET_TYPE_LABELS[entry.targetType] ?? entry.targetType}</span>
-                        {entry.targetId && <p className="font-mono text-[11px] text-slate-600">{entry.targetId}</p>}
+                      <td className={c212}>
+                        <span className={c131}>{TARGET_TYPE_LABELS[entry.targetType] ?? entry.targetType}</span>
+                        {entry.targetId && <p className={c31}>{entry.targetId}</p>}
                       </td>
-                      <td className="py-2.5 px-3.5 max-w-md border-b border-slate-200"><p className="text-[11px] text-slate-700 line-clamp-2" title={summary}>{summary}</p></td>
+                      <td className="py-2.5 px-3.5 max-w-md border-b border-slate-200"><p className="text-xs text-slate-700 line-clamp-2" title={summary}>{summary}</p></td>
                     </tr>
                     {isExpanded && (
                       <tr id={`audit-meta-${entry.id}`} className="bg-slate-50/90">
                         <td colSpan={6} className="px-4 py-3 border-b border-slate-200">
-                          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                          <div className={c224}>
                             <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Metadatos completos ({entry.action})</span>
                             {entry.targetId && (
                               <Button
                                 size="sm"
                                 variant="secondary"
                                 onClick={() => void copyTargetId(entry.targetId as string, entry.id)}
-                                leftIcon={copiedTargetId === entry.id ? <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+                                leftIcon={copiedTargetId === entry.id ? <Check className={c26} aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                               >
                                 {copiedTargetId === entry.id ? 'ID copiado' : 'Copiar ID objetivo'}
                               </Button>
                             )}
                           </div>
                           {metadataEntries.length === 0 ? (
-                            <p className="text-[11px] text-slate-600">Sin metadatos adicionales registrados.</p>
+                            <p className={c8}>Sin metadatos adicionales registrados.</p>
                           ) : (
                             <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1.5 text-[11px]">
                               {metadataEntries.map(([k, v]) => (

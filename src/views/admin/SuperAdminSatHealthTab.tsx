@@ -5,6 +5,7 @@ import { AdminSatFielTable } from './AdminSatFielTable';
 import { AdminSatRequestsTable } from './AdminSatRequestsTable';
 import { formatAdminDateTime } from './adminFormatters';
 import { SuperAdminAlertsPanel } from './SuperAdminAlertsPanel';
+import { c111, c19, c195, c59 } from '../../components/ui/cls';
 
 export interface SuperAdminSatHealthTabProps {
   satHealth?: AdminSatHealthResponse;
@@ -80,13 +81,13 @@ export function SuperAdminSatHealthTab({
         />
       )}
       <SectionCard as="div" bodyClassName="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className={c195}>
           <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <h2 className={c19}>
               <ShieldAlert className="w-5 h-5 text-blue-600" aria-hidden="true" />
               Monitor de Salud SAT y Vigencia e.firma (FIEL)
             </h2>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className={c59}>
               Telemetría de descargas masivas CFDI (últimos 7 días) y alertas de vencimiento de certificados
               {satHealth?.checkedAtIso ? ` · Verificado: ${formatAdminDateTime(satHealth.checkedAtIso)}` : ''}
             </p>
@@ -117,7 +118,7 @@ export function SuperAdminSatHealthTab({
           <LoadingState title="Analizando solicitudes SAT y certificados e.firma..." />
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className={c111}>
           {kpis.map((kpi) => {
             const Icon = kpi.icon;
             return (

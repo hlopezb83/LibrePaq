@@ -46,15 +46,7 @@
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-      media="print"
-      onload="this.media='all'"
     />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-      />
-    </noscript>
     <style>
       @keyframes lp-indeterminate {
         0% { transform: translateX(-100%); }
@@ -75,9 +67,26 @@
   <body class="text-slate-900 antialiased selection:bg-blue-600 selection:text-white">
     <div id="root">
       <div style="position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#2563eb,#06b6d4,#4f46e5);z-index:9999;"></div>
-      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0A1120;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;">
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0A1120;color:#f8fafc;font-family:Inter,system-ui,-apple-system,sans-serif;">
         <div style="display:flex;align-items:center;gap:12px;">
-          <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#06b6d4);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#fff;box-shadow:0 8px 20px rgba(6,182,212,0.3);">LP</div>
+          <svg width="40" height="40" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0;filter:drop-shadow(0 8px 20px rgba(6,182,212,0.28));">
+            <defs>
+              <linearGradient id="lp-boot-bg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#1E40AF" />
+                <stop offset="50%" stop-color="#2563EB" />
+                <stop offset="100%" stop-color="#0284C7" />
+              </linearGradient>
+              <linearGradient id="lp-boot-p" x1="20" y1="11" x2="36" y2="25" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#38BDF8" />
+                <stop offset="100%" stop-color="#7DD3FC" />
+              </linearGradient>
+            </defs>
+            <rect width="48" height="48" rx="13" fill="url(#lp-boot-bg)" />
+            <rect width="46" height="46" x="1" y="1" rx="12" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+            <path d="M 15 13.5 C 15 12.1 16.1 11 17.5 11 L 19.5 11 C 20.9 11 22 12.1 22 13.5 L 22 29.5 L 32.5 29.5 C 33.9 29.5 35 30.6 35 32 C 35 33.4 33.9 34.5 32.5 34.5 L 17.5 34.5 C 16.1 34.5 15 33.4 15 32 Z" fill="#FFFFFF" />
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M 22 11 L 28.5 11 C 32.6 11 35.5 13.9 35.5 18 C 35.5 22.1 32.6 25 28.5 25 L 22 25 Z M 26 15 L 28 15 C 29.9 15 31.5 16.3 31.5 18 C 31.5 19.7 29.9 21 28 21 L 26 21 Z" fill="url(#lp-boot-p)" />
+            <circle cx="36.5" cy="11.5" r="3.2" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5" />
+          </svg>
           <span style="font-size:20px;font-weight:800;letter-spacing:-0.02em;">LibrePaq <span style="color:#38bdf8;">Pro</span></span>
         </div>
         <div style="margin-top:16px;width:160px;height:3px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;">

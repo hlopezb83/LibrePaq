@@ -6,8 +6,9 @@ import {previewNext,type NextDiary,type NextDetail} from '../../lib/rebuild-next
 import {createTransfer,crossesMonth,transitAccounts,transferAmount,transferTarget,usesDollars} from '../../lib/rebuild-bank-transfer';
 import {formatAmount} from '../../shared/rebuild-comparison';
 import type {ProposedPayment} from './AplicacionCartera';
+import { c2 } from '../../components/ui/cls';
 
-const field='block w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 function title(from:string,to:string) {
   return from===to?'Traspaso entre cuentas propias':from==='USD'?'Venta de dólares':'Compra de dólares';
 }
@@ -72,7 +73,7 @@ export function TraspasoApertura({opening:x,onReady,children}:Props){
         <p>El banco de origen registra la salida el {out.date} y el de destino recibe el dinero el {into.date}.
           Se prepararán dos pólizas vinculadas. Adjunta el comprobante exclusivo de la operación en el mes de salida.</p>
         {candidates.length?<label className="block">Auxiliar de fondos en tránsito
-          <select name="transferTransit" className={field} value={via} onChange={e=>{setVia(e.target.value);clear();}}>
+          <select name="transferTransit" className={field + ' erp-select-standalone'} value={via} onChange={e=>{setVia(e.target.value);clear();}}>
             <option value="">Elige el auxiliar autorizado por el despacho</option>
             {candidates.map(a=><option key={a.id} value={a.id}>{a.code} · {a.name} · MXN</option>)}
           </select></label>:<p role="alert">Falta un auxiliar disponible. Pide al despacho revisar el catálogo de esta apertura.
@@ -85,7 +86,7 @@ export function TraspasoApertura({opening:x,onReady,children}:Props){
         {paid?<p role="status">{title(out.currency,into.currency)} por {formatAmount(paid)} MXN. Las comisiones se registran por separado.</p>:
           <p role="alert">Verifica el tipo de cambio. Ambos importes deben coincidir al centavo en pesos.</p>}
         {!transit && out.date!==into.date && <p>La póliza se registra el {out.date}. El ingreso del {into.date} se conserva como evidencia.</p>}
-        <label className="block"><input name="transferVerified" type="checkbox" checked={verified} disabled={!valid}
+        <label className="block"><input className={c2} name="transferVerified" type="checkbox" checked={verified} disabled={!valid}
           onChange={e=>{clear();check(e.target.checked);}}/> Comprobé la titularidad de las dos cuentas, las fechas,
           los importes y el tipo de cambio en el soporte del traspaso.
           {transit && ' Confirmo el auxiliar de tránsito y la fecha de cada póliza.'}</label>

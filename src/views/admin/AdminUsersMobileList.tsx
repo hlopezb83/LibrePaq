@@ -5,6 +5,7 @@ import { AdminUserRoleControl, AdminUserStatusControl } from './AdminUserRowActi
 import { AdminUserWhatsAppAction } from './AdminUserWhatsAppAction';
 import type { AdminUserQuotaTarget } from './AdminUserQuotaModal';
 import { formatAdminDate } from './adminFormatters';
+import { c35, c98 } from '../../components/ui/cls';
 
 interface AdminUsersMobileListProps {
   users: AdminUserSummary[];
@@ -78,7 +79,7 @@ export function AdminUsersMobileList({
                     variant="ghost"
                     onClick={() => onCopyEmail(u.email, u.id)}
                     ariaLabel={`Copiar correo ${u.email}`}
-                    icon={copiedEmail === u.id ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
+                    icon={copiedEmail === u.id ? <Check className={c98} aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
                   />
                 </div>
                 <AdminUserWhatsAppAction user={u} copiedKey={copiedEmail} onCopyPhone={onCopyEmail} />
@@ -91,7 +92,7 @@ export function AdminUsersMobileList({
               </StatusBadge>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className={c35}>
               {currentRole === 'SUPERADMIN' ? (
                 <StatusBadge tone="amber" icon={<Crown className="w-3 h-3" aria-hidden="true" />}>SuperAdmin</StatusBadge>
               ) : (

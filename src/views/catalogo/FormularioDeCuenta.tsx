@@ -6,6 +6,7 @@ import { SatGroupCodePicker } from './SatGroupCodePicker';
 import type { useEdicionDeCuenta } from './AccountEditorModal';
 import { parseSaldoInicial } from './account-editor.rules';
 import { JerarquiaDeCuenta } from './JerarquiaDeCuenta';
+import { c151, c80 } from '../../components/ui/cls';
 
 const ACCOUNT_TYPES: ReadonlyArray<{ value: AccountType; label: string }> = [
   { value: 'ACTIVO', label: 'ACTIVO' },
@@ -67,7 +68,7 @@ export function FormularioDeCuenta(estado: ReturnType<typeof useEdicionDeCuenta>
             confirmLabel="Descartar y cerrar"
             onCancel={() => setShowDiscardConfirm(false)}
             onConfirm={() => { setShowDiscardConfirm(false); onClose(); }}
-            className="w-full justify-between"
+            className={c80}
           />
         )}
         {hasBlockedAffectableParent && selectedParent && (
@@ -117,7 +118,7 @@ export function FormularioDeCuenta(estado: ReturnType<typeof useEdicionDeCuenta>
           }}
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className={c151}>
           <FormField label="Rubro Contable" htmlFor="acc-type">
             <Select id="acc-type" value={type} onChange={(e) => setType(e.target.value as AccountType)}>
               {ACCOUNT_TYPES.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}

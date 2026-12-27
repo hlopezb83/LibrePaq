@@ -14,6 +14,7 @@ import {
 import { Button, PageHeader, StatusBadge, getButtonClasses } from '../../components/ui';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { Company } from '../../shared/types';
+import { c25 } from '../../components/ui/cls';
 
 export interface DashboardHeaderBarProps {
   company: Company;
@@ -120,7 +121,7 @@ export function DashboardHeaderBar({
         isReadOnlyClient ? (
           <>
             <Link to="/reportes" className={getButtonClasses('secondary', 'md')}>
-              <FileSpreadsheet className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
+              <FileSpreadsheet className={c25} aria-hidden="true" />
               <span>Estados Financieros</span>
             </Link>
             {onOpenDeliverables ? (
@@ -146,7 +147,7 @@ export function DashboardHeaderBar({
         ) : (
           <>
             <Link to="/add" className={getButtonClasses('secondary', 'md')}>
-              <FileCode2 className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
+              <FileCode2 className={c25} aria-hidden="true" />
               <span>Bóveda ADD ({cfdisPendientesCount} pendientes)</span>
             </Link>
             <Link

@@ -15,6 +15,7 @@ import { approvedSupports, eligibleTransferSupport } from '../../lib/rebuild-nex
 import { ComisionIndependiente } from './ComisionIndependiente';
 
 import { Partidas, line } from './PartidasApertura';
+import { c2, c39 } from '../../components/ui/cls';
 
 const steps={prepare:'Preparar propuesta',review:'Revisar para el titular',approve:'Autorizar operación',reject:'Devolver propuesta'};
 export const kindText={entry:'Ajuste de diario',close:'Cierre y apertura siguiente'};
@@ -33,7 +34,7 @@ export function entryLabel(d?:NextDetail|null) {
   if(d?.payment?.kind==='standalone') return feeLabel;
   return d?.payment?'Aplicación de cartera':kindText.entry;
 }
-const field='block w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 
 export function Accion({x,send}:{x:NextDiary;send:(cmd:NextCommand)=>void}) {
   const allowed=nextSteps(x);
@@ -83,7 +84,7 @@ export function Accion({x,send}:{x:NextDiary;send:(cmd:NextCommand)=>void}) {
         {correction?<div className="space-y-2">
           <h4 className="font-semibold">{correctionLabel}</h4>
           <label>CFDI del ejercicio anterior
-            <select className={field} name="satCorrection" value={observation} onChange={e=>{setObservation(e.target.value);setDoc('');}}>
+            <select className={field + ' erp-select-standalone'} name="satCorrection" value={observation} onChange={e=>{setObservation(e.target.value);setDoc('');}}>
               <option value="">Selecciona el comprobante</option>
               {x.satOptions?.map(({adjustSat:a})=><option key={a.observation} value={a.observation}>{a.uuid} · IVA {a.amount} MXN</option>)}
             </select>
@@ -95,7 +96,7 @@ export function Accion({x,send}:{x:NextDiary;send:(cmd:NextCommand)=>void}) {
           {option && date && <Movimientos x={x} d={{...option,date,period:month!}}/>}
         </div>:<>
         <label className="block">Operación del ejercicio
-          <select name="nextKind" className={field} value={kind} onChange={e=>{setKind(e.target.value);setPlan(undefined);setRate('');setChecked(false);setProposal(undefined);setDoc('');setReason('');}}>
+          <select name="nextKind" className={field + ' erp-select-standalone'} value={kind} onChange={e=>{setKind(e.target.value);setPlan(undefined);setRate('');setChecked(false);setProposal(undefined);setDoc('');setReason('');}}>
             <option value="entry">{kindText.entry}</option>
             {x.bankLines.some(l=>l.amount.startsWith('-')) && <option value="standalone">{feeLabel}</option>}
             {x.bankLines.some(l=>l.amount.startsWith('-')) && x.bankLines.some(l=>!l.amount.startsWith('-')) &&
@@ -124,13 +125,13 @@ export function Accion({x,send}:{x:NextDiary;send:(cmd:NextCommand)=>void}) {
               onChange={e=>{setDate(e.target.value);setAdjust(false);}}/>
           </label>
           {date===x.year+'-12-31' && <label className="block">
-            <input name="nextAdjustment" type="checkbox" checked={adjust} onChange={e=>setAdjust(e.target.checked)}/> Ajuste de periodo 13
+            <input className={c2} name="nextAdjustment" type="checkbox" checked={adjust} onChange={e=>setAdjust(e.target.checked)}/> Ajuste de periodo 13
           </label>}
           <Partidas x={x} lines={lines} update={setLines}/>
         </>}
         </>}
         {!mandates && (!pay || proposal) && <><label className="block">Soporte del expediente {close && 'de diciembre'}{pay && 'del mes del pago'}
-          <select className={field} name="nextDocument" value={doc} onChange={e=>{setDoc(e.target.value);setChecked(false);}}>
+          <select className={field + ' erp-select-standalone'} name="nextDocument" value={doc} onChange={e=>{setDoc(e.target.value);setChecked(false);}}>
             <option value="">Selecciona un soporte</option>
             {documents.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}
           </select>
@@ -140,11 +141,11 @@ export function Accion({x,send}:{x:NextDiary;send:(cmd:NextCommand)=>void}) {
         {!documents.length && <p>Agrega el soporte fiscal del periodo y después actualiza el diario.</p>}</>}
       </>}
       {x.pending?.detail.adjustSat && allowed.includes('approve') && <label className="block">
-        <input name="satVerified" type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>
+        <input className={c2} name="satVerified" type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>
         {' '}Verifiqué la cancelación definitiva, el dictamen original, el soporte del ajuste y sus partidas. Queda pendiente la resolución fiscal.
       </label>}
       {reviewing && allowed.includes('approve') && <label className="block">
-        <input name="mandateVerified" type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>
+        <input className={c2} name="mandateVerified" type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>
         {' '}Verifiqué cada instrucción, su soporte y el tratamiento contable y fiscal de los fondos de terceros.
       </label>}
       <label className="block">Concepto o motivo de la decisión
@@ -156,7 +157,7 @@ export function Accion({x,send}:{x:NextDiary;send:(cmd:NextCommand)=>void}) {
       <p>{steps[choice.step]} · {preparing?operation:reviewLabel} · {x.year} · Revisión {x.revision}</p>
       <Button onClick={()=>setChoice(undefined)}>Volver</Button>{' '}
       <Button variant="primary" onClick={()=>send(choice)}>Confirmar en el diario de prueba</Button>
-    </div>:<div className="flex flex-wrap gap-2">
+    </div>:<div className={c39}>
       {allowed.map(s=><Button key={s} disabled={!valid || (!!(reviewing || x.pending?.detail.adjustSat) && s==='approve' && !checked)} onClick={()=>choose(s)}>{correction && preparing?'Enviar ajuste a revisión':mandates?'Enviar encargos a revisión':refund?'Enviar reembolso a revisión':transfer?'Enviar traspaso a revisión':independent?'Enviar comisión a revisión':pay?'Enviar aplicación a revisión':steps[s]}</Button>)}
     </div>}
   </div>;

@@ -5,6 +5,7 @@ import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge, TableShell }
 import { formatCurrency } from '../../../lib/formatters';
 import { fromCents, sumCents } from '../../../shared/accounting-engine';
 import type { usePolizaComprobante } from './CfdiPolizaTab';
+import { c1, c108, c34, c42, c51, c70 } from '../../../components/ui/cls';
 
 export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaComprobante>) {
   const {
@@ -34,14 +35,14 @@ export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaCo
       </p>}
       <div className="flex items-center justify-between border-b border-slate-200 pb-3 flex-wrap gap-2">
         <div>
-          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Scale className="w-4 h-4 text-blue-700" aria-hidden="true" />
+          <h3 className={c108}>
+            <Scale className={c34} aria-hidden="true" />
             {estado.bankReview && savedPoliza ? `Póliza ${savedPoliza.tipo}-${savedPoliza.folio}` : headingLabel}
           </h3>
-          {estado.bankReview && savedPoliza ? <p className="text-xs text-slate-600">{savedPoliza.fecha.slice(0, 10)} · Periodo {savedPoliza.periodo} de {savedPoliza.ejercicio}</p> :
-            <p className="text-xs text-slate-600">Reglas fiscales NIF A-2 y Anexo 24: cargos y abonos balanceados al centavo.</p>}
+          {estado.bankReview && savedPoliza ? <p className={c1}>{savedPoliza.fecha.slice(0, 10)} · Periodo {savedPoliza.periodo} de {savedPoliza.ejercicio}</p> :
+            <p className={c1}>Reglas fiscales NIF A-2 y Anexo 24: cargos y abonos balanceados al centavo.</p>}
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className={c51}>
           {activeType && !estado.bankReview && (
             <StatusBadge tone="blue" className="font-mono">
               {cfdi.polizaId ? `Póliza ${activeType}` : `Tipo Sugerido: ${activeType}`}
@@ -87,15 +88,15 @@ export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaCo
                   <th scope="col" className="py-2.5 px-3">
                     Referencia / Concepto Movimiento
                   </th>
-                  <th scope="col" className="py-2.5 px-3 text-right">
+                  <th scope="col" className={c70}>
                     Cargo (Debe)
                   </th>
-                  <th scope="col" className="py-2.5 px-3 text-right">
+                  <th scope="col" className={c70}>
                     Abono (Haber)
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className={c42}>
                 {activeMovements.map((m, idx) => (
                   <tr key={idx} className="hover:bg-blue-50/20">
                     <td className="py-2.5 px-3 font-mono font-bold text-blue-900">

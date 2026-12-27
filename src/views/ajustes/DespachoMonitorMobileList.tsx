@@ -2,6 +2,7 @@ import { ArrowRight, CheckCircle2, FileCode2, KeyRound, Landmark, Lock, LockOpen
 import { Button, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { DespachoClientHealthRow, FielTrafficLightStatus } from '../../lib/despacho-monitor.types';
+import { c112, c166, c31, c33, c35, c98 } from '../../components/ui/cls';
 
 export interface DespachoMonitorMobileListProps {
   rows: DespachoClientHealthRow[];
@@ -41,13 +42,13 @@ export function DespachoMonitorMobileList({
                     </StatusBadge>
                   )}
                 </div>
-                <div className="font-mono text-[11px] text-slate-600">{row.rfc}</div>
+                <div className={c31}>{row.rfc}</div>
               </div>
               {renderOverallPill(row.overallTrafficLight)}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 font-mono tabular-nums text-[11px]">
-              <span className="font-bold text-slate-800">
+              <span className={c112}>
                 P{String(row.periodo).padStart(2, '0')}/{row.ejercicio}
               </span>
               {row.periodLockStatus === 'BLOQUEADO_SAT' ? (
@@ -65,11 +66,11 @@ export function DespachoMonitorMobileList({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] bg-slate-50 border border-slate-200 rounded-xl p-2.5">
               <div>
                 <span className="text-slate-600 block">CFDIs Pend.</span>
-                <strong className="font-mono tabular-nums text-slate-900">{row.pendingCfdisCount}</strong>
+                <strong className={c33}>{row.pendingCfdisCount}</strong>
               </div>
               <div>
                 <span className="text-slate-600 block">Bancos Pend.</span>
-                <strong className="font-mono tabular-nums text-slate-900">{row.pendingBankLinesCount}</strong>
+                <strong className={c33}>{row.pendingBankLinesCount}</strong>
               </div>
               <div>
                 <span className="text-slate-600 block">Día 17 estimado</span>
@@ -84,12 +85,12 @@ export function DespachoMonitorMobileList({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className={c35}>
               <Button
                 size="sm"
                 variant="secondary"
                 onClick={() => onDrillDown(row, 'ADD')}
-                leftIcon={<FileCode2 className="w-3 h-3 text-blue-700" aria-hidden="true" />}
+                leftIcon={<FileCode2 className={c166} aria-hidden="true" />}
               >
                 CFDIs
               </Button>
@@ -97,7 +98,7 @@ export function DespachoMonitorMobileList({
                 size="sm"
                 variant="secondary"
                 onClick={() => onDrillDown(row, 'DIA17')}
-                leftIcon={<Landmark className="w-3 h-3 text-emerald-700" aria-hidden="true" />}
+                leftIcon={<Landmark className={c98} aria-hidden="true" />}
               >
                 Bancos / Día 17
               </Button>

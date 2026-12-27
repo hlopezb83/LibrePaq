@@ -72,7 +72,7 @@ export function ReportesHeaderBar({
     activeTab === 'ANEXO24' ||
     activeTab === 'ENTREGABLES' ||
     activeTab === 'AUXILIARES';
-  const hideCsvButton = isReadOnlyClient && (activeTab === 'BALANZA' || isBalanzaFallbackCsv);
+  const hideCsvButton = activeTab === 'BALANZA' || (isReadOnlyClient && isBalanzaFallbackCsv);
   const csvButtonLabel = isBalanzaFallbackCsv
     ? 'Balanza (.CSV)'
     : activeTab === 'ANUAL'

@@ -5,6 +5,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { formatSerieFolio } from '../../lib/services/cfdi-display.helpers';
 import type { useTablaCfdi } from './CfdiTable';
 import { TablaCfdiVacia } from './TablaCfdiVacia';
+import { c146 } from '../../components/ui/cls';
 
 export function TablaCfdiContenido(estado: ReturnType<typeof useTablaCfdi>) {
   const {
@@ -62,7 +63,7 @@ export function TablaCfdiContenido(estado: ReturnType<typeof useTablaCfdi>) {
             </tr>
           ))}
         </thead>
-        <tbody className="divide-y divide-slate-100 text-xs">
+        <tbody className={c146}>
           {isLoading ? (
             <tr>
               <td colSpan={columns.length} className="py-12 text-center text-slate-600 font-medium">
@@ -138,7 +139,7 @@ export function TablaCfdiContenido(estado: ReturnType<typeof useTablaCfdi>) {
                 className="py-2.5 px-1.5 xl:px-2 font-sans text-right uppercase tracking-wider text-slate-700"
               >
                 <div>Totales Visibles ({count} CFDIs):</div>
-                <span className="block text-[10px] font-normal normal-case tracking-normal text-slate-600">
+                <span className="block text-[11px] font-normal normal-case tracking-normal text-slate-600">
                   Vigente convertido a MXN (resta Notas de Crédito E; excluye Cancelados, Tipo P y T)
                 </span>
               </td>

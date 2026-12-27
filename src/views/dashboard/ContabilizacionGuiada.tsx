@@ -3,6 +3,7 @@ import { ArrowRight, Sparkles } from 'lucide-react';
 import { Button, SectionCard, StatusBadge } from '../../components/ui';
 import type { useComprobantesPendientes } from './DashboardAddAutomationSection';
 import { PendientesDePoliza } from './PendientesDePoliza';
+import { c0, c25 } from '../../components/ui/cls';
 
 export function ContabilizacionGuiada(estado: ReturnType<typeof useComprobantesPendientes>) {
   const {
@@ -18,7 +19,7 @@ export function ContabilizacionGuiada(estado: ReturnType<typeof useComprobantesP
       title="Contabilizador Automático ADD (CFDI 4.0)"
       badge={
         totalPending > 0 ? (
-          <StatusBadge tone="amber" className="font-mono tabular-nums">
+          <StatusBadge tone="amber" className={c0}>
             {totalPending} {totalPending === 1 ? 'pendiente' : 'pendientes'}
           </StatusBadge>
         ) : undefined
@@ -49,7 +50,7 @@ export function ContabilizacionGuiada(estado: ReturnType<typeof useComprobantesP
                   : `Contabilizar lote de ${pendingCfdis.length} CFDIs pendientes`
               }
               onClick={() => onBatchAutoPoliza(pendingCfdis.map((c) => c.id))}
-              leftIcon={<Sparkles className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
+              leftIcon={<Sparkles className={c25} aria-hidden="true" />}
             >
               {isBatchPending ? 'Contabilizando...' : `Contabilizar lote (${pendingCfdis.length})`}
             </Button>

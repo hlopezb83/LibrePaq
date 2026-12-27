@@ -3,6 +3,7 @@ import { AccountPickerCombobox } from '../../components/account-picker/AccountPi
 import { FormField, Input, Select } from '../../components/ui';
 import type { AccountingRuleDirection } from '../../shared/types/accounting-rules.types';
 import type { useReglasContables } from './AccountingRulesCard';
+import { c0 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof useReglasContables>;
 
@@ -99,7 +100,7 @@ export function CriteriosRegla({
               aria-invalid={Boolean(deductibleError)}
               onWheel={(e) => e.currentTarget.blur()}
               onChange={(e) => setDeductiblePct(Number(e.target.value))}
-              className="font-mono tabular-nums"
+              className={c0}
             />
           </FormField>
           <FormField htmlFor="rule-priority" label="Prioridad (1=↑)" error={priorityError}>
@@ -113,7 +114,7 @@ export function CriteriosRegla({
               onWheel={(e) => e.currentTarget.blur()}
               value={priority}
               onChange={(e) => setPriority(Number(e.target.value))}
-              className="font-mono tabular-nums"
+              className={c0}
             />
           </FormField>
         </div>

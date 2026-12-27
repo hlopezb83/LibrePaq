@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { AlertBanner, Button } from '../../components/ui';
 import type { DiotBatchValidationWarning } from '../../shared/engine/diot-txt';
+import { c221 } from '../../components/ui/cls';
 
 export interface DiotStatusBannersProps {
   efosCount: number;
@@ -73,7 +74,7 @@ export function DiotStatusBanners({
           tone="warning"
           title={`${batchWarnings.length} advertencia(s) de validación DIOT (Layout 54 campos, EFOS / Extranjeros)`}
         >
-          <ul className="list-disc pl-4 text-[11px] space-y-0.5">
+          <ul className={c221}>
             {(showAllWarnings ? batchWarnings : batchWarnings.slice(0, 5)).map((w, idx) => (
               <li key={`${w.rfc}-${idx}`}>
                 <strong className="font-mono">{w.rfc}</strong> ({w.nombre}): {w.message}

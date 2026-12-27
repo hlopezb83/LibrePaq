@@ -26,7 +26,7 @@ export function ConfirmarDiferenciaUsd({
       cancelLabel="Cancelar"
       className="w-full justify-between mt-2"
       message={
-        <span className="font-mono text-[11px]">
+        <span className="font-mono tabular-nums text-xs">
           {existingExchangePoliza ? `Ya existe póliza #${existingExchangePoliza.folio}. ` : ''}
           {isUtilidad
             ? `Debe: Clientes/Bancos USD (${formatCurrency(diffAmt)}) · Haber: 702-01 Utilidad Cambiaria (${formatCurrency(diffAmt)})`

@@ -1,6 +1,7 @@
 import { CloudDownload, CheckCircle2, SearchX, UploadCloud } from 'lucide-react';
 import { Button, EmptyState } from '../../components/ui';
 import type { useTablaCfdi } from './CfdiTable';
+import { c24 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof useTablaCfdi>;
 
@@ -80,7 +81,7 @@ export function TablaCfdiVacia({
                   size="md"
                   onClick={props.onUploadXmlClick}
                   leftIcon={
-                    <UploadCloud className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+                    <UploadCloud className={c24} aria-hidden="true" />
                   }
                 >
                   Subir XMLs o ZIP

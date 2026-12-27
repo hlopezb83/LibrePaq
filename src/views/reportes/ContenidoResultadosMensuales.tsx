@@ -5,6 +5,7 @@ import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { type IncomeStatement12ColAccountRow, type IncomeStatement12ColSummaryLine } from '../../shared/engine/income-statement-12m.engine';
 import { hasSummary12Activity } from './estadoResultadosHelpers';
 import type { useResultadosMensuales } from './EstadoResultados12ColView';
+import { c1, c12, c143, c160, c202, c4 } from '../../components/ui/cls';
 
 const NUM_CELL = 'py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-[11px]';
 const amtColor = (value: number, normal = 'text-slate-700'): string => (value < -0.005 ? 'text-red-700' : normal);
@@ -48,7 +49,7 @@ export function ContenidoResultadosMensuales(estado: ReturnType<typeof useResult
         aria-busy="true"
         className="p-8 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs flex items-center justify-center gap-2"
       >
-        <Loader2 className="w-4 h-4 animate-spin text-blue-700" aria-hidden="true" />
+        <Loader2 className={c143} aria-hidden="true" />
         <span>Calculando Estado de Resultados 12 Columnas (Ene–Dic {ejercicio})...</span>
       </div>
     );
@@ -86,7 +87,7 @@ export function ContenidoResultadosMensuales(estado: ReturnType<typeof useResult
               title={`Ver auxiliar de ${row.code} — ${row.name}`}
               className="text-left cursor-pointer hover:underline"
             >
-              <span className="font-mono mr-2 text-blue-800 underline decoration-dotted whitespace-nowrap">{row.code}</span>
+              <span className={c160}>{row.code}</span>
               <span>{row.name}</span>
             </button>
           </td>
@@ -118,10 +119,10 @@ export function ContenidoResultadosMensuales(estado: ReturnType<typeof useResult
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 no-print">
-        <p className="text-xs text-slate-600">
+        <p className={c1}>
           Desglose mensual Ene–Dic {ejercicio} (excluye pólizas de cierre anual y periodo 13).
         </p>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={c4}>
           <Button variant="export" size="sm" leftIcon={<Download className="w-3.5 h-3.5" aria-hidden="true" />} onClick={handleExportCsv}>
             Exportar CSV
           </Button>
@@ -140,13 +141,13 @@ export function ContenidoResultadosMensuales(estado: ReturnType<typeof useResult
           <tr className="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
             <th scope="col" className="sticky left-0 z-20 bg-slate-100 border-r border-slate-200 py-2 px-3 text-left min-w-[230px]">Cuenta</th>
             {data12.monthLabels.map((mes) => (
-              <th key={mes} scope="col" className="py-2 px-2 text-right font-mono tabular-nums whitespace-nowrap">{mes}</th>
+              <th key={mes} scope="col" className={c202}>{mes}</th>
             ))}
-            <th scope="col" className="py-2 px-2 text-right font-mono tabular-nums whitespace-nowrap">Total</th>
-            <th scope="col" className="py-2 px-2 text-right font-mono tabular-nums whitespace-nowrap">% Ventas</th>
+            <th scope="col" className={c202}>Total</th>
+            <th scope="col" className={c202}>% Ventas</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className={c12}>
           {renderSectionHeader('(+) Ingresos Operativos (Ventas Netas)')}
           {renderAccountRows(data12.ingresos)}
           {renderSummaryRow('Total de Ingresos Netos', totals.ingresos)}

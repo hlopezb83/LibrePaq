@@ -6,6 +6,7 @@ import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { Poliza } from '../../shared/types';
 import { UuidCopyCell } from './UuidCopyCell';
+import { c101, c42, c44, c91 } from '../../components/ui/cls';
 export { AuxiliaresAccountBlocks } from './AuxiliaresAccountBlocks';
 
 interface DiarioRow {
@@ -92,7 +93,7 @@ export function DiarioGeneralTable({
           onCopy={(u) => void copy(u, u)}
         />
       </td>
-      <td className="py-2 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">{row.cargo > 0 ? formatCurrency(row.cargo) : '—'}</td>
+      <td className={c44}>{row.cargo > 0 ? formatCurrency(row.cargo) : '—'}</td>
       <td className="py-2 pl-2.5 pr-5 text-right font-mono tabular-nums whitespace-nowrap">{row.abono > 0 ? formatCurrency(row.abono) : '—'}</td>
     </tr>
   );
@@ -112,17 +113,17 @@ export function DiarioGeneralTable({
       >
         <thead className="sticky top-0 z-20">
           <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase text-slate-600">
-            <th scope="col" className="py-2.5 px-2.5 whitespace-nowrap">Fecha</th>
-            <th scope="col" className="py-2.5 px-2.5 whitespace-nowrap">Póliza</th>
-            <th scope="col" className="py-2.5 px-2.5 whitespace-nowrap">Cuenta</th>
-            <th scope="col" className="py-2.5 px-2.5 whitespace-nowrap">Nombre</th>
+            <th scope="col" className={c101}>Fecha</th>
+            <th scope="col" className={c101}>Póliza</th>
+            <th scope="col" className={c101}>Cuenta</th>
+            <th scope="col" className={c101}>Nombre</th>
             <th scope="col" className="py-2.5 px-2.5">Concepto</th>
-            <th scope="col" className="py-2.5 px-2.5 whitespace-nowrap">UUID CFDI</th>
-            <th scope="col" className="py-2.5 px-2.5 text-right whitespace-nowrap">Cargo</th>
+            <th scope="col" className={c101}>UUID CFDI</th>
+            <th scope="col" className={c91}>Cargo</th>
             <th scope="col" className="py-2.5 pl-2.5 pr-5 text-right whitespace-nowrap">Abono</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-200">
+        <tbody className={c42}>
           {diarioRows.length === 0 ? (
             <tr>
               <td colSpan={8} className="py-6 px-4">

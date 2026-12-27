@@ -2,6 +2,7 @@ import { Gauge, Lock, RotateCcw, Save, Sparkles } from 'lucide-react';
 import { AdminErrorBanner, AlertBanner, Button, FormField, Textarea } from '../../components/ui';
 import type { useCuotaDespacho } from './SuperAdminQuotaCard';
 import { LimitesDespacho } from './LimitesDespacho';
+import { c6, c8, c9 } from '../../components/ui/cls';
 
 export function CuotaDespacho(estado: ReturnType<typeof useCuotaDespacho>) {
   const {
@@ -15,12 +16,12 @@ export function CuotaDespacho(estado: ReturnType<typeof useCuotaDespacho>) {
       aria-labelledby={headingId}
       className="bg-slate-50/80 border border-slate-200 rounded-xl p-4 space-y-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className={c9}>
         <h3 id={headingId} className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
           <Gauge className="w-4 h-4 text-blue-600" aria-hidden="true" />
           Cuotas y Plan del Despacho
         </h3>
-        <div className="flex items-center gap-2">
+        <div className={c6}>
           {canEdit && quotaQuery.data && (
             <Button
               variant="secondary"
@@ -33,7 +34,7 @@ export function CuotaDespacho(estado: ReturnType<typeof useCuotaDespacho>) {
             </Button>
           )}
           {quotaQuery.isFetching && (
-            <span role="status" className="text-[11px] text-slate-600">Consultando cuota…</span>
+            <span role="status" className={c8}>Consultando cuota…</span>
           )}
         </div>
       </div>

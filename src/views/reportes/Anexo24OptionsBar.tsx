@@ -3,6 +3,7 @@ import { AlertBanner, FormField, Input, Select } from '../../components/ui';
 import { isValidSatNumOrden, isValidSatNumTramite, type SatXmlType } from '../../shared/sat-anexo24';
 import type { SatSolicitudTipo } from '../../shared/sat-anexo24-auxiliaries';
 import { OpcionesEnvioBalanza } from './OpcionesEnvioBalanza';
+import { c131 } from '../../components/ui/cls';
 
 export interface Anexo24UiOptions {
   tipoEnvio: 'N' | 'C';
@@ -57,7 +58,7 @@ export function Anexo24OptionsBar({
             onChange={(e) =>
               onChange({ ...options, tipoSolicitud: e.target.value as SatSolicitudTipo })
             }
-            className="font-semibold text-slate-800"
+            className={c131}
           >
             <option value="AF">AF — Acto de Fiscalización</option>
             <option value="FC">FC — Fiscalización Compulsa</option>

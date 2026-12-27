@@ -9,6 +9,7 @@ import { BookOpen } from 'lucide-react';
 import { Button, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { AccountWithBalance } from '../../shared/types';
+import { c132 } from '../../components/ui/cls';
 
 export const balanzaTableFeatures = tableFeatures({
   rowSortingFeature,
@@ -82,7 +83,7 @@ export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) 
         )
       }),
       columnHelper.accessor('initialBalanceComputed', {
-        header: () => <div className="text-right whitespace-nowrap">Saldo Inicial</div>,
+        header: () => <div className={c132}>Saldo Inicial</div>,
         cell: (info) => (
           <div className="text-right font-mono tabular-nums whitespace-nowrap text-slate-700">
             {formatCurrency(info.getValue())}
@@ -90,7 +91,7 @@ export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) 
         )
       }),
       columnHelper.accessor('periodCharges', {
-        header: () => <div className="text-right whitespace-nowrap" title="Cargos (Debe)">Cargos</div>,
+        header: () => <div className={c132} title="Cargos (Debe)">Cargos</div>,
         cell: (info) => (
           <div className="text-right font-mono tabular-nums whitespace-nowrap text-slate-900">
             {info.getValue() > 0 ? formatCurrency(info.getValue()) : '$0.00'}
@@ -98,7 +99,7 @@ export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) 
         )
       }),
       columnHelper.accessor('periodCredits', {
-        header: () => <div className="text-right whitespace-nowrap" title="Abonos (Haber)">Abonos</div>,
+        header: () => <div className={c132} title="Abonos (Haber)">Abonos</div>,
         cell: (info) => (
           <div className="text-right font-mono tabular-nums whitespace-nowrap text-slate-900">
             {info.getValue() > 0 ? formatCurrency(info.getValue()) : '$0.00'}
@@ -106,7 +107,7 @@ export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) 
         )
       }),
       columnHelper.accessor('finalBalance', {
-        header: () => <div className="text-right whitespace-nowrap">Saldo Final</div>,
+        header: () => <div className={c132}>Saldo Final</div>,
         cell: (info) => {
           const row = info.row.original;
           return (

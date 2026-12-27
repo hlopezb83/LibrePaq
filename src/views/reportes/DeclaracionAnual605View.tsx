@@ -1,16 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download, Save } from 'lucide-react';
+import { Download, FileSpreadsheet, Save } from 'lucide-react';
 import {
-  AlertBanner,
-  Button,
-  FormField,
-  Input,
-  PageHeader,
-  SectionCard,
-  Select,
-  StatusBadge,
-  TableShell
+  AlertBanner, Button, EmptyState, FormField, Input, PageHeader,
+  SectionCard, Select, StatusBadge, TableShell
 } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
@@ -24,6 +17,7 @@ import {
   type TuitionLevelD10
 } from '../../shared/engine/sueldos-605.engine';
 import { exportDeclaracionAnual605Excel } from './declaracionAnual605Excel';
+import { c12, c146, c173 } from '../../components/ui/cls';
 
 export function DeclaracionAnual605View() {
   const { activeCompany, activeCompanyId } = useCompany();
@@ -69,8 +63,9 @@ export function DeclaracionAnual605View() {
   };
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-4">
       <PageHeader
+        icon={<FileSpreadsheet className="w-5 h-5" aria-hidden="true" />}
         title={`Declaración Anual ${ejercicio} — Sueldos y Salarios`}
         subtitle="Papel de trabajo espejo del portal SAT (Art. 151 y Art. 152 LISR) alimentado directo de tus XML."
         titleBadge={<StatusBadge tone="emerald">Régimen 605</StatusBadge>}
@@ -103,14 +98,14 @@ export function DeclaracionAnual605View() {
           </StatusBadge>
         }
       >
-        <div className="divide-y divide-slate-100 text-xs">
-          <div className="py-2 flex justify-between"><span>Ingresos por Nómina Gravados ({summary.recibosCount} recibos)</span><span className="font-mono font-semibold">{formatCurrency(summary.totalGravado)}</span></div>
+        <div className={c146}>
+          <div className="py-2 flex justify-between"><span>Ingresos por Nómina Gravados ({summary.recibosCount} recibos)</span><span className={c173}>{formatCurrency(summary.totalGravado)}</span></div>
           <div className="py-2 flex justify-between text-slate-600"><span>Ingresos Exentos de Nómina (informativo)</span><span className="font-mono">{formatCurrency(summary.totalExento)}</span></div>
           <div className="py-2 flex justify-between"><span>(+) Intereses Reales Bancarios (614)</span><span className="font-mono">{formatCurrency(summary.interesesBancarios614)}</span></div>
           <div className="py-2 flex justify-between font-bold bg-slate-50 px-2 rounded"><span>Total Ingresos Acumulables</span><span className="font-mono">{formatCurrency(summary.ingresosAcumulables)}</span></div>
           <div className="py-2 flex justify-between text-emerald-800"><span>(-) Deducciones Personales Aplicadas (Tope Art. 151: {formatCurrency(summary.topeGlobalArt151)})</span><span className="font-mono">-{formatCurrency(summary.totalDeduccionesAplicadas)}</span></div>
           <div className="py-2 flex justify-between font-bold"><span>(=) Base Gravable Anual</span><span className="font-mono">{formatCurrency(summary.baseGravable)}</span></div>
-          <div className="py-2 flex justify-between"><span>ISR Causado (Tarifa Art. 152 · tasa efectiva {summary.effectiveRatePct}%)</span><span className="font-mono font-semibold">{formatCurrency(summary.isrCausado)}</span></div>
+          <div className="py-2 flex justify-between"><span>ISR Causado (Tarifa Art. 152 · tasa efectiva {summary.effectiveRatePct}%)</span><span className={c173}>{formatCurrency(summary.isrCausado)}</span></div>
           <div className="py-2 flex justify-between text-blue-800"><span>(-) ISR Retenido por Patrones y Bancos</span><span className="font-mono">-{formatCurrency(summary.totalIsrRetenido)}</span></div>
           <div className="py-2.5 flex justify-between font-bold text-sm bg-emerald-50/70 px-2 rounded">
             <span>{summary.resultadoTipo === 'SALDO_A_FAVOR' ? 'Saldo a Favor Estimado' : 'ISR a Cargo Estimado'}</span>
@@ -154,7 +149,12 @@ export function DeclaracionAnual605View() {
 
       <SectionCard title="3. Deducciones Personales Detectadas (D01–D10)" subtitle={`UMA anual ${ejercicio}: ${formatCurrency(summary.umaAnual)} · Tope global 5 UMAs / 15%: ${formatCurrency(summary.topeGlobalArt151)}`}>
         {summary.deductionRows.length === 0 ? (
-          <p className="text-xs text-slate-600">No hay facturas con Uso CFDI D01–D10 en {ejercicio}.</p>
+          <EmptyState
+            icon={<FileSpreadsheet className="w-5 h-5" aria-hidden="true" />}
+            tone="slate"
+            title="Sin deducciones personales"
+            description={`No hay facturas con Uso CFDI D01–D10 en ${ejercicio}.`}
+          />
         ) : (
           <TableShell caption="Deducciones personales Art. 151 LISR" stickyHeader tableClassName="text-xs">
             <thead className="bg-slate-50 text-slate-600">
@@ -167,13 +167,13 @@ export function DeclaracionAnual605View() {
                 <th className="text-left px-3 py-2">Estatus</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className={c12}>
               {summary.deductionRows.map((d) => (
                 <tr key={d.code}>
                   <td className="px-3 py-2 font-medium">{d.code} — {d.label}</td>
                   <td className="px-3 py-2 text-right font-mono">{formatCurrency(d.grossAmount)}</td>
                   <td className="px-3 py-2 text-right font-mono text-amber-700">{formatCurrency(d.creditNotesAmount)}</td>
-                  <td className="px-3 py-2 text-right font-mono text-rose-700">{formatCurrency(d.rejectedCashAmount)}</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums text-red-700">{formatCurrency(d.rejectedCashAmount)}</td>
                   <td className="px-3 py-2 text-right font-mono font-bold text-emerald-800">{formatCurrency(d.appliedAmount)}</td>
                   <td className="px-3 py-2 text-slate-600">{d.capNote || 'Deducible'}</td>
                 </tr>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Input, Select } from '../../components/ui';
+import { AlertBanner, Button, Input, Select } from '../../components/ui';
 import type { BankChange, Registry, RegistryAccount } from '../../lib/bank-registry';
+import { c138 } from '../../components/ui/cls';
 
 type Props = {
   action: BankChange['action']; account?: RegistryAccount; data: Registry;
@@ -24,7 +25,7 @@ export function AcreditacionBancaria({ action, account: a, data, pending, onClos
   const source = sources.find(x => x.bankId === sourceId);
   const missing = action === 'accredit' && !!sourceId && !source;
   const allowed = !pending && !missing && !invalidDate && checked && reason.trim().length >= 8 && reason.replace(/\D/g, '').length < 10;
-  return <form className="rounded-md bg-slate-50 p-3" onChange={() => setChecked(false)}
+  return <form className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700" onChange={() => setChecked(false)}
     onSubmit={event => {
       event.preventDefault();
       if (!allowed) return;
@@ -49,24 +50,45 @@ export function AcreditacionBancaria({ action, account: a, data, pending, onClos
             {sources.map(b => <option key={b.bankId} value={b.bankId}>{b.bank} •{b.last4} · {b.currency}</option>)}
           </Select>
         </label>
-        {sources.length < candidates.length && <p role="alert">Hay orígenes con el mismo banco, terminación y moneda. Se ocultaron hasta que Tesorería aclare la identidad en LibreCarga.</p>}
-        {missing && <p role="alert">Origen no disponible. Revisa el vínculo y actualiza el catálogo.</p>}
+        {sources.length < candidates.length && (
+          <AlertBanner tone="warning" liveMode="alert">
+            Hay orígenes con el mismo banco, terminación y moneda. Se ocultaron hasta que Tesorería aclare la identidad en LibreCarga.
+          </AlertBanner>
+        )}
+        {missing && (
+          <AlertBanner tone="danger" liveMode="alert">
+            Origen no disponible. Revisa el vínculo y actualiza el catálogo.
+          </AlertBanner>
+        )}
         <div className="grid sm:grid-cols-2 gap-3" key={sourceId}>
-          <label>Banco<Input required name="bank" minLength={2} maxLength={60} readOnly={!!source || !!a?.bank}
+          <label className={c138}>Banco<Input required name="bank" minLength={2} maxLength={60} readOnly={!!source || !!a?.bank}
             defaultValue={source?.bank ?? a?.bank ?? ''} /></label>
-          <label>Terminación<Input required name="last4" inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
+          <label className={c138}>Terminación<Input required name="last4" inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
             readOnly={!!source || !!a?.last4} defaultValue={source?.last4 ?? a?.last4 ?? ''} /></label>
-          <label>Vigente desde<Input required type="date" name="validFrom" value={start} onChange={e => setStart(e.target.value)} /></label>
-          <label>Hasta inclusive (opcional)<Input type="date" name="validTo" min={start} value={end} onChange={e => setEnd(e.target.value)} aria-invalid={invalidDate} /></label>
+          <label className={c138}>Vigente desde<Input required type="date" name="validFrom" value={start} onChange={e => setStart(e.target.value)} /></label>
+          <label className={c138}>Hasta inclusive (opcional)<Input type="date" name="validTo" min={start} value={end} onChange={e => setEnd(e.target.value)} aria-invalid={invalidDate} /></label>
         </div>
-        {invalidDate && <p role="alert">La vigencia final debe ser igual o posterior al inicio.</p>}
+        {invalidDate && (
+          <AlertBanner tone="danger" liveMode="alert">
+            La vigencia final debe ser igual o posterior al inicio.
+          </AlertBanner>
+        )}
       </>}
-      <label className="block">Motivo (8 a 300 caracteres, sin números de cuenta)
+      <label className={c138}>Motivo (8 a 300 caracteres, sin números de cuenta)
         <Input required value={reason} onChange={e => setReason(e.target.value)} minLength={8} maxLength={300} />
       </label>
-      {reason.replace(/\D/g, '').length >= 10 && <p role="alert">Omite números largos por privacidad.</p>}
-      <label className="flex items-center gap-2">
-        <input type="checkbox" checked={checked} onChange={e => { e.stopPropagation(); setChecked(e.target.checked); }} />
+      {reason.replace(/\D/g, '').length >= 10 && (
+        <AlertBanner tone="danger" liveMode="alert">
+          Omite números largos por privacidad.
+        </AlertBanner>
+      )}
+      <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={e => { e.stopPropagation(); setChecked(e.target.checked); }}
+          className="w-4 h-4 rounded border-slate-300 accent-blue-700 shrink-0 cursor-pointer"
+        />
         Revisé la evidencia y confirmo esta acción para la empresa seleccionada.
       </label>
       <div className="flex gap-2">

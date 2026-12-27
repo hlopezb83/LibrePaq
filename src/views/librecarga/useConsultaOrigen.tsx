@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
+import { Plug } from 'lucide-react';
+import { getButtonClasses, LoadingState, PageHeader } from '../../components/ui';
 import type { Company } from '../../shared/types';
 import { RecepcionBancaria } from './RecepcionBancaria';
 
@@ -22,13 +24,12 @@ export function useConsultaOrigen(company: Company, bankActor: string | false | 
         }}
         scope={{ company: company.id, actor: bankActor, year: company.currentYear, month: company.currentPeriod }}
         configure={receipt?.bank ? undefined : configure} />;
-  const focusedView = receipt?.bank && <main className="mx-auto max-w-5xl space-y-3 p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="font-semibold">{company.name} · {company.rfc}</h1>
-      <Link to="/integraciones/librecarga" search={{ empresaBanco: company.id, mesBanco: bankMonth }}
-        className="py-2 text-sm font-medium text-blue-800 underline">Ver todas las cuentas</Link>
-    </div>
-    {bankPanel || <p role="status">{hint}</p>}
-  </main>;
+  const focusedView = receipt?.bank && <div className="space-y-4">
+    <PageHeader icon={<Plug className="w-5 h-5" aria-hidden="true" />}
+      title={<>{company.name} · <span className="font-mono">{company.rfc}</span></>}
+      actions={<Link to="/integraciones/librecarga" search={{ empresaBanco: company.id, mesBanco: bankMonth }}
+        className={getButtonClasses('secondary', 'sm')}>Ver todas las cuentas</Link>} />
+    {bankPanel || <LoadingState title={hint} />}
+  </div>;
   return { receipt, focusedView, bankPanel };
 }

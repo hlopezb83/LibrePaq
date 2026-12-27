@@ -7,6 +7,7 @@ import { catalog, issueCode, mappingOptions, revoke, saveMapping } from '../../l
 import type { Link } from '../../lib/librecarga/types';
 import { input, message } from './comun';
 import { useBankSettings } from './BancosOrigen';
+import { c1, c116, c13, c243, c252 } from '../../components/ui/cls';
 
 const commonKeys = [
   'clearing:payment', 'clearing:receipt', 'cash:MXN', 'cash:USD', 'cash:EUR',
@@ -44,11 +45,11 @@ export function Conexion({ company, link }: { company: string; link: Link | null
   }, [code, company, link?.active, qc]);
   return (
     <SectionCard title='Conexión'>
-      <div className='space-y-3'>
+      <div className={c252}>
         {link
-          ? <p>{link.active ? 'Conectada' : 'Revocada'} · RFC {link.rfc} · Inicio de la integración {link.cutoff} (inclusive)</p>
-          : <p>La empresa aún no tiene conexión.</p>}
-        <p className='text-sm text-slate-600'>
+          ? <p>{link.active ? 'Conectada' : 'Revocada'} · RFC <span className='font-mono'>{link.rfc}</span> · Inicio de la integración {link.cutoff} (inclusive)</p>
+          : <p className='text-slate-600'>La empresa aún no tiene conexión.</p>}
+        <p className={c1}>
           En LibreCarga eliges desde qué día incluir movimientos. Los saldos anteriores pendientes se revisan
           como saldos iniciales. La conexión inicia en pausa y los envíos se activan en LibreCarga.
         </p>
@@ -58,9 +59,9 @@ export function Conexion({ company, link }: { company: string; link: Link | null
           </Button>
         )}
         {code && !link?.active && (
-          <div aria-live='polite'>
+          <div aria-live='polite' className='space-y-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs text-blue-950'>
             <p>Introduce en LibreCarga este código durante los próximos 10 minutos.</p>
-            <code className='select-all break-all'>{code}</code>{' '}
+            <code className='select-all break-all font-mono font-semibold'>{code}</code>{' '}
             <Button
               size='sm'
               variant='ghost'
@@ -131,8 +132,8 @@ export function Equivalencias({ company, initialKey = '', onSaved }: {
   return (<>
     {panel}
     <SectionCard title='Equivalencias contables'>
-      <div className='space-y-3'>
-        <label className='block'>
+      <div className={c252}>
+        <label className={c13}>
           Clave de LibreCarga<input
             list='lc-claves'
             disabled={loadingKeys || save.isPending}
@@ -144,18 +145,18 @@ export function Equivalencias({ company, initialKey = '', onSaved }: {
             onBlur={() => setKey(key.trim())}
           />
           {loadingKeys
-            ? <span role='status' className='text-sm'>Cargando claves de la empresa…</span>
+            ? <span role='status' className='mt-1 block text-xs font-normal text-slate-600'>Cargando claves de la empresa…</span>
             : <datalist id='lc-claves'>{keys.map((k) => <option key={k} value={k} />)}</datalist>}
         </label>
-        <label className='block'>
+        <label className={c13}>
           {segment ? 'Segmento de negocio' : 'Cuenta afectable de LibrePaq'}
-          <select className={input} value={value} disabled={save.isPending} onChange={(e) => setValue(e.target.value)}>
+          <select className={input + ' erp-select-standalone'} value={value} disabled={save.isPending} onChange={(e) => setValue(e.target.value)}>
             <option value=''>Seleccionar</option>
             {(segment ? ids?.segments.filter((a) => a.isActive) : ids?.accounts.filter((a) => a.isAffectable))
               ?.map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
           </select>
         </label>
-        {(treasuryIssue || conflict) && <p role='alert' className='break-words'>{treasuryIssue || incompatibleClearing}</p>}
+        {(treasuryIssue || conflict) && <p role='alert' className='break-words rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-amber-950'>{treasuryIssue || incompatibleClearing}</p>}
         <Button
           disabled={!value || !showKey(key.trim()) || !!treasuryIssue || !!conflict || !/^(bank|cash|clearing|party|category|segment|mode|role):.+/.test(key.trim()) ||
             save.isPending}
@@ -176,11 +177,11 @@ export function Equivalencias({ company, initialKey = '', onSaved }: {
         {q.error && <p role='alert'>{message(q.error)}</p>}
         {feedback && <p role='status'>{feedback}</p>}
         {!!mappings?.length && ids && (
-          <details>
-            <summary>Equivalencias configuradas ({mappings.length})</summary>
-            <ul>
+          <details className={c243}>
+            <summary className={c116}>Equivalencias configuradas ({mappings.length})</summary>
+            <ul className='mt-2 space-y-1'>
               {mappings.map((m) => (
-                <li key={m.key}>
+                <li key={m.key} className='font-mono'>
                   <button type='button' className='text-blue-700 underline' disabled={save.isPending} onClick={() => choose(m.key)}>
                     {m.key}
                   </button>{' '}

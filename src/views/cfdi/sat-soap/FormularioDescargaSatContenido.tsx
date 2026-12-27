@@ -4,6 +4,7 @@ import { SatDatePresetBar } from './SatDatePresetBar';
 import { getSatTipoSolicitudOptions } from './satTipoLabels';
 import type { useFormularioDescargaSat } from './SatSoapDownloadCard';
 import { AccionesDescargaSat } from './AccionesDescargaSat';
+import { c59, c62, c93 } from '../../../components/ui/cls';
 
 export function FormularioDescargaSatContenido(estado: ReturnType<typeof useFormularioDescargaSat>) {
   const {
@@ -17,12 +18,12 @@ export function FormularioDescargaSatContenido(estado: ReturnType<typeof useForm
       as="div"
       bodyClassName="mt-0! space-y-5"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className={c62}>
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
             Descarga de Facturas del Periodo desde el SAT
           </h4>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className={c59}>
             Elige los comprobantes a sincronizar con tu e.firma directamente a la Bóveda ADD.
           </p>
         </div>
@@ -69,7 +70,7 @@ export function FormularioDescargaSatContenido(estado: ReturnType<typeof useForm
                 checked={tipoSolicitud === opt.id}
                 onChange={(val) => setTipoSolicitud(val as 'RECIBIDOS' | 'EMITIDOS' | 'AMBOS')}
                 label={
-                  <span className="inline-flex items-center gap-1.5">
+                  <span className={c93}>
                     <Icon className={`w-4 h-4 shrink-0 ${opt.iconColor}`} aria-hidden="true" />
                     <span>{opt.label}</span>
                   </span>
@@ -83,7 +84,7 @@ export function FormularioDescargaSatContenido(estado: ReturnType<typeof useForm
 
       {/* Selector de Rango de Fechas con Atajos Rápidos */}
       <div className="space-y-3" role="group" aria-labelledby="sat-rango-fechas-label">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className={c62}>
           <p id="sat-rango-fechas-label" className="block text-xs font-bold text-slate-800">
             2. Rango de Fechas a Consultar en el SAT
           </p>

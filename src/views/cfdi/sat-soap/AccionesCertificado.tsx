@@ -1,6 +1,7 @@
 import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { Button, FormField, IconButton, Input } from '../../../components/ui';
 import type { useFormularioCertificado } from './SatFielCredentialsCard';
+import { c24 } from '../../../components/ui/cls';
 
 type Estado = ReturnType<typeof useFormularioCertificado>;
 
@@ -39,7 +40,7 @@ export function AccionesCertificado({
             value={passphrase}
             onChange={(e) => setPassphrase(e.target.value)}
             placeholder="Contraseña de tu e.firma SAT..."
-            leftAddon={<Lock className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
+            leftAddon={<Lock className={c24} aria-hidden="true" />}
             className="pr-10 font-mono"
           />
           <IconButton

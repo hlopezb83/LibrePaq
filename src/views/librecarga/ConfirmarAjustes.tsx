@@ -4,6 +4,7 @@ import type { Decision, ReclassRow } from '../../lib/librecarga/reclasificacion'
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { Account } from '../../shared/types';
 import { input, money } from './comun';
+import { c254, c42 } from '../../components/ui/cls';
 
 export type AdjustmentLine = {
   row: ReclassRow;
@@ -51,8 +52,8 @@ export function ConfirmarAjustes({ review, close, approve }: {
           {reverse ? 'Confirmar reversión' : 'Aprobar ajustes'}
         </Button>
       </>}>
-      <div className='space-y-3 wrap-anywhere text-sm'>
-        <ul className='divide-y divide-slate-200' aria-label='Asientos a registrar'>
+      <div className={c254}>
+        <ul className={c42} aria-label='Asientos a registrar'>
           {lines.map(({ row, target, ruleId, ruleVersion }) => {
             const original = row.accountCode + ' · ' + row.accountName;
             const destination = target.code + ' · ' + target.name;
@@ -68,7 +69,7 @@ export function ConfirmarAjustes({ review, close, approve }: {
             );
           })}
         </ul>
-        <div className='rounded-lg border p-3 space-y-1'>
+        <div className='rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1'>
           <strong>Efecto en resultados por periodo</strong>
           {impacts(review).map(([month, cost]) => (
             <p key={month}>{month} · Costos {money(fromCents(cost))} · Gastos {money(fromCents(-cost || 0))}</p>

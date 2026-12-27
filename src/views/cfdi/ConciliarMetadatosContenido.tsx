@@ -4,6 +4,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { SatMetadataFindingRow } from './SatMetadataFindingRow';
 import type { useConciliarMetadatos } from './SatMetadataReconcileModal';
 import type { CategoryFilter } from './SatMetadataReconcileModal';
+import { c1, c146, c148, c149, c173, c6, c70 } from '../../components/ui/cls';
 
 export function ConciliarMetadatosContenido(estado: ReturnType<typeof useConciliarMetadatos>) {
   const {
@@ -20,7 +21,7 @@ export function ConciliarMetadatosContenido(estado: ReturnType<typeof useConcili
       icon={<FileSearch className="w-5 h-5" aria-hidden="true" />} iconTone="blue"
       title="Conciliador de Metadata SAT (.txt) vs Bóveda ADD"
       subtitle={
-        <span className="inline-flex items-center gap-2 flex-wrap">
+        <span className={c148}>
           <span>Auditoría de solo lectura contra CFDIs descargados</span>
           {company?.rfc && <StatusBadge tone="slate" shape="tag">{company.rfc}</StatusBadge>}
         </span>
@@ -28,12 +29,12 @@ export function ConciliarMetadatosContenido(estado: ReturnType<typeof useConcili
       bodyClassName="space-y-4 scrollable-panel" footerJustify="between"
       footer={
         <>
-          <div className="text-xs text-slate-600">
+          <div className={c1}>
             {loadedFiles.length > 0
               ? `Archivos cargados: ${loadedFiles.join(', ')}`
               : 'Acepta archivos oficiales .txt delimitados por ~ del Portal SAT'}
           </div>
-          <div className="flex items-center gap-2">
+          <div className={c6}>
             <Button variant="secondary" size="md" onClick={onClose}>Cerrar</Button>
             <Button
               variant="export" size="md" disabled={!result || result.findings.length === 0}
@@ -46,10 +47,10 @@ export function ConciliarMetadatosContenido(estado: ReturnType<typeof useConcili
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
-        <div className="text-xs text-slate-700">
-          Carga uno o varios archivos <code className="font-mono font-semibold">.txt</code> de Metadata SAT (Emitidos y/o Recibidos) para detectar omisiones, cancelaciones y diferencias de monto.
+        <div className={c149}>
+          Carga uno o varios archivos <code className={c173}>.txt</code> de Metadata SAT (Emitidos y/o Recibidos) para detectar omisiones, cancelaciones y diferencias de monto.
         </div>
-        <div className="flex items-center gap-2">
+        <div className={c6}>
           <input
             ref={fileInputRef} type="file" accept=".txt,text/plain" multiple
             onChange={(e) => void handleFilesSelected(e)} className="sr-only"
@@ -142,12 +143,12 @@ export function ConciliarMetadatosContenido(estado: ReturnType<typeof useConcili
                 <th className="py-2.5 px-3">UUID Fiscal</th>
                 <th className="py-2.5 px-3">Emisor / Receptor</th>
                 <th className="py-2.5 px-3">Emisión / Efecto</th>
-                <th className="py-2.5 px-3 text-right">Monto SAT</th>
-                <th className="py-2.5 px-3 text-right">Bóveda ADD</th>
+                <th className={c70}>Monto SAT</th>
+                <th className={c70}>Bóveda ADD</th>
                 <th className="py-2.5 px-3">Póliza</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className={c146}>
               {shouldVirtualize && virtualRows.length > 0 ? (
                 <>
                   {paddingTop > 0 && (

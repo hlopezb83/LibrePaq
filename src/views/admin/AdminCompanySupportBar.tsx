@@ -8,6 +8,7 @@ import { apiClient } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { startSupportSession, useSupportSession } from '../../lib/support-impersonation';
 import { useToast } from '../../context/ToastContext';
+import { c26, c34, c4, c80 } from '../../components/ui/cls';
 
 interface AdminCompanySupportBarProps {
   companyId: string;
@@ -119,9 +120,9 @@ export function AdminCompanySupportBar({
   return (
     <div className="p-3.5 rounded-xl border border-blue-200 bg-blue-50/60 flex flex-wrap items-center justify-between gap-3">
       <div className="text-xs space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={c4}>
           <p className="font-bold text-blue-950 flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-blue-700" aria-hidden="true" />
+            <ShieldCheck className={c34} aria-hidden="true" />
             Modo Soporte en Vivo y Trazabilidad
           </p>
           {isActiveSupportForCompany && (
@@ -137,7 +138,7 @@ export function AdminCompanySupportBar({
           Abre las vistas del cliente bloqueando escrituras y registrando el acceso en auditoría.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={c4}>
         <Button
           variant="secondary"
           size="sm"
@@ -147,7 +148,7 @@ export function AdminCompanySupportBar({
           onClick={() => inspectMutation.mutate()}
           leftIcon={
             supportLogged ? (
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+              <CheckCircle2 className={c26} aria-hidden="true" />
             ) : (
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
             )
@@ -183,7 +184,7 @@ export function AdminCompanySupportBar({
           confirmLabel="Descartar y abrir soporte"
           onCancel={cancelDiscard}
           onConfirm={() => void handleOpenSupportView(true)}
-          className="w-full justify-between"
+          className={c80}
         />
       )}
     </div>

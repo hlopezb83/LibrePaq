@@ -5,6 +5,7 @@ import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { ReportSegmentFilterBar } from './ReportSegmentFilterBar';
 import type { useBalanceGeneral } from './BalanceGeneralTab';
 import { PasivoYCapital } from './PasivoYCapital';
+import { c0, c1, c12, c213, c237, c31, c38, c57, c66, c88 } from '../../components/ui/cls';
 
 export function ContenidoBalanceGeneral(estado: ReturnType<typeof useBalanceGeneral>) {
   const {
@@ -19,7 +20,7 @@ export function ContenidoBalanceGeneral(estado: ReturnType<typeof useBalanceGene
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight break-words">{company.name}</h2>
-            <div className="text-xs font-mono text-slate-600 mt-0.5 break-words">
+            <div className={c237}>
               RFC: <span className="font-semibold">{company.rfc}</span> • Régimen Fiscal:{' '}
               {company.regimenFiscal || '601 - General de Ley Personas Morales'}
             </div>
@@ -27,7 +28,7 @@ export function ContenidoBalanceGeneral(estado: ReturnType<typeof useBalanceGene
               <span>Estado de Situación Financiera / Balance General (NIF B-6)</span>
               {activeSeg && <StatusBadge tone="blue">Segmento: {activeSeg.code} — {activeSeg.name}</StatusBadge>}
             </div>
-            <div className="text-xs text-slate-600">{cutoffLabel} • Cifras expresadas en Pesos Mexicanos (MXN)</div>
+            <div className={c1}>{cutoffLabel} • Cifras expresadas en Pesos Mexicanos (MXN)</div>
           </div>
           <div className="text-right hidden sm:block shrink-0">
             <Scale className="w-8 h-8 text-blue-700 ml-auto" aria-hidden="true" />
@@ -60,9 +61,9 @@ export function ContenidoBalanceGeneral(estado: ReturnType<typeof useBalanceGene
       >
         <span className="font-semibold">
           {isBalanced ? 'Ecuación Contable Cuadrada' : 'Ecuación Contable con Diferencia'}: Total Activo (
-          <strong className="font-mono tabular-nums">{formatCurrency(bs.totalActivo)}</strong>) {isBalanced ? '=' : '≠'}{' '}
+          <strong className={c0}>{formatCurrency(bs.totalActivo)}</strong>) {isBalanced ? '=' : '≠'}{' '}
           Pasivo + Capital Contable (
-          <strong className="font-mono tabular-nums">{formatCurrency(bs.totalPasivoMasCapital)}</strong>)
+          <strong className={c0}>{formatCurrency(bs.totalPasivoMasCapital)}</strong>)
         </span>
       </AlertBanner>
 
@@ -75,23 +76,23 @@ export function ContenidoBalanceGeneral(estado: ReturnType<typeof useBalanceGene
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         <SectionCard as="div" bodyClassName="h-full flex flex-col justify-between space-y-4">
           <div className="space-y-4">
-            <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-900 bg-slate-100 border border-slate-200 px-3 py-2 rounded-xl">
+            <div className={c66}>
               <span>100 — Activo (Recursos y Derechos)</span>
-              <span className="font-mono text-[11px] text-slate-600">Saldo | % Activo</span>
+              <span className={c31}>Saldo | % Activo</span>
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">Activo Circulante (Corto Plazo)</div>
-              <div className="divide-y divide-slate-100">
-                {actCirc.length === 0 ? <p className="text-xs text-slate-600 italic py-2 px-2">Sin movimientos en Activo Circulante.</p> : renderRows(actCirc, 'DEUDORA')}
+              <div className={c57}>Activo Circulante (Corto Plazo)</div>
+              <div className={c12}>
+                {actCirc.length === 0 ? <p className={c213}>Sin movimientos en Activo Circulante.</p> : renderRows(actCirc, 'DEUDORA')}
               </div>
               {nif && renderSubtotal('Total Activo Circulante', nif.totalActivoCirculante)}
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-blue-900 px-2">Activo No Circulante (Fijo e Intangible)</div>
-              <div className="divide-y divide-slate-100">
-                {actNoCirc.length === 0 ? <p className="text-xs text-slate-600 italic py-2 px-2">Sin movimientos en Activo No Circulante.</p> : renderRows(actNoCirc, 'DEUDORA')}
+              <div className={c57}>Activo No Circulante (Fijo e Intangible)</div>
+              <div className={c12}>
+                {actNoCirc.length === 0 ? <p className={c213}>Sin movimientos en Activo No Circulante.</p> : renderRows(actNoCirc, 'DEUDORA')}
               </div>
               {nif && renderSubtotal('Total Activo No Circulante', nif.totalActivoNoCirculante)}
             </div>
@@ -116,8 +117,8 @@ export function ContenidoBalanceGeneral(estado: ReturnType<typeof useBalanceGene
           { name: sig.legalRepName || company.name, role: `Autorizó (${sig.legalRepTitle})` }
         ].map((item) => (
           <div key={item.role} className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full">
-            <div className="font-bold text-slate-900">{item.name}</div>
-            <div className="text-[11px] text-slate-600 mt-0.5">{item.role}</div>
+            <div className={c38}>{item.name}</div>
+            <div className={c88}>{item.role}</div>
           </div>
         ))}
       </SectionCard>

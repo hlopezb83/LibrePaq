@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, CloudDownload, FileCode2, ShieldAlert } from 'lucide-react';
 import {
+  EmptyState,
+  LoadingState,
   PageHeader,
   SectionCard,
   SegmentedControl,
@@ -10,6 +12,7 @@ import {
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { SatSoapFielPanel } from './sat-soap/SatSoapFielPanel';
 import { useAddCfdiManager } from './useAddCfdiManager';
+import { c12, c31 } from '../../components/ui/cls';
 
 type Tab605 = 'NOMINA' | 'DEDUCCIONES' | 'OTROS' | 'ALL';
 
@@ -43,8 +46,9 @@ export function AddCfdi605View() {
   }, [yearCfdis, tab]);
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-4">
       <PageHeader
+        icon={<FileCode2 className="w-5 h-5" aria-hidden="true" />}
         title={`Mis Comprobantes SAT ${ejercicio}`}
         subtitle="Descarga tus recibos de nómina y deducciones personales directamente del SAT."
         titleBadge={<StatusBadge tone="emerald">Bóveda 605</StatusBadge>}
@@ -77,12 +81,14 @@ export function AddCfdi605View() {
         }
       >
         {isLoading ? (
-          <p role="status" aria-live="polite" className="text-xs text-slate-600">Cargando comprobantes…</p>
+          <LoadingState className="border-0! shadow-none!" title="Cargando comprobantes…" />
         ) : visibleCfdis.length === 0 ? (
-          <div role="status" aria-live="polite" className="py-6 text-center text-xs text-slate-600 flex flex-col items-center gap-2">
-            <CloudDownload className="w-6 h-6 text-slate-600" aria-hidden="true" />
-            <span>No hay comprobantes en esta categoría para {ejercicio}.</span>
-          </div>
+          <EmptyState
+            tone="blue"
+            icon={<CloudDownload className="w-5 h-5" aria-hidden="true" />}
+            title={`No hay comprobantes en esta categoría para ${ejercicio}`}
+            description="Descarga tus recibos de nómina o facturas personales desde el panel SAT superior."
+          />
         ) : (
           <TableShell caption="Comprobantes SAT Régimen 605" stickyHeader tableClassName="text-xs">
               <thead className="bg-slate-50 text-slate-700">
@@ -96,7 +102,7 @@ export function AddCfdi605View() {
                   <th scope="col" className="text-left px-3 py-2">Estatus</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className={c12}>
                 {visibleCfdis.map((c) => {
                   const isDed = /^D(0[1-9]|10)$/i.test((c.usoCfdi || '').trim());
                   const isCashDed = isDed && c.tipoComprobante === 'I' && (c.formaPago || '').trim() === '01';
@@ -105,7 +111,7 @@ export function AddCfdi605View() {
                       <td className="px-3 py-2 font-mono whitespace-nowrap">{formatShortDate(c.fecha)}</td>
                       <td className="px-3 py-2">
                         <div className="font-medium text-slate-900 truncate max-w-xs">{c.emisorNombre}</div>
-                        <div className="font-mono text-[11px] text-slate-600">{c.emisorRfc}</div>
+                        <div className={c31}>{c.emisorRfc}</div>
                       </td>
                       <td className="px-3 py-2 font-mono">{c.tipoComprobante} · {c.usoCfdi || '—'}</td>
                       <td className="px-3 py-2 font-mono">

@@ -6,6 +6,7 @@ import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { AccountWithBalance } from '../../shared/types';
 import { parseBankXlsxRows, parseBankXlsxToCsv } from '../../shared/xlsx-bank-parser';
 import { ConciliacionHerramientas } from './ConciliacionHerramientas';
+import { c24, c25, c26 } from '../../components/ui/cls';
 
 export { parseBankXlsxRows, parseBankXlsxToCsv };
 
@@ -96,7 +97,7 @@ export function useHerramientasBanco({
     {
       id: 'import-pdf',
       label: 'Importar PDF Bancario',
-      icon: <Sparkles className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />,
+      icon: <Sparkles className={c25} aria-hidden="true" />,
       disabled: isWriteLocked || !hasBankAccounts,
       onSelect: onOpenPdfImport
     },
@@ -104,29 +105,29 @@ export function useHerramientasBanco({
       id: 'add-line',
       label: 'Agregar Línea Manual',
       icon: isWriteLocked
-        ? <Lock className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
-        : <Plus className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />,
+        ? <Lock className={c24} aria-hidden="true" />
+        : <Plus className={c24} aria-hidden="true" />,
       disabled: isWriteLocked || !hasBankAccounts,
       onSelect: onOpenAddLine
     },
     {
       id: 'propose-n1',
       label: isSearchingN1 ? 'Buscando grupos...' : 'Conciliar Múltiples Pólizas',
-      icon: <GitMerge className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />,
+      icon: <GitMerge className={c26} aria-hidden="true" />,
       disabled: isSearchingN1 || isApplyingN1 || isWriteLocked || !hasBankAccounts,
       onSelect: onProposeN1
     },
     {
       id: 'export-excel',
       label: isExportingExcel ? 'Exportando Excel...' : 'Exportar Excel (.xlsx)',
-      icon: <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />,
+      icon: <FileSpreadsheet className={c26} aria-hidden="true" />,
       disabled: !canExport || isExportingExcel,
       onSelect: onExportExcel
     },
     {
       id: 'print-pdf',
       label: 'Imprimir / Guardar PDF',
-      icon: <Printer className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />,
+      icon: <Printer className={c24} aria-hidden="true" />,
       disabled: !canExport,
       onSelect: onPrintPdf
     }
@@ -139,7 +140,7 @@ export function useHerramientasBanco({
       disabled={!hasBankAccounts}
       title={hasBankAccounts ? 'Abrir Libro Mayor de esta cuenta bancaria' : 'No hay cuentas bancarias 102-* configuradas'}
       onClick={() => onOpenLedger(effectiveBankId)}
-      leftIcon={<BookOpen className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
+      leftIcon={<BookOpen className={c24} aria-hidden="true" />}
     >
       Libro Mayor
     </Button>

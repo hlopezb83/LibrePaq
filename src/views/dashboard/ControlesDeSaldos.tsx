@@ -4,6 +4,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { Kbd, getButtonClasses } from '../../components/ui';
 import { DashboardAuditCard } from './DashboardAuditCard';
 import type { useControlesDeCierre } from './DashboardAuditBar';
+import { c33, c78 } from '../../components/ui/cls';
 
 export function ControlesDeSaldos(estado: ReturnType<typeof useControlesDeCierre>) {
   const {
@@ -42,7 +43,7 @@ export function ControlesDeSaldos(estado: ReturnType<typeof useControlesDeCierre
           ) : (
             <>
               Extracto bancario verificado contra libro mayor. Saldo disponible:{' '}
-              <strong className="font-mono tabular-nums text-slate-900">
+              <strong className={c33}>
                 {formatCurrency(kpis.efectivoBancos)}
               </strong>
               .
@@ -50,7 +51,7 @@ export function ControlesDeSaldos(estado: ReturnType<typeof useControlesDeCierre
           )
         }
         footerLeft={
-          <span className="text-[11px] font-mono text-slate-600">
+          <span className={c78}>
             Atajo: <Kbd>Alt+5</Kbd>
           </span>
         }
@@ -104,7 +105,7 @@ export function ControlesDeSaldos(estado: ReturnType<typeof useControlesDeCierre
           )
         }
         footerLeft={
-          <span className="text-[11px] font-mono text-slate-600">
+          <span className={c78}>
             Atajo: <Kbd>Alt+6</Kbd>
           </span>
         }

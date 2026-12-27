@@ -1,6 +1,7 @@
 import { Download, FileSpreadsheet, Printer, Users } from 'lucide-react';
 import { Button, ClearFiltersButton, SearchInput } from '../../components/ui';
 import type { usePanelCartera } from './CxcCxpTab';
+import { c4 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof usePanelCartera>;
 
@@ -41,7 +42,7 @@ export function CarteraFiltros({
           placeholder="Buscar por RFC, razón social, serie-folio o UUID..."
         />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={c4}>
         <Button
           size="sm"
           variant={viewMode === 'STATEMENT' ? 'primary' : 'secondary'}

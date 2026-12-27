@@ -6,6 +6,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
 import type { AccountWithBalance } from '../../shared/types';
+import { c191, c46, c69 } from '../../components/ui/cls';
 export { BankLineSinglePreviewTable } from './BankLineSinglePreviewTable';
 
 export interface MultiCounterRow extends BankCounterLineInput {
@@ -76,7 +77,7 @@ export function BankLinePolizaMultiLines({
 
   return (
     <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className={c46}>
         <span className="font-bold text-slate-800 text-[11px] uppercase">
           Múltiples Contracuentas (SAT DyP / PPD con IVA)
         </span>
@@ -94,7 +95,7 @@ export function BankLinePolizaMultiLines({
                 aria-label="Cuenta contable de contrapartida"
                 value={r.accountCode}
                 onChange={(e) => updateRow(r.id, { accountCode: e.target.value })}
-                className="font-mono text-[11px]"
+                className={c191}
               >
                 <option value="">Selecciona la contracuenta</option>
                 {affectable.map((a) => (
@@ -154,7 +155,7 @@ export function BankLinePolizaMultiLines({
                 disabled={rows.length <= 1}
                 ariaLabel={`Eliminar partida ${idx + 1}`}
                 onClick={() => onChange(rows.filter((x) => x.id !== r.id))}
-                className="text-slate-600 hover:text-red-700 hover:bg-red-50"
+                className={c69}
                 icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
               />
             </div>

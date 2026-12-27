@@ -4,6 +4,7 @@ import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input
 import { OFFICIAL_DOF_EXCHANGE_RATES, OFFICIAL_INPC_TABLE } from '../../shared/sat-inpc-catalog';
 import type { useCatalogoInpc } from './InpcCatalogModal';
 import { InpcHistorico } from './InpcHistorico';
+import { c139, c80, c9 } from '../../components/ui/cls';
 
 const INPC_TABS: ReadonlyArray<TabBarItem<'INPC' | 'DOF'>> = [
   { id: 'INPC', label: 'INPC Oficial INEGI (2015 - 2026+)', icon: <Calendar className="w-3.5 h-3.5" aria-hidden="true" /> },
@@ -50,8 +51,8 @@ export function InpcContenido(estado: ReturnType<typeof useCatalogoInpc>) {
         aria-labelledby={`inpc-tab-${tab}`}
         className="space-y-3"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-slate-600 text-[11px]">
+        <div className={c9}>
+          <p className={c139}>
             {tab === 'INPC'
               ? canManageInpc
                 ? 'Base: 2a quincena jul 2018 = 100. Haz clic para copiar o captura manualmente meses recientes/futuros abajo.'
@@ -161,7 +162,7 @@ export function InpcContenido(estado: ReturnType<typeof useCatalogoInpc>) {
             confirmLabel="Descartar y cerrar"
             onCancel={() => setConfirmDiscard(false)}
             onConfirm={() => { setConfirmDiscard(false); setEditValue(''); onClose(); }}
-            className="w-full justify-between"
+            className={c80}
           />
         )}
       </div>

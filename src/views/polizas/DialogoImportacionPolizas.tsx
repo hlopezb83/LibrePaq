@@ -3,6 +3,7 @@ import { AlertBanner, Button, EmptyState, InlineConfirm, ModalShell, StatusBadge
 import { formatCurrency } from '../../lib/formatters';
 import { downloadPolizaImportTemplateCsv } from '../../lib/services/poliza-import-formats';
 import type { useImportacionPolizas } from './PolizaImportModal';
+import { c12, c233, c4, c94 } from '../../components/ui/cls';
 
 export function DialogoImportacionPolizas(estado: ReturnType<typeof useImportacionPolizas>) {
   const {
@@ -73,7 +74,7 @@ export function DialogoImportacionPolizas(estado: ReturnType<typeof useImportaci
         onDrop={(e) => void handleDropFile(e)}
         className={`flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border transition-colors ${isDragOver ? 'border-blue-500 bg-blue-50/70' : 'border-slate-200 bg-slate-50/70'}`}
       >
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className={c94}>
           <label htmlFor="poliza-import-file" className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 transition-colors max-w-full ${isImporting ? 'opacity-50 pointer-events-none' : ''}`}>
             <Upload className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{fileName ? `Archivo: ${fileName}` : 'Seleccionar o soltar CSV / XLSX / TXT / PL.xml'}</span>
@@ -112,7 +113,7 @@ export function DialogoImportacionPolizas(estado: ReturnType<typeof useImportaci
       )}
 
       {preview && (
-        <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-2">
+        <div role="status" aria-live="polite" className={c4}>
           <StatusBadge tone="emerald">Válidas: {preview.validCount}</StatusBadge>
           {preview.lockedCount > 0 && <StatusBadge tone="red">Periodo bloqueado: {preview.lockedCount}</StatusBadge>}
           {preview.unbalancedCount > 0 && <StatusBadge tone="amber">Descuadradas: {preview.unbalancedCount}</StatusBadge>}
@@ -147,13 +148,13 @@ export function DialogoImportacionPolizas(estado: ReturnType<typeof useImportaci
               <th scope="col" className="py-2 px-3">Fecha</th>
               <th scope="col" className="py-2 px-3">Tipo</th>
               <th scope="col" className="py-2 px-3">Concepto</th>
-              <th scope="col" className="py-2 px-3 text-right">Partidas</th>
-              <th scope="col" className="py-2 px-3 text-right">Cargos</th>
-              <th scope="col" className="py-2 px-3 text-right">Abonos</th>
+              <th scope="col" className={c233}>Partidas</th>
+              <th scope="col" className={c233}>Cargos</th>
+              <th scope="col" className={c233}>Abonos</th>
               <th scope="col" className="py-2 px-3">Validación</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className={c12}>
             {preview.polizas.map((pol) => (
               <tr key={pol.key} className={`erp-virtual-row ${pol.canImport ? '' : 'bg-red-50/40'}`}>
                 <td className="py-2 px-3 font-mono tabular-nums whitespace-nowrap">{pol.fecha}</td>

@@ -9,6 +9,7 @@ import { fromCents, sumCents, validateDoubleEntryMovements } from '../../shared/
 import type { Company } from '../../shared/types';
 import { message, money } from './comun';
 import { Partidas } from './Partidas';
+import { c3, c97 } from '../../components/ui/cls';
 
 export function inspectBatch(company: Company, rows: Pending[], shown: BatchPreview) {
   const expected = new Set(rows.map(revisionKey));
@@ -28,7 +29,7 @@ function Asientos({ review }: { review: ReturnType<typeof inspectBatch> }) {
   const { shown, totals, cargo, abono } = review;
   return (
     <div className='space-y-3 wrap-anywhere text-sm'>
-      <p className='rounded-lg bg-amber-50 p-3 text-amber-950'>
+      <p className={c3}>
         Se registrará una póliza por propuesta. Si alguna falla, se cancela todo el lote.
         Las excepciones y los casos sin seleccionar quedarán sin cambios.
       </p>
@@ -107,8 +108,8 @@ export function ConfirmarLote({ company, rows, approved, recalculate }: Props) {
           }}>{busy ? 'Registrando pólizas…' : approval.isError ? 'Reintentar confirmación' : 'Aprobar lote'}</Button>
         </>}>
         <Asientos review={review} />
-        <label className='mt-3 flex items-start gap-2 text-sm'>
-          <input type='checkbox' checked={confirmed} disabled={busy}
+        <label className='mt-3 flex items-start gap-2 text-xs text-slate-700'>
+          <input type='checkbox' className={c97} checked={confirmed} disabled={busy}
             onChange={e => confirm(e.target.checked)} />
           Revisé todas las partidas y autorizo registrar estas pólizas en la contabilidad de {company.name}.
         </label>

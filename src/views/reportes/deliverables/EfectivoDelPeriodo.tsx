@@ -1,5 +1,6 @@
 import { formatCurrency } from '../../../lib/formatters';
 import type { prepararFlujosNif } from './DeliverableNifSummaryDoc';
+import { c126, c177, c92 } from '../../../components/ui/cls';
 
 type Estado = ReturnType<typeof prepararFlujosNif>;
 
@@ -21,7 +22,7 @@ export function EfectivoDelPeriodo({
       </div>
       <div className="p-3 space-y-3 font-mono tabular-nums">
         <div className="space-y-1">
-          <div className="text-[11px] font-sans font-bold uppercase tracking-wider text-blue-900">
+          <div className={c177}>
             Actividades de Operación
           </div>
           {Math.abs(provisionIsr) >= 0.01 && (
@@ -33,7 +34,7 @@ export function EfectivoDelPeriodo({
             </div>
           )}
           {cashFlow.actividadesOperacion.map((item) => (
-            <div key={`${item.code}-${item.label}`} className="flex justify-between gap-2">
+            <div key={`${item.code}-${item.label}`} className={c126}>
               <span className="font-sans text-slate-700">
                 <span className="font-mono text-[11px] text-slate-600 mr-1.5">{item.satReference ?? item.code}</span>
                 {item.label}
@@ -41,21 +42,21 @@ export function EfectivoDelPeriodo({
               <span className={item.amount < 0 ? 'text-red-700' : ''}>{formatCurrency(item.amount)}</span>
             </div>
           ))}
-          <div className="flex justify-between font-bold border-t border-slate-200 pt-1">
+          <div className={c92}>
             <span className="font-sans text-slate-900">Flujo Neto de Actividades de Operación</span>
             <span>{formatCurrency(cashFlow.flujoNetoOperacion)}</span>
           </div>
         </div>
 
         <div className="space-y-1">
-          <div className="text-[11px] font-sans font-bold uppercase tracking-wider text-blue-900">
+          <div className={c177}>
             Actividades de Inversión
           </div>
           {cashFlow.actividadesInversion.length === 0 ? (
             <div className="font-sans text-slate-600 italic">Sin movimientos de inversión en el periodo.</div>
           ) : (
             cashFlow.actividadesInversion.map((item) => (
-              <div key={`${item.code}-${item.label}`} className="flex justify-between gap-2">
+              <div key={`${item.code}-${item.label}`} className={c126}>
                 <span className="font-sans text-slate-700">
                   <span className="font-mono text-[11px] text-slate-600 mr-1.5">{item.satReference ?? item.code}</span>
                   {item.label}
@@ -64,21 +65,21 @@ export function EfectivoDelPeriodo({
               </div>
             ))
           )}
-          <div className="flex justify-between font-bold border-t border-slate-200 pt-1">
+          <div className={c92}>
             <span className="font-sans text-slate-900">Flujo Neto de Actividades de Inversión</span>
             <span>{formatCurrency(cashFlow.flujoNetoInversion)}</span>
           </div>
         </div>
 
         <div className="space-y-1">
-          <div className="text-[11px] font-sans font-bold uppercase tracking-wider text-blue-900">
+          <div className={c177}>
             Actividades de Financiamiento
           </div>
           {cashFlow.actividadesFinanciamiento.length === 0 ? (
             <div className="font-sans text-slate-600 italic">Sin movimientos de financiamiento en el periodo.</div>
           ) : (
             cashFlow.actividadesFinanciamiento.map((item) => (
-              <div key={`${item.code}-${item.label}`} className="flex justify-between gap-2">
+              <div key={`${item.code}-${item.label}`} className={c126}>
                 <span className="font-sans text-slate-700">
                   <span className="font-mono text-[11px] text-slate-600 mr-1.5">{item.satReference ?? item.code}</span>
                   {item.label}
@@ -87,7 +88,7 @@ export function EfectivoDelPeriodo({
               </div>
             ))
           )}
-          <div className="flex justify-between font-bold border-t border-slate-200 pt-1">
+          <div className={c92}>
             <span className="font-sans text-slate-900">Flujo Neto de Actividades de Financiamiento</span>
             <span>{formatCurrency(cashFlow.flujoNetoFinanciamiento)}</span>
           </div>

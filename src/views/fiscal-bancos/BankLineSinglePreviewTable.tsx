@@ -1,5 +1,6 @@
 import { TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
+import { c247 } from '../../components/ui/cls';
 
 export function BankLineSinglePreviewTable(props: {
   isWithdrawal: boolean;
@@ -36,8 +37,8 @@ export function BankLineSinglePreviewTable(props: {
         <thead>
           <tr className="border-b border-slate-200 text-slate-600">
             <th scope="col" className="py-1.5 px-3 text-left">Cuenta</th>
-            <th scope="col" className="py-1.5 px-3 text-right">Debe</th>
-            <th scope="col" className="py-1.5 px-3 text-right">Haber</th>
+            <th scope="col" className={c247}>Debe</th>
+            <th scope="col" className={c247}>Haber</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200 font-mono tabular-nums">

@@ -5,6 +5,7 @@ import type { Decision, ReclassReport, ReclassRow } from '../../lib/librecarga/r
 import type { Account, BusinessSegment } from '../../shared/types';
 import { ConfirmarAjustes, type AdjustmentLine, type AdjustmentReview } from './ConfirmarAjustes';
 import { input, money } from './comun';
+import { c1, c13, c2, c256, c3, c42 } from '../../components/ui/cls';
 
 type Props = Pick<ReclassReport, 'rows' | 'rules'> & {
   company: string;
@@ -70,18 +71,18 @@ export function SeleccionAjustes({ company, rows, rules, targets, accounts, segm
   }
   return (
     <>
-      <div className='flex flex-wrap items-center gap-3 rounded-md border p-3'>
+      <div className='flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3'>
         <Button variant='primary' disabled={!lines.length} onClick={() => setReview({ lines })}>Revisar selección</Button>
-        <p role='status' className='text-sm'>
+        <p role='status' className={c1}>
           Seleccionadas · {lines.length}. Cambiar de página o consultar de nuevo limpia la selección.
         </p>
       </div>
-      <ul aria-label='Partidas de gasto' className='divide-y divide-slate-200'>
+      <ul aria-label='Partidas de gasto' className={c42}>
         {entries.map(({ row, suggestion, target, allowed, current, pending }) => {
           const id = row.movementId;
           const label = row.journalType + ' ' + row.folio + ' · ' + row.journalDate + ' · ' + money(row.amount);
           return (
-            <li key={id} className='grid items-start gap-3 py-4 wrap-anywhere text-sm md:grid-cols-[1.1fr_1fr_1fr]'>
+            <li key={id} className='grid items-start gap-3 py-4 wrap-anywhere text-xs text-slate-700 md:grid-cols-[1.1fr_1fr_1fr]'>
               <Evidence row={row} segment={segments.find(s => s.id === row.segmentId)} />
               <div className='space-y-1'>
                 <strong>{money(row.amount)}</strong>
@@ -104,7 +105,7 @@ export function SeleccionAjustes({ company, rows, rules, targets, accounts, segm
               <div className='space-y-2'>
                 {row.issue && <p className='font-semibold'>{blocked[row.issue] ?? 'Verifica esta partida antes de continuar.'}</p>}
                 {row.cancellationPending && !pending && (
-                  <p className='rounded-md bg-amber-50 p-2 text-amber-950'>CFDI cancelado o con baja pendiente.
+                  <p className={c3}>CFDI cancelado o con baja pendiente.
                     Verifica la vigencia fiscal y revisa la reversión del ajuste.</p>
                 )}
                 {!row.issue && pending && (
@@ -122,8 +123,8 @@ export function SeleccionAjustes({ company, rows, rules, targets, accounts, segm
                     {suggestion.ruleId
                       ? <p>Regla {suggestion.ruleId} · v{suggestion.ruleVersion}<br />
                         {target ? 'Destino · ' + target.code + ' · ' + target.name : 'Verifica el destino de la regla.'}</p>
-                      : <label className='block'>Cuenta de destino
-                        <select className={input} value={target?.id ?? ''} onChange={e => {
+                      : <label className={c13}>Cuenta de destino
+                        <select className={input + ' erp-select-standalone'} value={target?.id ?? ''} onChange={e => {
                           deselect(id);
                           setChoices({ ...choices, [id]: e.target.value });
                         }}>
@@ -131,8 +132,8 @@ export function SeleccionAjustes({ company, rows, rules, targets, accounts, segm
                           {targets.map(a => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
                         </select>
                       </label>}
-                    <label className='flex items-center gap-2'>
-                      <input type='checkbox' aria-label={'Seleccionar partida ' + label} disabled={!target}
+                    <label className={c256}>
+                      <input type='checkbox' className={c2} aria-label={'Seleccionar partida ' + label} disabled={!target}
                         checked={!!target && selected.includes(id)}
                         onChange={e => e.target.checked ? setSelected([...selected, id]) : deselect(id)} />
                       Seleccionar partida

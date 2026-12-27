@@ -6,6 +6,7 @@ import { apiClient } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { formatShortDate } from '../../lib/formatters';
 import type { FielCredentialStatus, SatAutoSyncFrequency } from '../../shared/types';
+import { c0, c108, c120, c232, c46 } from '../../components/ui/cls';
 
 export interface AjustesEfirmaAutoSyncCardProps {
   companyId: string;
@@ -52,9 +53,9 @@ export function AjustesEfirmaAutoSyncCard({
 
   return (
     <SectionCard as="div" bodyClassName="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <CalendarClock className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
+      <div className={c46}>
+        <h3 className={c108}>
+          <CalendarClock className={c120} aria-hidden="true" />
           <span>Descarga Automática SAT</span>
         </h3>
         {mutation.isPending && (
@@ -115,14 +116,14 @@ export function AjustesEfirmaAutoSyncCard({
           <div className="text-[11px] text-slate-600 space-y-1">
             {fielStatus.lastAutoSyncEndDate && (
               <div>
-                <span className="font-semibold text-slate-700">Último corte cubierto:</span>{' '}
-                <span className="font-mono tabular-nums">{formatShortDate(fielStatus.lastAutoSyncEndDate)}</span>
+                <span className={c232}>Último corte cubierto:</span>{' '}
+                <span className={c0}>{formatShortDate(fielStatus.lastAutoSyncEndDate)}</span>
               </div>
             )}
             {fielStatus.nextAutoSyncAt && (
               <div>
-                <span className="font-semibold text-slate-700">Próxima descarga:</span>{' '}
-                <span className="font-mono tabular-nums">{formatShortDate(fielStatus.nextAutoSyncAt.slice(0, 10))}</span>
+                <span className={c232}>Próxima descarga:</span>{' '}
+                <span className={c0}>{formatShortDate(fielStatus.nextAutoSyncAt.slice(0, 10))}</span>
               </div>
             )}
             <p className="flex items-start gap-1.5 text-slate-600 pt-0.5">

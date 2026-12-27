@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button, InlineConfirm, SectionCard, StatusBadge } from '../../components/ui';
+import { AlertBanner, Button, InlineConfirm, SectionCard, StatusBadge } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { setLibreCargaEnabled } from '../../lib/librecarga/configuracion';
 import type { Company } from '../../shared/types';
+import { c252, c4 } from '../../components/ui/cls';
 
 export function AjustesIntegraciones({ company }: { company: Company }) {
   const [confirm, setConfirm] = useState(false);
@@ -27,8 +28,8 @@ export function AjustesIntegraciones({ company }: { company: Company }) {
 
   return (
     <SectionCard title='LibreCarga'>
-      <div className='space-y-3 text-sm'>
-        <div className='flex flex-wrap items-center gap-2'>
+      <div className={c252}>
+        <div className={c4}>
           <strong>{company.name} · {company.rfc}</strong>
           <StatusBadge tone={enabled ? 'emerald' : 'slate'}>
             {enabled ? 'Activada' : 'Desactivada'}
@@ -62,8 +63,16 @@ export function AjustesIntegraciones({ company }: { company: Company }) {
               {enabled ? 'Desactivar LibreCarga' : 'Activar LibreCarga'}
             </Button>
           )}
-        {toggle.error && <p role='alert'>{toggle.error.message}</p>}
-        {toggle.isSuccess && <p role='status'>Configuración guardada para {company.name}.</p>}
+        {toggle.error && (
+          <AlertBanner tone='danger' liveMode='alert'>
+            {toggle.error.message}
+          </AlertBanner>
+        )}
+        {toggle.isSuccess && (
+          <AlertBanner tone='success' liveMode='status'>
+            Configuración guardada para {company.name}.
+          </AlertBanner>
+        )}
       </div>
     </SectionCard>
   );

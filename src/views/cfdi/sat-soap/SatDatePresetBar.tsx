@@ -4,6 +4,7 @@ import { Button } from '../../../components/ui';
 import { getFirstDateForPeriod, getLastDateForPeriod } from '../../../lib/formatters';
 import { getTodayLocalIso } from '../../../shared/date-utils';
 import { MESES_SAT } from '../../../shared/sat-constants';
+import { c35 } from '../../../components/ui/cls';
 
 export interface SatDatePresetBarProps {
   currentYear: number;
@@ -89,7 +90,7 @@ export function SatDatePresetBar({
           Selecciona un periodo contable en 1 clic
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className={c35}>
         {presets.map((p) => {
           const isActive = fechaInicial === p.ini && fechaFinal === p.fin;
           const Icon = p.icon;

@@ -4,6 +4,7 @@ import { SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { DashboardSummary } from '../../shared/types';
 import { IndicadoresOperativos } from './IndicadoresOperativos';
+import { c0, c219, c54, c74 } from '../../components/ui/cls';
 
 export interface DashboardKpisGridProps {
   kpis: DashboardSummary['kpis'];
@@ -38,13 +39,13 @@ export function DashboardKpisGrid({
             title="Consultar auxiliar de Clientes en Libro Mayor"
             className="min-w-0 text-left space-y-1 hover:bg-slate-50 rounded-lg p-1.5 sm:pr-3 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >
-            <span className="text-xs uppercase font-bold text-slate-600 block">
+            <span className={c74}>
               Cuentas por Cobrar (Clientes)
             </span>
             <div className="font-mono font-bold text-sm tabular-nums break-words text-slate-900">
               {formatCurrency(kpis.cuentasPorCobrar)}
             </div>
-            <span className="text-xs text-blue-700 font-medium inline-flex items-center gap-0.5">
+            <span className={c54}>
               <span>Ver auxiliar</span>
               <ArrowRight className="w-2.5 h-2.5" aria-hidden="true" />
             </span>
@@ -56,13 +57,13 @@ export function DashboardKpisGrid({
             title="Consultar auxiliar de Proveedores en Libro Mayor"
             className="min-w-0 text-left space-y-1 border-t border-slate-100 pt-2 min-[420px]:border-t-0 min-[420px]:pt-0 p-1.5 sm:px-3 hover:bg-slate-50 rounded-lg transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >
-            <span className="text-xs uppercase font-bold text-slate-600 block">
+            <span className={c74}>
               Cuentas por Pagar (Proveedores)
             </span>
             <div className="font-mono font-bold text-sm tabular-nums break-words text-slate-900">
               {formatCurrency(kpis.cuentasPorPagar)}
             </div>
-            <span className="text-xs text-blue-700 font-medium inline-flex items-center gap-0.5">
+            <span className={c54}>
               <span>Ver auxiliar</span>
               <ArrowRight className="w-2.5 h-2.5" aria-hidden="true" />
             </span>
@@ -74,7 +75,7 @@ export function DashboardKpisGrid({
             title="Abrir Cédula Fiscal Día 17 e impuestos mensuales ante el SAT"
             className="min-w-0 space-y-1 border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0 p-1.5 sm:px-3 block hover:bg-slate-50 rounded-lg transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >
-            <span className="text-xs uppercase font-bold text-slate-600 block">
+            <span className={c74}>
               IVA Neto del Mes (SAT)
             </span>
             <div
@@ -86,7 +87,7 @@ export function DashboardKpisGrid({
                   : 'text-slate-700'
               }`}
             >
-              <span className="font-mono tabular-nums">
+              <span className={c0}>
                 {formatCurrency(Math.abs(kpis.ivaPorPagarNeto))}
               </span>
               <span className="text-xs font-semibold">
@@ -97,17 +98,17 @@ export function DashboardKpisGrid({
                   : '(En ceros)'}
               </span>
             </div>
-            <span className="text-xs text-blue-700 font-medium inline-flex items-center gap-0.5">
+            <span className={c54}>
               <span>Ver Cédula Día 17</span>
               <ArrowRight className="w-2.5 h-2.5" aria-hidden="true" />
             </span>
           </Link>
 
           <div className="min-w-0 space-y-1 border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0 p-1.5 sm:pl-3">
-            <span className="text-xs uppercase font-bold text-slate-600 block">
+            <span className={c74}>
               Bóveda Digital ADD
             </span>
-            <div className="font-mono font-bold text-sm tabular-nums text-slate-900">
+            <div className={c219}>
               {kpis.cfdisTotalesPeriodo}{' '}
               {kpis.cfdisTotalesPeriodo === 1 ? 'CFDI Registrado' : 'CFDIs Registrados'}
             </div>

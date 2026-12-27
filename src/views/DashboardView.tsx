@@ -5,6 +5,7 @@ import { usePersonal605Mode } from '../lib/regime-605-mode';
 import { Dashboard605View } from './dashboard/Dashboard605View';
 import { useDashboardManager } from './dashboard/useDashboardManager';
 import { TableroFinanciero } from './TableroFinanciero';
+import { c111 } from '../components/ui/cls';
 
 export function DashboardView() {
   const { activeCompany } = useCompany();
@@ -54,7 +55,7 @@ function DashboardFullView() {
       >
         <span className="visually-hidden">Cargando tablero financiero del periodo...</span>
         <div className="h-24 bg-slate-200/70 rounded-2xl" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className={c111}>
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-32 bg-slate-200/70 rounded-2xl" />
           ))}

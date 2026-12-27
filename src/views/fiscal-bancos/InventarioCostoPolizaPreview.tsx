@@ -2,6 +2,7 @@ import { Calculator } from 'lucide-react';
 import { AlertBanner, Button, TableShell } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { CostOfSalesComputation, CostOfSalesPolizaPlan } from '../../shared/types/cost-of-sales.types';
+import { c0, c247, c6, c67, c8 } from '../../components/ui/cls';
 
 interface InventarioCostoPolizaPreviewProps {
   liveCost: CostOfSalesComputation;
@@ -32,7 +33,7 @@ export function InventarioCostoPolizaPreview({
     <>
       <div aria-live="polite" className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2 text-slate-700 font-mono tabular-nums">
-          <div className="flex items-center gap-2">
+          <div className={c6}>
             <Calculator className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
             <span>
               {formatCurrency(liveCost.initialInventory)} + {formatCurrency(liveCost.purchasesPeriod)} − {formatCurrency(liveCost.finalInventory)} ={' '}
@@ -40,7 +41,7 @@ export function InventarioCostoPolizaPreview({
             </span>
           </div>
           {polizaPlan && (
-            <span className="text-[11px] text-slate-600">
+            <span className={c8}>
               Diario ({formatShortDate(polizaPlan.fecha)})
             </span>
           )}
@@ -56,8 +57,8 @@ export function InventarioCostoPolizaPreview({
               <tr className="bg-slate-100 border-b border-slate-200 text-slate-600 font-bold uppercase">
                 <th scope="col" className="py-1.5 px-3">Cuenta</th>
                 <th scope="col" className="py-1.5 px-3">Concepto</th>
-                <th scope="col" className="py-1.5 px-3 text-right">Debe</th>
-                <th scope="col" className="py-1.5 px-3 text-right">Haber</th>
+                <th scope="col" className={c247}>Debe</th>
+                <th scope="col" className={c247}>Haber</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 font-mono tabular-nums">
@@ -83,7 +84,7 @@ export function InventarioCostoPolizaPreview({
 
       {exceedsAvailable && (
         <AlertBanner tone="warning">
-          El Inventario Final capturado supera la mercancía disponible ({formatCurrency(liveCost.availableMerchandise)}), por lo que el Costo de Ventas se ajustó a <strong className="font-mono tabular-nums">$0.00</strong>.
+          El Inventario Final capturado supera la mercancía disponible ({formatCurrency(liveCost.availableMerchandise)}), por lo que el Costo de Ventas se ajustó a <strong className={c0}>$0.00</strong>.
         </AlertBanner>
       )}
 
@@ -97,7 +98,7 @@ export function InventarioCostoPolizaPreview({
             tone="warning"
             liveMode="none"
             action={
-              <div className="flex items-center gap-2 shrink-0">
+              <div className={c67}>
                 <Button size="sm" variant="secondary" autoFocus onClick={onCancelConfirm}>
                   Cancelar
                 </Button>

@@ -1,5 +1,6 @@
 import { StatusBadge } from '../../components/ui';
 import type { Company } from '../../shared/types';
+import { c112 } from '../../components/ui/cls';
 
 export function AccountEditorSubtitle({
   activeCompany,
@@ -10,7 +11,7 @@ export function AccountEditorSubtitle({
 }) {
   return (
     <span className="inline-flex items-center gap-2 flex-wrap text-xs text-slate-600">
-      <span className="font-bold text-slate-800">{activeCompany?.name}</span>
+      <span className={c112}>{activeCompany?.name}</span>
       {activeCompany?.rfc && (
         <StatusBadge tone="slate" shape="tag" className="text-[11px]">
           {activeCompany.rfc}

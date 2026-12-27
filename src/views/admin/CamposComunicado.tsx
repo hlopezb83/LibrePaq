@@ -1,6 +1,7 @@
 import { Button, FormField, Input, Textarea } from '../../components/ui';
 import { toDatetimeLocalValue } from './adminFormatters';
 import type { useComunicado } from './SuperAdminBroadcastTab';
+import { c52 } from '../../components/ui/cls';
 
 const EXPIRATION_PRESETS = [
   { label: '+2 h', hours: 2 },
@@ -22,7 +23,7 @@ export function CamposComunicado(estado: ReturnType<typeof useComunicado>) {
             label={
               <span className="inline-flex items-center justify-between w-full gap-2">
                 <span>Título del Comunicado</span>
-                <span className="text-[11px] font-mono tabular-nums text-slate-600">{title.length}/200</span>
+                <span className={c52}>{title.length}/200</span>
               </span>
             }
           >
@@ -87,7 +88,7 @@ export function CamposComunicado(estado: ReturnType<typeof useComunicado>) {
         label={
           <span className="inline-flex items-center justify-between w-full gap-2">
             <span>Mensaje Completo</span>
-            <span className="text-[11px] font-mono tabular-nums text-slate-600">{message.length}/1000</span>
+            <span className={c52}>{message.length}/1000</span>
           </span>
         }
       >

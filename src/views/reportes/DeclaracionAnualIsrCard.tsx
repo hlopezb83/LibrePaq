@@ -2,6 +2,7 @@ import { Landmark } from 'lucide-react';
 import { SectionCard, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { AnnualFiscalReconciliation, AnnualTaxDetermination, AnnualTaxInputs } from '../../shared/types/annual-tax.types';
+import { c103, c117, c12, c126, c165, c34, c58, c75, c79 } from '../../components/ui/cls';
 export { DeclaracionAnualKpiGrid } from './DeclaracionAnualKpiGrid';
 
 interface DeclaracionAnualIsrCardProps {
@@ -31,7 +32,7 @@ export function DeclaracionAnualIsrCard({
       <SectionCard
         headingLevel="h3"
         title={`Determinación de ISR Anual a Cargo / Favor (${ejercicio})`}
-        actions={<Landmark className="w-4 h-4 text-blue-700" aria-hidden="true" />}
+        actions={<Landmark className={c34} aria-hidden="true" />}
         headerClassName="border-b border-slate-200 pb-2"
         className="p-4!"
         bodyClassName="mt-3!"
@@ -40,13 +41,13 @@ export function DeclaracionAnualIsrCard({
           caption={`Determinación de ISR Anual a Cargo o Saldo a Favor del ejercicio ${ejercicio}`}
           tableClassName="text-xs"
         >
-          <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
+          <thead className={c117}>
             <tr>
               <th scope="col" className="text-left py-1.5 px-2 font-bold">Concepto Fiscal</th>
-              <th scope="col" className="text-right py-1.5 px-2 font-bold whitespace-nowrap">Importe MXN</th>
+              <th scope="col" className={c165}>Importe MXN</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className={c12}>
             <tr>
               <th scope="row" className="py-1.5 px-2 text-left font-semibold text-slate-800">
                 ISR Causado ({determination.tasaAplicablePct.toFixed(2)}%)
@@ -56,18 +57,18 @@ export function DeclaracionAnualIsrCard({
               </td>
             </tr>
             <tr>
-              <th scope="row" className="py-1.5 px-2 text-left font-normal text-slate-700">
+              <th scope="row" className={c75}>
                 (-) Pagos Provisionales Efectuados
               </th>
-              <td className="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-emerald-700">
+              <td className={c58}>
                 {formatNegativeOrZero(determination.pagosProvisionalesEfectuados)}
               </td>
             </tr>
             <tr>
-              <th scope="row" className="py-1.5 px-2 text-left font-normal text-slate-700">
+              <th scope="row" className={c75}>
                 (-) ISR Retenido Acreditable
               </th>
-              <td className="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-emerald-700">
+              <td className={c58}>
                 {formatNegativeOrZero(determination.isrRetenidoAcreditable)}
               </td>
             </tr>
@@ -87,21 +88,21 @@ export function DeclaracionAnualIsrCard({
           <h3 className="text-sm font-bold text-slate-900 border-b border-slate-200 pb-1.5">
             CUCA — Cuenta de Capital de Aportación (Art. 78)
           </h3>
-          <div className="flex justify-between gap-2">
+          <div className={c126}>
             <span className="text-slate-700">CUCA Inicial Actualizada</span>
-            <span className="font-mono tabular-nums whitespace-nowrap text-slate-900">{formatCurrency(determination.cucaActualizada)}</span>
+            <span className={c79}>{formatCurrency(determination.cucaActualizada)}</span>
           </div>
-          <div className="flex justify-between gap-2">
+          <div className={c126}>
             <span className="text-slate-700">(+) Aportaciones</span>
-            <span className="font-mono tabular-nums whitespace-nowrap text-slate-900">{formatCurrency(inputs.aportacionesCapital)}</span>
+            <span className={c79}>{formatCurrency(inputs.aportacionesCapital)}</span>
           </div>
-          <div className="flex justify-between gap-2">
+          <div className={c126}>
             <span className="text-slate-700">(-) Reducciones</span>
-            <span className="font-mono tabular-nums whitespace-nowrap text-slate-900">{formatNegativeOrZero(inputs.reduccionesCapital)}</span>
+            <span className={c79}>{formatNegativeOrZero(inputs.reduccionesCapital)}</span>
           </div>
           <div className="flex justify-between gap-2 font-extrabold text-slate-900 border-t border-slate-200 pt-1.5">
             <span>(=) CUCA Final</span>
-            <span className="font-mono tabular-nums whitespace-nowrap">{formatCurrency(determination.cucaFinal)}</span>
+            <span className={c103}>{formatCurrency(determination.cucaFinal)}</span>
           </div>
         </SectionCard>
 
@@ -109,21 +110,21 @@ export function DeclaracionAnualIsrCard({
           <h3 className="text-sm font-bold text-slate-900 border-b border-slate-200 pb-1.5">
             CUFIN — Cuenta de Utilidad Fiscal Neta (Art. 77)
           </h3>
-          <div className="flex justify-between gap-2">
+          <div className={c126}>
             <span className="text-slate-700">CUFIN Inicial Actualizada</span>
-            <span className="font-mono tabular-nums whitespace-nowrap text-slate-900">{formatCurrency(determination.cufinActualizada)}</span>
+            <span className={c79}>{formatCurrency(determination.cufinActualizada)}</span>
           </div>
-          <div className="flex justify-between gap-2">
+          <div className={c126}>
             <span className="text-slate-700">(+) UFIN del Ejercicio</span>
-            <span className="font-mono tabular-nums whitespace-nowrap text-slate-900">{formatCurrency(determination.ufinDelEjercicio)}</span>
+            <span className={c79}>{formatCurrency(determination.ufinDelEjercicio)}</span>
           </div>
-          <div className="flex justify-between gap-2">
+          <div className={c126}>
             <span className="text-slate-700">(-) Dividendos Pagados</span>
-            <span className="font-mono tabular-nums whitespace-nowrap text-slate-900">{formatNegativeOrZero(inputs.dividendosPagados)}</span>
+            <span className={c79}>{formatNegativeOrZero(inputs.dividendosPagados)}</span>
           </div>
           <div className="flex justify-between gap-2 font-extrabold text-slate-900 border-t border-slate-200 pt-1.5">
             <span>(=) CUFIN Final</span>
-            <span className="font-mono tabular-nums whitespace-nowrap">{formatCurrency(determination.cufinFinal)}</span>
+            <span className={c103}>{formatCurrency(determination.cufinFinal)}</span>
           </div>
         </SectionCard>
       </div>

@@ -3,6 +3,7 @@ import { IconButton, StatusBadge } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { checkRfc69BStatus } from '../../shared/sat-69b';
 import type { CfdiDocument } from '../../shared/types';
+import { c26 } from '../../components/ui/cls';
 
 export function CfdiTipoCell({ row }: { row: CfdiDocument }) {
   const tipoLabel =
@@ -98,7 +99,7 @@ export function CfdiTerceroCell({
       </div>
       <div className="flex items-center gap-1 mt-0.5">
         <span
-          className={`text-[10px] font-mono text-slate-600 whitespace-nowrap ${
+          className={`text-[11px] font-mono text-slate-600 whitespace-nowrap ${
             isCancelled ? 'line-through decoration-slate-500' : ''
           }`}
           title={row.uuid}
@@ -114,7 +115,7 @@ export function CfdiTerceroCell({
           className="text-blue-700 hover:text-blue-900 hover:bg-blue-50"
           icon={
             copiedUuid === row.uuid ? (
-              <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+              <Check className={c26} aria-hidden="true" />
             ) : (
               <Copy className="w-3.5 h-3.5" aria-hidden="true" />
             )

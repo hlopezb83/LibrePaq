@@ -6,7 +6,7 @@ const SURFACE_TONES: Record<KpiTone, string> = {
   default: 'bg-white border-slate-300/90',
   blue: 'bg-blue-50/70 border-blue-200',
   emerald: 'bg-emerald-50/70 border-emerald-200',
-  amber: 'bg-amber-50/70 border-amber-300',
+  amber: 'bg-amber-50/70 border-amber-200',
   red: 'bg-red-50/70 border-red-200'
 };
 
@@ -14,7 +14,7 @@ const ICON_TONES: Record<KpiTone, string> = {
   default: 'bg-blue-50 text-blue-700 border-blue-200',
   blue: 'bg-blue-100 text-blue-800 border-blue-200',
   emerald: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  amber: 'bg-amber-100 text-amber-800 border-amber-300',
+  amber: 'bg-amber-100 text-amber-800 border-amber-200',
   red: 'bg-red-100 text-red-800 border-red-200'
 };
 

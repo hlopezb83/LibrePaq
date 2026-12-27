@@ -4,6 +4,7 @@ import { Button, KpiCard, TableShell } from '../../components/ui';
 import { useListBlock, ListBlocks } from '../../components/ListBlocks';
 import type { PayrollExtendedAmarre } from '../../shared/engine/payroll-summary.engine';
 import { formatCurrency } from '../../lib/formatters';
+import { c189, c209, c22, c250, c78, c8 } from '../../components/ui/cls';
 
 export function NominaReceiptsTable({ extended }: { extended: PayrollExtendedAmarre }) {
   const [expanded, setExpanded] = useState(false);
@@ -17,7 +18,7 @@ export function NominaReceiptsTable({ extended }: { extended: PayrollExtendedAma
           label="Gravado vs. Exento (CFDI N)"
           value={`${formatCurrency(exentosStats.totalGravado)} / ${formatCurrency(exentosStats.totalExento)}`}
           valueClassName="text-sm text-slate-900"
-          className="p-2.5 sm:p-3 bg-slate-50"
+          className={c189}
         />
         <KpiCard
           tone="emerald"
@@ -66,13 +67,13 @@ export function NominaReceiptsTable({ extended }: { extended: PayrollExtendedAma
                   <tr>
                     <th scope="col" className="px-2.5 py-2">Recibo / Fecha</th>
                     <th scope="col" className="px-2.5 py-2">Empleado</th>
-                    <th scope="col" className="px-2.5 py-2 text-right">Días / SBC</th>
-                    <th scope="col" className="px-2.5 py-2 text-right">Percep.</th>
-                    <th scope="col" className="px-2.5 py-2 text-right">Gravado</th>
-                    <th scope="col" className="px-2.5 py-2 text-right">Exento</th>
-                    <th scope="col" className="px-2.5 py-2 text-right">ISR Ret.</th>
-                    <th scope="col" className="px-2.5 py-2 text-right">IMSS Obr.</th>
-                    <th scope="col" className="px-2.5 py-2 text-right">Neto</th>
+                    <th scope="col" className={c209}>Días / SBC</th>
+                    <th scope="col" className={c209}>Percep.</th>
+                    <th scope="col" className={c209}>Gravado</th>
+                    <th scope="col" className={c209}>Exento</th>
+                    <th scope="col" className={c209}>ISR Ret.</th>
+                    <th scope="col" className={c209}>IMSS Obr.</th>
+                    <th scope="col" className={c209}>Neto</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">
@@ -83,21 +84,21 @@ export function NominaReceiptsTable({ extended }: { extended: PayrollExtendedAma
                       className="erp-virtual-row hover:bg-slate-50"
                     >
                       <th scope="row" className="px-2.5 py-1.5 font-mono font-normal text-left">
-                        <div className="font-semibold text-slate-900">{r.serieFolio}</div>
-                        <div className="text-[11px] text-slate-600">{r.fecha}</div>
+                        <div className={c22}>{r.serieFolio}</div>
+                        <div className={c8}>{r.fecha}</div>
                       </th>
                       <td className="px-2.5 py-1.5">
                         <div className="font-medium text-slate-900 truncate max-w-[180px]" title={r.nombre}>{r.nombre}</div>
-                        <div className="text-[11px] font-mono text-slate-600">{r.rfc}</div>
+                        <div className={c78}>{r.rfc}</div>
                       </td>
                       <td className="px-2.5 py-1.5 text-right font-mono tabular-nums text-slate-700">
                         {r.numDiasPagados > 0 ? `${r.numDiasPagados}d · ${formatCurrency(r.sbc)}` : '—'}
                       </td>
-                      <td className="px-2.5 py-1.5 text-right font-mono tabular-nums">{formatCurrency(r.percepciones)}</td>
-                      <td className="px-2.5 py-1.5 text-right font-mono tabular-nums">{formatCurrency(r.gravado)}</td>
+                      <td className={c250}>{formatCurrency(r.percepciones)}</td>
+                      <td className={c250}>{formatCurrency(r.gravado)}</td>
                       <td className="px-2.5 py-1.5 text-right font-mono tabular-nums text-slate-600">{formatCurrency(r.exento)}</td>
                       <td className="px-2.5 py-1.5 text-right font-mono tabular-nums text-blue-700">{formatCurrency(r.isrRetenido)}</td>
-                      <td className="px-2.5 py-1.5 text-right font-mono tabular-nums">{formatCurrency(r.imssObrero)}</td>
+                      <td className={c250}>{formatCurrency(r.imssObrero)}</td>
                       <td className="px-2.5 py-1.5 text-right font-mono tabular-nums font-bold text-slate-900">{formatCurrency(r.netoPagado)}</td>
                     </tr>
                   ))}

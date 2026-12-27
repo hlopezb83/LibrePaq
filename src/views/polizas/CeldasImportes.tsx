@@ -4,6 +4,7 @@ import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input
 import { formatCurrency } from '../../lib/formatters';
 import type { useImportesMovimiento } from './PolizaMovementAmountCells';
 import { resolveMovementBlurAmount } from './importesMovimiento';
+import { c69 } from '../../components/ui/cls';
 
 export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>) {
   const {
@@ -177,7 +178,7 @@ export function CeldasImportes(estado: ReturnType<typeof useImportesMovimiento>)
             disabled={isPeriodLocked}
             ariaLabel={`Eliminar partida ${idx + 1}`}
             onClick={() => onDeleteRow(idx)}
-            className="text-slate-600 hover:text-red-700 hover:bg-red-50"
+            className={c69}
             icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
           />
         )}

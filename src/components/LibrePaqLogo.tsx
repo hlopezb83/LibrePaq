@@ -131,8 +131,8 @@ export function LibrePaqLogo({
   };
 
   const subtitleSizes = {
-    xs: 'text-[10px]',
-    sm: 'text-[10px]',
+    xs: 'text-2xs',
+    sm: 'text-2xs',
     md: 'text-[11px]',
     lg: 'text-xs',
     xl: 'text-sm'
@@ -160,7 +160,7 @@ export function LibrePaqLogo({
 
           {badge && (
             <span
-              className={`text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md border ${
+              className={`text-2xs font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md border ${
                 isDark
                   ? 'bg-blue-950/80 text-cyan-300 border-blue-600/50 shadow-2xs'
                   : 'bg-blue-50 text-blue-700 border-blue-200 shadow-2xs'

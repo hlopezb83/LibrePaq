@@ -3,6 +3,7 @@ import { dossierRequest, downloadEvidence } from '../../lib/fiscal-dossier';
 import type { RebuildDocument, RebuildWorkspace } from '../../lib/rebuild-workspace';
 import { currentDocuments, type Dossier } from '../../shared/fiscal-dossier';
 import { Button } from '../../components/ui/Button';
+import { c217 } from '../../components/ui/cls';
 
 const descriptions: Record<string,string> = {
   prepareUnapply:'Respaldo de reversión bancaria',
@@ -56,9 +57,9 @@ export function SoportesEjercicio({ workspace }: { workspace: RebuildWorkspace }
     {documents.some(d => d.month === (workspace.year - 1) * 100 + 12) &&
       <p>Los soportes de diciembre de {workspace.year - 1} solo sirven para acreditar cuentas, aperturas y sus partidas
         en tránsito. Para registrar líneas o distribuir movimientos usa documentos de {workspace.year}.</p>}
-    {documents.length > 0 && <div className="flex flex-wrap items-end gap-2">
+    {documents.length > 0 && <div className={c217}>
       <label className="min-w-0 basis-full sm:flex-1">Consultar original
-        <select className="block w-full rounded-md border bg-white p-2" value={chosen?.id ?? ''} disabled={busy}
+        <select className="erp-select-standalone mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" value={chosen?.id ?? ''} disabled={busy}
           onChange={event => { setSelected(event.target.value); setError(''); }}>
           <option value="">Selecciona un documento</option>
           {documents.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}

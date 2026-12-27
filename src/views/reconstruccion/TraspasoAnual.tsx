@@ -6,8 +6,9 @@ import {transitAccounts} from '../../lib/rebuild-bank-transfer';
 import {isYearLine,receivedInJanuary,yearTransferChoice} from '../../lib/rebuild-year-transfer';
 import type {ProposedPayment} from './AplicacionCartera';
 import {SelectorMovimiento} from './SelectorMovimiento';
+import { c2 } from '../../components/ui/cls';
 
-const field='block w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 function canSend(x:NextDiary){
   const routes=x.yearTransfers?.destinations;
   return !!routes && x.year<9998 && transitAccounts(x).length>0 &&
@@ -70,14 +71,14 @@ export function TraspasoAnual({opening:x,onReady,children}:Props){
       <legend className="font-semibold">Traspaso entre ejercicios</legend>
       <p>Entre cuentas propias en pesos. Requiere el mismo importe y folio en ambos estados. Registra las comisiones por separado.</p>
       <label className="block">Etapa
-        <select className={field} name="yearDirection" value={arrival?'in':'out'}
+        <select className={field + ' erp-select-standalone'} name="yearDirection" value={arrival?'in':'out'}
           onChange={e=>{change(e.target.value==='in');choose('');reset();}}>
           {canSend(x) && <option value="out">Salida en diciembre de {x.year}</option>}
           {open.length>0 && <option value="in">Recepción en enero de {x.year}</option>}
         </select>
       </label>
       {arrival?(open.length?<label className="block">Traspaso pendiente de diciembre
-        <select className={field} name="yearPacket" value={packet} onChange={e=>{choose(e.target.value);reset();}}>
+        <select className={field + ' erp-select-standalone'} name="yearPacket" value={packet} onChange={e=>{choose(e.target.value);reset();}}>
           <option value="">Elige la salida aprobada</option>
           {open.map(t=><option key={t.packet} value={t.packet}>{t.sourceDate} · {t.reference} · {t.amount} MXN</option>)}
         </select></label>:<p role="status">No hay salidas disponibles. Si esperabas una, revisa el cierre anterior, el soporte y tus permisos en ambos años.</p>):
@@ -88,12 +89,12 @@ export function TraspasoAnual({opening:x,onReady,children}:Props){
       {old && !candidates.length && <p role="status">Falta el abono exacto en el estado de enero de la cuenta destino.</p>}
       {bank && !arrival && <>
         <label className="block">Banco de destino
-          <select name="yearTarget" className={field} value={target} onChange={e=>{select(e.target.value);clear();}}>
+          <select name="yearTarget" className={field + ' erp-select-standalone'} value={target} onChange={e=>{select(e.target.value);clear();}}>
             <option value="">Elige otra cuenta propia</option>
             {targets.map(a=><option key={a.account} value={a.account}>{a.bank} · •••• {a.last4} · MXN</option>)}
           </select></label>
         {accounts.length?<label className="block">Auxiliar de fondos en tránsito
-          <select name="yearTransit" className={field} value={via} onChange={e=>{assign(e.target.value);clear();}}>
+          <select name="yearTransit" className={field + ' erp-select-standalone'} value={via} onChange={e=>{assign(e.target.value);clear();}}>
             <option value="">Elige el auxiliar</option>
             {accounts.map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
           </select></label>:<p role="alert">Solicita al despacho un auxiliar 121 de fondos en tránsito en MXN, sin saldo ni otra salida pendiente.</p>}
@@ -101,7 +102,7 @@ export function TraspasoAnual({opening:x,onReady,children}:Props){
           <input className={field} name="yearReference" value={ref} maxLength={64} onChange={e=>{setRef(e.target.value);clear();}}/>
           Usa de 4 a 64 letras, números, puntos, guiones, diagonales o guiones bajos.</label>
       </>}
-      {bank && <label className="block"><input type="checkbox" name="yearConfirmed" checked={checked}
+      {bank && <label className="block"><input className={c2} type="checkbox" name="yearConfirmed" checked={checked}
         onChange={e=>{clear();confirm(e.target.checked);}}/> Verifiqué la titularidad, el folio, la fecha y el importe de {bank.amount.replace(/^-/,'')} MXN con el comprobante de {arrival?'enero':'diciembre'}.</label>}
       <Button type="button" disabled={!command.success || busy} onClick={preview}>Revisar traspaso entre ejercicios</Button>
       {error && <p role="alert">{error}</p>}

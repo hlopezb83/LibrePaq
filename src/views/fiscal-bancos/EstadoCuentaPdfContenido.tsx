@@ -3,6 +3,7 @@ import { AlertBanner, Button, IconButton, InlineConfirm, Input, ModalShell, Stat
 import { formatCurrency } from '../../lib/formatters';
 import type { useEstadoCuentaPdf } from './BankPdfImportModal';
 import { getRowWarning } from './bancoPdfValidacion';
+import { c231, c42, c69, c80 } from '../../components/ui/cls';
 
 export function EstadoCuentaPdfContenido(estado: ReturnType<typeof useEstadoCuentaPdf>) {
   const {
@@ -73,11 +74,11 @@ export function EstadoCuentaPdfContenido(estado: ReturnType<typeof useEstadoCuen
 
         {meta && (
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-700">
-            <span className="px-2 py-1 rounded-lg bg-white border border-slate-200">
+            <span className={c231}>
               <FileText className="w-3 h-3 inline mr-1 text-blue-700" aria-hidden="true" />{meta.banco}
             </span>
-            <span className="px-2 py-1 rounded-lg bg-white border border-slate-200">Cta: {meta.cuenta}</span>
-            <span className="px-2 py-1 rounded-lg bg-white border border-slate-200">{meta.moneda} · {meta.periodo}</span>
+            <span className={c231}>Cta: {meta.cuenta}</span>
+            <span className={c231}>{meta.moneda} · {meta.periodo}</span>
           </div>
         )}
       </div>
@@ -126,7 +127,7 @@ export function EstadoCuentaPdfContenido(estado: ReturnType<typeof useEstadoCuen
                 <th scope="col" className="py-2 px-2.5 min-w-[56px] text-center">Quitar</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className={c42}>
               {rows.map((row, idx) => {
                 const warn = getRowWarning(row);
                 const amountWarnTitle = warn.zeroBoth ? 'Cargo y Abono en $0.00' : warn.bothPositive ? 'Solo Cargo o Abono debe ser mayor a $0.00' : undefined;
@@ -158,7 +159,7 @@ export function EstadoCuentaPdfContenido(estado: ReturnType<typeof useEstadoCuen
                         variant="ghost"
                         onClick={() => setRows((prev) => prev.filter((r) => r._rowId !== row._rowId))}
                         ariaLabel={`Descartar fila ${idx + 1}`}
-                        className="text-slate-600 hover:text-red-700 hover:bg-red-50"
+                        className={c69}
                         icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
                       />
                     </td>
@@ -178,7 +179,7 @@ export function EstadoCuentaPdfContenido(estado: ReturnType<typeof useEstadoCuen
           confirmLabel="Descartar y cerrar"
           onCancel={() => setConfirmDiscard(false)}
           onConfirm={resetAndClose}
-          className="w-full justify-between"
+          className={c80}
         />
       )}
     </ModalShell>

@@ -3,6 +3,7 @@ import { AdminErrorBanner, AdminPaginationBar, AdminSearchInput, Button, Section
 import { AdminAuditMobileList } from './AdminAuditMobileList';
 import type { useHistorialAdmin } from './SuperAdminAuditTab';
 import { TablaAuditoria } from './TablaAuditoria';
+import { c124, c19, c232, c59 } from '../../components/ui/cls';
 
 export function HistorialAdmin(estado: ReturnType<typeof useHistorialAdmin>) {
   const {
@@ -13,13 +14,13 @@ export function HistorialAdmin(estado: ReturnType<typeof useHistorialAdmin>) {
 
   return (
     <SectionCard as="div" bodyClassName="space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className={c124}>
         <div>
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+          <h2 className={c19}>
             <ClipboardList className="w-5 h-5 text-blue-600" aria-hidden="true" />
             Bitácora de Auditoría Administrativa
           </h2>
-          <p className="text-xs text-slate-600 mt-0.5">Registro inmutable de cambios de acceso, cuotas, soporte y bajas de empresas</p>
+          <p className={c59}>Registro inmutable de cambios de acceso, cuotas, soporte y bajas de empresas</p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
@@ -31,7 +32,7 @@ export function HistorialAdmin(estado: ReturnType<typeof useHistorialAdmin>) {
             id="admin-audit-target-filter"
             value={query.targetType || ''}
             onChange={(e) => onQueryChange({ ...query, page: 1, targetType: e.target.value })}
-            className="font-semibold text-slate-700"
+            className={c232}
           >
             <option value="">Todos los objetivos</option>
             <option value="company">Empresas</option>

@@ -2,6 +2,7 @@ import { formatCurrency } from '../../../lib/formatters';
 import { formatBalanceCutoffLabel } from '../../../shared/date-utils';
 import type { Company, AccountWithBalance, FinancialStatementsResponse } from '../../../shared/types';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
+import { c103, c105, c107, c115, c133, c158, c223, c244, c30, c32, c37, c38, c47, c77, c8 } from '../../../components/ui/cls';
 
 interface DeliverableBalanceDocProps {
   company: Company;
@@ -72,31 +73,31 @@ export function DeliverableBalanceDoc({
   const renderSubtotal = (label: string, val: number) => (
     <div className="pt-1 border-t border-slate-200 font-bold flex justify-between text-slate-800 bg-slate-50/70 px-1.5 rounded balance-row">
       <span>{label}:</span>
-      <span className="font-mono tabular-nums whitespace-nowrap">{formatCurrency(val)}</span>
+      <span className={c103}>{formatCurrency(val)}</span>
     </div>
   );
 
   return (
-    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5 print-page-break mb-8">
-      <div className="border-b-2 border-slate-900 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0 flex-1">
+    <article className={c32}>
+      <div className={c30}>
+        <div className={c115}>
           {logoDataUrl && (
-            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={160} height={48} loading="lazy" className="max-h-12 w-auto object-contain rounded shrink-0" />
+            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={160} height={48} loading="lazy" className={c105} />
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>
-            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
-            <div className="text-xs font-mono text-slate-600">
-              RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal}
+            <div className={c47}>{firmName}</div>
+            <h2 className={c37}>{company.name}</h2>
+            <div className={c158}>
+              RFC: <span className={c38}>{company.rfc}</span> • {company.regimenFiscal}
             </div>
-            <div className="text-xs font-bold text-blue-900 mt-1 uppercase">Estado de Situación Financiera / Balance General (NIF B-6)</div>
-            <div className="text-[11px] text-slate-600">
+            <div className={c107}>Estado de Situación Financiera / Balance General (NIF B-6)</div>
+            <div className={c8}>
               {cutoffLabel} • Cifras en Pesos Mexicanos (MXN)
               {selectedSegmentLabel && <> • <strong className="text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
             </div>
           </div>
         </div>
-        <div className="text-right text-[11px] text-slate-600 font-mono tabular-nums shrink-0">
+        <div className={c77}>
           <div>Folio: DOC-SIT-{year}-{String(period).padStart(2, '0')}</div>
           <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
           <div className={`${isBalanced ? 'text-emerald-800' : 'text-amber-800'} font-bold mt-1`}>
@@ -107,11 +108,11 @@ export function DeliverableBalanceDoc({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs balance-grid">
         <div className="border border-slate-200 rounded-lg p-3 space-y-2.5 balance-card">
-          <div className="font-bold text-[11px] uppercase tracking-wider text-slate-900 bg-slate-100 p-1.5 rounded">100 — ACTIVO (Bienes y Derechos)</div>
-          <div className="text-[11px] font-bold uppercase text-blue-900 px-1">Activo Circulante</div>
+          <div className={c133}>100 — ACTIVO (Bienes y Derechos)</div>
+          <div className={c244}>Activo Circulante</div>
           {renderSectionRows(actCirc, 'DEUDORA')}
           {nif && renderSubtotal('Total Activo Circulante', nif.totalActivoCirculante)}
-          <div className="text-[11px] font-bold uppercase text-blue-900 px-1 pt-1">Activo No Circulante</div>
+          <div className={c223}>Activo No Circulante</div>
           {renderSectionRows(actNoCirc, 'DEUDORA')}
           {nif && renderSubtotal('Total Activo No Circulante', nif.totalActivoNoCirculante)}
           <div className="pt-2 border-t-2 border-slate-800 font-bold flex justify-between text-slate-900 balance-total">
@@ -122,29 +123,29 @@ export function DeliverableBalanceDoc({
 
         <div className="space-y-4 balance-col-right">
           <div className="border border-slate-200 rounded-lg p-3 space-y-2 balance-card">
-            <div className="font-bold text-[11px] uppercase tracking-wider text-slate-900 bg-slate-100 p-1.5 rounded">200 — PASIVO (Obligaciones y Deudas)</div>
-            <div className="text-[11px] font-bold uppercase text-blue-900 px-1">Pasivo a Corto Plazo</div>
+            <div className={c133}>200 — PASIVO (Obligaciones y Deudas)</div>
+            <div className={c244}>Pasivo a Corto Plazo</div>
             {renderSectionRows(pasCp, 'ACREEDORA')}
             {nif && renderSubtotal('Total Pasivo Corto Plazo', nif.totalPasivoCortoPlazo)}
             {(pasLp.length > 0 || (nif && Math.abs(nif.totalPasivoLargoPlazo) >= 0.01)) && (
               <>
-                <div className="text-[11px] font-bold uppercase text-blue-900 px-1 pt-1">Pasivo a Largo Plazo</div>
+                <div className={c223}>Pasivo a Largo Plazo</div>
                 {renderSectionRows(pasLp, 'ACREEDORA')}
                 {nif && renderSubtotal('Total Pasivo Largo Plazo', nif.totalPasivoLargoPlazo)}
               </>
             )}
             <div className="pt-1 border-t border-slate-300 font-bold flex justify-between text-slate-800 balance-total">
               <span>Total Pasivo:</span>
-              <span className="font-mono tabular-nums whitespace-nowrap">{formatCurrency(balanceSheet.totalPasivo)}</span>
+              <span className={c103}>{formatCurrency(balanceSheet.totalPasivo)}</span>
             </div>
           </div>
 
           <div className="border border-slate-200 rounded-lg p-3 space-y-2 balance-card">
-            <div className="font-bold text-[11px] uppercase tracking-wider text-slate-900 bg-slate-100 p-1.5 rounded">300 — CAPITAL CONTABLE (Patrimonio)</div>
-            <div className="text-[11px] font-bold uppercase text-blue-900 px-1">Capital Contribuido</div>
+            <div className={c133}>300 — CAPITAL CONTABLE (Patrimonio)</div>
+            <div className={c244}>Capital Contribuido</div>
             {renderSectionRows(capContrib, 'ACREEDORA')}
             {nif && renderSubtotal('Total Capital Contribuido', nif.totalCapitalContribuido)}
-            <div className="text-[11px] font-bold uppercase text-blue-900 px-1 pt-1">Capital Ganado</div>
+            <div className={c223}>Capital Ganado</div>
             {renderSectionRows(capGanado, 'ACREEDORA', true)}
             <div className={`flex justify-between px-1 py-0.5 font-semibold balance-row ${isLoss ? 'text-red-700' : 'text-blue-900'}`}>
               <span>
@@ -152,12 +153,12 @@ export function DeliverableBalanceDoc({
                   ? `NIF B-3 — ${isLoss ? 'Pérdida del Ejercicio en Curso:' : 'Utilidad del Ejercicio en Curso:'}`
                   : `305-01-001 — ${isLoss ? 'Pérdida del Ejercicio Actual:' : 'Utilidad del Ejercicio Actual:'}`}
               </span>
-              <span className="font-mono tabular-nums whitespace-nowrap">{formatCurrency(balanceSheet.utilidadEjercicio)}</span>
+              <span className={c103}>{formatCurrency(balanceSheet.utilidadEjercicio)}</span>
             </div>
             {nif && renderSubtotal('Total Capital Ganado', nif.totalCapitalGanado)}
             <div className="pt-1 border-t border-slate-300 font-bold flex justify-between text-slate-800 balance-row">
               <span>Total Capital Contable:</span>
-              <span className="font-mono tabular-nums whitespace-nowrap">{formatCurrency(totalCapital)}</span>
+              <span className={c103}>{formatCurrency(totalCapital)}</span>
             </div>
             <div className="pt-2 border-t-2 border-slate-800 font-bold flex justify-between text-slate-900 balance-total">
               <span>TOTAL PASIVO + CAPITAL:</span>

@@ -2,24 +2,25 @@ import { Link } from '@tanstack/react-router';
 import { ArrowLeft, FileCheck } from 'lucide-react';
 import { LibrePaqLogo } from '../components/LibrePaqLogo';
 import { SectionCard, StatusBadge } from '../components/ui';
+import { c192, c41, c56, c67 } from '../components/ui/cls';
 
 export function TermsOfServiceView() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
       <a
         href="#main-content"
-        className="visually-hidden focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-blue-700 focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
+        className={c41}
       >
         Saltar al contenido principal
       </a>
       {/* Barra Superior */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
-        <div className="max-w-5xl mx-auto px-3 sm:px-6 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2">
-          <Link to="/" aria-label="Ir al inicio de LibrePaq Pro" className="flex items-center gap-2 shrink-0">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2">
+          <Link to="/" aria-label="Ir al inicio de LibrePaq Pro" className={c67}>
             <span className="sm:hidden">
               <LibrePaqLogo variant="horizontal" size="xs" theme="light" showSubtitle={false} />
             </span>
-            <span className="hidden sm:inline-flex">
+            <span className={c192}>
               <LibrePaqLogo variant="horizontal" size="sm" theme="light" badge="PRO" />
             </span>
           </Link>
@@ -68,7 +69,7 @@ export function TermsOfServiceView() {
           title="Aceptación de los Términos"
           className="sm:p-6"
         >
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className={c56}>
             Al registrarte, acceder o utilizar la plataforma <strong>LibrePaq Pro ERP</strong> (en adelante, el &quot;Servicio&quot;), aceptas sujetarte legalmente a los presentes Términos y Condiciones. Si utilizas el Servicio en representación de una persona moral o despacho contable, declaras contar con las facultades legales necesarias para obligar a dicha entidad.
           </p>
         </SectionCard>
@@ -81,7 +82,7 @@ export function TermsOfServiceView() {
           title="Uso del Software y Soberanía de Datos"
           className="sm:p-6"
         >
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className={c56}>
             LibrePaq Pro otorga al usuario una licencia no exclusiva, revocable e intransferible para el uso de su software contable en la nube. Toda la información financiera, pólizas contables, archivos CFDI 4.0 y catálogos de cuentas ingresados por el usuario son propiedad exclusiva del usuario. LibrePaq Pro no comercializa, transfiere ni utiliza tu información contable para fines ajenos a la prestación del servicio.
           </p>
         </SectionCard>
@@ -95,7 +96,7 @@ export function TermsOfServiceView() {
           badge={<StatusBadge tone="amber" shape="tag">Cifrado e.firma</StatusBadge>}
           className="sm:p-6"
         >
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className={c56}>
             El procesamiento de archivos de Firma Electrónica Avanzada (<code className="font-mono text-blue-700">.cer</code> y <code className="font-mono text-blue-700">.key</code>) se realiza mediante cifrado seguro local en el navegador o funciones protegidas de descarga masiva oficial ante el SAT. Eres el único custodio de tu contraseña de clave privada. LibrePaq Pro nunca almacena contraseñas de e.firma en texto plano.
           </p>
         </SectionCard>
@@ -109,7 +110,7 @@ export function TermsOfServiceView() {
           badge={<StatusBadge tone="blue" shape="tag">Anexo 24 y 20</StatusBadge>}
           className="sm:p-6"
         >
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className={c56}>
             LibrePaq Pro genera reportes, balanzas de comprobación y catálogos bajo las especificaciones técnicas del Anexo 24 y Anexo 20 de la Resolución Miscelánea Fiscal vigente. No obstante, la presentación formal de declaraciones, la exactitud de los datos capturados y el pago de tributos ante el SAT son responsabilidad exclusiva del contribuyente y su contador.
           </p>
         </SectionCard>
@@ -122,7 +123,7 @@ export function TermsOfServiceView() {
           title="Disponibilidad, Respaldos y Terminación"
           className="sm:p-6"
         >
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className={c56}>
             LibrePaq Pro ofrece mecanismos continuos para la exportación de respaldos completos de tu contabilidad y hojas de cálculo Excel. Puedes cancelar tu cuenta o descargar tu información contable íntegra en cualquier momento desde el módulo de Ajustes sin costo adicional.
           </p>
         </SectionCard>
@@ -135,7 +136,7 @@ export function TermsOfServiceView() {
           title="Legislación Aplicable y Jurisdicción"
           className="sm:p-6"
         >
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className={c56}>
             Estos términos se rigen por las leyes federales de los Estados Unidos Mexicanos y el Código de Comercio. Para la resolución de cualquier controversia, las partes se someten expresamente a la jurisdicción de los tribunales competentes en México, renunciando a cualquier otro fuero que pudiera corresponderles por razón de sus domicilios presentes o futuros.
           </p>
         </SectionCard>

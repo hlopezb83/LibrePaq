@@ -1,6 +1,7 @@
 import { Download, Megaphone, TrendingUp } from 'lucide-react';
 import { AdminErrorBanner, AdminTableEmptyState, Button, KpiCard, SectionCard, StatusBadge, TableShell, type BadgeTone } from '../../components/ui';
 import type { useAtribucion } from './SuperAdminAdsAttributionTable';
+import { c0, c11, c134, c19, c195, c206, c212, c27, c40, c48, c59, c68, c87, c99 } from '../../components/ui/cls';
 
 export function AtribucionCampanas(estado: ReturnType<typeof useAtribucion>) {
   const {
@@ -10,19 +11,19 @@ export function AtribucionCampanas(estado: ReturnType<typeof useAtribucion>) {
 
   return (
     <SectionCard as="div" bodyClassName="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className={c195}>
         <div>
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+          <h2 className={c19}>
             <TrendingUp className="w-5 h-5 text-blue-600" aria-hidden="true" />
             Embudo de Atribución y Conversiones Offline
           </h2>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className={c59}>
             {isLoading
               ? 'Calculando distribución por canal y activación con empresa fiscal...'
               : (
                 <>
                   Distribución por canal de{' '}
-                  <span className="font-mono tabular-nums font-semibold">{totalLeads.toLocaleString('es-MX')}</span>{' '}
+                  <span className={c27}>{totalLeads.toLocaleString('es-MX')}</span>{' '}
                   cuentas de clientes y activación con empresa fiscal
                 </>
               )}
@@ -53,7 +54,7 @@ export function AtribucionCampanas(estado: ReturnType<typeof useAtribucion>) {
         {isLoading
           ? [0, 1, 2].map((idx) => (
               <div key={idx} aria-hidden="true" className="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-2.5 animate-pulse motion-reduce:animate-none">
-                <div className="flex items-center justify-between">
+                <div className={c87}>
                   <div className="h-5 w-24 rounded-full bg-slate-200" />
                   <div className="h-4 w-16 rounded bg-slate-200" />
                 </div>
@@ -95,28 +96,28 @@ export function AtribucionCampanas(estado: ReturnType<typeof useAtribucion>) {
         tableClassName="border-separate border-spacing-0"
         className="max-h-[60vh]"
       >
-          <thead className="sticky top-0 z-10 bg-slate-50 text-slate-700 font-semibold uppercase tracking-wider text-[11px]">
+          <thead className={c68}>
             <tr>
-              <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Campaña (utm_campaign)</th>
-              <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Término (utm_term)</th>
-              <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50">Canal</th>
-              <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50 text-right">Registros</th>
-              <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50 text-right">Con GCLID</th>
-              <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50 text-right">Activados</th>
-              <th scope="col" className="py-2.5 px-3.5 border-b border-slate-200 bg-slate-50 text-right">% Activación</th>
+              <th scope="col" className={c11}>Campaña (utm_campaign)</th>
+              <th scope="col" className={c11}>Término (utm_term)</th>
+              <th scope="col" className={c11}>Canal</th>
+              <th scope="col" className={c48}>Registros</th>
+              <th scope="col" className={c48}>Con GCLID</th>
+              <th scope="col" className={c48}>Activados</th>
+              <th scope="col" className={c48}>% Activación</th>
             </tr>
           </thead>
           <tbody className="text-slate-800">
             {isLoading ? (
               [0, 1, 2].map((idx) => (
-                <tr key={idx} aria-hidden="true" className="animate-pulse motion-reduce:animate-none">
-                  <td className="py-3 px-3.5 border-b border-slate-200"><div className="h-3.5 w-36 rounded bg-slate-200" /></td>
-                  <td className="py-3 px-3.5 border-b border-slate-200"><div className="h-3.5 w-20 rounded bg-slate-200" /></td>
-                  <td className="py-3 px-3.5 border-b border-slate-200"><div className="h-5 w-20 rounded-full bg-slate-200" /></td>
-                  <td className="py-3 px-3.5 border-b border-slate-200"><div className="h-3.5 w-10 rounded bg-slate-200 ml-auto" /></td>
-                  <td className="py-3 px-3.5 border-b border-slate-200"><div className="h-3.5 w-10 rounded bg-slate-200 ml-auto" /></td>
-                  <td className="py-3 px-3.5 border-b border-slate-200"><div className="h-3.5 w-10 rounded bg-slate-200 ml-auto" /></td>
-                  <td className="py-3 px-3.5 border-b border-slate-200"><div className="h-5 w-12 rounded-full bg-slate-200 ml-auto" /></td>
+                <tr key={idx} aria-hidden="true" className={c206}>
+                  <td className={c40}><div className="h-3.5 w-36 rounded bg-slate-200" /></td>
+                  <td className={c40}><div className="h-3.5 w-20 rounded bg-slate-200" /></td>
+                  <td className={c40}><div className="h-5 w-20 rounded-full bg-slate-200" /></td>
+                  <td className={c40}><div className="h-3.5 w-10 rounded bg-slate-200 ml-auto" /></td>
+                  <td className={c40}><div className="h-3.5 w-10 rounded bg-slate-200 ml-auto" /></td>
+                  <td className={c40}><div className="h-3.5 w-10 rounded bg-slate-200 ml-auto" /></td>
+                  <td className={c40}><div className="h-5 w-12 rounded-full bg-slate-200 ml-auto" /></td>
                 </tr>
               ))
             ) : campaignRows.length === 0 ? (
@@ -130,17 +131,17 @@ export function AtribucionCampanas(estado: ReturnType<typeof useAtribucion>) {
                 return (
                 <tr key={row.key} className="hover:bg-slate-50/80 transition">
                   <th scope="row" className="py-2.5 px-3.5 font-bold text-slate-900 text-left border-b border-slate-200">{row.campaign}</th>
-                  <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-700 border-b border-slate-200">{row.term}</td>
-                  <td className="py-2.5 px-3.5 border-b border-slate-200">
+                  <td className={c99}>{row.term}</td>
+                  <td className={c212}>
                     <StatusBadge tone={CHANNEL_META[row.channel].tone}>
                       {CHANNEL_META[row.channel].label}
                     </StatusBadge>
                   </td>
-                  <td className="py-2.5 px-3.5 text-right font-semibold font-mono tabular-nums border-b border-slate-200">{row.usersCount.toLocaleString('es-MX')}</td>
+                  <td className={c134}>{row.usersCount.toLocaleString('es-MX')}</td>
                   <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-slate-700 border-b border-slate-200">{row.gclidCount.toLocaleString('es-MX')}</td>
-                  <td className="py-2.5 px-3.5 text-right font-semibold font-mono tabular-nums border-b border-slate-200">{row.activatedCount.toLocaleString('es-MX')}</td>
+                  <td className={c134}>{row.activatedCount.toLocaleString('es-MX')}</td>
                   <td className="py-2.5 px-3.5 text-right border-b border-slate-200">
-                    <StatusBadge tone={pctTone} className="font-mono tabular-nums">
+                    <StatusBadge tone={pctTone} className={c0}>
                       {row.activationPct}%
                     </StatusBadge>
                   </td>

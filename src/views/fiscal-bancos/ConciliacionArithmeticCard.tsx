@@ -7,6 +7,7 @@ import { Input, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { BankReconciliationResponse, ReconciliationFormulaData } from '../../shared/types';
 import { computeBankReconciliationProof } from './BankReconciliationExport';
+import { c25 } from '../../components/ui/cls';
 
 interface ConciliacionArithmeticCardProps {
   actor?: string;
@@ -155,7 +156,7 @@ export function ConciliacionArithmeticCard({
           <div className="flex flex-wrap lg:justify-end">
             <span role="status" aria-live="polite">
               {!hasCapturedBankBalance ? (
-                <StatusBadge tone="slate" icon={<Info className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />} className="font-mono tabular-nums py-1 px-3">
+                <StatusBadge tone="slate" icon={<Info className={c25} aria-hidden="true" />} className="font-mono tabular-nums py-1 px-3">
                   Saldo final del estado · Por capturar
                 </StatusBadge>
               ) : proof.isCuadrada ? (

@@ -103,9 +103,9 @@ function Acceso({ companyId, year, period, rfc, load = loadWorkspace, submit = s
   }
 
   if (!allowed && !error) return null;
-  return <section className="min-w-0 space-y-3 rounded-xl border bg-white p-4 text-sm text-slate-800 print:hidden"
+  return <section className="min-w-0 space-y-3 rounded-2xl border border-slate-300/90 bg-white p-4 text-xs text-slate-800 shadow-2xs print:hidden"
     aria-label="Reconstrucción contable" aria-busy={busy}>
-    {allowed && <button type="button" className="w-full text-left font-semibold" aria-expanded={open}
+    {allowed && <button type="button" className="flex w-full items-center gap-2 text-left text-sm font-bold text-slate-900 cursor-pointer" aria-expanded={open}
       disabled={busy} onClick={() => {
         setOpen(!open);
         setWorkspace(undefined);

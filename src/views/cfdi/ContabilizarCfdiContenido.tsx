@@ -7,6 +7,7 @@ import { CfdiPolizaPreviewTable } from './CfdiPolizaPreviewTable';
 import { CfdiRuleLearningBar } from './CfdiRuleLearningBar';
 import type { useContabilizarCfdi } from './CfdiContabilizarModal';
 import { CuentasCfdi } from './CuentasCfdi';
+import { c6 } from '../../components/ui/cls';
 
 export function ContabilizarCfdiContenido(estado: ReturnType<typeof useContabilizarCfdi>) {
   const {
@@ -94,7 +95,7 @@ export function ContabilizarCfdiContenido(estado: ReturnType<typeof useContabili
             <AlertBanner
               tone="warning"
               action={
-                <div className="flex items-center gap-2">
+                <div className={c6}>
                   <Button variant="secondary" size="sm" onClick={() => setConfirmDiscard(false)}>Seguir editando</Button>
                   <Button variant="danger" size="sm" onClick={forceClose}>Descartar y cerrar</Button>
                 </div>

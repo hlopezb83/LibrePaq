@@ -6,6 +6,7 @@ import { isCloudBackendActive } from '../../lib/cloud-session';
 import { reviewAccess } from '../../lib/bank-review';
 import { bankRegistry, type BankChange, type Registry, type RegistryAccount } from '../../lib/bank-registry';
 import { AcreditacionBancaria } from './AcreditacionBancaria';
+import { c147, c42 } from '../../components/ui/cls';
 
 interface Props { company: string; name?: string; readOnly: boolean }
 
@@ -40,7 +41,7 @@ function Panel({ company, name, readOnly, scope }: Props & { scope: unknown[] })
       {open ? 'Ocultar padrón bancario' : 'Revisar padrón bancario'}
     </button>
     {open && <>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className={c147}>
         <strong>{name || 'Empresa seleccionada'}</strong>
         <Button type="button" size="sm" disabled={query.isFetching || save.isPending}
           onClick={() => { save.reset(); void query.refetch(); }}>Actualizar padrón</Button>
@@ -70,7 +71,7 @@ function Contenido({ data, pending, readOnly, onSave }: {
       'Control inactivo. Puedes preparar el padrón antes de activarlo.'} Los auxiliares genéricos 001 y 002 quedan reservados al activar.</p>
     {readOnly && <p>Solo consulta. Los cambios requieren un contador autorizado en esta empresa.</p>}
     {!data.accounts.length && <p>Da de alta un auxiliar bancario por cuenta y moneda en el catálogo.</p>}
-    <ul className="divide-y divide-slate-200">
+    <ul className={c42}>
       {data.accounts.map(a => <li key={a.accountId} className="py-2 flex flex-wrap gap-3 items-center">
         <div className="flex-1 min-w-44 break-words">
           <strong>{a.code} · {a.name} · {a.currency}</strong>

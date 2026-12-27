@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { AlertCircle, ArrowRight, CheckCircle2, ClipboardCheck, Clock, Printer } from 'lucide-react';
 import { Button, SectionCard, StatusBadge } from '../../components/ui';
 import { parseNavTarget } from '../../components/shell/parseNavTarget';
+import { c0, c25 } from '../../components/ui/cls';
 
 interface DashboardClosingCycleStep {
   id: string;
@@ -56,7 +57,7 @@ export function DashboardClosingCycle({
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               ) : undefined
             }
-            className="font-mono tabular-nums"
+            className={c0}
           >
             {completedChecks === 5
               ? '5 de 5 Etapas Cuadradas'
@@ -66,7 +67,7 @@ export function DashboardClosingCycle({
             variant="secondary"
             size="sm"
             onClick={onOpenDeliverables}
-            leftIcon={<Printer className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
+            leftIcon={<Printer className={c25} aria-hidden="true" />}
           >
             Dossier de Cierre (PDF)
           </Button>

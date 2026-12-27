@@ -8,6 +8,7 @@ import { BalanzaToolbar } from './BalanzaToolbar';
 import { BalanzaTotalsFooter } from './BalanzaTotalsFooter';
 import { ReportSegmentFilterBar } from './ReportSegmentFilterBar';
 import type { useBalanza } from './BalanzaTab';
+import { c101, c25, c35, c76, c81 } from '../../components/ui/cls';
 
 export function ContenidoBalanza(estado: ReturnType<typeof useBalanza>) {
   const {
@@ -49,7 +50,7 @@ export function ContenidoBalanza(estado: ReturnType<typeof useBalanza>) {
           <AlertBanner tone="danger" title={`${cancelledCfdisWithPoliza.length} CFDI(s) cancelado(s) ante el SAT siguen vinculados a póliza viva`}>
             <ul className="list-disc pl-4 text-[11px] space-y-1 font-mono">
               {cancelledCfdisWithPoliza.slice(0, 8).map((c) => (
-                <li key={c.uuid} className="flex flex-wrap items-center gap-1.5">
+                <li key={c.uuid} className={c35}>
                   <CopyableChip value={c.uuid} label={`${c.uuid.slice(0, 8)}…${c.uuid.slice(-4)}`} title={c.uuid} ariaLabel={`Copiar UUID ${c.uuid}`} />
                   <span>• {c.polizaFolio ?? c.polizaId} ({c.direction}) • {formatCurrency(c.total)}</span>
                 </li>
@@ -62,7 +63,7 @@ export function ContenidoBalanza(estado: ReturnType<typeof useBalanza>) {
       <TableShell
         scrollContainerRef={parentRef}
         stickyHeader
-        maxHeightClassName="max-h-[min(480px,55dvh)]"
+        maxHeightClassName="max-h-[min(440px,calc(100dvh-340px))]"
         className="[scrollbar-gutter:stable]"
         caption={`Balanza de comprobación de ${company.name} en ${mesNombre} ${ejercicio}`}
       >
@@ -77,7 +78,7 @@ export function ContenidoBalanza(estado: ReturnType<typeof useBalanza>) {
                     key={header.id}
                     scope="col"
                     aria-sort={isSortable ? (sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none') : undefined}
-                    className="py-2.5 px-2.5 whitespace-nowrap"
+                    className={c101}
                   >
                     {isSortable ? (
                       <button
@@ -87,11 +88,11 @@ export function ContenidoBalanza(estado: ReturnType<typeof useBalanza>) {
                       >
                         <span className="flex-1">{header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}</span>
                         <span className="text-slate-600 shrink-0" aria-hidden="true">
-                          {sorted === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" /> : sorted === 'desc' ? <ArrowDown className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" /> : <ArrowUpDown className="w-3 h-3 text-slate-600" aria-hidden="true" />}
+                          {sorted === 'asc' ? <ArrowUp className={c25} aria-hidden="true" /> : sorted === 'desc' ? <ArrowDown className={c25} aria-hidden="true" /> : <ArrowUpDown className="w-3 h-3 text-slate-600" aria-hidden="true" />}
                         </span>
                       </button>
                     ) : (
-                      <div className="flex items-center gap-1.5">
+                      <div className={c81}>
                         <span>{header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}</span>
                       </div>
                     )}
@@ -101,7 +102,7 @@ export function ContenidoBalanza(estado: ReturnType<typeof useBalanza>) {
             </tr>
           ))}
         </thead>
-        <tbody className="divide-y divide-slate-200 text-xs">
+        <tbody className={c76}>
           {rows.length === 0 ? (
             <tr>
               <td colSpan={table.getAllLeafColumns().length} className="py-6 px-4">

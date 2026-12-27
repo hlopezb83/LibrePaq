@@ -6,6 +6,7 @@ import { AjustesEmpresaComplianceCards } from './AjustesEmpresaComplianceCards';
 import { BusinessSegmentsCard } from './BusinessSegmentsCard';
 import type { Company } from '../../shared/types';
 import { CamposRfcDomicilio } from './CamposRfcDomicilio';
+import { c1, c15, c51 } from '../../components/ui/cls';
 
 export interface AjustesEmpresaTabProps {
   activeCompany: Company;
@@ -67,10 +68,10 @@ export function AjustesEmpresaTab(estado: AjustesEmpresaTabProps) {
           <div>
             <div className="p-5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className={c15}>
                   Ficha y Régimen Fiscal (Constancia de Situación Fiscal)
                 </h3>
-                <p className="text-xs text-slate-600">
+                <p className={c1}>
                   Modifica los datos fiscales conforme a tu CSF vigente emitida por el SAT.
                 </p>
               </div>
@@ -115,7 +116,7 @@ export function AjustesEmpresaTab(estado: AjustesEmpresaTabProps) {
           </div>
 
           <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
-            <div role="status" aria-live="polite" className="flex items-center gap-2 flex-wrap">
+            <div role="status" aria-live="polite" className={c51}>
               <span className="text-[11px] text-slate-600 font-medium">
                 {!compName.trim()
                   ? 'Ingresa la razón social'

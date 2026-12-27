@@ -4,6 +4,7 @@ import { AlertBanner, Button, FormField, SearchInput, Select } from '../../compo
 import { normalizeSearchText } from '../../components/account-picker/accountPickerSearch';
 import { SAT_GROUP_CODES, type SatGroupCodeItem } from '../../shared/sat-constants';
 import type { AccountType } from '../../shared/types';
+import { c52 } from '../../components/ui/cls';
 
 interface SatGroupCodePickerProps {
   value: string;
@@ -68,7 +69,7 @@ export function SatGroupCodePicker({ value, onSelect }: SatGroupCodePickerProps)
       htmlFor="acc-sat"
       required
       labelExtra={
-        <span className="text-[10px] font-mono tabular-nums text-slate-600">
+        <span className={c52}>
           {filtered.length} de {SAT_GROUP_CODES.length} códigos
         </span>
       }

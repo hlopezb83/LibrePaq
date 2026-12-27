@@ -8,8 +8,8 @@ type AlertBannerLiveMode = 'status' | 'alert' | 'none';
 const TONE_CLASSES: Record<AlertBannerTone, string> = {
   info: 'bg-sky-50 border-sky-200 text-sky-950',
   blue: 'bg-blue-50 border-blue-200 text-blue-950',
-  warning: 'bg-amber-50 border-amber-300 text-amber-950',
-  danger: 'bg-red-50 border-red-300 text-red-950',
+  warning: 'bg-amber-50 border-amber-200 text-amber-950',
+  danger: 'bg-red-50 border-red-200 text-red-950',
   success: 'bg-emerald-50 border-emerald-200 text-emerald-950'
 };
 

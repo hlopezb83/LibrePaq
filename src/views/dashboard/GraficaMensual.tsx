@@ -1,5 +1,6 @@
 import { formatCurrency } from '../../lib/formatters';
 import type { useEvolucionMensual } from './DashboardTrendSection';
+import { c112, c215 } from '../../components/ui/cls';
 
 function formatCompactCurrency(val: number): string {
   if (val === 0) return '$0';
@@ -28,7 +29,7 @@ export function GraficaMensual(estado: ReturnType<typeof useEvolucionMensual>) {
           aria-label={`Gráfica mensual de ingresos y egresos ${companyYear}`}
           className="w-full max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 rounded-lg"
         >
-          <div className="relative h-60 w-full min-w-[420px] flex items-end justify-between gap-0.5 sm:gap-1 pt-20 pb-2 pl-10 sm:pl-14 pr-1 border-b border-slate-200">
+          <div className="relative h-60 w-full min-w-[420px] lg:min-w-0 flex items-end justify-between gap-0.5 sm:gap-1 pt-20 pb-2 pl-9 sm:pl-11 pr-1 border-b border-slate-200">
             {/* Líneas horizontales de referencia y escala Y */}
             <div
               aria-hidden="true"
@@ -36,10 +37,10 @@ export function GraficaMensual(estado: ReturnType<typeof useEvolucionMensual>) {
             >
               {[maxBar, midBar, 0].map((val, i) => (
                 <div key={i} className="relative w-full">
-                  <span className="absolute -top-2 left-0 w-9 sm:w-12 text-right text-[11px] font-mono tabular-nums text-slate-600 whitespace-nowrap">
+                  <span className="absolute -top-2 left-0 w-8 sm:w-10 text-right text-[11px] font-mono tabular-nums text-slate-600 whitespace-nowrap">
                     {formatCompactCurrency(val)}
                   </span>
-                  <div className="ml-10 sm:ml-14 border-b border-dashed border-slate-200" />
+                  <div className="ml-9 sm:ml-11 border-b border-dashed border-slate-200" />
                 </div>
               ))}
             </div>
@@ -135,10 +136,10 @@ export function GraficaMensual(estado: ReturnType<typeof useEvolucionMensual>) {
           </div>
         ) : activeItem && (
           <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span className="font-bold text-slate-800">
+            <span className={c112}>
               Periodo activo: {activeItem.mesNombre} {companyYear}
             </span>
-            <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums">
+            <div className={c215}>
               <span className="text-blue-800">
                 Ing: <strong>{formatCurrency(activeItem.ingresos)}</strong>
               </span>

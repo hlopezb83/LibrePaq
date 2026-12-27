@@ -3,6 +3,7 @@ import { SectionCard, StatusBadge } from '../../components/ui';
 import { DEFAULT_WHATSAPP_PHONE } from '../../components/WhatsAppSupportButton';
 import type { AdminCompanySummary, AdminUserSummary } from '../../shared/admin-types';
 import { SuperAdminAdsAttributionTable } from './SuperAdminAdsAttributionTable';
+import { c109, c130, c137, c19, c230, c59, c8 } from '../../components/ui/cls';
 
 export interface SuperAdminAdsTabProps {
   users?: AdminUserSummary[];
@@ -27,49 +28,49 @@ export function SuperAdminAdsTab({
     <div className="space-y-4">
       <SectionCard as="div" bodyClassName="space-y-4">
         <div>
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+          <h2 className={c19}>
             <Target className="w-5 h-5 text-blue-600" aria-hidden="true" />
             Adquisición, Tráfico & Campañas Google Ads
           </h2>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className={c59}>
             Monitoreo de conversiones, eventos analíticos y canales de captación para librepaq.com
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
-            <div className="flex items-center justify-between mb-2">
+          <div className={c230}>
+            <div className={c109}>
               <span className="text-xs font-bold text-slate-700">Google Ads Tag</span>
               <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>
                 Vinculado
               </StatusBadge>
             </div>
             <p className="font-mono text-sm font-bold text-slate-900">{measurementId}</p>
-            <p className="text-[11px] text-slate-600 mt-1">
+            <p className={c137}>
               Etiqueta global activa en todas las vistas de LibrePaq Pro.
             </p>
           </div>
 
-          <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
-            <div className="flex items-center justify-between mb-2">
+          <div className={c230}>
+            <div className={c109}>
               <span className="text-xs font-bold text-slate-700">Atención WhatsApp</span>
               <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}>
                 En Línea
               </StatusBadge>
             </div>
             <p className="font-mono text-sm font-bold text-slate-900">+{DEFAULT_WHATSAPP_PHONE}</p>
-            <p className="text-[11px] text-slate-600 mt-1">
+            <p className={c137}>
               Widget flotante conectado para soporte directo a prospectos y contadores.
             </p>
           </div>
 
-          <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
-            <div className="flex items-center justify-between mb-2">
+          <div className={c230}>
+            <div className={c109}>
               <span className="text-xs font-bold text-slate-700">Objetivo de Campaña</span>
               <StatusBadge tone="blue">Puja inteligente</StatusBadge>
             </div>
             <p className="text-xs font-bold text-slate-900">Registro de nueva cuenta</p>
-            <p className="text-[11px] text-slate-600 mt-1">
+            <p className={c137}>
               Optimizado para registros gratuitos en software contable en México.
             </p>
           </div>
@@ -87,7 +88,7 @@ export function SuperAdminAdsTab({
               rel="noopener noreferrer"
               className="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             >
-              <div className="flex items-center gap-2.5">
+              <div className={c130}>
                 <div aria-hidden="true" className="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center font-bold text-xs">
                   GAds
                 </div>
@@ -96,7 +97,7 @@ export function SuperAdminAdsTab({
                     Google Ads
                     <span className="visually-hidden"> (abre en nueva pestaña)</span>
                   </p>
-                  <p className="text-[11px] text-slate-600">Campañas, palabras clave y presupuesto</p>
+                  <p className={c8}>Campañas, palabras clave y presupuesto</p>
                 </div>
               </div>
               <ExternalLink className="w-4 h-4 text-slate-600 group-hover:text-blue-600" aria-hidden="true" />
@@ -108,7 +109,7 @@ export function SuperAdminAdsTab({
               rel="noopener noreferrer"
               className="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 transition group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             >
-              <div className="flex items-center gap-2.5">
+              <div className={c130}>
                 <div aria-hidden="true" className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs">
                   GA4
                 </div>
@@ -117,7 +118,7 @@ export function SuperAdminAdsTab({
                     Google Analytics 4
                     <span className="visually-hidden"> (abre en nueva pestaña)</span>
                   </p>
-                  <p className="text-[11px] text-slate-600">Métricas en tiempo real y embudo</p>
+                  <p className={c8}>Métricas en tiempo real y embudo</p>
                 </div>
               </div>
               <ExternalLink className="w-4 h-4 text-slate-600 group-hover:text-amber-600" aria-hidden="true" />
@@ -129,7 +130,7 @@ export function SuperAdminAdsTab({
               rel="noopener noreferrer"
               className="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-orange-400 hover:bg-orange-50/40 transition group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             >
-              <div className="flex items-center gap-2.5">
+              <div className={c130}>
                 <div aria-hidden="true" className="w-8 h-8 rounded-lg bg-orange-100 text-orange-800 flex items-center justify-center font-bold text-xs">
                   FB
                 </div>
@@ -138,7 +139,7 @@ export function SuperAdminAdsTab({
                     Firebase Hosting
                     <span className="visually-hidden"> (abre en nueva pestaña)</span>
                   </p>
-                  <p className="text-[11px] text-slate-600">Dominio librepaq.com y SSL</p>
+                  <p className={c8}>Dominio librepaq.com y SSL</p>
                 </div>
               </div>
               <ExternalLink className="w-4 h-4 text-slate-600 group-hover:text-orange-600" aria-hidden="true" />

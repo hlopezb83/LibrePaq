@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, Plug } from 'lucide-react';
-import { AlertBanner, Button, ModalShell, StatusBadge, Textarea, type BadgeTone } from '../../components/ui';
+import { AlertBanner, Button, FormField, ModalShell, StatusBadge, Textarea, type BadgeTone } from '../../components/ui';
 import {
   applyIntegrationAction, controlAllowed, getIntegrationPanel, states,
   type AdminAction, type AdminLink, type AdminDetail
 } from '../../lib/librecarga/admin';
 import { formatAdminDateTime } from './adminFormatters';
+import { c1, c39 } from '../../components/ui/cls';
 
 const tones: Record<AdminLink['state'], BadgeTone> = {
   active: 'emerald', error: 'red', paused: 'amber', suspended: 'orange', revoked: 'slate', disabled: 'slate', waiting: 'blue'
@@ -20,6 +21,10 @@ const labels: Record<string, string> = {
   suspend: 'Recepción suspendida', resume: 'Recepción reanudada', diagnose: 'Diagnóstico',
   enabled: 'Módulo activado', disabled: 'Módulo desactivado', connected: 'Empresa vinculada', revoked: 'Vínculo revocado'
 };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const formatActor = (actor: string | null) =>
+  !actor ? { label: 'Sistema', detail: null } : UUID_RE.test(actor) ? { label: 'Administrador de plataforma', detail: actor } : { label: actor, detail: null };
 
 export function LinkState({ row }: { row: AdminLink }) {
   const silence = row.state === 'error' && row.alerts.includes('no_contact');
@@ -96,12 +101,12 @@ export function IntegrationDetail({ actor, company, close }: { actor: string; co
           {!unavailable && (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm space-y-3">
               <dl className="grid gap-3 sm:grid-cols-2">
-                <div><dt className="text-xs text-slate-600">Envíos de LibreCarga</dt>
+                <div><dt className={c1}>Envíos de LibreCarga</dt>
                   <dd className="font-semibold">{[row.paused && 'Pausa del cliente', row.remoteSuspended && 'Suspensión técnica'].filter(Boolean).join(' · ') || (row.lastContactAt ? 'Habilitados' : 'Por confirmar')}</dd></div>
-                <div><dt className="text-xs text-slate-600">Recepción de LibrePaq</dt>
+                <div><dt className={c1}>Recepción de LibrePaq</dt>
                   <dd className="font-semibold">{row.localSuspended ? 'Suspendida' : 'Habilitada'}</dd></div>
               </dl>
-              <p className="text-xs text-slate-600">El contador puede revisar las propuestas recibidas aun con la recepción suspendida.</p>
+              <p className={c1}>El contador puede revisar las propuestas recibidas aun con la recepción suspendida.</p>
               {intent ? (
                 <form className="space-y-3" onSubmit={e => {
                   e.preventDefault();
@@ -110,12 +115,10 @@ export function IntegrationDetail({ actor, company, close }: { actor: string; co
                   <p className="font-medium">{intent.action === 'resume'
                     ? '¿Reanudar la recepción? Se respetarán las pausas y suspensiones de LibreCarga.'
                     : '¿Suspender la recepción? Los movimientos nuevos quedarán en la cola de LibreCarga.'}</p>
-                  <label className="block space-y-1">
-                    <span className="font-semibold">Motivo</span>
-                    <Textarea autoFocus required value={reason} rows={2} maxLength={240} minLength={8} disabled={busy || stale}
+                  <FormField label="Motivo" htmlFor="integration-reason" required hint="De 8 a 240 caracteres. Evita datos personales o financieros." hintId="integration-reason-help">
+                    <Textarea id="integration-reason" autoFocus required value={reason} rows={2} maxLength={240} minLength={8} disabled={busy || stale}
                       onChange={e => setReason(e.target.value.replace(/[\r\n\t]+/g, ' '))} aria-describedby="integration-reason-help" />
-                  </label>
-                  <p id="integration-reason-help" className="text-xs text-slate-600">De 8 a 240 caracteres. Evita datos personales o financieros.</p>
+                  </FormField>
                   {stale && <AlertBanner tone="warning">La conexión cambió. Cancela y revisa el estado actualizado.</AlertBanner>}
                   <div className="flex flex-wrap justify-end gap-2">
                     <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={reset}>Cancelar</Button>
@@ -126,7 +129,7 @@ export function IntegrationDetail({ actor, company, close }: { actor: string; co
                   </div>
                 </form>
               ) : (
-                <div className="flex flex-wrap gap-2">
+                <div className={c39}>
                   <Button size="sm" variant="secondary" leftIcon={<Activity className="size-4" />} disabled={busy}
                     onClick={() => act('diagnose')}>Diagnóstico</Button>
                   <Button size="sm" variant={row.localSuspended ? 'primary' : 'danger-outline'} disabled={busy}
@@ -160,7 +163,7 @@ function History({ row }: { row: AdminDetail }) {
           ['Entregas fallidas', controlAllowed(row) && row.lastContactAt ? row.failed : null], ['Por revisar', row.pending],
           ['Bloqueadas', row.blocked], ['Rechazadas', row.rejected]
         ].map(([label, value]) => (
-          <div key={label}><dt className="text-xs text-slate-600">{label}</dt><dd className="font-medium tabular-nums">{value ?? '—'}</dd></div>
+          <div key={label}><dt className={c1}>{label}</dt><dd className="font-medium tabular-nums">{value ?? '—'}</dd></div>
         ))}
       </dl>
       <h3 className="border-t border-slate-200 pt-3 font-semibold">Historial de alertas</h3>
@@ -168,18 +171,24 @@ function History({ row }: { row: AdminDetail }) {
       {row.incidents.map(e => (
         <div key={e.code + e.openedAt}>
           <p>{alerts[e.code] ?? 'Alerta técnica'}</p>
-          <p className="text-xs text-slate-600">Desde {formatAdminDateTime(e.openedAt)} · {e.resolvedAt ? 'Resuelta el ' + formatAdminDateTime(e.resolvedAt) : 'Abierta'}</p>
+          <p className={c1}>Desde {formatAdminDateTime(e.openedAt)} · {e.resolvedAt ? 'Resuelta el ' + formatAdminDateTime(e.resolvedAt) : 'Abierta'}</p>
         </div>
       ))}
       <h3 className="border-t border-slate-200 pt-3 font-semibold">Bitácora de integración</h3>
       {!row.history.length && <p className="text-slate-600">Sin intervenciones registradas.</p>}
-      {row.history.map((entry, index) => (
-        <div key={entry.at + index} className="break-words">
-          <p>{labels[entry.action] ?? 'Cambio del vínculo'} · {formatAdminDateTime(entry.at)}</p>
-          <p className="text-xs text-slate-600">{entry.actor ? 'Usuario ' + entry.actor : 'Sistema'}</p>
-          {entry.reason && <p>{entry.reason}</p>}
-        </div>
-      ))}
+      {row.history.map((entry, index) => {
+        const actorInfo = formatActor(entry.actor);
+        return (
+          <div key={entry.at + index} className="break-words">
+            <p>{labels[entry.action] ?? 'Cambio del vínculo'} · {formatAdminDateTime(entry.at)}</p>
+            <p className={c1}>
+              {actorInfo.label}
+              {actorInfo.detail && <span className="font-mono text-[11px] text-slate-500 ml-1.5">({actorInfo.detail.slice(0, 8)}…)</span>}
+            </p>
+            {entry.reason && <p>{entry.reason}</p>}
+          </div>
+        );
+      })}
     </div>
   );
 }

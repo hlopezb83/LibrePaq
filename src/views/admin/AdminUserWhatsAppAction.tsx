@@ -5,6 +5,7 @@ import {
   buildAdminUserWhatsAppUrl,
   formatWhatsAppPhoneDisplay
 } from '../../shared/phone-utils';
+import { c98 } from '../../components/ui/cls';
 
 interface AdminUserWhatsAppActionProps {
   user: AdminUserSummary;
@@ -68,7 +69,7 @@ export function AdminUserWhatsAppAction({
         className="hover:text-emerald-700 hover:bg-emerald-50 shrink-0"
         icon={
           isCopied ? (
-            <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+            <Check className={c98} aria-hidden="true" />
           ) : (
             <Copy className="w-3 h-3" aria-hidden="true" />
           )

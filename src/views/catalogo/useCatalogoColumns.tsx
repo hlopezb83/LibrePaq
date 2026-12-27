@@ -4,6 +4,7 @@ import { formatCurrency } from '../../lib/formatters';
 import type { AccountWithBalance } from '../../shared/types';
 import { CatalogoActionsCell } from './CatalogoActionsCell';
 import { columnHelper, columnaCodigo, columnaNombre } from './columnaCodigo';
+import { c132 } from '../../components/ui/cls';
 export { catalogoTableFeatures } from './columnaCodigo';
 
 export interface UseCatalogoColumnsProps {
@@ -104,7 +105,7 @@ export function useCatalogoColumns({
           }
         }),
         columnHelper.accessor('initialBalanceComputed', {
-          header: () => <div className="text-right whitespace-nowrap">Saldo Inicial</div>,
+          header: () => <div className={c132}>Saldo Inicial</div>,
           cell: (info) => (
             <div className="text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">
               {formatCurrency(info.getValue())}
@@ -112,12 +113,12 @@ export function useCatalogoColumns({
           )
         }),
         columnHelper.accessor('finalBalance', {
-          header: () => <div className="text-right whitespace-nowrap">Saldo Final</div>,
+          header: () => <div className="text-right whitespace-nowrap pr-3">Saldo Final</div>,
           cell: (info) => {
             const row = info.row.original;
             const isInverted = row.isAffectable && row.finalBalance < 0;
             return (
-              <div className="text-right font-mono tabular-nums text-xs flex items-center justify-end gap-1 whitespace-nowrap">
+              <div className="text-right font-mono tabular-nums text-xs flex items-center justify-end gap-1 whitespace-nowrap pr-3">
                 {isInverted && (
                   <span title="Alerta Contable: Saldo contrario a la naturaleza de la cuenta">
                     <StatusBadge tone="red" shape="tag" className="text-[11px]! uppercase tracking-wider">
@@ -142,7 +143,7 @@ export function useCatalogoColumns({
         }),
         columnHelper.display({
           id: 'actions',
-          header: () => <div className="text-right whitespace-nowrap min-w-[128px] pr-1">Auxiliar / Acciones</div>,
+          header: () => <div className="text-right whitespace-nowrap min-w-[116px] pr-1">Auxiliar / Acciones</div>,
           cell: (info) => (
             <CatalogoActionsCell
               row={info.row.original}

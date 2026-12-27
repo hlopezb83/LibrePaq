@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { Button, StatusBadge } from '../../components/ui';
 import type { useCostoEstimado } from './LandingRoiCalculator';
 import { ParametrosCosto } from './ParametrosCosto';
+import { c1, c183, c88 } from '../../components/ui/cls';
 
 export function ComparativoCostos(estado: ReturnType<typeof useCostoEstimado>) {
   const {
@@ -12,10 +13,10 @@ export function ComparativoCostos(estado: ReturnType<typeof useCostoEstimado>) {
     <section id="calculadora" className="scroll-mt-16 py-14 sm:py-20 lg:py-24 bg-white relative border-t border-slate-200">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
-          <StatusBadge tone="emerald" className="px-3.5 py-1.5 text-xs font-mono font-bold tracking-wider">
+          <StatusBadge tone="emerald" className="px-3.5 py-1.5 text-xs font-bold tracking-wider">
             CALCULADORA DE RETORNO DE INVERSIÓN
           </StatusBadge>
-          <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold text-slate-900 text-balance">
+          <h2 className={c183}>
             Calcula Cuánto Dinero Ahorrará Tu Despacho al Año
           </h2>
           <p className="mt-3 text-sm text-slate-600 text-pretty">
@@ -32,15 +33,15 @@ export function ComparativoCostos(estado: ReturnType<typeof useCostoEstimado>) {
             {/* Detalle de costos */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-4 border-t border-slate-200">
               <div className="p-4 rounded-xl bg-white border border-slate-200">
-                <p className="text-xs text-slate-600">Gasto Estimado CONTPAQi®:</p>
+                <p className={c1}>Gasto Estimado CONTPAQi®:</p>
                 <p className="text-xl font-bold font-mono tabular-nums text-rose-700 mt-1">
                   ${costContpaqi.toLocaleString('es-MX')} MXN/año
                 </p>
-                <p className="text-[11px] text-slate-600 mt-0.5">Renovación anual + cobro por PC extra + soporte técnico</p>
+                <p className={c88}>Renovación anual + cobro por PC extra + soporte técnico</p>
               </div>
 
               <div className="p-4 rounded-xl bg-white border border-emerald-300">
-                <p className="text-xs text-slate-600">Costo LibrePaq Pro:</p>
+                <p className={c1}>Costo LibrePaq Pro:</p>
                 <p className="text-xl font-bold font-mono tabular-nums text-emerald-700 mt-1">
                   ${costLibrePaq.toLocaleString('es-MX')} MXN
                 </p>
@@ -55,7 +56,7 @@ export function ComparativoCostos(estado: ReturnType<typeof useCostoEstimado>) {
           {/* Tarjeta de Ahorro Destacado en Navy Focal Contrast */}
           <div className="dark-surface lg:col-span-5 bg-gradient-to-br from-[#0B254E] via-[#0E336B] to-[#081C3C] text-white rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden shadow-xl">
             <div aria-live="polite" aria-atomic="true">
-              <span className="inline-block px-3.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span className="inline-block px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 Ahorro del {savingsPercent}% en licenciamiento
               </span>
 
@@ -67,7 +68,7 @@ export function ComparativoCostos(estado: ReturnType<typeof useCostoEstimado>) {
                 ${annualSavings.toLocaleString('es-MX')} <span className="text-lg font-sans font-medium text-emerald-300">MXN</span>
               </p>
 
-              <p className="mt-1.5 text-xs font-mono font-semibold text-cyan-200 tabular-nums">
+              <p className="mt-1.5 text-xs font-semibold text-cyan-200 tabular-nums">
                 Equivalente a ${monthlySavings.toLocaleString('es-MX')} MXN/mes retenidos
               </p>
             </div>

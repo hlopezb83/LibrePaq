@@ -3,6 +3,7 @@ import { TableShell } from '../../../components/ui';
 import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
 import type { prepararResultados } from './DeliverableResultadosDoc';
 import { crearFilasResultados, fmtPct, fmtVarPct } from './filasResultados';
+import { c105, c107, c115, c12, c158, c30, c32, c37, c38, c64, c77, c8 } from '../../../components/ui/cls';
 
 export function ResumenResultados(estado: ReturnType<typeof prepararResultados>) {
   const {
@@ -18,28 +19,28 @@ export function ResumenResultados(estado: ReturnType<typeof prepararResultados>)
   });
 
   return (
-    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5 print-page-break mb-8">
-      <div className="border-b-2 border-slate-900 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0 flex-1">
+    <article className={c32}>
+      <div className={c30}>
+        <div className={c115}>
           {logoDataUrl && (
-            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={160} height={48} loading="lazy" className="max-h-12 w-auto object-contain rounded shrink-0" />
+            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={160} height={48} loading="lazy" className={c105} />
           )}
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">{firmName}</div>
-            <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
-            <div className="text-xs font-mono text-slate-600">
-              RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal}
+            <h2 className={c37}>{company.name}</h2>
+            <div className={c158}>
+              RFC: <span className={c38}>{company.rfc}</span> • {company.regimenFiscal}
             </div>
-            <div className="text-xs font-bold text-blue-900 mt-1 uppercase">
+            <div className={c107}>
               Estado de Resultados Integral (NIF B-3) — Del Mes, Var. Mensual y Acum. Ejercicio
             </div>
-            <div className="text-[11px] text-slate-600">
+            <div className={c8}>
               {periodLabel} • Cifras en Pesos Mexicanos (MXN)
               {selectedSegmentLabel && <> • <strong className="text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
             </div>
           </div>
         </div>
-        <div className="text-right text-[11px] text-slate-600 font-mono tabular-nums shrink-0">
+        <div className={c77}>
           <div>Folio: DOC-RES-{year}-{String(period).padStart(2, '0')}</div>
           <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
         </div>
@@ -53,15 +54,15 @@ export function ResumenResultados(estado: ReturnType<typeof prepararResultados>)
           <thead>
             <tr className="bg-slate-100 border-b border-slate-200 font-bold uppercase text-[11px] text-slate-800">
               <th scope="col" className="px-3 py-1.5 text-left">Rubro Contable / Concepto</th>
-              <th scope="col" className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">Del Mes</th>
-              <th scope="col" className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">% Mes</th>
-              <th scope="col" className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">Mes Ant.</th>
-              <th scope="col" className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap" title="Variación Mensual (%)">Var. %</th>
-              <th scope="col" className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">Acum. Ejerc.</th>
-              <th scope="col" className="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">% Acum.</th>
+              <th scope="col" className={c64}>Del Mes</th>
+              <th scope="col" className={c64}>% Mes</th>
+              <th scope="col" className={c64}>Mes Ant.</th>
+              <th scope="col" className={c64} title="Variación Mensual (%)">Var. %</th>
+              <th scope="col" className={c64}>Acum. Ejerc.</th>
+              <th scope="col" className={c64}>% Acum.</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className={c12}>
             {renderSectionHeader('(+) Ingresos Operativos (Ventas Netas)')}
             {renderRows(incomeStatement.ingresos, 'ACREEDORA')}
             {renderSubtotal('Total de Ingresos Netos', p?.totalIngresos ?? 0, pm?.totalIngresos ?? 0, incomeStatement.totalIngresos)}

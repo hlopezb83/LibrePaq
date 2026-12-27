@@ -4,6 +4,7 @@ import { describeSatResult } from '../../../shared/sat-download-feedback';
 import { translateSatErrorCode } from './satErrorTranslator';
 import { getSatTipoSolicitudLabel } from './satTipoLabels';
 import type { useHistorialSat } from './SatRequestsHistoryCard';
+import { c139, c245, c51, c81 } from '../../../components/ui/cls';
 
 type Estado = NonNullable<ReturnType<typeof useHistorialSat>>;
 
@@ -36,7 +37,7 @@ export function SolicitudesSat({
             className="p-3 flex flex-col md:flex-row md:items-center justify-between gap-2 hover:bg-slate-50/80 transition"
           >
             <div className="space-y-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className={c51}>
                 <span className="inline-flex items-center gap-1.5 font-bold text-slate-800 font-sans text-xs">
                   {r.tipoSolicitud === 'EMITIDOS' ? (
                     <ArrowUpRight
@@ -45,7 +46,7 @@ export function SolicitudesSat({
                     />
                   ) : (
                     <ArrowDownLeft
-                      className="w-3.5 h-3.5 text-blue-700 shrink-0"
+                      className={c245}
                       aria-hidden="true"
                     />
                   )}
@@ -54,7 +55,7 @@ export function SolicitudesSat({
                 <span className="text-slate-600" aria-hidden="true">
                   •
                 </span>
-                <span className="text-slate-600 text-[11px]">
+                <span className={c139}>
                   {r.fechaInicial} al {r.fechaFinal}
                 </span>
               </div>
@@ -114,7 +115,7 @@ export function SolicitudesSat({
               )}
 
               {isPending && (
-                <div className="flex items-center gap-1.5">
+                <div className={c81}>
                   <StatusBadge
                     tone="blue"
                     icon={<Clock className="w-3.5 h-3.5" aria-hidden="true" />}

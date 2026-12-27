@@ -3,6 +3,7 @@ import { Button, InlineConfirm, Kbd } from '../../components/ui';
 import { CfdiDropzoneSecondaryActions } from './CfdiDropzoneSecondaryActions';
 import { CFDI_BATCH_GROUPING_LABELS as GROUPING_LABELS } from '../../lib/services/cfdi-display.helpers';
 import type { useCargaCfdi } from './CfdiDropzoneBar';
+import { c157, c192 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof useCargaCfdi>;
 
@@ -39,13 +40,13 @@ export function CargaCfdiAcciones({
           />
         ) : (
           <Button
-            variant="primary"
+            variant="export"
             size="md"
             loading={isBatchContabilizarPending}
             disabled={isBatchContabilizarPending || isWriteBlocked}
             onClick={() => setConfirmBatchPoliza(true)}
             title={isPeriodLocked ? 'Periodo bloqueado ante el SAT' : 'Contabilizar comprobantes pendientes en lote'}
-            leftIcon={isWriteBlocked ? <Lock className="w-3.5 h-3.5" aria-hidden="true" /> : isBatchContabilizarPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
+            leftIcon={isWriteBlocked ? <Lock className="w-3.5 h-3.5" aria-hidden="true" /> : isBatchContabilizarPending ? <Loader2 className={c157} aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
           >
             {isBatchContabilizarPending
               ? batchProgress
@@ -119,7 +120,7 @@ export function CargaCfdiAcciones({
               />
             }
             rightIcon={
-              <Kbd tone="primary" className="hidden sm:inline-flex">
+              <Kbd tone="primary" className={c192}>
                 Alt+U
               </Kbd>
             }

@@ -4,6 +4,7 @@ import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatShortDate } from '../../lib/formatters';
 import type { Company, FielCredentialStatus } from '../../shared/types';
 import { AjustesEfirmaAutoSyncCard } from './AjustesEfirmaAutoSyncCard';
+import { c108, c150, c161, c251, c34 } from '../../components/ui/cls';
 
 export interface AjustesEfirmaStatusCardProps {
   activeCompany: Company;
@@ -32,8 +33,8 @@ export function AjustesEfirmaStatusCard({
   return (
     <div className="lg:col-span-1 space-y-4">
       <SectionCard as="div" bodyClassName="space-y-4">
-        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <KeyRound className="w-4 h-4 text-blue-700" aria-hidden="true" />
+        <h2 className={c108}>
+          <KeyRound className={c34} aria-hidden="true" />
           Estado de la e.firma (FIEL)
         </h2>
 
@@ -138,7 +139,7 @@ export function AjustesEfirmaStatusCard({
             {fielStatus.sha1Fingerprint && (
               <div>
                 <span className="text-slate-600 block text-[11px] uppercase font-bold">Huella del Certificado</span>
-                <span className="font-mono text-[11px] text-slate-600 break-all">{fielStatus.sha1Fingerprint}</span>
+                <span className={c251}>{fielStatus.sha1Fingerprint}</span>
               </div>
             )}
             {fielStatus.rfcTitular && activeCompany.rfc && fielStatus.rfcTitular !== activeCompany.rfc && (
@@ -162,8 +163,8 @@ export function AjustesEfirmaStatusCard({
           </Button>
         ) : (
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
-            <span className="font-bold text-slate-800 flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+            <span className={c161}>
+              <ShieldCheck className={c150} aria-hidden="true" />
               Empresa en Producción
             </span>
             <p>Carga los archivos oficiales emitidos por el SAT para conectar la descarga masiva con la e.firma de tu cliente.</p>

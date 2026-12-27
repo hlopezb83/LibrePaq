@@ -5,6 +5,7 @@ import { apiClient } from '../../lib/api-client';
 import type { CfdiDocument } from '../../shared/types';
 import { formatSerieFolio } from '../../lib/services/cfdi-display.helpers';
 import { isInternalXmlPlaceholder, prettyPrintMinifiedXml } from './preview/cfdiXmlHelpers';
+import { c150, c157, c62 } from '../../components/ui/cls';
 
 export interface CfdiXmlViewerModalProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
@@ -137,7 +138,7 @@ export function CfdiXmlViewerModal({
               onClick={handleCopyXml}
               leftIcon={
                 copiedXml ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                  <Check className={c150} aria-hidden="true" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                 )
@@ -154,12 +155,12 @@ export function CfdiXmlViewerModal({
     >
       {selectedCfdi && (
         <figure className="space-y-2">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className={c62}>
             <figcaption className="text-xs font-semibold text-slate-700 inline-flex items-center gap-2">
               <span>Estructura XML Anexo 20 v4.0 con Timbre Fiscal Digital SAT:</span>
               {isLoadingXml && (
                 <span role="status" className="inline-flex items-center gap-1 text-blue-700 font-normal">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2 className={c157} aria-hidden="true" />
                   <span>Cargando XML...</span>
                 </span>
               )}

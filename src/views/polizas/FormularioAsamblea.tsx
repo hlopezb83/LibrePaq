@@ -3,6 +3,7 @@ import { AlertBanner, Button, Checkbox, EmptyState, ModalShell, Select, StatusBa
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { useTraspasoAsamblea } from './AsambleaTraspasoModal';
+import { c135, c247 } from '../../components/ui/cls';
 
 const ASAMBLEA_PERIOD_OPTIONS = [
   { periodo: 1, label: 'P01 — Enero' },
@@ -111,7 +112,7 @@ export function FormularioAsamblea(estado: ReturnType<typeof useTraspasoAsamblea
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className={c135}>
             <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
               <div className="text-[11px] font-semibold text-slate-600">
                 Cuenta Origen ({analysis.sourceAccount?.code ?? '305-01-001'})
@@ -169,8 +170,8 @@ export function FormularioAsamblea(estado: ReturnType<typeof useTraspasoAsamblea
                   <tr className="bg-slate-50 border-b border-slate-200 text-[11px] text-slate-600">
                     <th scope="col" className="py-1.5 px-3">Cuenta</th>
                     <th scope="col" className="py-1.5 px-3">Concepto</th>
-                    <th scope="col" className="py-1.5 px-3 text-right">Cargo</th>
-                    <th scope="col" className="py-1.5 px-3 text-right">Abono</th>
+                    <th scope="col" className={c247}>Cargo</th>
+                    <th scope="col" className={c247}>Abono</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-mono">

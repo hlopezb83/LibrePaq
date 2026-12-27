@@ -1,16 +1,17 @@
 import { StatusBadge } from '../../components/ui';
+import { c102, c233, c4 } from '../../components/ui/cls';
 
 export function EjemploBalanza() {
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 p-3.5 sm:p-4 rounded-xl bg-blue-50/60 border border-blue-200">
+      <div className={c102}>
         <div>
           <StatusBadge tone="emerald" shape="tag" className="px-2 py-0.5 text-[11px]">
             BALANZA DE COMPROBACIÓN SAT ANEXO 24
           </StatusBadge>
           <p className="text-xs text-slate-600 mt-1">270 Cuentas jerarquizadas N1 a N5 con código agrupador oficial</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={c4}>
           <StatusBadge tone="blue" shape="tag" className="px-2.5 py-1 text-xs">XML SAT v1.3</StatusBadge>
           <StatusBadge tone="slate" shape="tag" className="px-2.5 py-1 text-xs">Excel Oficial</StatusBadge>
         </div>
@@ -34,8 +35,8 @@ export function EjemploBalanza() {
             <tr>
               <th scope="col" className="py-2 px-3">Código SAT</th>
               <th scope="col" className="py-2 px-3">Nombre Cuenta</th>
-              <th scope="col" className="py-2 px-3 text-right">Saldo Inicial</th>
-              <th scope="col" className="py-2 px-3 text-right">Saldo Final</th>
+              <th scope="col" className={c233}>Saldo Inicial</th>
+              <th scope="col" className={c233}>Saldo Final</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-slate-800">

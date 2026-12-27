@@ -1,6 +1,11 @@
+import { getButtonClasses } from '../../components/ui/Button';
 import { SelectorPartida, indicePartida, type Partida } from './SelectorPartida';
 import type { CashAction } from '../../lib/rebuild-cash';
 import { groupAmounts, presentMoney, type RebuildCash } from '../../shared/rebuild-comparison';
+import { c1, c13, c39, c43 } from '../../components/ui/cls';
+
+const field = 'mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
+const sel = field + ' erp-select-standalone';
 
 type Choice = { id:string; label:string };
 type Props = {
@@ -22,13 +27,13 @@ type Props = {
 };
 
 function select(name: string, label: string, options: Choice[]) {
-  return <label>{label}<select required name={name} defaultValue="">
+  return <label className={c13}>{label}<select className={sel} required name={name} defaultValue="">
     <option value="" disabled>{options.length ? 'Selecciona una opción' : 'Sin opciones disponibles'}</option>
     {options.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}
   </select></label>;
 }
 function money(name: string, title: string, rate = false, signed = false) {
-  return <label>{title}<input name={name} type="text" inputMode="decimal" required
+  return <label className={c13}>{title}<input className={field + ' font-mono tabular-nums'} name={name} type="text" inputMode="decimal" required
     pattern={(signed ? '-?' : '') + '[0-9]{1,15}([.][0-9]{1,' + (rate ? 8 : 2) + '})?'}
     placeholder={rate ? '1 en MXN' : '0.00'} /></label>;
 }
@@ -52,27 +57,27 @@ export function pendingOptions(cash: RebuildCash, action: CashAction, banks: Map
 
 export function CamposBancarios({action,review,unavailable,pending,accounts,supports,rows,setRows,
   transits,lines,firstLine,setFirstLine,group,preview,year}:Props) {
-  return (<fieldset key={action} className="mt-2 space-y-2" disabled={!!preview || !!unavailable} hidden={!!unavailable}>
+  return (<fieldset key={action} className="mt-2 space-y-2.5 text-xs text-slate-700" disabled={!!preview || !!unavailable} hidden={!!unavailable}>
     {review ? <>
       {select('proposal','Propuesta pendiente',pending)}
       {select('decision','Decisión',[{id:'approve',label:'Aprobar en el borrador'},{id:'reject',label:'Rechazar y liberar'}])}
     </> : <>
       {(action === 'opening' || action === 'record') && <>
         {select('accountId','Cuenta del borrador',accounts)}
-        <label>Fecha<input name="date" type="date" required min={year+'-01-01'} max={year+'-12-31'} /></label>
+        <label className={c13}>Fecha<input className={field} name="date" type="date" required min={year+'-01-01'} max={year+'-12-31'} /></label>
       </>}
       {action === 'record' && <>
-        <label>Referencia única de origen<input required name="sourceKey" maxLength={100}/></label>
+        <label className={c13}>Referencia única de origen<input className={field} required name="sourceKey" maxLength={100}/></label>
         {money('amount','Importe en moneda de la cuenta (negativo para salidas)',false,true)}
       </>}
       {action === 'opening' && <>
-        <p>Usa el inicio del ejercicio o el alta efectiva de una cuenta nueva. El inicio de uso del ERP no genera una segunda apertura.</p>
+        <p className="text-slate-600">Usa el inicio del ejercicio o el alta efectiva de una cuenta nueva. El inicio de uso del ERP no genera una segunda apertura.</p>
         {money('bankBalance','Saldo del banco',false,true)}
         {money('nominal','Saldo contable en moneda de la cuenta',false,true)}
         {money('rate','Tipo de cambio a pesos',true)}
         {money('mxn','Saldo contable en MXN',false,true)}
-        {Array.from({length:rows},(_,i) => <fieldset key={i}><legend>Partida en tránsito {i+1}</legend>
-          <label>Referencia<input required name={'id'+i} maxLength={120}/></label>
+        {Array.from({length:rows},(_,i) => <fieldset key={i} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3"><legend className="px-1 font-semibold text-slate-800">Partida en tránsito {i+1}</legend>
+          <label className={c13}>Referencia<input className={field} required name={'id'+i} maxLength={120}/></label>
           {money('amount'+i,'Ajuste con signo',false,true)}
           {select('proof'+i,'Soporte del ajuste',supports)}
         </fieldset>)}
@@ -80,14 +85,14 @@ export function CamposBancarios({action,review,unavailable,pending,accounts,supp
       {action === 'clearTransit' && <>
         {select('item','Partida de apertura',transits)}
         <SelectorPartida name="line" label="Movimiento del banco" options={lines} hint="Cuenta, fecha, referencia o importe" />
-        <p>Se vincula el movimiento a la apertura sin crear otra póliza.</p>
+        <p className="text-slate-600">Se vincula el movimiento a la apertura sin crear otra póliza.</p>
       </>}
       {action === 'allocate' && <>
-        <p>Agrupa movimientos de la misma cuenta y sentido. Cada importe parcial reserva únicamente lo indicado.</p>
-        <p className="text-sm">El primer movimiento filtra la cuenta y el sentido de las siguientes aplicaciones.
+        <p className="text-slate-600">Agrupa movimientos de la misma cuenta y sentido. Cada importe parcial reserva únicamente lo indicado.</p>
+        <p className={c1}>El primer movimiento filtra la cuenta y el sentido de las siguientes aplicaciones.
           Al cambiar de grupo, vuelve a seleccionar las partidas compatibles.</p>
-        {firstLine && !group.movements.length && <p role="alert">No hay partidas disponibles para este sentido.</p>}
-        {Array.from({length:rows+1},(_,i) => <fieldset key={i}><legend>Aplicación {i+1}</legend>
+        {firstLine && !group.movements.length && <p role="alert" className={c43}>No hay partidas disponibles para este sentido.</p>}
+        {Array.from({length:rows+1},(_,i) => <fieldset key={i} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3"><legend className="px-1 font-semibold text-slate-800">Aplicación {i+1}</legend>
           <SelectorPartida key={i===0 ? 'first' : group.key} name={'line'+i} label="Movimiento disponible"
             options={i===0 ? lines : group.lines} onChoose={i===0 ? setFirstLine : undefined}
             hint="Cuenta, fecha, referencia o importe" />
@@ -98,16 +103,16 @@ export function CamposBancarios({action,review,unavailable,pending,accounts,supp
           {money('mxn'+i,'Equivalente en MXN')}
         </fieldset>)}
       </>}
-      {(action === 'opening' || action === 'allocate') && <>
-        <button type="button" disabled={rows>=99} onClick={()=>setRows(rows+1)}>
+      {(action === 'opening' || action === 'allocate') && <div className={c39}>
+        <button type="button" className={getButtonClasses('secondary', 'sm')} disabled={rows>=99} onClick={()=>setRows(rows+1)}>
           {action === 'opening' ? 'Agregar partida en tránsito' : 'Agregar aplicación'}</button>
-        <button type="button" disabled={!rows} onClick={()=>setRows(rows-1)}>Quitar última</button>
-      </>}
+        <button type="button" className={getButtonClasses('ghost', 'sm')} disabled={!rows} onClick={()=>setRows(rows-1)}>Quitar última</button>
+      </div>}
     </>}
     {(review || action === 'allocate' || action === 'clearTransit') &&
-      <label>Motivo<input required name="reason" minLength={8} maxLength={300} /></label>}
+      <label className={c13}>Motivo<input className={field} required name="reason" minLength={8} maxLength={300} /></label>}
     {select('evidence','Documento de respaldo',supports)}
-    <button type="submit">Revisar datos</button>
+    <button type="submit" className={getButtonClasses('primary', 'sm')}>Revisar datos</button>
   </fieldset>
   );
 }

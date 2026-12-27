@@ -1,6 +1,7 @@
 import { Ban, Check, Copy } from 'lucide-react';
 import { Button, InlineConfirm } from '../../components/ui';
 import type { AjustesEquipoMemberRowProps } from './AjustesEquipoMemberRow';
+import { c98 } from '../../components/ui/cls';
 
 export function AccionesMiembro({
   member: m, canManageTeam, confirmRevokeId, setConfirmRevokeId, onConfirmRevoke,
@@ -19,7 +20,7 @@ export function AccionesMiembro({
           aria-label={`Copiar enlace e instrucciones de acceso para ${m.email}`}
           leftIcon={
             isCopied
-              ? <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+              ? <Check className={c98} aria-hidden="true" />
               : <Copy className="w-3 h-3 text-slate-600" aria-hidden="true" />
           }
           className={isCopied ? 'text-emerald-700 text-[11px]' : 'text-[11px]'}

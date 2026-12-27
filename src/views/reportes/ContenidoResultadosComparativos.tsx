@@ -7,6 +7,7 @@ import { buildFallbackReportResponse, fmtPct, fmtVarPct } from './estadoResultad
 import { exportActiveReportCsv } from './reportesCsvExport';
 import type { useResultadosComparativos } from './EstadoResultadosTab';
 import { TablaResultadosComparativos } from './TablaResultadosComparativos';
+import { c1, c143, c237, c38, c4, c88 } from '../../components/ui/cls';
 
 export function ContenidoResultadosComparativos(estado: ReturnType<typeof useResultadosComparativos>) {
   const {
@@ -21,7 +22,7 @@ export function ContenidoResultadosComparativos(estado: ReturnType<typeof useRes
       <div className="border-b-2 border-slate-900 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-xl font-extrabold text-slate-900 uppercase tracking-tight break-words">{company.name}</h2>
-          <div className="text-xs font-mono text-slate-600 mt-0.5 break-words">
+          <div className={c237}>
             RFC: <span className="font-semibold">{company.rfc}</span> • Régimen Fiscal: {company.regimenFiscal || '601 - General de Ley Personas Morales'}
           </div>
           <div className="text-sm font-bold text-blue-900 mt-1 uppercase tracking-wide flex flex-wrap items-center gap-2">
@@ -29,12 +30,12 @@ export function ContenidoResultadosComparativos(estado: ReturnType<typeof useRes
             {er.isPreCloseP13 && viewMode === '7COL' && <StatusBadge tone="amber">Vista Pre-Cierre Anual</StatusBadge>}
             {activeSeg && <StatusBadge tone="blue">Segmento: {activeSeg.code} — {activeSeg.name}</StatusBadge>}
           </div>
-          <div className="text-xs text-slate-600">
+          <div className={c1}>
             {viewMode === '12COL' ? `Ejercicio ${ejercicio} (Ene–Dic)` : periodLabel} • Cifras expresadas en Pesos Mexicanos (MXN)
           </div>
         </div>
         <div className="flex flex-col items-start sm:items-end gap-2 shrink-0 no-print w-full sm:w-auto">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={c4}>
             <TrendingUp className="w-6 h-6 text-blue-700 hidden sm:block" aria-hidden="true" />
             <SegmentedControl
               size="sm"
@@ -89,7 +90,7 @@ export function ContenidoResultadosComparativos(estado: ReturnType<typeof useRes
         </AlertBanner>
       ) : isWaitingSegment ? (
         <div role="status" aria-live="polite" aria-busy="true" className="p-8 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs flex items-center justify-center gap-2">
-          <Loader2 className="w-4 h-4 animate-spin text-blue-700" aria-hidden="true" />
+          <Loader2 className={c143} aria-hidden="true" />
           <span>Cargando Estado de Resultados del segmento seleccionado...</span>
         </div>
       ) : (
@@ -115,8 +116,8 @@ export function ContenidoResultadosComparativos(estado: ReturnType<typeof useRes
           { name: sig.legalRepName || company.name, role: `Autorizó (${sig.legalRepTitle})` }
         ].map((item) => (
           <div key={item.role} className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full">
-            <div className="font-bold text-slate-900">{item.name}</div>
-            <div className="text-[11px] text-slate-600 mt-0.5">{item.role}</div>
+            <div className={c38}>{item.name}</div>
+            <div className={c88}>{item.role}</div>
           </div>
         ))}
       </div>

@@ -5,6 +5,7 @@ import { closeDetail, concepts, type Breakdown, type DetailRow } from '../../lib
 import { kindLabel } from '../../lib/librecarga/types';
 import { Journal, originLink } from './Soporte';
 import { message, money, statuses } from './comun';
+import { c15, c6 } from '../../components/ui/cls';
 
 export function PartidaCierre({ company, line }: { company: string; line: DetailRow }) {
   const [open, toggle] = useState(false);
@@ -41,8 +42,8 @@ export function AuxiliarCierre({ company, period, metric }: { company: string; p
   });
   const title = metric === 'exceptions' ? 'Pendientes de cierre' : 'Auxiliar de LibrePaq · ' + concepts[metric];
   return (
-    <section aria-label={title} className='space-y-2 border-t pt-3'>
-      <h3 className='font-semibold'>{title} · {period}</h3>
+    <section aria-label={title} className='space-y-2 border-t border-slate-200 pt-3 text-xs text-slate-700'>
+      <h3 className={c15}>{title} · {period}</h3>
       {detail.isError ? <>
         <p role='alert'>{message(detail.error)}</p>
         <Button size='sm' onClick={() => void detail.refetch()}>Reintentar desglose</Button>
@@ -50,7 +51,7 @@ export function AuxiliarCierre({ company, period, metric }: { company: string; p
         {!detail.data.rows.length && <p>Sin registros para esta consulta.</p>}
         <ul className='divide-y'>{detail.data.rows.map((line,i) =>
           <PartidaCierre key={[page,line.poliza_id,line.event_id,i].join(':')} line={line} company={company} />)}</ul>
-        {(page > 0 || detail.data.more) && <div className='flex items-center gap-2'>
+        {(page > 0 || detail.data.more) && <div className={c6}>
           <Button variant='secondary' size='sm' disabled={!page} onClick={() => change(page - 1)}>Anterior</Button>
           <span>Página {page + 1}</span>
           <Button variant='secondary' size='sm' disabled={!detail.data.more} onClick={() => change(page + 1)}>Siguiente</Button>

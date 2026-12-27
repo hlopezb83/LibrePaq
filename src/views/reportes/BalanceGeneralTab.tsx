@@ -6,6 +6,7 @@ import { DEFAULT_DELIVERABLE_CONFIG, type DeliverableBrandingConfig } from '../.
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../../shared/types';
 import { ContenidoBalanceGeneral } from './ContenidoBalanceGeneral';
+import { c160 } from '../../components/ui/cls';
 
 interface BalanceGeneralTabProps {
   company: Company;
@@ -87,7 +88,7 @@ export function useBalanceGeneral({
           }`}
         >
           <span className="min-w-0 break-words">
-            <span className="font-mono mr-2 text-blue-800 underline decoration-dotted whitespace-nowrap">{acc.code}</span>
+            <span className={c160}>{acc.code}</span>
             {displayName}
           </span>
           <span className={`flex items-center gap-3 font-mono tabular-nums shrink-0 ${displayBal < 0 ? 'text-red-700' : ''}`}>

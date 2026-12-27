@@ -1,6 +1,7 @@
 import { StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { BalanzaLevelScope } from './BalanzaToolbar';
+import { c91 } from '../../components/ui/cls';
 
 interface BalanzaTotalsFooterProps {
   balanzaSearch: string;
@@ -62,7 +63,7 @@ export function BalanzaTotalsFooter({
             </span>
           </div>
         </td>
-        <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
+        <td className={c91}>
           <div className="text-emerald-300">D: {formatCurrency(filteredBalanzaTotals.initialDeudor)}</div>
           <div className="text-slate-300 text-[11px]">
             A: {formatCurrency(filteredBalanzaTotals.initialAcreedor)}
@@ -74,7 +75,7 @@ export function BalanzaTotalsFooter({
         <td className="py-2.5 px-2.5 text-right text-cyan-300 text-xs whitespace-nowrap">
           {formatCurrency(filteredBalanzaTotals.abonos)}
         </td>
-        <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
+        <td className={c91}>
           <div className="text-emerald-300">D: {formatCurrency(filteredBalanzaTotals.finalDeudor)}</div>
           <div className="text-slate-300 text-[11px]">
             A: {formatCurrency(filteredBalanzaTotals.finalAcreedor)}

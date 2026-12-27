@@ -5,6 +5,7 @@ import { SatFielSecuritySeals } from './SatFielSecuritySeals';
 import { triggerDownloadBase64File } from './satSoapHelpers';
 import type { useFormularioCertificado } from './SatFielCredentialsCard';
 import { AccionesCertificado } from './AccionesCertificado';
+import { c112, c166, c6, c62, c67, c88, c9 } from '../../../components/ui/cls';
 
 export function FormularioCertificadoContenido(estado: ReturnType<typeof useFormularioCertificado>) {
   const {
@@ -23,21 +24,21 @@ export function FormularioCertificadoContenido(estado: ReturnType<typeof useForm
       }}
       className="w-full p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-300/80 space-y-4 shadow-2xs"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className={c62}>
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
             {fielStatus?.hasCredentials
               ? 'Actualizar archivos de tu e.firma (.cer y .key)'
               : '1. Conecta la e.firma de tu Empresa (.cer y .key)'}
           </h4>
-          <p className="text-[11px] text-slate-600 mt-0.5">
+          <p className={c88}>
             {fielStatus?.hasCredentials
               ? 'Carga los nuevos archivos si renovaste tu certificado ante el SAT.'
               : 'Carga tus archivos oficiales emitidos por el SAT y escribe tu contraseña para autorizar descargas.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className={c67}>
           {isDemoCompany && (
             <Button
               variant="secondary"
@@ -68,8 +69,8 @@ export function FormularioCertificadoContenido(estado: ReturnType<typeof useForm
 
       {fielStatus?.hasCredentials && (
         <div className="p-3 rounded-xl bg-white border border-emerald-200 space-y-1 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-slate-800">{fielStatus.nombreTitular}</span>
+          <div className={c9}>
+            <span className={c112}>{fielStatus.nombreTitular}</span>
             <StatusBadge tone="emerald" shape="tag">
               RFC: {fielStatus.rfcTitular}
             </StatusBadge>
@@ -154,7 +155,7 @@ export function FormularioCertificadoContenido(estado: ReturnType<typeof useForm
       {isDemoCompany && generatedTestFiles && (
         <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
           <span>Descargar tus archivos de prueba generados:</span>
-          <div className="flex items-center gap-2">
+          <div className={c6}>
             <Button
               variant="secondary"
               size="sm"
@@ -164,7 +165,7 @@ export function FormularioCertificadoContenido(estado: ReturnType<typeof useForm
                   generatedTestFiles.cerBase64
                 )
               }
-              leftIcon={<Download className="w-3 h-3 text-blue-700" aria-hidden="true" />}
+              leftIcon={<Download className={c166} aria-hidden="true" />}
               className="font-mono"
             >
               {companyRfc}.cer
@@ -178,7 +179,7 @@ export function FormularioCertificadoContenido(estado: ReturnType<typeof useForm
                   generatedTestFiles.keyBase64
                 )
               }
-              leftIcon={<Download className="w-3 h-3 text-blue-700" aria-hidden="true" />}
+              leftIcon={<Download className={c166} aria-hidden="true" />}
               className="font-mono"
             >
               {companyRfc}.key

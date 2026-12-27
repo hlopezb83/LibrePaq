@@ -7,6 +7,7 @@ import { CfdiActionsCell } from './CfdiActionsCell';
 import { CfdiTerceroCell, CfdiTipoCell } from './CfdiTableCells';
 import { type CfdiSortDir, type CfdiSortField } from '../../lib/services/cfdi-display.helpers';
 import { columnHelper } from './cfdiColumnasBase';
+import { c166 } from '../../components/ui/cls';
 export { cfdiTableFeatures } from './cfdiColumnasBase';
 import { columnasSeleccionCfdi } from './columnasSeleccionCfdi';
 import { columnasImportesCfdi } from './columnasImportesCfdi';
@@ -66,8 +67,8 @@ export function useCfdiColumns({
   const renderSortIcon = (field: CfdiSortField) => {
     if (sortField !== field) return <ArrowUpDown className="w-3 h-3 text-slate-500" aria-hidden="true" />;
     return sortDir === 'asc'
-      ? <ArrowUp className="w-3 h-3 text-blue-700" aria-hidden="true" />
-      : <ArrowDown className="w-3 h-3 text-blue-700" aria-hidden="true" />;
+      ? <ArrowUp className={c166} aria-hidden="true" />
+      : <ArrowDown className={c166} aria-hidden="true" />;
   };
 
   return useMemo(

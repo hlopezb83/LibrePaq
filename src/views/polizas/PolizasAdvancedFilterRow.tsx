@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { IconButton, Input, SegmentedControl, Select } from '../../components/ui';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { PolizaPeriodScope } from './filterPolizas';
+import { c191, c35 } from '../../components/ui/cls';
 
 interface PolizasAdvancedFilterRowProps {
   currentPeriod?: number;
@@ -47,7 +48,7 @@ export function PolizasAdvancedFilterRow({
   return (
     <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
       {setPeriodScope && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className={c35}>
           <span className="text-[11px] font-bold text-slate-600 shrink-0">Periodo:</span>
           <SegmentedControl
             ariaLabel="Rango de periodos"
@@ -75,7 +76,7 @@ export function PolizasAdvancedFilterRow({
                   setPeriodFrom(nextFrom);
                   if (nextFrom > periodTo) setPeriodTo(nextFrom);
                 }}
-                className="font-mono text-[11px]"
+                className={c191}
               >
                 {MESES_SAT.map((m) => (
                   <option key={m.periodo} value={m.periodo}>
@@ -97,7 +98,7 @@ export function PolizasAdvancedFilterRow({
                   setPeriodTo(nextTo);
                   if (nextTo < periodFrom) setPeriodFrom(nextTo);
                 }}
-                className="font-mono text-[11px]"
+                className={c191}
               >
                 {MESES_SAT.map((m) => (
                   <option key={m.periodo} value={m.periodo}>
@@ -112,7 +113,7 @@ export function PolizasAdvancedFilterRow({
 
       {(setMinAmount || setMaxAmount) && (
         <div
-          className="flex flex-wrap items-center gap-1.5"
+          className={c35}
           role="group"
           aria-label="Filtro por rango de montos"
         >
@@ -137,7 +138,7 @@ export function PolizasAdvancedFilterRow({
                 onWheel={(e) => e.currentTarget.blur()}
                 onChange={(e) => setMinAmount(e.target.value)}
                 placeholder="Mínimo"
-                className={`w-24! font-mono tabular-nums text-[11px] ${
+                className={`w-24! h-[30px]! font-mono tabular-nums text-xs rounded-lg ${
                   isAmountRangeInvalid ? 'border-red-500! ring-1 ring-red-500/30' : ''
                 }`}
               />
@@ -163,7 +164,7 @@ export function PolizasAdvancedFilterRow({
                 onWheel={(e) => e.currentTarget.blur()}
                 onChange={(e) => setMaxAmount(e.target.value)}
                 placeholder="Máximo"
-                className={`w-24! font-mono tabular-nums text-[11px] ${
+                className={`w-24! h-[30px]! font-mono tabular-nums text-xs rounded-lg ${
                   isAmountRangeInvalid ? 'border-red-500! ring-1 ring-red-500/30' : ''
                 }`}
               />

@@ -2,6 +2,7 @@ import { AlertCircle, Lightbulb } from 'lucide-react';
 import { AlertBanner, StatusBadge } from '../../../components/ui';
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { translateSatErrorCode } from './satErrorTranslator';
+import { c139 } from '../../../components/ui/cls';
 
 interface SatSoapErrorBannerProps {
   relevantError: SatDownloadRequestRecord;
@@ -49,7 +50,7 @@ export function SatSoapErrorBanner({ relevantError, onDismiss }: SatSoapErrorBan
               {relevantError.idSolicitudSat}
             </strong>
           </span>
-          <span className="text-slate-600 text-[11px]">
+          <span className={c139}>
             ({relevantError.fechaInicial} al {relevantError.fechaFinal})
           </span>
         </div>

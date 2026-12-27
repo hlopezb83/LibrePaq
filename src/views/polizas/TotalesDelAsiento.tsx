@@ -2,6 +2,7 @@ import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
 import { Kbd, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { usePieEditor } from './PolizaEditorFooter';
+import { c0, c1 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof usePieEditor>;
 
@@ -25,7 +26,7 @@ export function TotalesDelAsiento({
       {isBalanced ? (
         <>
           {estado.classificationPending || missingAccountCount > 0 ?
-            <span className="text-xs text-slate-600">Sumas iguales</span> :
+            <span className={c1}>Sumas iguales</span> :
             <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}>
               Sumas iguales
             </StatusBadge>}
@@ -52,7 +53,7 @@ export function TotalesDelAsiento({
           <StatusBadge
             tone="amber"
             icon={<AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />}
-            className="font-mono tabular-nums"
+            className={c0}
           >
             Descuadre {formatCurrency(Math.abs(difference))} ({difference > 0 ? 'Falta Haber' : 'Falta Debe'})
           </StatusBadge>
@@ -65,7 +66,7 @@ export function TotalesDelAsiento({
         <StatusBadge
           tone="amber"
           icon={<AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />}
-          className="font-mono tabular-nums"
+          className={c0}
         >
           {missingAccountCount}{' '}
           {missingAccountCount === 1 ? 'renglón con importe sin cuenta' : 'renglones con importe sin cuenta'}

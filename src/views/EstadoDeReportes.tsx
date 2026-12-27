@@ -3,8 +3,8 @@ import { ReconstruccionEjercicio } from './reconstruccion/ReconstruccionEjercici
 import { PermisosApertura } from './reconstruccion/PermisosApertura';
 import { AperturaEjercicio } from './reconstruccion/AperturaEjercicio';
 import { MESES_SAT } from '../shared/sat-constants';
-import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
-import { Button, EmptyState, InlineConfirm, SectionCard } from '../components/ui';
+import { AlertCircle, RefreshCw } from 'lucide-react';
+import { Button, EmptyState, InlineConfirm, LoadingState, SectionCard, TableShell } from '../components/ui';
 import { toFriendlyErrorMessage } from '../lib/friendly-error';
 import { formatCurrency } from '../lib/formatters';
 import { canReadExerciseReports } from '../lib/rebuild-year';
@@ -12,6 +12,7 @@ import { ReportesHeaderBar } from './reportes/ReportesHeaderBar';
 import { DescargaSimulacion, resumenSimulado } from './reportes/DescargaSimulacion';
 import type { useVistaReportes } from './ReportesView';
 import { InformesContables } from './InformesContables';
+import { c173, c80 } from '../components/ui/cls';
 
 export function EstadoDeReportes(estado: ReturnType<typeof useVistaReportes>) {
   const {
@@ -49,17 +50,7 @@ export function EstadoDeReportes(estado: ReturnType<typeof useVistaReportes>) {
 
   if (isLoading || !data) {
     return (
-      <SectionCard as="div" className="p-10! text-center">
-        <div
-          role="status"
-          aria-live="polite"
-          aria-busy="true"
-          className="text-xs text-slate-600 flex items-center justify-center gap-2"
-        >
-          <Loader2 className="w-4 h-4 animate-spin text-blue-700" aria-hidden="true" />
-          <span>Calculando estados financieros y balanza de comprobación...</span>
-        </div>
-      </SectionCard>
+      <LoadingState title="Calculando estados financieros y balanza de comprobación..." />
     );
   }
 
@@ -92,20 +83,18 @@ export function EstadoDeReportes(estado: ReturnType<typeof useVistaReportes>) {
           <DescargaSimulacion data={data} tab={safeActiveTab} />
         </div>
         {safeActiveTab === 'BALANZA' ? (
-          <div className="overflow-x-auto">
-            <table aria-label="Balanza simulada" className="w-full text-sm tabular-nums text-right">
-              <thead><tr><th className="text-left">Cuenta</th><th>Saldo inicial</th><th>Cargos</th><th>Abonos</th><th>Saldo final</th></tr></thead>
-              <tbody>{data.trialBalance.map(a => (
-                <tr className="border-t" key={a.id}>
-                  <th scope="row" className="py-2 font-normal text-left">{a.code} · {a.name}</th>
-                  {[a.initialBalanceComputed,a.periodCharges,a.periodCredits,a.finalBalance].map((value,i) =>
-                    <td key={i} className="pl-2">{formatCurrency(value)}</td>)}
-                </tr>
-              ))}</tbody>
-              <tfoot><tr className="border-t font-semibold"><th scope="row" className="text-left" colSpan={2}>Movimientos del periodo</th>
-                <td>{formatCurrency(totals.totalCargos)}</td><td>{formatCurrency(totals.totalAbonos)}</td><td /></tr></tfoot>
-            </table>
-          </div>
+          <TableShell caption="Balanza simulada" tableClassName="text-xs font-mono tabular-nums text-right">
+            <thead><tr className="border-b border-slate-200 bg-slate-50 font-sans text-[11px] uppercase text-slate-600"><th className="py-2 pr-3 text-left">Cuenta</th><th className="py-2 pl-2">Saldo inicial</th><th className="py-2 pl-2">Cargos</th><th className="py-2 pl-2">Abonos</th><th className="py-2 pl-2">Saldo final</th></tr></thead>
+            <tbody>{data.trialBalance.map(a => (
+              <tr className="border-t border-slate-200" key={a.id}>
+                <th scope="row" className="py-2 font-sans font-normal text-left"><span className={c173}>{a.code}</span> · {a.name}</th>
+                {[a.initialBalanceComputed,a.periodCharges,a.periodCredits,a.finalBalance].map((value,i) =>
+                  <td key={i} className="pl-2">{formatCurrency(value)}</td>)}
+              </tr>
+            ))}</tbody>
+            <tfoot><tr className="border-t border-slate-300 font-semibold"><th scope="row" className="py-2 font-sans text-left" colSpan={2}>Movimientos del periodo</th>
+              <td className="py-2 pl-2">{formatCurrency(totals.totalCargos)}</td><td className="py-2 pl-2">{formatCurrency(totals.totalAbonos)}</td><td /></tr></tfoot>
+          </TableShell>
         ) : (
           <dl className="text-sm tabular-nums">
             {rows.map(([label,value]) => <div key={label} className="flex justify-between border-b py-2"><dt>{label}</dt><dd>{formatCurrency(value)}</dd></div>)}
@@ -139,7 +128,7 @@ export function EstadoDeReportes(estado: ReturnType<typeof useVistaReportes>) {
             confirmLabel="Salir sin guardar"
             cancelLabel="Seguir editando"
             ariaLabel="Confirmar cambio de pestaña con cambios sin guardar en Declaración Anual"
-            className="w-full justify-between"
+            className={c80}
             onConfirm={() => {
               const target = pendingTab;
               setPendingTab(null);

@@ -4,6 +4,7 @@ import { classificationLabels, type ClassificationRule } from '../../lib/libreca
 import type { ChangeRule } from '../../lib/librecarga/reclasificacion';
 import type { Account, BusinessSegment } from '../../shared/types';
 import { input } from './comun';
+import { c2, c243, c256, c82 } from '../../components/ui/cls';
 
 type Props = {
   company: string;
@@ -32,18 +33,18 @@ export function ReglasClasificacion({ company, year, rules, targets, segments, s
   const invalid = missing || !!dates || (!!concept && concept.length < 3) || badRfc
     || !categories.some(([key]) => key === draft.category) || !targetAvailable || !segmentAvailable;
   return (
-    <details className='rounded-lg border border-slate-200 p-3'>
-      <summary className='cursor-pointer font-semibold'>Reglas de clasificación ({rules.length})</summary>
-      <p className='my-2 text-sm'>
+    <details className={c243}>
+      <summary className='cursor-pointer text-xs font-semibold text-slate-700'>Reglas de clasificación ({rules.length})</summary>
+      <p className='my-2 text-xs text-slate-600'>
         Cada versión orienta las sugerencias de esta empresa. Guardarla deja las pólizas intactas.
         Si coinciden reglas incompatibles, revisa los criterios antes de ajustar.
       </p>
-      <form className='grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3' onSubmit={e => {
+      <form className='grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3' onSubmit={e => {
         e.preventDefault();
         if (!invalid && !draft.sourceEvent) save({ ...draft, concept, rfc });
       }}>
-        <label className='sm:col-span-2 lg:col-span-3'>Regla
-          <select className={input} value={draft.id ?? ''} onChange={e =>
+        <label className='sm:col-span-2 lg:col-span-3 font-medium text-slate-700'>Regla
+          <select className={input + ' erp-select-standalone'} value={draft.id ?? ''} onChange={e =>
             setDraft(rules.find(r => r.id === e.target.value) ?? blank)}>
             <option value=''>Nueva regla</option>
             {rules.map(r => (
@@ -56,8 +57,8 @@ export function ReglasClasificacion({ company, year, rules, targets, segments, s
         {draft.sourceEvent && <p className='sm:col-span-2 lg:col-span-3'>Regla de compra aprobada.
           Coincidencia exacta con clave SAT {draft.satCode}. Para cambiarla, desactívala y crea otra regla.</p>}
         <fieldset className='contents' disabled={!!draft.sourceEvent}>
-        <label>Documento
-          <select className={input} value={draft.kind}
+        <label className={c82}>Documento
+          <select className={input + ' erp-select-standalone'} value={draft.kind}
             onChange={e => update({ kind: e.target.value === 'purchase' ? 'purchase' : 'purchase_credit' })}>
             <option value='purchase'>Factura de proveedor</option>
             <option value='purchase_credit'>Nota de crédito de proveedor</option>
@@ -77,28 +78,28 @@ export function ReglasClasificacion({ company, year, rules, targets, segments, s
         <label>RFC del proveedor
           <input className={input} maxLength={13} value={draft.rfc ?? ''} onChange={e => update({ rfc: e.target.value })} />
         </label>
-        <label>Segmento
-          <select className={input} value={draft.segmentId ?? ''} onChange={e => update({ segmentId: e.target.value || null })}>
+        <label className={c82}>Segmento
+          <select className={input + ' erp-select-standalone'} value={draft.segmentId ?? ''} onChange={e => update({ segmentId: e.target.value || null })}>
             <option value=''>Cualquier segmento</option>
             {segments.filter(s => s.isActive || s.id === draft.segmentId).map(s =>
               <option key={s.id} value={s.id}>{s.code} · {s.name}{!s.isActive && ' (inactivo)'}</option>)}
           </select>
         </label>
-        <label>Clasificar como
-          <select className={input} value={draft.category} required onChange={e => update({ category: e.target.value })}>
+        <label className={c82}>Clasificar como
+          <select className={input + ' erp-select-standalone'} value={draft.category} required onChange={e => update({ category: e.target.value })}>
             <option value=''>Elige una categoría</option>
             {categories.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
-        <label>Cuenta sugerida
-          <select className={input} value={draft.targetId} required onChange={e => update({ targetId: e.target.value })}>
+        <label className={c82}>Cuenta sugerida
+          <select className={input + ' erp-select-standalone'} value={draft.targetId} required onChange={e => update({ targetId: e.target.value })}>
             <option value=''>Elige una cuenta</option>
             {targets.map(a => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
           </select>
         </label>
         </fieldset>
-        {!draft.sourceEvent && <label className='flex items-center gap-2'>
-          <input type='checkbox' checked={draft.active} onChange={e => update({ active: e.target.checked })} />
+        {!draft.sourceEvent && <label className={c256}>
+          <input type='checkbox' className={c2} checked={draft.active} onChange={e => update({ active: e.target.checked })} />
           Regla activa
         </label>}
         <div className='sm:col-span-2 lg:col-span-3 space-y-2'>

@@ -8,6 +8,7 @@ import { NominaImssTab } from './fiscal-bancos/NominaImssTab';
 import { InventarioCostoTab } from './fiscal-bancos/InventarioCostoTab';
 import type { useVistaFiscal } from './DiotBancosView';
 import { BancosYDeclaracion } from './BancosYDeclaracion';
+import { c80 } from '../components/ui/cls';
 
 export function VistaFiscal(estado: ReturnType<typeof useVistaFiscal>) {
   const {
@@ -38,7 +39,7 @@ export function VistaFiscal(estado: ReturnType<typeof useVistaFiscal>) {
           message="Tienes cambios sin guardar en esta pestaña. ¿Descartarlos y cambiar de pestaña?"
           cancelLabel="Seguir aquí"
           confirmLabel="Cambiar pestaña"
-          className="w-full justify-between"
+          className={c80}
           onCancel={() => setPendingTab(null)}
           onConfirm={() => {
             const target = pendingTab;

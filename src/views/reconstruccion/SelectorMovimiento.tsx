@@ -1,10 +1,11 @@
 import {useMemo,useState} from 'react';
 import {Button} from '../../components/ui/Button';
+import { c39 } from '../../components/ui/cls';
 
 type Line={line:string;statement:string;label:string;date:string;currency:string;amount?:string;nominal?:string};
 type Props={lines:readonly Line[];value:string;name:string;label:string;placeholder:string;
   onChange:(id:string)=>void;filterName?:string;alwaysSearch?:boolean};
-const field='block w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 const pageSize=100;
 
 export function filterBank<T extends Line>(lines:readonly T[],filter:string) {
@@ -37,13 +38,13 @@ export function SelectorMovimiento({name,label,placeholder,value,lines,onChange,
           onChange={e=>{setQuery(e.target.value);move(0);}}/></label>
       <p role="status">{filtered.length===1?'1 movimiento coincide':filtered.length+' movimientos coinciden'}.
         {!!max && ' Se muestran del '+(start+1)+' al '+(start+rows.length)+'.'}</p>
-      {!!max && <div role="group" aria-label={'Páginas de '+label} className="flex flex-wrap gap-2">
+      {!!max && <div role="group" aria-label={'Páginas de '+label} className={c39}>
         <Button type="button" name={name+'Prev'} disabled={!current} onClick={()=>move(current-1)}>Movimientos anteriores</Button>
         <Button type="button" name={name+'Next'} disabled={current===max} onClick={()=>move(current+1)}>Siguientes movimientos</Button>
       </div>}
     </>}
     <label className="block">{label}
-      <select className={field} name={name} value={value} onChange={e=>onChange(e.target.value)}>
+      <select className={field + ' erp-select-standalone'} name={name} value={value} onChange={e=>onChange(e.target.value)}>
         <option value="">{placeholder}</option>
         {rows.map(l=><option key={l.line} value={l.line}>{l.label} · {l.line}</option>)}
       </select>

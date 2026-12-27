@@ -4,6 +4,7 @@ import { Button } from '../../components/ui';
 import { actions, caseHistory, caseList, trackingStates, updateCase,
   type CaseAction, type CaseList, type Exception } from '../../lib/librecarga/excepciones';
 import { input, message } from './comun';
+import { c217, c82 } from '../../components/ui/cls';
 
 export function ownerName(id: string | null, members: CaseList['members']) {
   return id ? members.find(m => m.id === id)?.name || 'Usuario anterior' : 'Sin asignar';
@@ -45,7 +46,7 @@ function Historial({ company, event, members }: HistoryProps) {
 export function Bitacora(props: HistoryProps) {
   const [open, setOpen] = useState(false);
   return (
-    <div className='space-y-2 text-sm wrap-anywhere'>
+    <div className='space-y-2 text-xs text-slate-700 wrap-anywhere'>
       <Button variant='secondary' size='sm' aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? 'Ocultar bitácora' : 'Ver bitácora'}
       </Button>
@@ -83,9 +84,9 @@ export function Seguimiento({ company, row, directory, saved }: {
         <textarea className={input} rows={2} maxLength={500} value={note} onChange={e => setNote(e.target.value)}
           placeholder='Opcional. Se guarda al cambiar el responsable o el estado.' />
       </label>
-      <div className='flex flex-wrap items-end gap-2'>
-        <label>Asignar a
-          <select className={input} value={owner} onChange={e => setOwner(e.target.value)}>
+      <div className={c217}>
+        <label className={c82}>Asignar a
+          <select className={input + ' erp-select-standalone'} value={owner} onChange={e => setOwner(e.target.value)}>
             <option value=''>Elige un responsable</option>
             {directory.members.filter(m => m.id !== ownerId).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>

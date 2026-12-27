@@ -1,6 +1,7 @@
 import { Download, Lock, Plus, Printer, SlidersHorizontal } from 'lucide-react';
 import { Button, DropdownMenu, InlineConfirm, Kbd } from '../../components/ui';
 import type { useAccionesListado } from './PolizasHeaderActions';
+import { c192, c23, c24 } from '../../components/ui/cls';
 
 export function AccionesListado(estado: ReturnType<typeof useAccionesListado>) {
   const {
@@ -29,7 +30,7 @@ export function AccionesListado(estado: ReturnType<typeof useAccionesListado>) {
           disabled={!hasPolizasToExport}
           title={printTooltip}
           onClick={() => (onPrintPdf ? onPrintPdf() : window.print())}
-          leftIcon={<Printer className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
+          leftIcon={<Printer className={c24} aria-hidden="true" />}
         >
           Imprimir / PDF
         </Button>
@@ -51,7 +52,7 @@ export function AccionesListado(estado: ReturnType<typeof useAccionesListado>) {
           className="flex-1 sm:flex-initial min-w-0 order-1 sm:order-3"
           leftIcon={
             isWriteBlocked ? (
-              <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <Lock className={c23} aria-hidden="true" />
             ) : (
               <Plus className="w-3.5 h-3.5 text-blue-100 shrink-0" aria-hidden="true" />
             )
@@ -60,7 +61,7 @@ export function AccionesListado(estado: ReturnType<typeof useAccionesListado>) {
           <span className="sm:hidden">Nueva póliza</span>
           <span className="hidden sm:inline">Capturar Nueva Póliza</span>
           {!isWriteBlocked && (
-            <span className="hidden sm:inline-flex">
+            <span className={c192}>
               <Kbd
                 tone="dark"
                 className="bg-blue-800! text-blue-100! border-blue-400/50! text-[11px]!"

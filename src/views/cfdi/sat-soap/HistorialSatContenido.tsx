@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, History } from 'lucide-react';
 import { Button, SectionCard, StatusBadge } from '../../../components/ui';
 import type { useHistorialSat } from './SatRequestsHistoryCard';
 import { SolicitudesSat } from './SolicitudesSat';
+import { c169 } from '../../../components/ui/cls';
 
 export function HistorialSatContenido(estado: NonNullable<ReturnType<typeof useHistorialSat>>) {
   const {
@@ -22,7 +23,7 @@ export function HistorialSatContenido(estado: NonNullable<ReturnType<typeof useH
           aria-controls={historyPanelId}
           className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left cursor-pointer"
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className={c169}>
             <History className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
             <span className="text-xs font-bold text-slate-800 truncate">
               Bitácora de Solicitudes y Descargas SAT

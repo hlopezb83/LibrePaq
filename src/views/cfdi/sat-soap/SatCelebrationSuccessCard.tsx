@@ -5,6 +5,7 @@ import type { BatchPolizaGroupingMode } from '../../../shared/engine/auto-poliza
 import type { SatDownloadRequestRecord } from '../../../shared/types';
 import { useToast } from '../../../context/ToastContext';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
+import { c130, c188, c199, c25, c4, c59, c62, c8 } from '../../../components/ui/cls';
 
 const GROUPING_LABELS: Record<BatchPolizaGroupingMode, string> = {
   PER_CFDI: '1 póliza por CFDI',
@@ -55,13 +56,13 @@ export function SatCelebrationSuccessCard({
   return (
     <SectionCard as="div" className="border-emerald-300!" bodyClassName="mt-0! space-y-3.5">
       {/* Encabezado de Éxito SAT */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5">
+      <div className={c188}>
+        <div className={c130}>
           <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
             <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={c4}>
               <h5 className="text-xs sm:text-sm font-bold text-slate-900">
                 Descarga completada
               </h5>
@@ -69,7 +70,7 @@ export function SatCelebrationSuccessCard({
                 {latestCompleted.modoEjecucion === 'SANDBOX_CRYPTO' ? 'Simulación' : 'SAT'}
               </StatusBadge>
             </div>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className={c59}>
               {totalDownloaded === 0
                 ? 'No se descargaron comprobantes nuevos para las fechas seleccionadas.'
                 : totalDownloaded === 1
@@ -103,13 +104,13 @@ export function SatCelebrationSuccessCard({
 
       {pendingCfdisCount !== undefined && pendingCfdisCount > 0 && (
         <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200 space-y-2.5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className={c62}>
             <div className="space-y-0.5">
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <FileCheck className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                <FileCheck className={c199} aria-hidden="true" />
                 <span>Facturas pendientes de contabilizar</span>
               </div>
-              <p className="text-[11px] text-slate-600">
+              <p className={c8}>
                 Tienes <strong className="text-slate-900 font-semibold">
                   {pendingCfdisCount === 1 ? '1 factura' : `${pendingCfdisCount} facturas`}
                 </strong> sin póliza en el periodo contable activo.
@@ -162,7 +163,7 @@ export function SatCelebrationSuccessCard({
                 variant="secondary"
                 size="md"
                 onClick={handleScrollToVault}
-                leftIcon={<Receipt className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />}
+                leftIcon={<Receipt className={c25} aria-hidden="true" />}
               >
                 Ver Facturas
               </Button>

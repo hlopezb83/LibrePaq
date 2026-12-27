@@ -3,11 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
 import { bankTargetSearch } from '../../lib/consulta-bancaria';
 import { OriginalBancario } from '../../components/OriginalBancario';
-import { Button } from '../../components/ui';
+import { Button, getButtonClasses } from '../../components/ui';
 import { downloadBlobFile } from '../../lib/formatters';
 import { sourceName } from '../../lib/librecarga/bancos';
 import { canIncorporate, type BankDocument, type InboxScope } from '../../lib/librecarga/recepcion-bancaria';
 import { LineasRecibidas } from '../../components/LineasRecibidas';
+import { c121, c147, c256, c39, c4, c9 } from '../../components/ui/cls';
 
 const labels = {
   received: 'PDF recibido', review: 'Revisar en LibreCarga', verified: 'Lectura verificada', withdrawn: 'Retirado en LibreCarga',
@@ -43,7 +44,7 @@ function balance(value: number | null, currency: string) {
 
 function Acuse({ item }: { item: BankDocument }) {
   const { id, version, support, receivedAt, status, bank, last4, currency, from, to, count, opening, closing } = item;
-  return <Button variant="secondary" size="sm" onClick={() => downloadBlobFile(
+  return <Button variant="secondary" size="sm" title="Respaldo técnico (.json)" onClick={() => downloadBlobFile(
     'Acuse-' + (bank ?? 'Banco') + '-' + (last4 ?? 'sin-terminacion') + '-' + from + '-v' + version + '.json',
     JSON.stringify({ id, version, status, support, receivedAt, bank, last4, currency, from, to, count, opening, closing }),
     'application/json')}>Descargar acuse</Button>;
@@ -81,11 +82,11 @@ function Confirmar({ item, submit, disabled }: Pick<Props, 'submit' | 'disabled'
     <p>{titleBank(item)} · {item.from} al {item.to} · Versión {item.version} · Auxiliar {item.accountCode}</p>
     <p>{item.count === 1 ? 'Se enviará' : 'Se enviarán'} {totalMovimientos(item.count)} a conciliación sin generar pólizas ni confirmar cruces. Se conservan los registros actuales. LibrePaq comprobará
       de nuevo el permiso, la versión, el auxiliar, los periodos abiertos y posibles duplicados.</p>
-    <label className="flex items-center gap-2">
-      <input ref={checkbox} type="checkbox" className="size-5 shrink-0" checked={checked} onChange={e => check(e.target.checked)} />
+    <label className={c256}>
+      <input ref={checkbox} type="checkbox" className="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-700 accent-blue-700" checked={checked} onChange={e => check(e.target.checked)} />
       Confirmo el auxiliar y la versión
     </label>
-    <div className="flex flex-wrap gap-2">
+    <div className={c39}>
       <Button disabled={!checked || disabled} size="sm" onClick={() => {
         if (!checked || disabled || sent.current) return;
         sent.current = true;
@@ -114,7 +115,7 @@ export function DocumentoBancario({ scope, versions, submit, disabled, configure
   const current = selected.version === item.version;
   const title = titleBank(item) + ' · ' + item.from + ' al ' + item.to;
   return <article aria-label={'Estado de cuenta ' + title} className="min-w-0 space-y-3 border-t border-slate-200 py-4 text-sm">
-    <header className="flex flex-wrap items-center justify-between gap-2">
+    <header className={c9}>
       <h3 aria-describedby={item.integrated ? 'estado-' + item.id : undefined} tabIndex={-1} ref={heading} className="font-semibold">{title}</h3>
       <strong className="rounded-lg bg-slate-100 px-3 py-1">{status(item)}</strong>
     </header>
@@ -125,9 +126,9 @@ export function DocumentoBancario({ scope, versions, submit, disabled, configure
       {item.integrated && item.status === 'verified' && <span>Saldo final {balance(item.closing, item.currency)}</span>}
     </div>
     {current && router && !disabled && item.integrated && item.status === 'verified' && item.accountId && item.accountCode &&
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={c4}>
         <Link to="/fiscal-bancos" search={bankTargetSearch(scope, item, originBank)} onFocus={() => remember?.(item.id)}
-          className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white hover:bg-blue-800">
+          className={getButtonClasses('primary', 'sm')}>
           Revisar en Bancos<span className="sr-only"> · {titleBank(item)} · {scope.year}-{String(scope.month).padStart(2, '0')}</span>
         </Link>
         <ConstanciasBancarias item={item} scope={scope} />
@@ -138,12 +139,12 @@ export function DocumentoBancario({ scope, versions, submit, disabled, configure
     <details className="space-y-2" open={!item.integrated || undefined}>
       <summary className="cursor-pointer py-1 font-medium text-blue-800">Original, movimientos y acuse</summary>
       {item.integrated && item.count > 0 && item.status === 'verified' && <p>Si hubo traslado, consulta también el diario de apertura.</p>}
-    <div className="flex flex-wrap items-center gap-3">
+    <div className={c147}>
       <Button variant="secondary" size="sm" aria-expanded={pdf} onClick={() => show(!pdf)}>
         {pdf ? 'Ocultar original' : 'Opciones del PDF original'}
       </Button>
-      {versions.length > 1 && <label>Consultar versión{' '}
-        <select className="max-w-full rounded-lg border p-1.5" value={selected.version}
+      {versions.length > 1 && <label className={c121}>Consultar versión{' '}
+        <select className="erp-select-standalone max-w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900" value={selected.version}
           disabled={disabled} onChange={e => { select(Number(e.target.value)); expand(false); }}>
           {versions.map(v => <option key={v.version} value={v.version}>{v.version} · {labels[v.status]}</option>)}
         </select>
@@ -154,7 +155,7 @@ export function DocumentoBancario({ scope, versions, submit, disabled, configure
     <p><strong>{current ? 'Versión vigente' : 'Versión anterior, solo consulta'} {selected.version}</strong>
       {' · '}{labels[selected.status]} · Recibido el <time dateTime={selected.receivedAt}>
         {new Date(selected.receivedAt).toLocaleString('es-MX')}</time></p>
-    {(selected.status === 'review' || selected.status === 'verified') && <div className="flex flex-wrap items-center gap-3">
+    {(selected.status === 'review' || selected.status === 'verified') && <div className={c147}>
       <span>Saldo inicial {balance(selected.opening, selected.currency)}</span>
       <span>Saldo final {balance(selected.closing, selected.currency)}</span>
       <span>{totalMovimientos(selected.count)}</span>

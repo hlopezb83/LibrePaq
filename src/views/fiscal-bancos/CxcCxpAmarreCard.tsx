@@ -4,6 +4,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { fromCents, sumCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance } from '../../shared/types';
 import type { AgingMode } from './CxcCxpHeaderBuckets';
+import { c120, c227, c38, c6, c8, c9 } from '../../components/ui/cls';
 
 export interface CxcCxpAmarreCardProps {
   mode: AgingMode;
@@ -51,10 +52,10 @@ export function CxcCxpAmarreCard({ mode, carteraTotal, trialBalance, isLoading }
       className="p-4! text-xs"
       bodyClassName="space-y-2.5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Scale className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
-          <h3 className="font-bold text-slate-900">
+      <div className={c9}>
+        <div className={c6}>
+          <Scale className={c120} aria-hidden="true" />
+          <h3 className={c38}>
             Amarre Contable: Cartera PPD vs. Balanza ({amarre.prefix}*)
           </h3>
         </div>
@@ -71,7 +72,7 @@ export function CxcCxpAmarreCard({ mode, carteraTotal, trialBalance, isLoading }
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className={c227}>
         <KpiCard
           label={`${balanzaLabel} (${amarre.accountCount} ctas)`}
           value={formatCurrency(amarre.saldoBalanza)}
@@ -92,7 +93,7 @@ export function CxcCxpAmarreCard({ mode, carteraTotal, trialBalance, isLoading }
       </div>
 
       {!isLoading && !amarre.isCuadrado && (
-        <p className="text-[11px] text-slate-600">
+        <p className={c8}>
           Nota: una diferencia puede corresponder a saldos iniciales de migración, anticipos sin CFDI PPD, facturas PUE contabilizadas a crédito o pólizas pendientes de contabilizar.
         </p>
       )}

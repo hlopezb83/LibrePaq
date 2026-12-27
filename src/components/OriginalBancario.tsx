@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { AlertBanner, getButtonClasses } from './ui';
 import type { Period } from '../lib/bank-review';
 import { statementPdf, type StatementReceipt } from '../lib/librecarga/estados';
 
@@ -17,11 +18,12 @@ export function OriginalBancario({ scope, item, page }: Detail) {
     setUrl(path);
     return () => URL.revokeObjectURL(path);
   }, [file.data]);
-  if (file.isError) return <p role="alert">No se pudo verificar el original. Revisa tu acceso.{' '}
-    <button type="button" className="underline" onClick={() => void file.refetch()}>Reintentar</button></p>;
-  if (!url) return <p role="status">Verificando el PDF…</p>;
-  return <div className="flex flex-wrap gap-4 font-medium text-blue-800">
-    <a className="underline" target="_blank" rel="noopener noreferrer" href={page ? url + '#page=' + page : url}>Abrir PDF en otra pestaña{page ? ' · pág. ' + page : ''}</a>
-    <a className="underline" download={'Estado-' + item.from + '-' + item.currency + '.pdf'} href={url}>Descargar original</a>
+  if (file.isError) return <AlertBanner tone="danger" liveMode="alert" action={
+    <button type="button" className={getButtonClasses('danger-outline', 'sm')} onClick={() => void file.refetch()}>Reintentar</button>
+  }>No se pudo verificar el original. Revisa tu acceso.</AlertBanner>;
+  if (!url) return <p role="status" className="text-xs text-slate-600">Verificando el PDF…</p>;
+  return <div className="flex flex-wrap gap-2">
+    <a className={getButtonClasses('secondary', 'sm')} target="_blank" rel="noopener noreferrer" href={page ? url + '#page=' + page : url}>Abrir PDF en otra pestaña{page ? ' · pág. ' + page : ''}</a>
+    <a className={getButtonClasses('secondary', 'sm')} download={'Estado-' + item.from + '-' + item.currency + '.pdf'} href={url}>Descargar original</a>
   </div>;
 }

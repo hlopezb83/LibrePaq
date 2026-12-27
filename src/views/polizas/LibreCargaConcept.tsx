@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button } from '../../components/ui';
+import { AlertBanner, Button } from '../../components/ui';
 import { changeJournalConcept } from '../../lib/librecarga/concepto';
 import { invalidatePolizaRelatedQueries } from '../../lib/poliza-invalidation-scopes';
 import type { Poliza } from '../../shared/types';
@@ -30,9 +30,9 @@ export function LibreCargaConcept({ pol, disabled }: { pol: Poliza; disabled: bo
       event.stopPropagation();
       if (!disabled && !save.isPending && draft.value.trim()) save.mutate(draft);
     }}>
-      <label className="flex flex-1 flex-col gap-1 text-sm">
+      <label className="flex flex-1 flex-col gap-1 text-xs font-semibold text-slate-700">
         Concepto de la póliza
-        <input className="min-w-0 rounded border p-2" maxLength={500} required value={draft.value}
+        <input className="min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus-visible:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600/25" maxLength={500} required value={draft.value}
           disabled={disabled || save.isPending} onChange={(event) => setDraft({ ...draft, value: event.target.value })} />
       </label>
       <Button size="sm" type="submit" disabled={disabled || save.isPending || !draft.value.trim()}>
@@ -41,7 +41,11 @@ export function LibreCargaConcept({ pol, disabled }: { pol: Poliza; disabled: bo
       <Button size="sm" type="button" variant="secondary" disabled={save.isPending} onClick={() => setDraft(null)}>
         Cancelar
       </Button>
-      {save.isError && <span role="alert">{save.error.message}</span>}
+      {save.isError && (
+        <AlertBanner tone="danger" liveMode="alert" className="w-full">
+          {save.error.message}
+        </AlertBanner>
+      )}
     </form>
   );
 }

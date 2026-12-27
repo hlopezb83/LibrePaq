@@ -1,6 +1,7 @@
 import { Sparkles } from 'lucide-react';
 import { Button, FormField, Input, Select, StatusBadge } from '../../components/ui';
 import type { useEdicionDeCuenta } from './AccountEditorModal';
+import { c225, c81 } from '../../components/ui/cls';
 
 export function JerarquiaDeCuenta(estado: ReturnType<typeof useEdicionDeCuenta>) {
   const {
@@ -11,7 +12,7 @@ export function JerarquiaDeCuenta(estado: ReturnType<typeof useEdicionDeCuenta>)
   } = estado;
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className={c225}>
         <FormField label="Subcuenta de (Cuenta Padre)" htmlFor="acc-parent">
           <Select
             id="acc-parent"
@@ -59,7 +60,7 @@ export function JerarquiaDeCuenta(estado: ReturnType<typeof useEdicionDeCuenta>)
               : isMaskInvalid ? 'Usa segmentos alfanuméricos separados por guion (ej. 601-01-006).' : undefined
           }
         >
-          <div className="flex items-center gap-1.5">
+          <div className={c81}>
             <Input
               id="acc-code" name="accountCode" type="text" required aria-invalid={isDuplicateCode || isMaskInvalid}
               disabled={Boolean(editingAccountId)}
