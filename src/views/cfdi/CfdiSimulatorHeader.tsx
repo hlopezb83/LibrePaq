@@ -1,6 +1,5 @@
 import { Button } from '../../components/ui';
 import type { ForeignReceiptPreset } from './useCfdiSimulatorForm';
-import { c39 } from '../../components/ui/cls';
 
 interface CfdiSimulatorHeaderProps {
   onApplyPreset: (preset: ForeignReceiptPreset) => void;
@@ -8,7 +7,7 @@ interface CfdiSimulatorHeaderProps {
 
 export function CfdiSimulatorHeader({ onApplyPreset }: CfdiSimulatorHeaderProps) {
   return (
-    <div className={c39}>
+    <div className="flex flex-wrap gap-2">
       <Button
         type="button"
         variant="secondary"

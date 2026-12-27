@@ -5,7 +5,6 @@ import { AlertBanner, Button, Kbd } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { fromCents } from '../../shared/engine/invariants-and-math';
 import type { usePanelConciliacion } from './ConciliacionBancosTab';
-import { c0, c192 } from '../../components/ui/cls';
 
 type Estado = ReturnType<typeof usePanelConciliacion>;
 
@@ -40,7 +39,7 @@ export function ConciliacionSeleccion({
                 title="Cancelar selección actual (Esc)"
               >
                 <span>Limpiar Selección</span>
-                <Kbd className={c192}>Esc</Kbd>
+                <Kbd className="hidden sm:inline-flex">Esc</Kbd>
               </Button>
               {!individual && selectedLines.length > 0 && selectedBookMovs.length > 0 && (
                 <Button
@@ -73,9 +72,9 @@ export function ConciliacionSeleccion({
           </div> : selectedLines.length > 0 && selectedBookMovs.length > 0 ? (
             <>
               Banco <span className="font-mono">{selectedLines.length === 1 ? selectedLine?.referencia : `${selectedLines.length} partidas`}</span>{' '}
-              (<span className={c0}>{formatCurrency(highlightAmount ?? fromCents(selectedLinesTotalCents))}</span>) ↔ Libros{' '}
+              (<span className="font-mono tabular-nums">{formatCurrency(highlightAmount ?? fromCents(selectedLinesTotalCents))}</span>) ↔ Libros{' '}
               <span className="font-mono">{selectedBookMovs.length === 1 ? selectedBookMov?.polizaFolio : `${selectedBookMovs.length} partidas`}</span>{' '}
-              (<span className={c0}>{formatCurrency(selectedBooksSum)}</span>)
+              (<span className="font-mono tabular-nums">{formatCurrency(selectedBooksSum)}</span>)
               {selectedBookMovs.length === 1 && <span className="block max-h-14 overflow-auto wrap-anywhere">{selectedBookMov?.concepto}</span>}
               {hasMixedBankDirections ? (
                 <span className="ml-2 font-semibold text-red-700">· No mezcles cargos y abonos bancarios</span>
@@ -87,7 +86,7 @@ export function ConciliacionSeleccion({
             <>
               <strong>Paso 1 de 2:</strong>{' '}
               {selectedLines.length === 1 ? `Partida bancaria ${selectedLine?.referencia}` : `${selectedLines.length} partidas bancarias`}{' '}
-              (<span className={c0}>{formatCurrency(fromCents(selectedLinesTotalCents))}</span>).
+              (<span className="font-mono tabular-nums">{formatCurrency(fromCents(selectedLinesTotalCents))}</span>).
               {hasMixedBankDirections ? (
                 <span className="ml-2 font-semibold text-red-700">No mezcles cargos y abonos bancarios en una misma selección.</span>
               ) : (
@@ -96,7 +95,7 @@ export function ConciliacionSeleccion({
             </>
           ) : (
             <>
-              <strong>Paso 1 de 2:</strong> {selectedBookMovs.length === 1 ? `Movimiento ${selectedBookMov?.polizaFolio}` : `${selectedBookMovs.length} movimientos en libros`} (<span className={c0}>{formatCurrency(selectedBooksSum)}</span>) · Marca la partida correspondiente en <strong>Banco</strong>.
+              <strong>Paso 1 de 2:</strong> {selectedBookMovs.length === 1 ? `Movimiento ${selectedBookMov?.polizaFolio}` : `${selectedBookMovs.length} movimientos en libros`} (<span className="font-mono tabular-nums">{formatCurrency(selectedBooksSum)}</span>) · Marca la partida correspondiente en <strong>Banco</strong>.
             </>
           )}
         </AlertBanner>

@@ -2,7 +2,6 @@ import { Check } from 'lucide-react';
 import { StatusBadge, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { CfdiPreviewMovement } from './CfdiContabilizarModal';
-import { c0, c112, c233, c42 } from '../../components/ui/cls';
 
 interface CfdiPolizaPreviewTableProps {
   effectivePreviewMovements: CfdiPreviewMovement[];
@@ -24,7 +23,7 @@ export function CfdiPolizaPreviewTable({
   return (
     <div className="border border-slate-300 rounded-xl overflow-hidden">
       <div className="bg-slate-50 px-3.5 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className={c112}>
+        <span className="font-bold text-slate-800">
           Vista Previa de la Póliza que se Registrará (Partida Doble)
         </span>
         {isBalanced ? (
@@ -32,7 +31,7 @@ export function CfdiPolizaPreviewTable({
             Sumas Iguales Verificadas
           </StatusBadge>
         ) : hasMovements ? (
-          <StatusBadge tone="amber" className={c0}>
+          <StatusBadge tone="amber" className="font-mono tabular-nums">
             Asiento Descuadrado ({formatCurrency(diffCents / 100)})
           </StatusBadge>
         ) : (
@@ -56,15 +55,15 @@ export function CfdiPolizaPreviewTable({
               <th scope="col" className="py-2 px-3">
                 Concepto
               </th>
-              <th scope="col" className={c233}>
+              <th scope="col" className="py-2 px-3 text-right">
                 Cargo (Debe)
               </th>
-              <th scope="col" className={c233}>
+              <th scope="col" className="py-2 px-3 text-right">
                 Abono (Haber)
               </th>
             </tr>
           </thead>
-          <tbody className={c42}>
+          <tbody className="divide-y divide-slate-200">
             {!hasMovements ? (
               <tr>
                 <td colSpan={5} className="py-4 px-3 text-center text-red-800 bg-red-50/70 font-medium">

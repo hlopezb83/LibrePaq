@@ -1,7 +1,6 @@
 import { KpiCard, TableShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { SuaAndIsnProvisionResult } from '../../shared/types/payroll-summary.types';
-import { c129, c227, c42 } from '../../components/ui/cls';
 
 export interface NominaProvisionPreviewTableProps {
   provision: SuaAndIsnProvisionResult;
@@ -10,7 +9,7 @@ export interface NominaProvisionPreviewTableProps {
 export function NominaProvisionPreviewTable({ provision }: NominaProvisionPreviewTableProps) {
   return (
     <div className="space-y-3">
-      <div className={c227}>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <KpiCard
           label={`ISN ${provision.stateName} (${provision.tasaIsnPct}%)`}
           value={formatCurrency(provision.isnEstatal)}
@@ -43,7 +42,7 @@ export function NominaProvisionPreviewTable({ provision }: NominaProvisionPrevie
             <th scope="col" className="px-3 py-2 text-right">Abono</th>
           </tr>
         </thead>
-        <tbody className={c42}>
+        <tbody className="divide-y divide-slate-200">
           {provision.polizaMovements.map((m, idx) => (
             <tr
               key={`${m.accountId}-${idx}`}
@@ -53,10 +52,10 @@ export function NominaProvisionPreviewTable({ provision }: NominaProvisionPrevie
                 {m.accountCode} · {m.accountName}
               </th>
               <td className="px-3 py-2 text-slate-600">{m.concepto}</td>
-              <td className={c129}>
+              <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">
                 {m.cargo > 0 ? formatCurrency(m.cargo) : '—'}
               </td>
-              <td className={c129}>
+              <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">
                 {m.abono > 0 ? formatCurrency(m.abono) : '—'}
               </td>
             </tr>
@@ -67,10 +66,10 @@ export function NominaProvisionPreviewTable({ provision }: NominaProvisionPrevie
             <th scope="row" colSpan={2} className="px-3 py-2 font-bold">
               Totales Póliza (Debe = Haber)
             </th>
-            <td className={c129}>
+            <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">
               {formatCurrency(provision.totalCargos)}
             </td>
-            <td className={c129}>
+            <td className="px-3 py-2 text-right font-mono tabular-nums whitespace-nowrap">
               {formatCurrency(provision.totalAbonos)}
             </td>
           </tr>

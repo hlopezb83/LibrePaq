@@ -11,7 +11,6 @@ import { LandingFeaturesSection } from './landing/LandingFeaturesSection';
 import { LandingPricingSection } from './landing/LandingPricingSection';
 import { LandingFaqSection } from './landing/LandingFaqSection';
 import { LandingCtaSection, LandingFooterSection } from './landing/LandingFooterSection';
-import { c41 } from '../components/ui/cls';
 
 export function LandingPageView() {
   const { user, isGuest, startGuestDemo } = useAuth();
@@ -51,7 +50,7 @@ export function LandingPageView() {
     <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-blue-600 selection:text-white">
       <a
         href="#main-content"
-        className={c41}
+        className="visually-hidden focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-blue-700 focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
       >
         Saltar al contenido principal
       </a>

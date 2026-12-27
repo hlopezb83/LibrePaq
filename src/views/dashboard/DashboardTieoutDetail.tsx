@@ -4,7 +4,6 @@ import { AlertBanner, getButtonClasses } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { ThreeWayTieoutResult } from '../../shared/engine/three-way-tieout.engine';
 import type { Company } from '../../shared/types';
-import { c17, c179, c211, c60, c90 } from '../../components/ui/cls';
 
 interface DashboardTieoutDetailProps {
   tieout: ThreeWayTieoutResult;
@@ -19,77 +18,77 @@ export function DashboardTieoutDetail({ tieout, hasTieoutActivity, company }: Da
   return (
     <div id="dashboard-tieout-detail" className="border-t border-slate-200 bg-slate-50/70 p-4 space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-        <div className={c179}>
-          <div className={c211}>
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-1.5 min-w-0">
+          <div className="font-bold text-slate-900 border-b border-slate-100 pb-1.5">
             {isPmAccrual ? '1. SAT ADD (Devengado I/E · Flujo IVA)' : '1. SAT ADD (Flujo PUE + REP)'}
           </div>
-          <div className={c60}>
-            <span className={c90}>
+          <div className="flex justify-between gap-2 min-w-0">
+            <span className="text-slate-600 truncate">
               {isPmAccrual ? 'Ingresos devengados netos:' : 'Ingresos cobrados netos:'}
             </span>
-            <span className={c17}>{formatCurrency(tieout.satAdd.ingresosNetos)}</span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.satAdd.ingresosNetos)}</span>
           </div>
-          <div className={c60}>
-            <span className={c90}>
+          <div className="flex justify-between gap-2 min-w-0">
+            <span className="text-slate-600 truncate">
               {isPmAccrual ? 'Gastos devengados netos:' : 'Gastos pagados netos:'}
             </span>
-            <span className={c17}>{formatCurrency(tieout.satAdd.gastosNetos)}</span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.satAdd.gastosNetos)}</span>
           </div>
-          <div className={c60}>
-            <span className={c90}>IVA Trasladado ADD:</span>
-            <span className={c17}>{formatCurrency(tieout.satAdd.ivaTrasladado)}</span>
+          <div className="flex justify-between gap-2 min-w-0">
+            <span className="text-slate-600 truncate">IVA Trasladado ADD:</span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.satAdd.ivaTrasladado)}</span>
           </div>
-          <div className={c60}>
-            <span className={c90}>IVA Acreditable ADD:</span>
-            <span className={c17}>{formatCurrency(tieout.satAdd.ivaAcreditable)}</span>
+          <div className="flex justify-between gap-2 min-w-0">
+            <span className="text-slate-600 truncate">IVA Acreditable ADD:</span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.satAdd.ivaAcreditable)}</span>
           </div>
         </div>
 
-        <div className={c179}>
-          <div className={c211}>
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-1.5 min-w-0">
+          <div className="font-bold text-slate-900 border-b border-slate-100 pb-1.5">
             2. Contabilidad (Libros)
           </div>
-          <div className={c60}>
-            <span className={c90}>Ingresos (401/402):</span>
-            <span className={c17}>{formatCurrency(tieout.contabilidad.ingresos401_402)}</span>
+          <div className="flex justify-between gap-2 min-w-0">
+            <span className="text-slate-600 truncate">Ingresos (401/402):</span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.contabilidad.ingresos401_402)}</span>
           </div>
-          <div className={c60}>
-            <span className={c90}>Costos y Gastos (501/601):</span>
-            <span className={c17}>{formatCurrency(tieout.contabilidad.gastos501_601)}</span>
+          <div className="flex justify-between gap-2 min-w-0">
+            <span className="text-slate-600 truncate">Costos y Gastos (501/601):</span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.contabilidad.gastos501_601)}</span>
           </div>
-          <div className={c60}>
-            <span className={c90}>IVA Cobrado (208):</span>
-            <span className={c17}>{formatCurrency(tieout.contabilidad.ivaCobrado208)}</span>
+          <div className="flex justify-between gap-2 min-w-0">
+            <span className="text-slate-600 truncate">IVA Cobrado (208):</span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.contabilidad.ivaCobrado208)}</span>
           </div>
-          <div className={c60}>
-            <span className={c90}>IVA Pagado (118):</span>
-            <span className={c17}>{formatCurrency(tieout.contabilidad.ivaPagado118)}</span>
+          <div className="flex justify-between gap-2 min-w-0">
+            <span className="text-slate-600 truncate">IVA Pagado (118):</span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.contabilidad.ivaPagado118)}</span>
           </div>
           <div className="flex justify-between gap-2 min-w-0 pt-1 border-t border-slate-100">
-            <span className={c90}>Flujo Bancos (102 Neto):</span>
+            <span className="text-slate-600 truncate">Flujo Bancos (102 Neto):</span>
             <span className="font-mono font-bold tabular-nums text-blue-900 shrink-0">{formatCurrency(tieout.contabilidad.bancos102Neto)}</span>
           </div>
         </div>
 
-        <div className={c179}>
-          <div className={c211}>
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-1.5 min-w-0">
+          <div className="font-bold text-slate-900 border-b border-slate-100 pb-1.5">
             3. DIOT ({tieout.diot.suppliersCount} proveedores)
           </div>
-          <div className={c60}>
-            <span className={c90}>Actos pagados totales:</span>
-            <span className={c17}>{formatCurrency(tieout.diot.actosPagadosTotal)}</span>
+          <div className="flex justify-between gap-2 min-w-0">
+            <span className="text-slate-600 truncate">Actos pagados totales:</span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.diot.actosPagadosTotal)}</span>
           </div>
-          <div className={c60}>
-            <span className={c90}>Actos gravados 16%/8%:</span>
-            <span className={c17}>{formatCurrency(tieout.diot.actosGravados16y8)}</span>
+          <div className="flex justify-between gap-2 min-w-0">
+            <span className="text-slate-600 truncate">Actos gravados 16%/8%:</span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.diot.actosGravados16y8)}</span>
           </div>
-          <div className={c60}>
-            <span className={c90}>IVA Acreditable DIOT:</span>
-            <span className={c17}>{formatCurrency(tieout.diot.ivaAcreditablePagado)}</span>
+          <div className="flex justify-between gap-2 min-w-0">
+            <span className="text-slate-600 truncate">IVA Acreditable DIOT:</span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.diot.ivaAcreditablePagado)}</span>
           </div>
           <div className="flex justify-between gap-2 min-w-0 pt-1 border-t border-slate-100">
-            <span className={c90}>Dif. IVA Libros vs DIOT:</span>
-            <span className={c17}>{formatCurrency(tieout.deltas.deltaIvaAcreditableDiot)}</span>
+            <span className="text-slate-600 truncate">Dif. IVA Libros vs DIOT:</span>
+            <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">{formatCurrency(tieout.deltas.deltaIvaAcreditableDiot)}</span>
           </div>
         </div>
       </div>

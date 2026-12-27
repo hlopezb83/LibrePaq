@@ -7,7 +7,6 @@ import { PolizaCardActions } from './PolizaCardActions';
 import { PolizaCardMovementsTable } from './PolizaCardMovementsTable';
 import type { useFichaPoliza } from './PolizaCardItem';
 import { ComprobantesDeAsiento } from './ComprobantesDeAsiento';
-import { c0, c1, c163 } from '../../components/ui/cls';
 
 export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) {
   const {
@@ -104,11 +103,11 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
           <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums">
             <div>
               <span className="text-slate-600 mr-1">Cargos:</span>
-              <strong className={c163}>{formatCurrency(pol.totalCargos)}</strong>
+              <strong className="text-slate-900 tabular-nums">{formatCurrency(pol.totalCargos)}</strong>
             </div>
             <div>
               <span className="text-slate-600 mr-1">Abonos:</span>
-              <strong className={c163}>{formatCurrency(pol.totalAbonos)}</strong>
+              <strong className="text-slate-900 tabular-nums">{formatCurrency(pol.totalAbonos)}</strong>
             </div>
           </div>
 
@@ -117,13 +116,13 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
             {pending} de {pol.movements.length} partidas por clasificar
           </StatusBadge>}
           {pol.isBalanced ? (
-            pending > 0 ? <span className={c1}>Sumas iguales</span> :
+            pending > 0 ? <span className="text-xs text-slate-600">Sumas iguales</span> :
               <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}>Cuadrada</StatusBadge>
           ) : (
             <StatusBadge
               tone="red"
               icon={<AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />}
-              className={c0}
+              className="font-mono tabular-nums"
             >
               Descuadrada ({formatCurrency(discrepancyAmount)})
             </StatusBadge>

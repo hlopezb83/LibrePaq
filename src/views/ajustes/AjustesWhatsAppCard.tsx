@@ -11,7 +11,6 @@ import {
   splitWhatsAppPhoneForInput,
   WHATSAPP_COUNTRY_CODES
 } from '../../shared/phone-utils';
-import { c1, c181 } from '../../components/ui/cls';
 
 /**
  * Tarjeta ligera en Ajustes → Directorio para que el usuario capture o actualice
@@ -104,13 +103,13 @@ export function AjustesWhatsAppCard() {
       }
     >
       <form onSubmit={(e) => void handleSave(e)} className="space-y-3">
-        <p className={c1}>
+        <p className="text-xs text-slate-600">
           Registra tu celular para recibir asistencia personalizada de migración CONTPAQi® y alertas SAT de descargas listas.
         </p>
 
         <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
           <div className="sm:w-36">
-            <label htmlFor={countryId} className={c181}>
+            <label htmlFor={countryId} className="block text-xs font-semibold text-slate-700 mb-1">
               Lada
             </label>
             <Select
@@ -128,7 +127,7 @@ export function AjustesWhatsAppCard() {
           </div>
 
           <div className="flex-1 min-w-0">
-            <label htmlFor={phoneId} className={c181}>
+            <label htmlFor={phoneId} className="block text-xs font-semibold text-slate-700 mb-1">
               Número WhatsApp
             </label>
             <Input

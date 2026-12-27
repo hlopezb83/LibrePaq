@@ -3,7 +3,6 @@ import { KpiCard, SectionCard, StatusBadge, type BadgeTone } from '../../compone
 import { formatCurrency } from '../../lib/formatters';
 import type { FiscalWorkpaperResponse } from '../../shared/types';
 import { ResicoDesgloseIva } from './ResicoDesgloseIva';
-import { c120, c131, c169, c23, c8 } from '../../components/ui/cls';
 
 export interface ResicoCashBasisBannerProps {
   workpaper: FiscalWorkpaperResponse;
@@ -65,13 +64,13 @@ export function ResicoCashBasisBanner({ workpaper }: ResicoCashBasisBannerProps)
       {showCashOrResico && (
         <SectionCard as="div" className={alertStyle.border} bodyClassName="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3 min-w-0">
-            <div className={c169}>
-              <TrendingUp className={c120} aria-hidden="true" />
+            <div className="flex items-center gap-2 min-w-0">
+              <TrendingUp className="w-4 h-4 text-blue-700 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
                   Base Flujo de Efectivo ({workpaper.isrProvisional.regimenClave}){alert?.applies ? ' y Control de Topes RESICO' : ''}
                 </h3>
-                <p className={c8}>
+                <p className="text-[11px] text-slate-600">
                   Comparativo entre base contable devengada y flujo cobrado/pagado (PUE + Pago 2.0 − Notas de Crédito E)
                 </p>
               </div>
@@ -86,11 +85,11 @@ export function ResicoCashBasisBanner({ workpaper }: ResicoCashBasisBannerProps)
                   tone={alertStyle.tone}
                   icon={
                     alert.status === 'OK' ? (
-                      <CheckCircle2 className={c23} aria-hidden="true" />
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     ) : alert.status === 'EXCEEDED' ? (
-                      <ShieldAlert className={c23} aria-hidden="true" />
+                      <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     ) : (
-                      <AlertTriangle className={c23} aria-hidden="true" />
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     )
                   }
                 >
@@ -143,7 +142,7 @@ export function ResicoCashBasisBanner({ workpaper }: ResicoCashBasisBannerProps)
           {alert?.applies && (
             <div className="space-y-1.5 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className={c131}>
+                <span className="font-semibold text-slate-800">
                   {alert.label || 'Tope Anual de Ingresos RESICO'} ({alert.thresholdMxn >= 35000000 ? '$35,000,000 PM' : '$3,500,000 PF'})
                 </span>
                 <span className="font-mono font-bold text-slate-900 tabular-nums">

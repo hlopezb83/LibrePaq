@@ -2,7 +2,6 @@ import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import type { PolizaPeriodScope } from './filterPolizas';
-import { c0, c150, c186, c81 } from '../../components/ui/cls';
 
 export interface PolizasTotalsBarProps {
   totalCount: number;
@@ -40,14 +39,14 @@ export function PolizasTotalsBar({
       aria-live="polite"
       className="pt-2.5 border-t border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs"
     >
-      <div className={c186}>
+      <div className="flex flex-wrap items-center gap-2.5">
         <span className="text-slate-600">
-          Mostrando <strong className={c0}>{filteredCount}</strong>{' '}
+          Mostrando <strong className="font-mono tabular-nums">{filteredCount}</strong>{' '}
           {filteredCount === 1 ? 'póliza' : 'pólizas'} {scopeLabel}
           {filteredCount !== totalCount && (
             <span className="text-slate-600 font-normal">
               {' '}
-              (de <span className={c0}>{totalCount}</span> {scopeLabel})
+              (de <span className="font-mono tabular-nums">{totalCount}</span> {scopeLabel})
             </span>
           )}
         </span>
@@ -58,7 +57,7 @@ export function PolizasTotalsBar({
           <span title="Principio de Partida Doble verificado: Cargos y Abonos coinciden exactamente al centavo">
             <StatusBadge
               tone="emerald"
-              icon={<CheckCircle2 className={c150} aria-hidden="true" />}
+              icon={<CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />}
             >
               Sumas Iguales Cuadradas
             </StatusBadge>
@@ -69,7 +68,7 @@ export function PolizasTotalsBar({
               tone="amber"
               icon={<AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden="true" />}
             >
-              <span className={c0}>
+              <span className="font-mono tabular-nums">
                 Descuadre: Diferencia de {formatCurrency(diffCents / 100)}
               </span>
             </StatusBadge>
@@ -78,14 +77,14 @@ export function PolizasTotalsBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-4 font-mono tabular-nums text-xs">
-        <div className={c81}>
+        <div className="flex items-center gap-1.5">
           <span className="text-slate-600">Total Cargos (Debe):</span>
           <strong className="text-slate-900 font-bold">
             {formatCurrency(totals.cargos)}
           </strong>
         </div>
 
-        <div className={c81}>
+        <div className="flex items-center gap-1.5">
           <span className="text-slate-600">Total Abonos (Haber):</span>
           <strong className="text-slate-900 font-bold">
             {formatCurrency(totals.abonos)}

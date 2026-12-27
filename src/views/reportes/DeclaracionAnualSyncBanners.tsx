@@ -3,7 +3,6 @@ import { AlertBanner, Button } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
 import { fromCents } from '../../shared/accounting-engine';
 import type { Dia17SyncComparison } from '../../shared/engine/dia17-annual-sync';
-import { c9 } from '../../components/ui/cls';
 
 interface DeclaracionAnualSyncBannersProps {
   ejercicio: number;
@@ -32,7 +31,7 @@ export function DeclaracionAnualSyncBanners({
     <>
       {provisionalSync?.hasDiscrepancy && (
         <AlertBanner tone="warning" title="Diferencia en Pagos Provisionales vs. Cédula Día 17">
-          <div className={c9}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span>
               Día 17 acumula <strong className="font-mono">{formatCurrency(fromCents(provisionalSync.suggestedCents))}</strong>{' '}
               en pagos provisionales (diferencia de <strong className="font-mono">{formatCurrency(fromCents(provisionalSync.deltaCents))}</strong>).
@@ -56,7 +55,7 @@ export function DeclaracionAnualSyncBanners({
 
       {!isPersonaFisica && showCucaSuggestion && suggestedCucaAportacionesCents > 0 && (
         <AlertBanner tone="info" title="Movimientos detectados en Capital Social (SAT 301)">
-          <div className={c9}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span>
               Se detectaron{' '}
               <strong className="font-mono">{formatCurrency(fromCents(suggestedCucaAportacionesCents))}</strong>{' '}
