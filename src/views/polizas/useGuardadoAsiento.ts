@@ -1,3 +1,4 @@
+import { avisarCambioPoliza } from '../../lib/aviso-poliza';
 import { useMutation } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { invalidatePolizaRelatedQueries } from '../../lib/poliza-invalidation-scopes';
@@ -57,6 +58,7 @@ export function useGuardadoAsiento(contexto: ReturnType<typeof useContextoOperac
       return result;
     },
     onSuccess: async (saved) => {
+      avisarCambioPoliza('companyId' in saved ? saved.companyId : activeCompanyId);
       setConfirmReverseId?.(null);
       invalidatePolizaRelatedQueries(
         queryClient,

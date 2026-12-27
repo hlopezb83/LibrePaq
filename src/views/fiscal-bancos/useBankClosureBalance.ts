@@ -35,6 +35,7 @@ export function useBankClosureBalance(params: {
   }, [companyId, effectiveBankId, year, period]);
 
   useEffect(() => {
+    if (closureSaveStatus === 'saving' || closureSaveStatus === 'error') return;
     const isMatchingContext =
       !reconData ||
       (reconData.account.id === effectiveBankId &&
@@ -53,7 +54,7 @@ export function useBankClosureBalance(params: {
       return;
     }
     setBankBalanceDraft('');
-  }, [balanceStorageKey, effectiveBankId, period, reconData, year]);
+  }, [balanceStorageKey, effectiveBankId, period, reconData, year, closureSaveStatus]);
 
   useEffect(() => () => {
     if (saveClosureTimerRef.current) clearTimeout(saveClosureTimerRef.current);

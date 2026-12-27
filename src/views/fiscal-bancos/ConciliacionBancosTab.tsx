@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
 import type { BankPeriod } from '../../lib/bank-review';
@@ -92,8 +92,11 @@ export function usePanelConciliacion(props: ConciliacionBancosTabProps) {
     enabled: Boolean(companyId)
   });
 
+  const refreshing = useIsFetching({ queryKey: ['bank-reconciliation', companyId, effectiveBankId, year, period] }) > 0;
   const actions = useConciliacionTabActions({
+    refreshing,
     companyId,
+    individualOnly: pilotReview,
     companyName: activeCompany?.name ?? 'Empresa',
     companyRfc: activeCompany?.rfc ?? 'XAXX010101000',
     effectiveBankId,
@@ -141,7 +144,7 @@ export function usePanelConciliacion(props: ConciliacionBancosTabProps) {
   }, [selectedLines.length, selectedBookMovs.length, actions.clearLineIds, actions.clearBookMovIds]);
 
   return {
-    props, effectiveBankId, setSelectedBankId, bankAccounts, onOpenLedger, csvInputRef,
+    props, refreshing, effectiveBankId, setSelectedBankId, bankAccounts, onOpenLedger, csvInputRef,
     isPeriodLocked, addBankModalRef, requiresReview, onAutoMatch, isAutoMatchPending, isLoadingRecon,
     isErrorRecon, errorRecon, onRetryRecon, reconData, reconFormula, isCreatePolizaPending,
     onUnmatchBankLine, isUnmatchPending, activeBankLineId, navigate, isReadOnly,

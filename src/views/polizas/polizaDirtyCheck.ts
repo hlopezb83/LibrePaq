@@ -153,7 +153,7 @@ export function buildInitialPolizaMovements(affectableAccounts: Account[]): Draf
 /** Appends a blank movement inheriting the previous row's reference and concept. */
 export function appendBlankDraftMovement(
   prev: DraftMovement[],
-  affectableAccounts: Account[],
+  _affectableAccounts: Account[],
   fallbackConcepto: string
 ): DraftMovement[] {
   const last = prev[prev.length - 1];
@@ -163,7 +163,7 @@ export function appendBlankDraftMovement(
     ...prev,
     {
       _rowId: crypto.randomUUID(),
-      accountId: bankChoiceRequired(affectableAccounts) ? '' : affectableAccounts[0]?.id || '',
+      accountId: '',
       referencia: last?.referencia || 'REF',
       concepto: inheritedConcept,
       cargo: 0,

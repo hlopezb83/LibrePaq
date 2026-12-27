@@ -43,9 +43,13 @@ export function useConciliacionTabActions(params: Parameters<typeof useSeleccion
     onMutate: () => ({ key: contextKeyRef.current, data: params.reconData }),
     mutationFn: async ({ lineId, lineIds, movementIds }: { lineId?: string; lineIds?: string[]; movementIds: string[] }) => {
       if (isWriteLocked) throw new Error('Periodo bloqueado o modo solo lectura.');
+      if (params.refreshing) throw Error('Espera a que terminen de actualizarse los movimientos.');
       const resolvedLineIds = lineIds?.length ? lineIds : lineId ? [lineId] : selectedLineIds;
       if (resolvedLineIds.length === 0 || movementIds.length === 0) {
         throw new Error('Selecciona al menos una partida bancaria y un movimiento contable.');
+      }
+      if (params.individualOnly && (resolvedLineIds.length !== 1 || movementIds.length !== 1)) {
+        throw Error('Esta empresa requiere un cruce por partida. Selecciona un movimiento de cada lado.');
       }
       if (resolvedLineIds.length >= 2) {
         const res = await bankN1Client.applyBankNmMatches(
@@ -99,7 +103,12 @@ export function useConciliacionTabActions(params: Parameters<typeof useSeleccion
             : 'Partida bancaria y movimiento contable conciliados manualmente 1-a-1.'
       );
     },
-    onError: (err: Error) => toast.error(toFriendlyErrorMessage(err, 'No se pudo completar el cruce manual.'))
+    onError: (err: Error) => {
+      if (err.message.includes('BANK_ALREADY_MATCHED')) {
+        void queryClient.invalidateQueries({queryKey: ['bank-reconciliation', companyId, effectiveBankId]});
+        toast.error('No se guardó el cruce', 'Revisa los vínculos actuales de Banco y Libros antes de volver a seleccionar.');
+      } else toast.error(toFriendlyErrorMessage(err, 'No se pudo completar el cruce manual.'));
+    }
   });
 
   const deleteBankLineMutation = useMutation({
@@ -142,7 +151,7 @@ export function useConciliacionTabActions(params: Parameters<typeof useSeleccion
   });
 
   const handleProposeN1 = async () => {
-    if (!companyId || !effectiveBankId || isWriteLocked) return;
+    if (params.individualOnly || !companyId || !effectiveBankId || isWriteLocked) return;
     const reqId = ++proposeReqIdRef.current;
     const reqContext = contextKeyRef.current;
     setIsSearchingN1(true);
@@ -165,7 +174,7 @@ export function useConciliacionTabActions(params: Parameters<typeof useSeleccion
 
   const handleApplyN1 = () =>
     n1Lock.runLocked(async () => {
-      if (!companyId || !effectiveBankId || n1Proposals.length === 0 || isWriteLocked) return;
+      if (params.individualOnly || !companyId || !effectiveBankId || n1Proposals.length === 0 || isWriteLocked) return;
       const reqId = ++applyReqIdRef.current;
       const reqContext = contextKeyRef.current;
       setIsApplyingN1(true);

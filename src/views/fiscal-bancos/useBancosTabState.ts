@@ -1,3 +1,4 @@
+import { recibirCambioPoliza } from '../../lib/aviso-poliza';
 import { formulaBanco } from './formulaBanco';
 import { bankEligible } from '../../shared/bank-registry';
 import { bankChoiceRequired, selectableBank } from '../../shared/engine/add-posting-bank-choice';
@@ -62,8 +63,16 @@ export function useBancosTabState(params: {
   } = useQuery({
     queryKey: ['bank-reconciliation', activeCompanyId, effectiveBankId, currentYear, currentPeriod],
     queryFn: () => apiClient.getBankReconciliation(activeCompanyId, effectiveBankId, currentYear, currentPeriod),
-    enabled: Boolean(activeCompanyId && effectiveBankId) && enabled
+    enabled: Boolean(activeCompanyId && effectiveBankId) && enabled,
+    refetchOnWindowFocus: 'always'
   });
+
+  useEffect(() => {
+    if (activeCompanyId && effectiveBankId && enabled) {
+      return recibirCambioPoliza(activeCompanyId, () => { void refetchRecon(); });
+    }
+    return undefined;
+  }, [activeCompanyId, effectiveBankId, enabled, refetchRecon]);
 
   const autoMatchMutation = useMutation({
     mutationFn: () => {
