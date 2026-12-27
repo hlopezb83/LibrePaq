@@ -71,7 +71,7 @@ test('Del acuse al auxiliar en consulta sin cambiar febrero, sin altas, con bús
       expect(p.root.textContent).toContain('00001234');
       await p.click(button(p, 'Revisar EGRESO-9'));
       await p.esperar(() => !!document.querySelector('#cfdi-prev-panel-POLIZA table.bank-cards'));
-      expect(document.body.textContent).toContain('Aprobación sin constancia');
+      expect(document.body.textContent).toContain('Constancia pendiente');
       expect(document.body.textContent).toContain('2 de 2 partidas en 999-99-999');
       expect(document.querySelector('a[href*="/polizas"]')).toBeNull();
       for (const label of ['Duplicar', 'Editar', 'Eliminar', 'Revertir', 'Devolver a borrador']) {

@@ -87,7 +87,7 @@ test('El contador confirma el destino y la versión una vez, incluso con doble c
     expect(p.root.textContent).not.toContain('Revisar incorporación');
     f.rows=[{...integrated,posted:1}];
     await p.click(button(p,'Actualizar recepción'));
-    await visible(p,'Contabilizado');
+    await visible(p,'Vínculos completos');
     expect(p.root.textContent).toContain('1 de 1 movimiento con póliza');
     expect(f.writes).toHaveLength(1);
   });

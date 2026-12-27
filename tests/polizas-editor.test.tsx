@@ -157,7 +157,7 @@ test('El editor distingue clasificación y aprobación del cuadre sin duplicar e
   props.context.accounts=props.context.accounts.map(a=>a.id===draft.movements[0]?.accountId?{...a,code:'999-99-999'}:a);
   const html = () => render(<PolizaEditorModal {...props}/>).replace(/<[^>]+>/g, '');
   const before=html();
-  for (const copy of ['1 de 2 partidas por clasificar','Aprobación sin constancia','Ir a la primera pendiente',
+  for (const copy of ['1 de 2 partidas por clasificar','Constancia pendiente','Ir a la primera pendiente',
     'Administrar CFDI (1)','Servicios Litoral','Sumas iguales']) expect(before).toContain(copy);
   await conPantalla(async p=>{
     await p.render(<PolizaEditorModal {...props}/>);
@@ -169,5 +169,5 @@ test('El editor distingue clasificación y aprobación del cuadre sin duplicar e
   draft.missingApproval=false;
   props.context.accounts=accounts;
   expect(html()).not.toContain('por clasificar');
-  expect(html()).not.toContain('Aprobación sin constancia');
+  expect(html()).not.toContain('Constancia pendiente');
 });
