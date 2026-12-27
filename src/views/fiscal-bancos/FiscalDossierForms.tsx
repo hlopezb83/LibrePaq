@@ -30,7 +30,12 @@ type Props = { dossier: Dossier; month: number; run: (operation: () => Promise<D
 
 export function EvidenceForm({ dossier, rfc, run }: Props & { rfc: string }) {
   const [kind,setKind] = useState<Evidence['kind']>('declaration');
-  const versions = currentDocuments(dossier.documents).filter(d => d.kind === kind);
+  const [source, selectSource] = useState('');
+  const active = currentDocuments(dossier.documents);
+  const versions = active.filter(d => d.kind === kind);
+  const acknowledgments = new Set(active.filter(d => d.kind === 'ack').map(d => d.folio));
+  const options = active.filter(d => d.kind === 'declaration' && d.rfc === rfc && !acknowledgments.has(d.folio));
+  const selected = kind === 'ack' ? options.find(d => d.id === source) : undefined;
   const payment = kind === 'receipt';
   return <form className={grid} onSubmit={event => {
     event.preventDefault();
@@ -49,18 +54,38 @@ export function EvidenceForm({ dossier, rfc, run }: Props & { rfc: string }) {
       return { action:'upload', data, pdf:await readPdf(file) };
     });
   }}>
-    <label className={c201}>Tipo de documento<select className={selectClass} value={kind} onChange={e => setKind(e.target.value as Evidence['kind'])}>
+    <label className={c201}>Tipo de documento<select className={selectClass} value={kind} onChange={e => {
+      selectSource('');
+      setKind(e.target.value as Evidence['kind']);
+    }}>
       {Object.entries(kinds).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
     </select></label>
+    {kind === 'ack' && options.length > 0 && <label className={`${c201} min-w-0 sm:col-span-2`}>
+      Declaración pendiente de acuse
+      <select className={selectClass} value={selected?.id ?? ''} onChange={e => selectSource(e.target.value)}>
+        <option value="">Capturar folio y fecha manualmente</option>
+        {options.map(d => <option key={d.id} value={d.id}>{d.folio} · {d.filedOn}</option>)}
+      </select>
+    </label>}
+    {kind === 'ack' && <p className="col-span-full leading-relaxed text-slate-700">
+      Verifica el RFC, el periodo, el folio y la fecha en el acuse.
+      {selected && ' Si la fecha es distinta, usa la captura manual.'}
+    </p>}
     {field('RFC impreso en el documento','rfc')}
-    {field('Folio de la declaración','folio')}
-    {(kind === 'declaration' || kind === 'ack') && field('Fecha de presentación en el SAT','filedOn','','date')}
-    <label className={c201}>Original PDF · hasta 6 MB<input className={inputClass} name="original" type="file" accept=".pdf,application/pdf" required /></label>
-    <label className={c201}>Versión anterior<select className={selectClass} key={kind} name="replaces">
+    <label className={c201}>Folio de la declaración
+      <input key={source} className={`${inputClass} read-only:bg-slate-100`} name="folio" required
+        defaultValue={selected?.folio} readOnly={!!selected} />
+    </label>
+    {(kind === 'declaration' || kind === 'ack') && <label className={c201}>Fecha de presentación en el SAT
+      <input key={source} className={`${inputClass} read-only:bg-slate-100`} name="filedOn" type="date" required
+        defaultValue={selected?.filedOn} readOnly={!!selected} />
+    </label>}
+    <label key={kind + ':' + source} className={`${c201} min-w-0`}>Original PDF · hasta 6 MB<input className={inputClass} name="original" type="file" accept=".pdf,application/pdf" required /></label>
+    {!selected && <label className={c201}>Versión anterior<select className={selectClass} key={kind} name="replaces">
       <option value="">Documento adicional</option>
       {versions.map(row => <option key={row.id} value={row.id}>{row.folio} · {row.name}</option>)}
-    </select></label>
-    {field('Motivo de la carga o sustitución','reason')}
+    </select></label>}
+    {field(selected ? 'Motivo de la carga' : 'Motivo de la carga o sustitución','reason')}
     {(payment || kind === 'declaration') && <label className={c216}>
       {payment ? 'Principal pagado por obligación' : 'Importes declarados por obligación'} en MXN
       <textarea className={`${inputClass} font-mono`} rows={3} name="concepts" required
@@ -76,7 +101,8 @@ export function EvidenceForm({ dossier, rfc, run }: Props & { rfc: string }) {
       {field('Actualización','update','0')}
       {field('Recargos','surcharge','0')}
     </>}
-    <p className="col-span-full text-xs leading-relaxed text-slate-600">Coteje el original con los datos capturados. Adjuntar conserva el archivo y sus versiones. La validación del pago se hace por separado.</p>
+    <p className="col-span-full text-xs leading-relaxed text-slate-600">{kind === 'ack' ? 'El acuse acredita la presentación. Adjunta el recibo bancario por separado para revisar el pago.' :
+        'Coteja el original con los datos capturados. Se conservan el archivo y sus versiones. El pago se valida por separado.'}</p>
     <button className={getButtonClasses('primary', 'sm', 'justify-self-start self-end')}>Adjuntar al expediente</button>
   </form>;
 }
