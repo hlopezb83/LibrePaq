@@ -13,10 +13,19 @@ export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaCo
     showEstimatedNotice, handleOpenPolizaInBooks
   } = estado;
 
+  if (cfdi.polizaId && isLoadingSavedPoliza) return <p role="status" className="p-4 text-sm">
+    Consultando {cfdi.polizaFolio || 'póliza vinculada'}…
+  </p>;
+  if (showEstimatedNotice) return <AlertBanner tone="warning">
+    {estado.isError ? 'Falló la consulta de la póliza vinculada.' : 'No se encontró la póliza vinculada en Libros.'}
+    {' '}{cfdi.polizaFolio} · Revisa el vínculo antes de generar otro asiento.
+    <Button size="sm" variant="secondary" onClick={estado.retry}>Reintentar consulta</Button>
+  </AlertBanner>;
+
   return (
     <SectionCard as="div" bodyClassName="mt-0! space-y-4">
       {estado.bankReview && <p className="font-medium text-blue-900">Consulta bancaria · Solo lectura</p>}
-      {estado.bankReview && savedPoliza?.origin === 'ADD_AUTO' && (savedPoliza.reviewStatus ?? 'APROBADA') === 'APROBADA'
+      {savedPoliza?.origin === 'ADD_AUTO' && (savedPoliza.reviewStatus ?? 'APROBADA') === 'APROBADA'
         && (!savedPoliza.approvedBy || !savedPoliza.approvedAt) &&
         <StatusBadge tone="amber">Aprobación sin constancia</StatusBadge>}
       {savedPoliza && pendingClassification(savedPoliza) && <p role="status"
@@ -53,16 +62,6 @@ export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaCo
           )}
         </div>
       </div>
-
-      {cfdi.polizaId && isLoadingSavedPoliza && (
-        <AlertBanner tone="info">Cargando movimientos reales de la póliza guardada...</AlertBanner>
-      )}
-
-      {showEstimatedNotice && (
-        <AlertBanner tone="warning">
-          Proyección estimada: no se pudo recuperar la póliza guardada en libros; se muestra el asiento sugerido.
-        </AlertBanner>
-      )}
 
       {hasMovements ? (
         <div className="space-y-3">

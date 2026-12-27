@@ -33,7 +33,7 @@ export function ConsultaEstado({ raw, company, actor, allowed, accessError, acti
     </div>
     {!target || accessError ? <Unavailable /> : !allowed || !actor ?
       <p role="status">Comprobando el acceso al estado bancario…</p> :
-      <Review target={target} actor={actor} />}
+      <Review key={raw + actor} target={target} actor={actor} />}
   </div>;
 }
 
@@ -91,7 +91,7 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
       </label>}
       {(focused || search.trim()) && <p className="mt-2 text-xs text-slate-600">El filtro solo afecta las tablas. Los saldos y pendientes corresponden a toda la cuenta al cierre del mes.</p>}
     </SectionCard>
-    {visible && <BankStatementTable reconData={visible} evidence={evidence} isPeriodLocked={false} isReadOnlyClient
+    {visible && <BankStatementTable key={String(focused)} receiptOnly={!focused} actor={actor} reconData={visible} evidence={evidence} isPeriodLocked={false} isReadOnlyClient
       searchQuery={search} onClearSearch={() => change('')} isCreatePolizaPending={false}
       isUnmatchPending={false} onUnmatchBankLine={() => undefined} />}
     {visible && doc.currency === 'MXN' && <BankBookMovementsTable reconData={visible} searchQuery={search}

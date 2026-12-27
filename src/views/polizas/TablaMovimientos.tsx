@@ -27,7 +27,7 @@ export function TablaMovimientos(estado: ReturnType<typeof useTablaMovimientos>)
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            variant="export-outline"
+            variant={movements.some(m => /\bIVA\b/i.test(m.concepto)) ? 'secondary' : 'export-outline'}
             size="sm"
             disabled={isPeriodLocked}
             aria-keyshortcuts="F4"

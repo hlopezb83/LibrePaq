@@ -7,6 +7,10 @@ export function matchesConciliacionQuery(
 ): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
+  if (/^=\s*\$?[\d,]+(?:\.\d{1,2})?$/.test(q)) {
+    const value = Number(q.slice(1).replace(/[$,\s]/g, ''));
+    return fields.some(f => typeof f === 'number' && f > 0 && f.toFixed(2) === value.toFixed(2));
+  }
   const qNumeric = q.replace(/[$,\s]/g, '');
   return fields.some((field) => {
     if (field === null || field === undefined) return false;

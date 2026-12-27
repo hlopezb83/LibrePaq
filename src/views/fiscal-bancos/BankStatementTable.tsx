@@ -5,7 +5,7 @@ import { useListBlock, ListBlocks } from '../../components/ListBlocks';
 import { formatCurrency } from '../../lib/formatters';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
 import type { BankReconciliationResponse } from '../../shared/types';
-import { matchesConciliacionQuery } from './useConciliacionFilters';
+import { useFiltroEstado } from './FiltroEstado';
 import { BankStatementEmptyRow } from './BankStatementEmptyRow';
 import { possibleMatches } from './posiblesCruces';
 import { BankStatementRows } from './BankStatementRows';
@@ -13,6 +13,8 @@ import { BankStatementRows } from './BankStatementRows';
 export interface BankStatementTableProps {
   reconData: BankReconciliationResponse;
   evidence?: BankEvidence;
+  receiptOnly?: boolean;
+  actor?: string;
   isPeriodLocked: boolean;
   isReadOnlyClient?: boolean;
   isCreatePolizaPending: boolean;
@@ -35,7 +37,9 @@ export interface BankStatementTableProps {
   onClearPendingFilter?: () => void;
 }
 
-export function BankStatementTable({
+export function BankStatementTable(props: BankStatementTableProps) {
+  const filter = useFiltroEstado(props);
+  const {
   reconData,
   evidence,
   isPeriodLocked,
@@ -58,7 +62,7 @@ export function BankStatementTable({
   onOpenPdfImport,
   onOpenAddLine,
   onClearPendingFilter
-}: BankStatementTableProps) {
+} = props;
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmUnmatchId, setConfirmUnmatchId] = useState<string | null>(null);
   const toggleLine = onToggleLine ?? onSelectLine;
@@ -66,18 +70,8 @@ export function BankStatementTable({
   const lockReason = isReadOnlyClient ? 'Modo solo lectura' : 'Periodo bloqueado ante el SAT';
   const hasSearch = searchQuery.trim().length > 0;
   const candidates = toggleLine && onCreatePolizaFromBank && !isLocked ? possibleMatches(reconData) : undefined;
-  const visibleLines = reconData.statementLines.filter((l) => {
-    if (showOnlyPending && l.matchedMovementId) return false;
-    return matchesConciliacionQuery(searchQuery, [
-      l.referencia,
-      l.descripcion,
-      l.matchedPolizaFolio,
-      ...(evidence?.entries.get(l.id) ?? []).flatMap(e => [e.name, e.beneficiary, e.folio, e.poliza.tipo + '-' + e.poliza.folio]),
-      l.cargoBanco,
-      l.abonoBanco
-    ]);
-  });
-  const block = useListBlock(visibleLines.length, JSON.stringify([reconData.account.id, reconData.ejercicio, reconData.periodo, searchQuery, showOnlyPending]));
+  const visibleLines = filter.visible;
+  const block = useListBlock(visibleLines.length, JSON.stringify([reconData.account.id, reconData.ejercicio, reconData.periodo, filter.month, searchQuery, showOnlyPending]));
   const totalCargos = fromCents(sumCents(visibleLines.map((l) => l.cargoBanco)));
   const totalAbonos = fromCents(sumCents(visibleLines.map((l) => l.abonoBanco)));
 
@@ -95,6 +89,7 @@ export function BankStatementTable({
       headerClassName="p-4 border-b border-slate-200"
       bodyClassName="mt-0!"
     >
+      {filter.control}
       {evidence?.checking && <p role="status" className="p-3 text-sm">Buscando pólizas de facturas del mes…</p>}
       {evidence?.failed && <p role="alert" className="bg-amber-50 p-3 text-sm">No se pudieron comprobar las pólizas del mes. Revisa la Bóveda antes de crear una nueva.</p>}
       {evidence && evidence.entries.size > 0 && <p className="border-b bg-blue-50 px-4 py-2 text-xs text-blue-900">
@@ -132,7 +127,7 @@ export function BankStatementTable({
                 isLocked={isLocked} searchQuery={searchQuery}
               />
             ) : (
-              <BankStatementRows candidates={candidates} evidence={evidence} viewOnly={isReadOnlyClient}
+              <BankStatementRows inspect={filter.inspect} current={reconData.ejercicio * 100 + reconData.periodo} candidates={candidates} evidence={evidence} viewOnly={isReadOnlyClient}
                 isCreatePolizaPending={isCreatePolizaPending} onCreatePolizaFromBank={onCreatePolizaFromBank}
                 isUnmatchPending={isUnmatchPending} onUnmatchBankLine={onUnmatchBankLine}
                 onDeleteBankLine={onDeleteBankLine} isDeletePending={isDeletePending} selectedLineId={selectedLineId}

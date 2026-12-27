@@ -1,7 +1,7 @@
 import { ReceiptText } from 'lucide-react';
 import { ClearFiltersButton, EmptyState, SectionCard, TableShell } from '../../components/ui';
 import { useListBlock, ListBlocks } from '../../components/ListBlocks';
-import { formatCurrency } from '../../lib/formatters';
+import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { fromCents, sumCents } from '../../shared/accounting-engine';
 import type { BankReconciliationResponse } from '../../shared/types';
 import { matchesConciliacionQuery } from './useConciliacionFilters';
@@ -39,7 +39,7 @@ export function BankBookMovementsTable({
   const visibleMovements = reconData.bookMovements.filter((bm) => {
     if (showOnlyPending && bm.isMatched) return false;
     return matchesConciliacionQuery(searchQuery, [
-      bm.polizaFolio,
+      bm.fecha, formatShortDate(bm.fecha), bm.polizaFolio,
       bm.referencia,
       bm.concepto,
       bm.cargoContable,

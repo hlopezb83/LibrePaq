@@ -72,7 +72,7 @@ export function PolizasView() {
         </div>
       )}
       {/* Cabecera, Filtros y Acciones */}
-      {!m.linked && <PolizasFilterBar
+      {!m.linked && <PolizasFilterBar busy={m.isLoading} unavailable={m.isError}
         currentYear={m.currentYear}
         currentPeriod={m.currentPeriod}
         summary={m.summary}

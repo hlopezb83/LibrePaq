@@ -19,7 +19,7 @@ export function totalMovimientos(count: number) {
 }
 function status(item: BankDocument) {
   if (item.status === 'withdrawn') return 'Retirado';
-  if (!item.integrated) return 'Recibido';
+  if (!item.integrated) return item.status === 'verified' ? 'Verificado' : 'Recibido';
   if (item.count === 0) return 'Sin movimientos';
   return item.posted === item.count ? 'Contabilizado' : 'Por conciliar';
 }
@@ -33,7 +33,7 @@ function guidance(item: BankDocument) {
   if (!item.bank || !item.last4) return 'Consulta el original y pide a Tesorería revisar el catálogo de LibreCarga.';
   if (!item.hasMapping) return 'Sin equivalencia bancaria. En LibrePaq, abre Integraciones → LibreCarga → Configuración y elige el auxiliar por banco, terminación y moneda.';
   if (!item.accountId || !item.accountCode) return 'Revisa la moneda y la vigencia de la equivalencia bancaria con el despacho.';
-  return canIncorporate(item) ? 'Compara los movimientos y saldos con el original antes de incorporar esta lectura.' :
+  return canIncorporate(item) ? totalMovimientos(item.count) + ' por incorporar. Compara los importes y saldos con el original.' :
     'Solo consulta. Pide al contador acreditado revisar el auxiliar y la versión vigente.';
 }
 function balance(value: number | null, currency: string) {
@@ -74,11 +74,11 @@ function Confirmar({ item, submit, disabled }: Pick<Props, 'submit' | 'disabled'
     }
   }, [review]);
   if (!submit || !canIncorporate(item)) return null;
-  if (!review) return <Button ref={trigger} disabled={disabled} size="sm" onClick={() => setReview(true)}>Incorporar a conciliación</Button>;
+  if (!review) return <Button ref={trigger} disabled={disabled} size="sm" onClick={() => setReview(true)}>Revisar incorporación · {totalMovimientos(item.count)}</Button>;
   return <fieldset className="min-w-0 space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3" disabled={disabled}>
-    <legend className="font-semibold">Confirma la incorporación</legend>
+    <legend className="font-semibold">Confirma la incorporación del estado completo</legend>
     <p>{titleBank(item)} · {item.from} al {item.to} · Versión {item.version} · Auxiliar {item.accountCode}</p>
-    <p>{item.count === 1 ? 'Se enviará' : 'Se enviarán'} {totalMovimientos(item.count)} a conciliación sin generar pólizas ni confirmar cruces. LibrePaq comprobará
+    <p>{item.count === 1 ? 'Se enviará' : 'Se enviarán'} {totalMovimientos(item.count)} a conciliación sin generar pólizas ni confirmar cruces. Se conservan los registros actuales. LibrePaq comprobará
       de nuevo el permiso, la versión, el auxiliar, los periodos abiertos y posibles duplicados.</p>
     <label className="flex items-center gap-2">
       <input ref={checkbox} type="checkbox" className="size-5 shrink-0" checked={checked} onChange={e => check(e.target.checked)} />
@@ -114,10 +114,11 @@ export function DocumentoBancario({ scope, versions, submit, disabled, configure
   const title = titleBank(item) + ' · ' + item.from + ' al ' + item.to;
   return <article aria-label={'Estado de cuenta ' + title} className="min-w-0 space-y-3 border-t border-slate-200 py-4 text-sm">
     <header className="flex flex-wrap items-center justify-between gap-2">
-      <h3 tabIndex={-1} ref={heading} className="font-semibold">{title}</h3>
+      <h3 aria-describedby={item.integrated ? 'estado-' + item.id : undefined} tabIndex={-1} ref={heading} className="font-semibold">{title}</h3>
       <strong className="rounded-lg bg-slate-100 px-3 py-1">{status(item)}</strong>
     </header>
-    <p>{guidance(item)}</p>
+    <p id={'estado-' + item.id}>{item.integrated && item.count > 0 && <strong>
+      {totalMovimientos(item.count)} {item.count === 1 ? 'incorporado' : 'incorporados'} · </strong>}{guidance(item)}</p>
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700">
       {item.accountCode && <span>Auxiliar {item.accountCode}</span>}
       {item.integrated && item.status === 'verified' && <span>Saldo final {balance(item.closing, item.currency)}</span>}
@@ -138,7 +139,7 @@ export function DocumentoBancario({ scope, versions, submit, disabled, configure
       {item.integrated && item.count > 0 && item.status === 'verified' && <p>Si hubo traslado, consulta también el diario de apertura.</p>}
     <div className="flex flex-wrap items-center gap-3">
       <Button variant="secondary" size="sm" aria-expanded={pdf} onClick={() => show(!pdf)}>
-        {pdf ? 'Ocultar original' : 'Ver PDF original'}
+        {pdf ? 'Ocultar original' : 'Opciones del PDF original'}
       </Button>
       {versions.length > 1 && <label>Consultar versión{' '}
         <select className="max-w-full rounded-lg border p-1.5" value={selected.version}

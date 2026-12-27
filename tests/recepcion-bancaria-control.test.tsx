@@ -55,7 +55,7 @@ test('Un retiro, cuenta ya incompleta, pólizas o cero movimientos no se confund
     await visible(p,'Retirado en LibreCarga');
     const refresh=async(row:unknown,expected:string)=>{
       f.rows=[row];await p.click(button(p,'Actualizar recepción'));await visible(p,expected);
-      expect(p.root.textContent).not.toContain('Incorporar a conciliación');
+      expect(p.root.textContent).not.toContain('Revisar incorporación');
     };
     await refresh({...valid,bank:null,last4:null},'Banco o terminación sin verificar');
     await refresh({...verified,hasMapping:true},'Revisa la moneda');
