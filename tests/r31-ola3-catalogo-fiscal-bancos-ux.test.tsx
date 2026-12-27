@@ -63,7 +63,10 @@ describe('Ronda 31 Ola 3 — Catálogo de Cuentas y Fiscal-Bancos UX', () => {
         onUnmatchBankLine={() => {}}
       />
     );
-    expect(bankHtml).toContain('max-w-[280px] truncate');
+    expect(bankHtml).toContain('Concepto y referencia');
+    expect(bankHtml).toContain('whitespace-normal wrap-anywhere');
+    expect(bankHtml).not.toContain('max-w-[280px] truncate');
+    expect(bankHtml).toContain(`>${SAMPLE_RECON.statementLines[0]!.descripcion}</div>`);
     expect(bankHtml).toContain(`title="${SAMPLE_RECON.statementLines[0]!.descripcion}"`);
 
     const bookHtml = renderToStaticMarkup(<BankBookMovementsTable reconData={SAMPLE_RECON} />);
