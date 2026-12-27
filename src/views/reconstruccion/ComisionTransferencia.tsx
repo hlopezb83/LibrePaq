@@ -1,13 +1,13 @@
 import { validFeeRate, feeNet, type FeeDetail, type FeeChoice, type FeeProof } from '../../lib/rebuild-payment-fee';
 import { formatAmount, presentMoney } from '../../shared/rebuild-comparison';
 
-const field='block w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 type Props={fee?:FeeChoice;update:(value?:FeeChoice)=>void;documents:readonly FeeProof[];
   amount:string;currency:string;date:string;used?:Set<string>};
 export function TasaComision({fee,update}:{fee:FeeChoice;update:(value:FeeChoice)=>void}) {
   return <>
     <label className="block">Tasa de IVA según el comprobante
-      <select name="feeVatRate" className={field} value={fee.vatRate??''}
+      <select name="feeVatRate" className={field + ' erp-select-standalone'} value={fee.vatRate??''}
         onChange={e=>{
           const next={...fee};
           if(e.target.value==='8') next.vatRate='8';
@@ -30,7 +30,7 @@ export function ComisionTransferencia({fee,update,documents,amount,currency,date
     <legend className="font-medium">Desglose de la salida · {presentMoney(amount)} {currency}</legend>
     <p>Si el banco incluyó su comisión en este mismo cargo, sepárala antes de distribuir el pago.
       Si aparece en otro renglón, concíliala por separado.</p>
-    <label className="block"><input type="checkbox" name="feeIncluded" checked={!!fee}
+    <label className="block"><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" type="checkbox" name="feeIncluded" checked={!!fee}
       onChange={e=>update(e.target.checked?{amount:'',vat:'',document:''}:undefined)}/> El cargo incluye comisión bancaria</label>
     {fee && <>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -44,7 +44,7 @@ export function ComisionTransferencia({fee,update,documents,amount,currency,date
       <TasaComision fee={fee} update={update}/>
       <p>Captura las cifras del comprobante. Indica cero solo si consta que no hubo IVA.</p>
       <label className="block">Respaldo de la comisión del mes
-        <select name="feeDocument" className={field} value={fee.document} onChange={e=>update({...fee,document:e.target.value})}>
+        <select name="feeDocument" className={field + ' erp-select-standalone'} value={fee.document} onChange={e=>update({...fee,document:e.target.value})}>
           <option value="">Elige el desglose de la comisión</option>
           {supports.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}
         </select></label>

@@ -11,7 +11,7 @@ import { ComisionTransferencia, DesgloseComision } from './ComisionTransferencia
 import { formatAmount, presentMoney } from '../../shared/rebuild-comparison';
 import { Celda, TablaEjercicio } from './TablaEjercicio';
 
-const field='block w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 export type ProposedPayment={choice:PaymentChoice;plan:NextDetail};
 type Props={x:NextDiary;proposal?:ProposedPayment;onChange:(p?:ProposedPayment)=>void;children:ReactNode};
 type Part={invoice:string;amount:string;paid:string};
@@ -131,7 +131,7 @@ export function AplicacionCartera({x,proposal,onChange,children}:Props) {
         <label><input type="radio" name="nextSource" value="foreign" checked={foreign} onChange={()=>{reset();setForeign(true);}}/> Invoice extranjera</label>
       </div>}
       {b && (!foreign?<><label className="block">Complemento de pago
-        <select name="nextRep" className={field} value={rep} onChange={e=>{reset();setRep(e.target.value);}}>
+        <select name="nextRep" className={field + ' erp-select-standalone'} value={rep} onChange={e=>{reset();setRep(e.target.value);}}>
           <option value="">Selecciona un REP vigente</option>
           {options.map(r=><option key={r.id} value={r.id}>{r.folio} · {r.name} · {r.uuid}</option>)}
         </select></label>
@@ -146,7 +146,7 @@ export function AplicacionCartera({x,proposal,onChange,children}:Props) {
         {invoices.map(i=>{
           const part=parts.find(a=>a.invoice===i.invoice),folio=i.folio||i.invoice;
           return <div key={i.invoice} className="space-y-1 rounded border p-2">
-            <label className="wrap-anywhere"><input type="checkbox" value={i.invoice} checked={!!part}
+            <label className="wrap-anywhere"><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" type="checkbox" value={i.invoice} checked={!!part}
               onChange={e=>change(i.invoice,e.target.checked?{amount:i.balance}:undefined)}/> {folio} · {i.name} · {i.balance} {i.currency}</label>
             {part && <div className="grid gap-2 sm:grid-cols-2">
               <label>Importe de factura {folio} · {i.currency}

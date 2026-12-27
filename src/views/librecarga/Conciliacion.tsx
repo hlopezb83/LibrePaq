@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, SectionCard } from '../../components/ui';
+import { Button, SectionCard, TableShell } from '../../components/ui';
 import { compareClose, concepts, monthlyClose, type Breakdown, type CloseReport } from '../../lib/librecarga/conciliacion';
 import { validDate } from '../../lib/librecarga/propuesta';
 import { getLastDateForPeriod, getTodayLocalIso } from '../../shared/date-utils';
@@ -23,9 +23,9 @@ export function ResumenCierre({ company, report, navigate }: {
   const summary = compareClose(report,now);
   const { coverage: c, origin, period } = report;
   return (
-    <div className='space-y-4 text-sm wrap-anywhere'>
-      <section aria-label='Estado de la conciliación' className='space-y-1 rounded-lg border p-3'>
-        <h3 className='font-semibold'>{summary.verdict}</h3>
+    <div className='space-y-4 text-xs text-slate-700 wrap-anywhere'>
+      <section aria-label='Estado de la conciliación' className='space-y-1 rounded-xl border border-slate-200 bg-slate-50 p-3'>
+        <h3 className='text-sm font-bold text-slate-900'>{summary.verdict}</h3>
         <p>Periodo {report.closed ? 'cerrado' : 'abierto'} · Ejercicio {report.yearClosed ? 'cerrado' : 'abierto'}
           {' '}· {summary.partial ? 'Corte parcial' : 'Fin de mes'} · {period}</p>
         <p>Inicio de la integración {report.cutoff} · {summary.different} rubros con diferencia · {summary.missing} sin comparar</p>
@@ -39,30 +39,29 @@ export function ResumenCierre({ company, report, navigate }: {
         <p>En LibrePaq · {c.approved} aprobadas · {c.linked} vinculadas · {c.pending} pendientes
           {' '}· {c.blocked} bloqueadas · {c.rejected} rechazadas</p>
       </section>
-      <div>
-        <table className='block w-full text-left tabular-nums sm:table'>
-          <caption className='sr-only'>Comparación de saldos</caption>
-          <thead className='sr-only sm:not-sr-only'><tr>
-            <th>Rubro</th><th className='text-right'>LibreCarga</th><th className='text-right'>LibrePaq</th>
-            <th className='text-right'>Diferencia</th>
+      <div className='space-y-2'>
+        <TableShell caption='Comparación de saldos' tableClassName='block text-xs sm:table'>
+          <thead className='sr-only sm:not-sr-only'><tr className='border-b border-slate-200 bg-slate-50 text-slate-600'>
+            <th className='px-2.5 py-2 font-semibold'>Rubro</th><th className='px-2.5 py-2 text-right font-semibold'>LibreCarga</th><th className='px-2.5 py-2 text-right font-semibold'>LibrePaq</th>
+            <th className='px-2.5 py-2 text-right font-semibold'>Diferencia</th>
           </tr></thead>
-          <tbody className='block sm:table-row-group'>
+          <tbody className='block divide-y divide-slate-200 sm:table-row-group'>
             {summary.rows.map(({ key, left, right, difference }) => (
-              <tr key={key} data-metric={key} className='grid gap-1 border-t py-2 sm:table-row'>
-                <th scope='row' className='py-2'>
-                  <button type='button' className='underline' aria-pressed={metric === key}
+              <tr key={key} data-metric={key} className='grid gap-1 py-2 sm:table-row sm:hover:bg-slate-50/70'>
+                <th scope='row' className='py-2 sm:px-2.5'>
+                  <button type='button' className='font-medium text-blue-800 underline hover:text-blue-900' aria-pressed={metric === key}
                     onClick={() => select(key)}>{concepts[key]}</button>
                 </th>
-                <td className='text-right'><span className='sm:hidden'>LibreCarga · </span>{amount(left)}</td>
-                <td className='text-right'><span className='sm:hidden'>LibrePaq · </span>{amount(right)}</td>
-                <td className={'text-right' + (difference ? ' font-semibold text-red-800' : '')}>
-                  <span className='sm:hidden'>Diferencia · </span>{amount(difference)}
+                <td className='text-right font-mono tabular-nums sm:px-2.5 sm:py-2'><span className='font-sans sm:hidden'>LibreCarga · </span>{amount(left)}</td>
+                <td className='text-right font-mono tabular-nums sm:px-2.5 sm:py-2'><span className='font-sans sm:hidden'>LibrePaq · </span>{amount(right)}</td>
+                <td className={'text-right font-mono tabular-nums sm:px-2.5 sm:py-2' + (difference ? ' font-semibold text-red-800' : '')}>
+                  <span className='font-sans sm:hidden'>Diferencia · </span>{amount(difference)}
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
-        <p>LibreCarga menos LibrePaq en pesos. La cartera y los bancos son acumulados. Ingresos y costos corresponden al mes.
+        </TableShell>
+        <p className='text-xs text-slate-600'>LibreCarga menos LibrePaq en pesos. La cartera y los bancos son acumulados. Ingresos y costos corresponden al mes.
           N/D indica datos insuficientes. Selecciona un rubro para consultar sus partidas.</p>
       </div>
       <section aria-label='Tareas del contador' className='space-y-2'>
@@ -107,7 +106,7 @@ export function Conciliacion({ company, cutoff, navigate }: { company: Company; 
         Esta consulta no modifica la fecha de inicio ni detiene los envíos.
       </p>
       <div className='flex flex-wrap items-end gap-3 mb-4'>
-        <label>Fecha de corte
+        <label className='text-xs font-medium text-slate-700'>Fecha de corte
           <input type='date' aria-describedby='lc-dia-comparacion' className={input} min={cutoff} max={today} value={period}
             onChange={e => setPeriod(e.target.value)} />
         </label>
@@ -115,9 +114,9 @@ export function Conciliacion({ company, cutoff, navigate }: { company: Company; 
           Actualizar conciliación
         </Button>
       </div>
-      {!valid ? <p role='alert'>Elige una fecha del {cutoff} al {today}.</p> :
-        q.isError ? <p role='alert'>{message(q.error)}</p> :
-        q.isFetching || !q.data ? <p role='status'>Comparando saldos…</p> :
+      {!valid ? <p role='alert' className='text-xs text-red-800'>Elige una fecha del {cutoff} al {today}.</p> :
+        q.isError ? <p role='alert' className='rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800'>{message(q.error)}</p> :
+        q.isFetching || !q.data ? <p role='status' className='text-xs text-slate-600'>Comparando saldos…</p> :
         <ResumenCierre key={period} company={company.id} report={q.data} navigate={navigate} />}
     </SectionCard>
   );

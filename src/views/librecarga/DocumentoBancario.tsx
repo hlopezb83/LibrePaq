@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
 import { bankTargetSearch } from '../../lib/consulta-bancaria';
 import { OriginalBancario } from '../../components/OriginalBancario';
-import { Button } from '../../components/ui';
+import { Button, getButtonClasses } from '../../components/ui';
 import { downloadBlobFile } from '../../lib/formatters';
 import { sourceName } from '../../lib/librecarga/bancos';
 import { canIncorporate, type BankDocument, type InboxScope } from '../../lib/librecarga/recepcion-bancaria';
@@ -42,7 +42,7 @@ function balance(value: number | null, currency: string) {
 
 function Acuse({ item }: { item: BankDocument }) {
   const { id, version, support, receivedAt, status, bank, last4, currency, from, to, count, opening, closing } = item;
-  return <Button variant="secondary" size="sm" onClick={() => downloadBlobFile(
+  return <Button variant="secondary" size="sm" title="Respaldo técnico (.json)" onClick={() => downloadBlobFile(
     'Acuse-' + (bank ?? 'Banco') + '-' + (last4 ?? 'sin-terminacion') + '-' + from + '-v' + version + '.json',
     JSON.stringify({ id, version, status, support, receivedAt, bank, last4, currency, from, to, count, opening, closing }),
     'application/json')}>Descargar acuse</Button>;
@@ -80,8 +80,8 @@ function Confirmar({ item, submit, disabled }: Pick<Props, 'submit' | 'disabled'
     <p>{titleBank(item)} · {item.from} al {item.to} · Versión {item.version} · Auxiliar {item.accountCode}</p>
     <p>{item.count === 1 ? 'Se enviará' : 'Se enviarán'} {totalMovimientos(item.count)} a conciliación sin generar pólizas ni confirmar cruces. Se conservan los registros actuales. LibrePaq comprobará
       de nuevo el permiso, la versión, el auxiliar, los periodos abiertos y posibles duplicados.</p>
-    <label className="flex items-center gap-2">
-      <input ref={checkbox} type="checkbox" className="size-5 shrink-0" checked={checked} onChange={e => check(e.target.checked)} />
+    <label className="flex items-center gap-2 text-xs text-slate-700">
+      <input ref={checkbox} type="checkbox" className="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-700 accent-blue-700" checked={checked} onChange={e => check(e.target.checked)} />
       Confirmo el auxiliar y la versión
     </label>
     <div className="flex flex-wrap gap-2">
@@ -126,7 +126,7 @@ export function DocumentoBancario({ scope, versions, submit, disabled, configure
     {current && router && !disabled && item.integrated && item.status === 'verified' && item.accountId && item.accountCode &&
       <div className="flex flex-wrap items-center gap-2">
         <Link to="/fiscal-bancos" search={bankTargetSearch(scope, item, originBank)} onFocus={() => remember?.(item.id)}
-          className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white hover:bg-blue-800">
+          className={getButtonClasses('primary', 'sm')}>
           Revisar en Bancos<span className="sr-only"> · {titleBank(item)} · {scope.year}-{String(scope.month).padStart(2, '0')}</span>
         </Link>
 
@@ -141,8 +141,8 @@ export function DocumentoBancario({ scope, versions, submit, disabled, configure
       <Button variant="secondary" size="sm" aria-expanded={pdf} onClick={() => show(!pdf)}>
         {pdf ? 'Ocultar original' : 'Opciones del PDF original'}
       </Button>
-      {versions.length > 1 && <label>Consultar versión{' '}
-        <select className="max-w-full rounded-lg border p-1.5" value={selected.version}
+      {versions.length > 1 && <label className="text-xs font-medium text-slate-700">Consultar versión{' '}
+        <select className="erp-select-standalone max-w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900" value={selected.version}
           disabled={disabled} onChange={e => { select(Number(e.target.value)); expand(false); }}>
           {versions.map(v => <option key={v.version} value={v.version}>{v.version} · {labels[v.status]}</option>)}
         </select>

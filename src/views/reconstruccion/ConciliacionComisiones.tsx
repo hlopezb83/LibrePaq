@@ -7,14 +7,14 @@ import { canAssign,issuerCovers,loadFees,matchSteps,sendMatch,totals,
   type MatchDetail,type MatchScope,type MatchStep,type MatchView } from '../../lib/rebuild-fee-match';
 import { formatAmount,presentMoney } from '../../shared/rebuild-comparison';
 
-const field='block w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 const actions={prepare:'Enviar cotejo',approve:'Aprobar cotejo',reject:'Devolver'};
 function Documento({invoice:d}:{invoice:MatchDetail['invoice']}) {
   return <div className="space-y-1">
     <p className="font-semibold">{d.name} · RFC {d.issuer}</p>
     <p>{d.day} · Folio {d.folio} · UUID {d.uuid}</p>
     <p>Base {presentMoney(d.base)} MXN · IVA {presentMoney(d.vat)} MXN</p>
-    {d.items.some(i=>i.other) && <div role="status" className="rounded bg-amber-50 p-2">
+    {d.items.some(i=>i.other) && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
       <strong>CFDI mixto · Otros servicios</strong>
       <p>Vincula solo las comisiones. Consulta y registra los demás conceptos en «Otros servicios del CFDI bancario» antes de dictaminar el IVA.</p>
       {d.items.filter(i=>i.other).map(i=><p key={i.n}>Concepto {i.n} · {i.description} · Base {i.base} e IVA {i.vat} MXN</p>)}
@@ -28,7 +28,7 @@ function Cargo({fee:f}:{fee:MatchView['fees'][number]}) {
       {f.currency==='USD' && ' · Original '+presentMoney(f.amount)+' USD + '+presentMoney(f.vat)+' USD de IVA'}</p>
     <details><summary className="cursor-pointer">Rastrear la comisión</summary>
       <p>Cuenta {f.bankId} · Línea {f.line}</p>{f.vatLine && <p>Renglón separado del IVA {f.vatLine}</p>}<p>Pago {f.packet} · Soporte {f.document}</p>
-      <p>Huella {f.digest}</p>
+      <p className="font-mono text-[11px] text-slate-600">Huella {f.digest}</p>
     </details>
   </div>;
 }
@@ -96,7 +96,7 @@ export function MesaComisiones({x,send}:Props){
       </div>}
       {!pending && !previous && !!x.invoices.length && <>
         <label className="block">CFDI recibido del banco
-          <select name="feeInvoice" className={field} value={selected} onChange={e=>{clear();select(e.target.value);}}>
+          <select name="feeInvoice" className={field + ' erp-select-standalone'} value={selected} onChange={e=>{clear();select(e.target.value);}}>
             <option value="">Selecciona el CFDI del mes</option>
             {x.invoices.map(i=><option value={i.id} key={i.id}>{i.day} · {i.name} · {i.folio} · {i.uuid}</option>)}
           </select></label>
@@ -111,7 +111,7 @@ export function MesaComisiones({x,send}:Props){
           {prep && eligible.map(f=><div className="rounded border p-2" key={f.packet}>
             <Cargo fee={f}/>
             <label>Concepto para este cargo
-              <select disabled={!issuerCovers(x,d,f)} className={field} name={'feeConcept-'+f.packet} value={assign[f.packet]||''}
+              <select disabled={!issuerCovers(x,d,f)} className={field + ' erp-select-standalone'} name={'feeConcept-'+f.packet} value={assign[f.packet]||''}
                 onChange={e=>{verify(false);setAssign({...assign,[f.packet]:Number(e.target.value)});}}>
                 <option value="">Dejar sin asignar</option>
                 {d.items.filter(i=>!i.other).map(i=><option key={i.n} value={i.n}>{i.n} · {i.description} · {i.base} + {i.vat} MXN</option>)}
@@ -126,7 +126,7 @@ export function MesaComisiones({x,send}:Props){
           Se conservan los acuses y las pólizas, incluidos los servicios ya aprobados. Los renglones bancarios siguen ocupados.
           Cada servicio conserva su obligación de revisión en el CFDI original.</p>}
         {(steps.includes('prepare')||steps.includes('approve')) && <label className="block">
-          <input name="feeVerified" type="checkbox" checked={verified} onChange={e=>verify(e.target.checked)}/>{' '}
+          <input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" name="feeVerified" type="checkbox" checked={verified} onChange={e=>verify(e.target.checked)}/>{' '}
           {withdrawing?'Verifiqué el motivo del retiro, el CFDI y los cargos que quedarán sin vincular.':
             'Verifiqué el RFC emisor del banco, la cuenta, las referencias y los importes de cada concepto.'}</label>}
         <label className="block">Motivo del cotejo o de la decisión

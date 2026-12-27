@@ -7,7 +7,7 @@ import {canReadExerciseReports} from '../../lib/rebuild-year';
 import {AccessConflict,accessNames,accessOptions,changeAccess,loadAccessView,openingGrant,type AccessChange,type AccessMode,
   type AccessScope,type AccessView} from '../../lib/rebuild-next-access';
 
-const field='block w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 type Props={companyId:string;year:number;period:number;children:ReactNode};
 
 export function MesaPermisos({x,send}:{x:AccessView;send:(c:AccessChange)=>void}){
@@ -24,7 +24,7 @@ export function MesaPermisos({x,send}:{x:AccessView;send:(c:AccessChange)=>void}
       {!a.eligible && ' · Sin acreditación vigente'}</li>)}</ul>
     <fieldset disabled={confirm} className="min-w-0 space-y-2">
       <label>Persona del despacho
-        <select name="accessActor" value={actor} className={field} onChange={e=>{
+        <select name="accessActor" value={actor} className={field + ' erp-select-standalone'} onChange={e=>{
           pick(e.target.value);select('');note('');check(false);
         }}>
           <option value="">Selecciona a la persona</option>
@@ -32,14 +32,14 @@ export function MesaPermisos({x,send}:{x:AccessView;send:(c:AccessChange)=>void}
         </select></label>
       {m && (!options.length?<p>El titular conserva el permiso de revisión de este ejercicio.</p>:<>
         <label>Nuevo permiso para {x.year}
-          <select name="accessRole" value={mode} className={field} onChange={e=>{select(e.target.value as AccessMode|'');check(false);}}>
+          <select name="accessRole" value={mode} className={field + ' erp-select-standalone'} onChange={e=>{select(e.target.value as AccessMode|'');check(false);}}>
             <option value="">Selecciona el permiso</option>
             {options.map(a=><option key={a} value={a}>{a==='none'?'Retirar acceso':accessNames[a]}</option>)}
           </select></label>
         <label>Motivo del cambio
           <textarea name="accessReason" value={reason} maxLength={400} className={field} placeholder="De 12 a 400 caracteres"
             onChange={e=>note(e.target.value)}/></label>
-        <label className="block"><input name="accessVerified" type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/>{' '}
+        <label className="block"><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" name="accessVerified" type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/>{' '}
           Confirmé la persona, la empresa y el permiso para {x.year}.</label>
         <Button disabled={!valid} onClick={()=>ask(true)}>Revisar permiso</Button>
       </>)}

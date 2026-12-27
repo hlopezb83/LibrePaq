@@ -10,7 +10,7 @@ export function SaldoApertura({ p, accountLabel, error, options, change }: {
 }) {
   const data = p.data;
   return (
-    <div className='rounded-md border p-3 space-y-2'>
+    <div className='rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 text-xs text-slate-700'>
       <p>Auxiliar de cotejo <strong>{accountLabel}</strong></p>
       {error && <p role='alert'>{message(error)}</p>}
       <p>
@@ -34,9 +34,10 @@ export function SaldoApertura({ p, accountLabel, error, options, change }: {
           />
         </label>
       )}
-      <label>
+      <label className='flex items-start gap-2 text-xs text-slate-700'>
         <input
           type='checkbox'
+          className='mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-blue-700 accent-blue-700'
           checked={options.openingVerified}
           onChange={(e) => change({ openingVerified: e.target.checked })}
         />{' '}

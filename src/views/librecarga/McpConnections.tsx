@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, ModalShell, SectionCard, StatusBadge, type BadgeTone } from '../../components/ui';
+import { Button, getButtonClasses, LoadingState, ModalShell, SectionCard, StatusBadge, type BadgeTone } from '../../components/ui';
 import {
   librePaqMcpUrl, mcpCloseConnection, mcpConnect, mcpConnections, mcpRenew,
   type McpConnection, type McpScope,
@@ -27,11 +27,11 @@ export function McpConnections({ context }: { context: McpContext }) {
     queryKey: ['lp-mcp-connections', context], queryFn: () => mcpConnections(context.company),
     retry: false, gcTime: 0, refetchInterval: 30_000,
   });
-  if (q.isError && !q.data) return <p role="alert">No se pudieron consultar las conexiones. <button type="button"
-    className="underline" onClick={() => void q.refetch()}>Volver a consultar</button></p>;
-  if (!q.data) return <p role="status">Consultando accesos…</p>;
+  if (q.isError && !q.data) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">No se pudieron consultar las conexiones.{' '}
+    <button type="button" className={getButtonClasses('ghost', 'sm')} onClick={() => void q.refetch()}>Volver a consultar</button></p>;
+  if (!q.data) return <LoadingState title="Consultando accesos…" />;
   return <>
-    {q.isError && <p role="alert">No se pudo actualizar la lista. La última consulta sigue visible.</p>}
+    {q.isError && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">No se pudo actualizar la lista. La última consulta sigue visible.</p>}
     <McpKeys connections={q.data} company={context.company} refresh={() => void q.refetch()} />
   </>;
 }
@@ -86,14 +86,14 @@ function McpKeys({ connections, company, refresh }: { connections: McpConnection
   }
 
   return <>
-    <SectionCard title="Conectar asistente" bodyClassName="space-y-3">
-      <p>Genera una clave de esta empresa por 7 días. Las propuestas se deciden en LibrePaq.</p>
-      <label className="block">Nombre del asistente
-        <input maxLength={60} value={name} onChange={e => setName(e.target.value)} className="block w-full max-w-md rounded border p-2" />
+    <SectionCard title="Conectar asistente" bodyClassName="space-y-3 text-xs text-slate-700">
+      <p className="text-slate-600">Genera una clave de esta empresa por 7 días. Las propuestas se deciden en LibrePaq.</p>
+      <label className="block font-medium text-slate-700">Nombre del asistente
+        <input maxLength={60} value={name} onChange={e => setName(e.target.value)} className="mt-1 block w-full max-w-md rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" />
       </label>
-      <label className="block">Permiso de la nueva clave
+      <label className="block font-medium text-slate-700">Permiso de la nueva clave
         <select value={scope} onChange={e => setScope(e.target.value === 'prepare' ? 'prepare' : 'read')}
-          className="block max-w-full rounded border p-2">
+          className="erp-select-standalone mt-1 block w-full max-w-md rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900">
           <option value="read">Solo consulta</option><option value="prepare">Consulta y preparación de pólizas</option>
         </select>
       </label>
@@ -101,17 +101,17 @@ function McpKeys({ connections, company, refresh }: { connections: McpConnection
         Generar clave por 7 días
       </Button>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="min-w-0 flex-1">Servidor MCP
-          <input readOnly value={librePaqMcpUrl} className="block w-full rounded border p-2 font-mono text-sm" />
+        <label className="min-w-0 flex-1 font-medium text-slate-700">Servidor MCP
+          <input readOnly value={librePaqMcpUrl} className="mt-1 block w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900" />
         </label>
         <Button variant="secondary" size="sm" onClick={() => void copy(librePaqMcpUrl, 'server')}>Copiar dirección</Button>
       </div>
-      <details>
-        <summary className="cursor-pointer font-medium">Configurar Codex</summary>
-        <p className="mt-2">Usa el transporte HTTP, la dirección de arriba y la clave en una variable de entorno privada.</p>
-        <code className="block break-all text-sm">codex mcp add librepaq --url {librePaqMcpUrl} --bearer-token-env-var LIBREPAQ_MCP_TOKEN</code>
+      <details open className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+        <summary className="cursor-pointer font-semibold text-slate-700">Detalles técnicos de conexión</summary>
+        <p className="mt-2 text-slate-600">Usa el transporte HTTP, la dirección de arriba y la clave en una variable de entorno privada (Configurar Codex).</p>
+        <code className="mt-1.5 block break-all rounded-lg border border-slate-200 bg-white p-2 font-mono text-[11px] text-slate-700">codex mcp add librepaq --url {librePaqMcpUrl} --bearer-token-env-var LIBREPAQ_MCP_TOKEN</code>
       </details>
-      {issued && <div className="space-y-2 rounded-lg border p-3">
+      {issued && <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
         <p>Vence {mcpWhen(issued.expiresAt)}. Copia la clave sin mostrarla. Podrás copiarla durante un minuto.</p>
         <p>Guárdala en el campo seguro de tu cliente MCP y evita pegarla en conversaciones.</p>
         <div className="flex flex-wrap gap-2">
@@ -119,22 +119,22 @@ function McpKeys({ connections, company, refresh }: { connections: McpConnection
           <Button size="sm" variant="secondary" onClick={() => setIssued(null)}>Ya guardé la clave</Button>
         </div>
       </div>}
-      {notice && <p role="status">{notice}</p>}
-      {manage.isError && <p role="alert">{manage.error.message}</p>}
+      {notice && <p role="status" className="text-xs text-slate-700">{notice}</p>}
+      {manage.isError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">{manage.error.message}</p>}
     </SectionCard>
     <SectionCard title={`Conexiones activas (${active.length} de 5)`}
-      actions={<Button size="sm" variant="secondary" onClick={refresh}>Actualizar</Button>} bodyClassName="space-y-3">
-      {!active.length && <p>Sin conexiones activas para esta empresa.</p>}
-      {full && <p>Ya tienes cinco accesos. Revoca uno antes de generar una clave o renovar otra.</p>}
+      actions={<Button size="sm" variant="secondary" onClick={refresh}>Actualizar</Button>} bodyClassName="space-y-3 text-xs text-slate-700">
+      {!active.length && <p className="text-slate-600">Sin conexiones activas para esta empresa.</p>}
+      {full && <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-amber-950">Ya tienes cinco accesos. Revoca uno antes de generar una clave o renovar otra.</p>}
       {active.map(key => {
         const previous = active.find(item => item.id === key.replacesId);
         const replacement = active.find(item => item.replacesId === key.id);
-        return <div key={key.id} className="space-y-2 border-b py-3">
+        return <div key={key.id} className="space-y-2 border-b border-slate-200 py-3">
           <ConnectionSummary connection={key} now={now} />
-          {replacement && <p>Hay una clave de reemplazo. Completa la renovación desde esa conexión.</p>}
-          {previous && !key.lastUsedAt && <p>Actualiza la clave en tu asistente y comprueba la conexión.</p>}
+          {replacement && <p className="text-slate-600">Hay una clave de reemplazo. Completa la renovación desde esa conexión.</p>}
+          {previous && !key.lastUsedAt && <p className="text-slate-600">Actualiza la clave en tu asistente y comprueba la conexión.</p>}
           <div className="flex flex-wrap gap-2">
-            {key.method === 'oauth' && <p>Renueva la autorización OAuth mediante el cliente que la configuró.</p>}
+            {key.method === 'oauth' && <p className="text-slate-600">Renueva la autorización OAuth mediante el cliente que la configuró.</p>}
             {key.method === 'bearer' && !previous && !replacement && <Button size="sm" variant="secondary" disabled={busy || full}
               onClick={() => manage.mutate({ action: 'renew', key: key.id })}>Renovar acceso</Button>}
             {previous && <Button size="sm" variant="secondary" disabled={busy || !key.lastUsedAt}
@@ -154,14 +154,14 @@ function McpKeys({ connections, company, refresh }: { connections: McpConnection
         <Button size="sm" variant="danger-outline" disabled={manage.isPending || !confirm}
           onClick={() => { if (confirm) manage.mutate({ action: confirm.action, key: confirm.key }); }}>Confirmar revocación</Button>
       </>}>
-      {confirm && <p>Se revocará la clave de {confirm.previous.name} de la empresa activa.
+      {confirm && <p className="text-xs text-slate-700">Se revocará la clave de {confirm.previous.name} de la empresa activa.
         Solicitudes pendientes detectadas con esa clave ({confirm.previous.pendingCount}).
         Al revocarla, se cierran sus solicitudes pendientes y se conservan las pólizas registradas.</p>}
-      {manage.isError && confirm && <p role="alert">{manage.error.message}</p>}
+      {manage.isError && confirm && <p role="alert" className="text-xs text-red-800">{manage.error.message}</p>}
     </ModalShell>
-    <SectionCard title="Historial de conexiones">
-      {!history.length && <p>Sin conexiones vencidas o revocadas.</p>}
-      {history.map(key => <div key={key.id} className="border-b py-3"><ConnectionSummary connection={key} now={now} /></div>)}
+    <SectionCard title="Historial de conexiones" bodyClassName="text-xs text-slate-700">
+      {!history.length && <p className="text-slate-600">Sin conexiones vencidas o revocadas.</p>}
+      {history.map(key => <div key={key.id} className="border-b border-slate-200 py-3"><ConnectionSummary connection={key} now={now} /></div>)}
     </SectionCard>
   </>;
 }
@@ -173,10 +173,10 @@ function ConnectionSummary({ connection, now }: { connection: McpConnection; now
       <strong className="min-w-0 break-words">{connection.name}</strong>
       <StatusBadge tone={status.tone} dot className="max-w-full whitespace-normal">{status.text}</StatusBadge>
     </div>
-    <p>{connection.scope === 'read' ? 'Solo consulta' : 'Consulta y preparación'}</p>
-    <p>Emitida {mcpWhen(connection.issuedAt)} · Vence {mcpWhen(connection.expiresAt)}</p>
-    {connection.lastUsedAt && <p>Último uso {mcpWhen(connection.lastUsedAt)}</p>}
-    {connection.revokedAt && <p>Revocada {mcpWhen(connection.revokedAt)}</p>}
+    <p className="text-slate-700">{connection.scope === 'read' ? 'Solo consulta' : 'Consulta y preparación'}</p>
+    <p className="text-[11px] text-slate-600 tabular-nums">Emitida {mcpWhen(connection.issuedAt)} · Vence {mcpWhen(connection.expiresAt)}</p>
+    {connection.lastUsedAt && <p className="text-[11px] text-slate-600 tabular-nums">Último uso {mcpWhen(connection.lastUsedAt)}</p>}
+    {connection.revokedAt && <p className="text-[11px] text-slate-600 tabular-nums">Revocada {mcpWhen(connection.revokedAt)}</p>}
   </>;
 }
 

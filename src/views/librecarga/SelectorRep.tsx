@@ -13,9 +13,9 @@ type Props = {
 export function SelectorRep({ reps, batch, value, select }: Props) {
   return (
     <>
-      <label className='block'>
+      <label className='block text-xs font-medium text-slate-700'>
         REP recibido de la bóveda
-        <select className={input} value={value || ''} onChange={(e) => select(e.target.value)}>
+        <select className={input + ' erp-select-standalone'} value={value || ''} onChange={(e) => select(e.target.value)}>
           <option value=''>Seleccionar REP de la factura</option>
           {reps.data?.map((r) => (
             <option key={r.uuid} value={r.uuid}>

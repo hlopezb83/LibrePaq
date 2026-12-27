@@ -37,7 +37,7 @@ export function DiarioApertura({x,send,onApproved}:{x:NextDiary;send:(cmd:NextCo
     {!x.closed && x.enabled && <ConciliacionComisiones key={x.revision} company={x.company} year={x.year} book={x.book} onApproved={onApproved}/>}
     {x.closed && (x.closedReview || x.feesPending) && <p role="alert">El ejercicio permanece cerrado. Revisa la vigencia actual del XML, el dictamen y los soportes bancarios con el titular del despacho.</p>}
     {!x.closed && x.feesPending && <p role="status">Hay comisiones bancarias registradas con revisión fiscal pendiente. Verifica su desglose antes del cierre.</p>}
-    {x.closeBlocked && <div role="alert" className="space-y-1 rounded border border-amber-300 bg-amber-50 p-2">
+    {x.closeBlocked && <div role="alert" className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
       <p className="font-medium">Cierre detenido</p>
       {x.closeReasons?.length?<ul className="list-disc pl-5">{x.closeReasons.map(reason=><li key={reason}>{reason}</li>)}</ul>:
         <p>Revisa los avisos del diario y solicita al responsable del despacho la revisión de los comprobantes, la cartera y los bancos.</p>}

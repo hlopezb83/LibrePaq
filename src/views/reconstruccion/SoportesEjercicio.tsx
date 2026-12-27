@@ -58,7 +58,7 @@ export function SoportesEjercicio({ workspace }: { workspace: RebuildWorkspace }
         en tránsito. Para registrar líneas o distribuir movimientos usa documentos de {workspace.year}.</p>}
     {documents.length > 0 && <div className="flex flex-wrap items-end gap-2">
       <label className="min-w-0 basis-full sm:flex-1">Consultar original
-        <select className="block w-full rounded-md border bg-white p-2" value={chosen?.id ?? ''} disabled={busy}
+        <select className="erp-select-standalone mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" value={chosen?.id ?? ''} disabled={busy}
           onChange={event => { setSelected(event.target.value); setError(''); }}>
           <option value="">Selecciona un documento</option>
           {documents.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}

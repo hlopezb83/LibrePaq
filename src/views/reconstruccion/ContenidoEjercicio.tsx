@@ -26,7 +26,7 @@ export function ContenidoEjercicio({ workspace, period, busy, send }: ContentPro
       'El comparativo muestra los cortes originales de A y B. Consulta los cambios posteriores en el diario vigente.' :
       'Los cambios se guardan en el borrador B.'}
       {period === 13 && ' Incluye los ajustes de cierre del periodo 13.'}</p>
-    {blocked && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-950">
+    {blocked && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
       Preparación detenida. Revisa con el despacho los soportes y las versiones de LibreCarga antes de continuar.
     </p>}
     <SoportesEjercicio key={'soportes/' + version} workspace={workspace} />

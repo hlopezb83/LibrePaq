@@ -2,11 +2,12 @@ import { selectProposal } from './librecarga/seleccionPropuesta';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearch } from '@tanstack/react-router';
+import { Plug } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCompany, useOptionalCompany } from '../context/CompanyContext';
 import { canManageLibreCarga } from '../lib/librecarga/acceso';
 import { showBridge } from '../lib/librecarga/configuracion';
-import { Button } from '../components/ui';
+import { Button, getButtonClasses, LoadingState, PageHeader, StatusBadge } from '../components/ui';
 import { companyLink, inbox, pageSize } from '../lib/librecarga/servicio';
 import type { Proposal } from '../lib/librecarga/types';
 import type { Company } from '../shared/types';
@@ -80,40 +81,39 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
   }, [area, p?.id]);
   if (focusedView) return focusedView;
   return (
-    <main className='p-4 sm:p-6 space-y-4 max-w-7xl mx-auto'>
-      <header>
-        <h1 className='text-2xl font-semibold'>Integraciones · LibreCarga</h1>
-        <div className='mt-1 flex flex-wrap items-center gap-x-3 gap-y-1'>
-          <p>{company.name} · {company.rfc}</p>
-          {connected && link.data && <p>Movimientos desde el {link.data.cutoff} (inclusive)</p>}
-          {connected && contact.data?.authorized && <Link to="/integraciones/asistentes-mcp"
-            className="text-sm font-medium text-blue-800 underline">Administrar asistentes MCP</Link>}
-          {connected && (
-            <span className='rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800'>Conectada</span>
-          )}
-        </div>
-      </header>
+    <div className='space-y-4'>
+      <PageHeader icon={<Plug className='w-5 h-5' aria-hidden='true' />} title='Integraciones · LibreCarga'
+        titleBadge={connected ? <StatusBadge tone='emerald' dot>Conectada</StatusBadge> : undefined}
+        subtitle={<span className='flex flex-wrap items-center gap-x-3 gap-y-0.5'>
+          <span>{company.name} · <span className='font-mono'>{company.rfc}</span></span>
+          {connected && link.data && <span>Movimientos desde el {link.data.cutoff} (inclusive)</span>}
+        </span>}
+        actions={connected && contact.data?.authorized && <Link to='/integraciones/asistentes-mcp'
+          className={getButtonClasses('secondary', 'sm')}>Administrar asistentes MCP</Link>} />
       {area !== 'Estados bancarios' && <ReconstruccionEjercicio companyId={company.id} year={company.currentYear} period={company.currentPeriod} />}
-      <nav aria-label='Secciones de LibreCarga' className='flex flex-wrap gap-2'>
-        {sections.filter(a => a === 'Estados bancarios' ? bankActor :
-          connected || !['Reclasificación', 'Por causa', 'Excepciones', 'Conciliación'].includes(a)).map((a) => (
-          <Button key={a} ref={a === 'Configuración' ? configButton : undefined}
-            variant={a === area ? 'primary' : 'secondary'} aria-pressed={a === area}
-            onClick={() => setArea(a)}>{a}</Button>
-        ))}
+      <nav aria-label='Secciones de LibreCarga' className='erp-tabbar-wrap min-w-0 rounded-2xl border border-slate-300/90 bg-white p-2 shadow-2xs'>
+        <div className='erp-tab-scroller flex items-center gap-1.5 pb-0.5 md:flex-wrap'>
+          {sections.filter(a => a === 'Estados bancarios' ? bankActor :
+            connected || !['Reclasificación', 'Por causa', 'Excepciones', 'Conciliación'].includes(a)).map((a) => (
+            <Button key={a} ref={a === 'Configuración' ? configButton : undefined} size='sm'
+              variant={a === area ? 'primary' : 'ghost'} aria-pressed={a === area}
+              className={a === area ? 'whitespace-nowrap text-white!' : 'whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900'}
+              onClick={() => setArea(a)}>{a}</Button>
+          ))}
+        </div>
       </nav>
       {area === 'Estados bancarios' && !bankActor && connected &&
-        <p role="status">{accessHint}</p>}
+        <p role='status' className='text-xs text-slate-600'>{accessHint}</p>}
       {area === 'Estados bancarios' && bankPanel}
-      {link.isPending && <p role='status'>{connectionHint}</p>}
+      {link.isPending && <LoadingState title={connectionHint} />}
       {link.isError && (
-        <div role='alert' className='flex flex-wrap items-center gap-2 text-red-800'>
+        <div role='alert' className='flex flex-wrap items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800'>
           <p>{connectionHint} {message(link.error)}</p>
           <Button size='sm' disabled={link.isFetching} onClick={() => void link.refetch()}>Reintentar</Button>
         </div>
       )}
       {link.isSuccess && !connected && (!manage || area !== 'Configuración') && (
-        <div className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950'>
+        <div className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950'>
           <p role='status'>
             <strong>{connectionHint}</strong>{' '}
             {manage ? 'Vincula la empresa para recibir y revisar propuestas.'
@@ -149,7 +149,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
       {area === 'Bandeja' && (
         <>
           {connected && contact.data && <UltimoContacto status={contact.data} />}
-          {connected && contact.isError && <p role="alert">No se pudo consultar la última comunicación. Actualiza la bandeja.</p>}
+          {connected && contact.isError && <p role="alert" className='rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800'>No se pudo consultar la última comunicación. Actualiza la bandeja.</p>}
           <Bandeja
             q={q} connected={connected} relocating={relocating} page={page} filter={filter} selected={p?.id}
             refresh={() => { void q.refetch(); void link.refetch(); if (connected) void contact.refetch(); }}
@@ -178,7 +178,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
           )}
         </>
       )}
-    </main>
+    </div >
   );
 }
 export function LibreCargaView() {
@@ -186,13 +186,13 @@ export function LibreCargaView() {
   const { empresaBanco: origin, mesBanco, cuentaOrigen, acuse } = useSearch({ from: '/integraciones/librecarga' });
   const { activeCompany, effectiveCompanyRole, isRoleResolving, isLoading, isReadOnlySupportMode, isReadOnlyClient } =
     useCompany();
-  if (loading || isLoading || isRoleResolving) return <p className='p-5'>Verificando empresa y permisos…</p>;
+  if (loading || isLoading || isRoleResolving) return <LoadingState title='Verificando empresa y permisos…' />;
   if (hasAdminAccess || !activeCompany || !showBridge(activeCompany, effectiveCompanyRole, isReadOnlySupportMode || isReadOnlyClient)) {
-    return <p role='status' className='p-5'>Esta integración no está disponible para la empresa seleccionada.</p>;
+    return <p role='status' className='rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-700'>Esta integración no está disponible para la empresa seleccionada.</p>;
   }
-  if ((origin || mesBanco || cuentaOrigen || acuse) && (origin !== activeCompany.id || !mesBanco)) return <p role="alert" className="p-5">
+  if ((origin || mesBanco || cuentaOrigen || acuse) && (origin !== activeCompany.id || !mesBanco)) return <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
     La empresa activa no corresponde al enlace bancario. Selecciona la empresa de origen y vuelve a abrir el enlace.
-    {' '}<Link to="/integraciones/librecarga" search={{}} className="underline">Salir de la consulta</Link>
+    {' '}<Link to="/integraciones/librecarga" search={{}} className={getButtonClasses('secondary', 'sm', 'ml-2')}>Salir de la consulta</Link>
   </p>;
   return <Workspace key={JSON.stringify([activeCompany.id, cuentaOrigen])} company={activeCompany} manage={canManageLibreCarga(effectiveCompanyRole)} />;
 }

@@ -66,28 +66,28 @@ export function Excepciones({ company }: { company: Company }) {
   return (
     <SectionCard title='Centro de excepciones' actions={
       <Button size='sm' variant='secondary' disabled={busy} onClick={refresh}>Actualizar casos</Button>}>
-      <div className='space-y-3 text-sm wrap-anywhere'>
-        <p>Los responsables y las notas se guardan en LibrePaq. El caso sale de la lista al resolverse el movimiento.
+      <div className='space-y-3 text-xs text-slate-700 wrap-anywhere'>
+        <p className='text-slate-600'>Los responsables y las notas se guardan en LibrePaq. El caso sale de la lista al resolverse el movimiento.
           Marcarlo como listo no crea pólizas ni aprueba propuestas.</p>
-        {notice && <p role='status' className='rounded-lg bg-emerald-50 p-3 text-emerald-900'>{notice}</p>}
-        {list.isError || groups.isError ? <p role='alert'>{message(list.error || groups.error)}</p>
-          : busy || !groups.data || !directory ? <p role='status'>Consultando casos vigentes…</p> : <>
+        {notice && <p role='status' className='rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-emerald-900'>{notice}</p>}
+        {list.isError || groups.isError ? <p role='alert' className='rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-red-800'>{message(list.error || groups.error)}</p>
+          : busy || !groups.data || !directory ? <p role='status' className='text-slate-600'>Consultando casos vigentes…</p> : <>
             <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
-              <label>Área<select className={input} value={filters.area} onChange={e => update({area:e.target.value})}>
+              <label className='font-medium text-slate-700'>Área<select className={input + ' erp-select-standalone'} value={filters.area} onChange={e => update({area:e.target.value})}>
                 <option value=''>Todas las áreas</option>
                 {areas.map(area => <option key={area}>{area}</option>)}
               </select></label>
-              <label>Responsable<select className={input} value={filters.owner} onChange={e => update({owner:e.target.value})}>
+              <label className='font-medium text-slate-700'>Responsable<select className={input + ' erp-select-standalone'} value={filters.owner} onChange={e => update({owner:e.target.value})}>
                 <option value=''>Todos</option>
                 <option value='mine'>Mis pendientes</option>
                 <option value='none'>Sin asignar</option>
                 {directory.members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select></label>
-              <label>Seguimiento<select className={input} value={filters.status} onChange={e => update({status:e.target.value})}>
+              <label className='font-medium text-slate-700'>Seguimiento<select className={input + ' erp-select-standalone'} value={filters.status} onChange={e => update({status:e.target.value})}>
                 <option value=''>Todos</option>
                 {Object.entries(trackingStates).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
               </select></label>
-              <label>Buscar referencia o expediente<input type='search' className={input} value={filters.search}
+              <label className='font-medium text-slate-700'>Buscar referencia o expediente<input type='search' className={input} value={filters.search}
                 onChange={e => update({search:e.target.value})} /></label>
             </div>
             <div className='flex items-center gap-3'>

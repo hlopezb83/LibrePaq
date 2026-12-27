@@ -89,7 +89,7 @@ export function PorCausa({ company }: { company: Company }) {
   return (
     <SectionCard title='Revisión por causa' actions={<Button size='sm' variant='secondary' disabled={q.isFetching}
       onClick={recalculate}>Recalcular causas</Button>}>
-      <div className='space-y-3 text-sm wrap-anywhere'>
+      <div className='space-y-3 text-xs text-slate-700 wrap-anywhere'>
         <p>Se muestra la primera causa detectada por propuesta. Excluir solo aparta el caso de esta revisión.
           El seguimiento y los responsables se gestionan en la pestaña Excepciones.</p>
         {posted && <p role='status' className='rounded-lg bg-emerald-50 p-3 text-emerald-900'>
@@ -168,8 +168,8 @@ export function PorCausa({ company }: { company: Company }) {
               <ul className='divide-y'>
                 {rows.slice(current * pageSize, (current + 1) * pageSize).map(p => <li key={p.id} data-event={p.id}
                   className='flex flex-wrap items-center gap-2 py-3'>
-                  {keys && <label className='inline-flex items-center gap-2'>
-                    <input type='checkbox' checked={keys.has(revisionKey(p))}
+                  {keys && <label className='inline-flex items-center gap-2 text-xs text-slate-700'>
+                    <input type='checkbox' className='h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700' checked={keys.has(revisionKey(p))}
                       disabled={!canPick(p) || (!keys.has(revisionKey(p)) && picked.length >= batchLimit)}
                       aria-label={'Incluir ' + p.reference} onChange={() => pick(p)} />
                     {canPick(p) ? 'Incluir' : eligibleForBatch(p) && options.has(batchKey(p)) ? 'Otro lote' : 'Individual'}

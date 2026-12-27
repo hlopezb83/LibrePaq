@@ -16,7 +16,7 @@ export function ControlAnual({ report:x }: {report:YearPreview}) {
     <p>{x.target===x.draftId ? 'Cambio propuesto de A a B' : 'Regreso propuesto de B a A'} para los 12 meses y el periodo 13.
       El libro anterior queda disponible para consulta. En este ensayo se protegen el diario original y los cierres oficiales.</p>
     <p>Pólizas registradas para {x.year+1} · {x.nextJournals}</p>
-    {x.alerts.length>0 && <ul role="alert" className="list-inside list-disc rounded-lg bg-amber-50 p-3 text-amber-950">
+    {x.alerts.length>0 && <ul role="alert" className="list-inside list-disc rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
       {x.alerts.map(t=><li key={t}>{t}</li>)}</ul>}
     <TablaEjercicio title="Comparación anual en MXN" columns={['Periodo','Pólizas A','Pólizas B','Cargos A','Abonos A','Cargos B','Abonos B']}
       rows={x.snapshot} row={(a,i)=>{
@@ -95,12 +95,12 @@ export function VersionEjercicio({workspace:w,busy,refresh}:Props) {
         <ControlAnual report={report} />
         {report.document && <p>Informe sellado · {originals.find(d=>d.id===report.document)?.label ?? 'Comprobar vigencia en el expediente'}</p>}
         {stepsFor(w,report).includes('seal') && <label className="block">Informe de cierre y apertura siguiente
-          <select name="yearDocument" value={doc} className="block w-full rounded border p-2" onChange={e=>{setDoc(e.target.value);setChoice(undefined);}}>
+          <select name="yearDocument" value={doc} className="erp-select-standalone mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" onChange={e=>{setDoc(e.target.value);setChoice(undefined);}}>
             <option value="">Selecciona el soporte de diciembre</option>
             {originals.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}
           </select></label>}
         {stepsFor(w,report).length>0 && <label className="block">Motivo y controles comprobados
-          <textarea name="yearReason" className="block w-full rounded border p-2" maxLength={400} value={reason}
+          <textarea name="yearReason" className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" maxLength={400} value={reason}
             onChange={e=>{setReason(e.target.value);setChoice(undefined);}} /></label>}
         {choice ? <div className="space-y-2 rounded-lg bg-indigo-50 p-3">
           <p><strong>{names[choice.step]}</strong> · {w.year} · Destino {report.target===report.draftId?'B':'A'} · Periodos 1 a 13</p>

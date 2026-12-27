@@ -5,7 +5,7 @@ import {mxnCents,validRate} from '../../lib/rebuild-fx';
 import type {MixedState} from '../../lib/rebuild-mixed-services';
 import {groupedTotals,previewGroup,totalDue,validGroupChoice,type GroupChoice,type Special} from '../../lib/rebuild-mixed-payments';
 
-const field='block w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 export function ResumenPagoEspecial({group}:{group:Special}){
   return <div className="min-w-0 space-y-1 rounded bg-slate-50 p-2 wrap-anywhere">
     <p>{group.services[0]?.item.uuid} · {group.services[0]?.item.issuer}</p>
@@ -44,7 +44,7 @@ export function PagosServiciosMixtos({x,send}:Props){
       Se registran juntos en la fecha del último cargo. Si falta un pago, espera a tener todos los renglones.</p>
     <fieldset className="min-w-0 space-y-2" disabled={confirm}>
       <label className="block">CFDI mixto
-        <select className={field} name="groupInvoice" value={invoice} onChange={e=>{
+        <select className={field + ' erp-select-standalone'} name="groupInvoice" value={invoice} onChange={e=>{
           select(e.target.value);pick([]);choose([]);attach('');note('');reset();
         }}>
           <option value="">Elige el comprobante</option>
@@ -56,12 +56,12 @@ export function PagosServiciosMixtos({x,send}:Props){
         {choices.map(i=>{
           const row=services.find(p=>p.n===i.n);
           return <div key={i.n} className="space-y-1">
-            <label><input type="checkbox" name="groupService" value={i.n} checked={!!row}
+            <label><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" type="checkbox" name="groupService" value={i.n} checked={!!row}
               disabled={!row && services.length>=20} onChange={()=>{
                 pick(row?services.filter(p=>p!==row):[...services,{n:i.n,expense:''}]);reset();
               }}/> {i.n} · {i.description} · {formatAmount(totalDue(i))} MXN con IVA</label>
             {row && <label className="block">Auxiliar del servicio {i.n}
-              <select name={'groupExpense'+i.n} className={field} value={row.expense} onChange={e=>{
+              <select name={'groupExpense'+i.n} className={field + ' erp-select-standalone'} value={row.expense} onChange={e=>{
                 pick(services.map(p=>p===row?{...p,expense:e.target.value}:p));reset();
               }}>
                 <option value="">Elige el auxiliar</option>
@@ -74,7 +74,7 @@ export function PagosServiciosMixtos({x,send}:Props){
         {candidates.map(b=>{
           const row=banks.find(p=>p.line===b.line);
           return <div key={b.line} className="space-y-1">
-            <label><input type="checkbox" name="groupLine" value={b.line} checked={!!row}
+            <label><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" type="checkbox" name="groupLine" value={b.line} checked={!!row}
               disabled={!row && banks.length>=20} onChange={()=>{
                 choose(row?banks.filter(p=>p!==row):[...banks,{line:b.line,rate:b.currency==='USD'?b.rate??'':'1'}]);reset();
               }}/> {b.label} · {b.amount} {b.currency} · {b.line}</label>
@@ -91,14 +91,14 @@ export function PagosServiciosMixtos({x,send}:Props){
         {hasUsd && <p>Adjunta el soporte que acredita el tipo de cambio. En la reconstrucción se conserva el que se usó al conciliar el banco. Si el auxiliar está en USD, agrupa sólo cargos con el mismo tipo de cambio.</p>}
         {!hasUsd && banks.length===1 && services.length===1 && <p>Para un solo servicio con un cargo en MXN usa el formulario individual.</p>}
         <label className="block">Soporte conjunto de los servicios y cargos
-          <select name="groupDocument" className={field} value={document} onChange={e=>{attach(e.target.value);reset();}}>
+          <select name="groupDocument" className={field + ' erp-select-standalone'} value={document} onChange={e=>{attach(e.target.value);reset();}}>
             <option value="">Elige el respaldo del mes</option>
             {proofs.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}
           </select></label>
         {!proofs.length && <p>Registra un respaldo independiente en el expediente del mes.</p>}
         {valid && preview && <>
           <ResumenPagoEspecial group={preview}/>
-          <label className="block"><input type="checkbox" name="groupVerified" checked={verified}
+          <label className="block"><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" type="checkbox" name="groupVerified" checked={verified}
             onChange={e=>check(e.target.checked)}/> Verifiqué todos los conceptos, cargos, auxiliares y tipos de cambio contra el soporte.</label>
           <label className="block">Fundamento de la aplicación
             <textarea className={field} name="groupReason" value={reason} onChange={e=>note(e.target.value)} maxLength={400}/></label>

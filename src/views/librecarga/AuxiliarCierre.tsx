@@ -41,8 +41,8 @@ export function AuxiliarCierre({ company, period, metric }: { company: string; p
   });
   const title = metric === 'exceptions' ? 'Pendientes de cierre' : 'Auxiliar de LibrePaq · ' + concepts[metric];
   return (
-    <section aria-label={title} className='space-y-2 border-t pt-3'>
-      <h3 className='font-semibold'>{title} · {period}</h3>
+    <section aria-label={title} className='space-y-2 border-t border-slate-200 pt-3 text-xs text-slate-700'>
+      <h3 className='text-sm font-bold text-slate-900'>{title} · {period}</h3>
       {detail.isError ? <>
         <p role='alert'>{message(detail.error)}</p>
         <Button size='sm' onClick={() => void detail.refetch()}>Reintentar desglose</Button>

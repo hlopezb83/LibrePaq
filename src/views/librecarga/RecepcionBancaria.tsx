@@ -65,19 +65,19 @@ function Bandeja({ scope: initial, readOnly, configure, initialMonth, focusRecei
     submit.mutate(item);
   }
   return <SectionCard title="Estados bancarios de LibreCarga" bodyClassName="min-w-0 space-y-3">
-    {!originBank && <p className="text-sm">La recepción del PDF es independiente de los envíos contables. Puedes consultarlo sin auxiliar.
+    {!originBank && <p className="text-xs text-slate-600">La recepción del PDF es independiente de los envíos contables. Puedes consultarlo sin auxiliar.
       La incorporación a conciliación requiere la confirmación de un contador acreditado.</p>}
-    <div className="flex flex-wrap items-end gap-3 text-sm">
-      <label className="grid gap-1">Mes de consulta
+    <div className="flex flex-wrap items-end gap-3 text-xs">
+      <label className="grid gap-1 font-medium text-slate-700">Mes de consulta
         <input type="month" min="1900-01" max="9998-12" value={period} disabled={submit.isPending}
-          className="rounded-lg border border-slate-300 p-2" onChange={e => { change(e.target.value); submit.reset(); if (validPeriod(e.target.value)) remember?.(e.target.value); }} />
+          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900" onChange={e => { change(e.target.value); submit.reset(); if (validPeriod(e.target.value)) remember?.(e.target.value); }} />
       </label>
       <Button variant="secondary" size="sm" disabled={!valid || query.isFetching || submit.isPending}
         onClick={() => { submit.reset(); void query.refetch(); }}>Actualizar recepción</Button>
     </div>
     <p className="text-xs text-slate-600">Cambiar el mes aquí conserva el periodo contable seleccionado.</p>
-    {originBank && <p className="text-sm font-medium">Cuenta seleccionada en LibreCarga · Solo lectura</p>}
-    {readOnly && !originBank && <p className="text-sm">Solo consulta. La incorporación se confirma en Integraciones → LibreCarga → Estados bancarios.</p>}
+    {originBank && <p className="text-xs font-medium text-slate-700">Cuenta seleccionada en LibreCarga · Solo lectura</p>}
+    {readOnly && !originBank && <p className="text-xs text-slate-600">Solo consulta. La incorporación se confirma en Integraciones → LibreCarga → Estados bancarios.</p>}
     {submit.isPending && <p role="status">Verificando la incorporación…</p>}
     {submit.isSuccess && <p role="status">Incorporación confirmada · {totalMovimientos(submit.data.count)}.
       Consulta Bancos o, si hubo traslado, el diario de apertura. No se crearon pólizas ni cruces.</p>}

@@ -51,7 +51,7 @@ export function Journal({ company, id }: { company: string; id: string }) {
   if (!journal.data) return <p role='status'>Cargando póliza…</p>;
   const { pol, rows } = journal.data;
   return (
-    <section className='rounded-lg border p-3' aria-label='Desglose de póliza'>
+    <section className='rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700' aria-label='Desglose de póliza'>
       <h4 className='font-semibold'>{pol.tipo} · folio {pol.folio} · {pol.fecha}</h4>
       <ul className='divide-y'>
         {rows.map((r,i) => <li className='py-1' key={i}>
@@ -67,7 +67,7 @@ export function Soporte({ p }: { p: Proposal }) {
   const [open, toggle] = useState(false), [journal, select] = useState<string>();
   const ids = [...new Set([p.poliza_id, p.previous_poliza_id].filter((s): s is string => !!s))];
   return (
-    <div className='space-y-2 text-sm'>
+    <div className='space-y-2 text-xs text-slate-700'>
       <div className='flex flex-wrap gap-2 items-center'>
         <Button variant='secondary' size='sm' aria-expanded={open} onClick={() => toggle(!open)}>
           {open ? 'Ocultar soporte' : 'Ver soporte'}

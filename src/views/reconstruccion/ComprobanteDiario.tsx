@@ -6,7 +6,7 @@ import { presentMoney } from '../../shared/rebuild-comparison';
 import { TablaEjercicio,Celda } from './TablaEjercicio';
 import { DesgloseComision } from './ComisionTransferencia';
 
-const field='w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 type Detail=NonNullable<PostingList['pending']>['detail'];
 const types={deferred:'Factura PPD',credit:'Nota de crédito',payment:'Complemento de pago',paid:'Factura PUE'};
 
@@ -143,7 +143,7 @@ export function ComprobanteDiario({x,onReady}:{x:PostingList;onReady:(choice?:Do
   return <fieldset disabled={working} className="min-w-0 space-y-2">
     <legend>Comprobantes de la bóveda ADD</legend>
     <label className="block">Tipo de documento
-      <select className={field} name="postCategory" value={kind}
+      <select className={field + ' erp-select-standalone'} name="postCategory" value={kind}
         onChange={e=>{reset();setPage(undefined);setKind(e.target.value as Category|'all');}}>
         <option value="all">Todos los pendientes</option>
         {Object.entries(types).map(([value,label])=><option key={value} value={value}>{label}</option>)}
@@ -175,7 +175,7 @@ export function ComprobanteDiario({x,onReady}:{x:PostingList;onReady:(choice?:Do
         {d.kind==='payment' && <p>Se admite una transferencia por complemento, aplicada a una o varias facturas de la misma moneda.</p>}
         {options && !options.length && <p role="status">Sin coincidencias disponibles. Verifica la fecha, el importe, la moneda y la cuenta transitoria en la conciliación.</p>}
         {!!options?.length && <label>Movimiento bancario
-          <select className={field} name="postBankLine" value={bank?.line??''}
+          <select className={field + ' erp-select-standalone'} name="postBankLine" value={bank?.line??''}
             onChange={e=>{setBank(options.find(o=>o.line===e.target.value));setPlan(undefined);onReady();setError(false);}}>
             <option value="">Selecciona una línea</option>
             {options.map(o=><option key={o.line} value={o.line}>{o.label}</option>)}
@@ -186,7 +186,7 @@ export function ComprobanteDiario({x,onReady}:{x:PostingList;onReady:(choice?:Do
         const accounts=usableAccounts(x,d,side);
         return <label key={side} className="block">{op?(purchase?'Costo, gasto o activo':'Ingreso')+' en MXN':
           (purchase?'Proveedor':'Cliente')+' en '+d.currency}
-          <select className={field} name={'post'+side} value={op?operation:counter}
+          <select className={field + ' erp-select-standalone'} name={'post'+side} value={op?operation:counter}
             onChange={e=>{setPlan(undefined);onReady();setError(false);(op?setOperation:setCounter)(e.target.value);}}>
             <option value="">{accounts.length?'Selecciona una cuenta':'Falta un auxiliar compatible en este libro'}</option>
             {accounts.map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}

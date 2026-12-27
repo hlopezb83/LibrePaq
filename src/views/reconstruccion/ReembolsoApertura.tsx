@@ -8,7 +8,7 @@ import {SelectorMovimiento} from './SelectorMovimiento';
 import type {ProposedPayment} from './AplicacionCartera';
 
 export const refundLabel='Reembolso de comisión bancaria';
-const field='block w-full min-w-0 rounded border border-slate-300 bg-white p-2';
+const field='mt-1 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400';
 const fixed=(n:string)=>/^(0|[1-9]\d{0,12})(?:\.\d{1,2})?$/.test(n)?
   n.split('.')[0]+'.'+(n.split('.')[1]??'').padEnd(2,'0'):'';
 type Props={opening:NextDiary;onReady:(p?:ProposedPayment)=>void;children?:ReactNode};
@@ -69,12 +69,12 @@ export function ReembolsoApertura({opening:x,onReady,children}:Props){
     <fieldset disabled={busy} className="min-w-0 space-y-2">
       <legend className="font-semibold">{refundLabel}</legend>
       {undo.length>0 && <label className="block">
-        <input type="checkbox" name="refundReverse" checked={reverse} onChange={e=>{setReverse(e.target.checked);reset('');}}/>
+        <input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" type="checkbox" name="refundReverse" checked={reverse} onChange={e=>{setReverse(e.target.checked);reset('');}}/>
         {' '}Revertir una aplicación incorrecta
       </label>}
       {reverse?<><p>Revierte primero la aplicación más reciente de cada comisión. La contrapartida conserva la fecha del abono original.</p>
         <label className="block">Reembolso autorizado
-          <select name="refundUndo" className={field} value={packet} onChange={e=>reset(e.target.value)}>
+          <select name="refundUndo" className={field + ' erp-select-standalone'} value={packet} onChange={e=>reset(e.target.value)}>
             <option value="">Elige el reembolso</option>
             {undo.map(v=><option key={v.packet} value={v.packet}>{v.bank.label} · {v.packet}</option>)}
           </select>
@@ -82,7 +82,7 @@ export function ReembolsoApertura({opening:x,onReady,children}:Props){
       </>:<>
         <p>Captura cada abono por separado. Si el banco devolvió únicamente IVA, escribe cero en comisión. Si devolvió sólo la comisión, escribe cero en IVA.</p>
         <label className="block">Comisión de origen
-          <select name="refundFee" className={field} value={packet} onChange={e=>reset(e.target.value)}>
+          <select name="refundFee" className={field + ' erp-select-standalone'} value={packet} onChange={e=>reset(e.target.value)}>
             <option value="">Elige el cargo original</option>
             {fees.map(v=><option key={v.packet} value={v.packet}>{v.bank.label} · {v.packet}</option>)}
           </select>
@@ -107,7 +107,7 @@ export function ReembolsoApertura({opening:x,onReady,children}:Props){
         {bank && !ready && <p role="status">Ambos importes deben sumar {bank.amount} {bank.currency} y respetar los saldos disponibles.</p>}
         <p>Una devolución confirmada requiere revisión fiscal y mantiene el cierre bloqueado. Antes de aplicarla, revierte cualquier dictamen vigente de la comisión.</p>
       </>}
-      <label className="block"><input type="checkbox" name="refundChecked" disabled={!ready} checked={checked}
+      <label className="block"><input className="h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" type="checkbox" name="refundChecked" disabled={!ready} checked={checked}
         onChange={e=>{clear();setChecked(e.target.checked);}}/> {reverse?'Verifiqué el reembolso a revertir y su abono original.':
         'Cotejé el cargo, el abono y el desglose documentado de la devolución.'}</label>
       <Button type="button" disabled={!ready || !checked} onClick={preview}>{reverse?'Ver contrapartida':'Ver reembolso'}</Button>
