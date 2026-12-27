@@ -75,7 +75,7 @@ for (const closed of [true,false]) {
       const expected:Record<string,string[]> = {
         buscar:['Pólizas Contables','Diario'], pantalla:['Pólizas Contables','$2,360.27','Servicio de transporte'],
         borrador:['P10 · DIARIO','Borrador','706110BD-D','$520.04'],
-        historica:['Auto ADD','Aprobación sin constancia'],
+        historica:['Auto ADD','Constancia pendiente'],
         aprobada:['Aprobada','$520.04'], reversa:['Revisada','Partida Doble','$520.04'],
         eliminar:['Aprobada','2 partidas'],
       };

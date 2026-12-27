@@ -1,3 +1,4 @@
+import { ConstanciasBancarias } from './ConstanciasBancarias';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
 import { bankTargetSearch } from '../../lib/consulta-bancaria';
@@ -21,12 +22,12 @@ function status(item: BankDocument) {
   if (item.status === 'withdrawn') return 'Retirado';
   if (!item.integrated) return item.status === 'verified' ? 'Verificado' : 'Recibido';
   if (item.count === 0) return 'Sin movimientos';
-  return item.posted === item.count ? 'Contabilizado' : 'Por conciliar';
+  return item.posted === item.count ? 'Vínculos completos' : 'Por conciliar';
 }
 function guidance(item: BankDocument) {
   if (item.status === 'withdrawn') return 'Conserva el acuse y solicita a Tesorería el estado correcto.';
   if (item.integrated) return item.count ?
-    item.posted + ' de ' + totalMovimientos(item.count) + ' con póliza aprobada vinculada en Bancos.' :
+    item.posted + ' de ' + totalMovimientos(item.count) + ' con póliza vinculada en Bancos.' :
     'El estado no contiene movimientos para conciliar.';
   if (item.status === 'received') return 'Lectura pendiente en LibreCarga. Ya puedes consultar el PDF.';
   if (item.status === 'review') return 'Pide a Tesorería revisar la lectura en LibreCarga.';
@@ -129,7 +130,7 @@ export function DocumentoBancario({ scope, versions, submit, disabled, configure
           className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white hover:bg-blue-800">
           Revisar en Bancos<span className="sr-only"> · {titleBank(item)} · {scope.year}-{String(scope.month).padStart(2, '0')}</span>
         </Link>
-
+        <ConstanciasBancarias item={item} scope={scope} />
       </div>}
     {!item.integrated && !item.hasMapping && configure && item.status !== 'withdrawn' &&
       <Button variant="secondary" size="sm" disabled={disabled} onClick={configure}>Revisar equivalencias</Button>}

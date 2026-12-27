@@ -27,7 +27,7 @@ export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaCo
       {estado.bankReview && <p className="font-medium text-blue-900">Consulta bancaria · Solo lectura</p>}
       {savedPoliza?.origin === 'ADD_AUTO' && (savedPoliza.reviewStatus ?? 'APROBADA') === 'APROBADA'
         && (!savedPoliza.approvedBy || !savedPoliza.approvedAt) &&
-        <StatusBadge tone="amber">Aprobación sin constancia</StatusBadge>}
+        <StatusBadge tone="amber">Constancia pendiente</StatusBadge>}
       {savedPoliza && pendingClassification(savedPoliza) && <p role="status"
         className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
         <strong>Clasificación pendiente.</strong> {savedPoliza.movements.filter(m => m.accountCode === '999-99-999').length} de {savedPoliza.movements.length} partidas en 999-99-999. Revisa la póliza en Libros con Contabilidad antes de generar otro asiento o conciliar.

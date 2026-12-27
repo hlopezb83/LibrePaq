@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
-import { useNavigate } from '@tanstack/react-router';
-import { ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, ExternalLink } from 'lucide-react';
+import { EnlacePolizaCfdi } from './EnlacePolizaCfdi';
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { StatusBadge } from '../../components/ui';
 import type { CfdiDocument } from '../../shared/types';
 import { CfdiActionsCell } from './CfdiActionsCell';
@@ -61,7 +61,6 @@ export function useCfdiColumns({
   sortDir = 'desc',
   onToggleSort
 }: UseCfdiColumnsProps) {
-  const navigate = useNavigate();
   const shiftKeyRef = useRef(false);
 
   const renderSortIcon = (field: CfdiSortField) => {
@@ -109,25 +108,7 @@ export function useCfdiColumns({
                 <StatusBadge tone="amber">Cancelación en proceso</StatusBadge>
               )}
               {row.polizaId ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    navigate({
-                      to: '/polizas',
-                      search: { search: row.polizaFolio || row.uuid.slice(0, 8) }
-                    })
-                  }
-                  title="Ir a Pólizas Contables para consultar el asiento"
-                  className="inline-flex rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                >
-                  <StatusBadge
-                    tone="emerald"
-                    icon={<CheckCircle2 className="w-3 h-3" aria-hidden="true" />}
-                  >
-                    <span>{row.polizaFolio || 'Contabilizado'}</span>
-                    <ExternalLink className="w-3 h-3 ml-0.5 opacity-75" aria-hidden="true" />
-                  </StatusBadge>
-                </button>
+                <EnlacePolizaCfdi key={row.companyId + ':' + row.polizaId} row={row} />
               ) : (
                 <StatusBadge tone="amber">Sin Póliza</StatusBadge>
               )}
@@ -159,7 +140,7 @@ export function useCfdiColumns({
     ]),
     [
       copiedUuid, confirmDeleteCfdiId, isDeletePending, isVerifySatPending,
-      verifyingCfdiId, navigate, selectedCfdiIds, filteredCfdis, selectionCount, isPeriodLocked,
+      verifyingCfdiId, selectedCfdiIds, filteredCfdis, selectionCount, isPeriodLocked,
       isReadOnlyClient, handleCopyUuid, onConfirmDelete, onOpenContabilizarModal,
       onOpenXmlViewer, onPreviewInvoice, onVerifySat, setConfirmDeleteCfdiId,
       toggleSelectAll, toggleSelectOne, sortField, sortDir, onToggleSort

@@ -56,6 +56,6 @@ export function ClasificacionEditor({ estado }: { estado: ReturnType<typeof impo
         const index = pendingClassification[0];
         if (index !== undefined) accountRefs.current[index]?.focus();
       }}>Ir a la primera pendiente</button></p>}
-    {missingApproval && <p>Aprobación sin constancia. Revisa el responsable y la fecha con Contabilidad.</p>}
+    {missingApproval && <p>Constancia pendiente. Revisa el responsable y la fecha con Contabilidad.</p>}
   </div>;
 }

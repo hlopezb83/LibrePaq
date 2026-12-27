@@ -87,7 +87,7 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
             const st = pol.reviewStatus ?? 'APROBADA';
             if (pol.origin === 'ADD_AUTO' && st === 'APROBADA' && (!pol.approvedBy || !pol.approvedAt)) {
               return <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-amber-950">
-                <StatusBadge tone="amber">Aprobación sin constancia</StatusBadge>
+                <StatusBadge tone="amber">Constancia pendiente</StatusBadge>
                 <span>Figura como aprobada. {!pol.approvedBy && !pol.approvedAt ? 'Faltan el responsable y la fecha.' :
                   !pol.approvedBy ? 'Falta el responsable.' : 'Falta la fecha.'} Revisa la constancia con Contabilidad.</span>
               </span>;
@@ -160,7 +160,7 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
 
       {isExpanded && (
         <div id={`poliza-movements-${pol.id}`}>
-          {isExactMatch && !isReadOnlyClient && <CruceDePoliza pol={pol} />}
+          {!isReadOnlyClient && <CruceDePoliza pol={pol} manual={!isExactMatch} />}
           <PolizaCardMovementsTable
             pol={pol}
             businessSegments={businessSegments}
