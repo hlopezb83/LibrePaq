@@ -48,7 +48,11 @@ test('Del acuse al auxiliar en consulta sin cambiar febrero, sin altas, con bús
       await visible(p, 'Servicios Litoral');
       expect(list.mock.calls[0]?.[0]).toMatchObject({company:scope.company, actor:scope.actor, month:10, year:2026});
       const text = p.root.textContent;
-      for (const label of ['Solo lectura', '2026-10', 'Revisar EGRESO-9', '00001234', '3 del mes', '2 de meses anteriores']) {
+      expect(p.root.querySelector('h2')?.textContent).toContain('octubre de 2026');
+      expect(p.root.textContent).toContain('5 pendientes acumulados');
+      expect(p.root.textContent).toContain('Incluye meses anteriores');
+      expect(p.root.querySelector('.bank-concept .select-all')?.textContent).toBeTruthy();
+      for (const label of ['Solo lectura', 'Revisar EGRESO-9', '00001234', '3 del mes', '2 de meses anteriores']) {
         expect(text).toContain(label);
       }
       expect(text).not.toContain('Crear Póliza');

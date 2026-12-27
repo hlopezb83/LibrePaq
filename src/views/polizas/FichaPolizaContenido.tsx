@@ -111,11 +111,13 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
             </div>
           </div>
 
-          {pending > 0 && <StatusBadge tone="amber">{pending} de {pol.movements.length} partidas por clasificar</StatusBadge>}
+          {pending > 0 && <StatusBadge tone="amber" className="text-xs! font-semibold!"
+            icon={<AlertTriangle className="size-3.5" aria-hidden="true" />}>
+            {pending} de {pol.movements.length} partidas por clasificar
+          </StatusBadge>}
           {pol.isBalanced ? (
-            <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}>
-              {pending ? 'Sumas iguales' : 'Cuadrada'}
-            </StatusBadge>
+            pending > 0 ? <span className="text-xs text-slate-600">Sumas iguales</span> :
+              <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}>Cuadrada</StatusBadge>
           ) : (
             <StatusBadge
               tone="red"

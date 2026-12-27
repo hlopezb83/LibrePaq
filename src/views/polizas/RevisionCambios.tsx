@@ -37,15 +37,14 @@ export function RevisionCambios({ original, movements, accounts, fecha, pending 
 }
 
 export function ClasificacionEditor({ estado }: { estado: ReturnType<typeof import('./PolizaEditorModal').useEditorPoliza> }) {
-  const { accounts, movements, accountRefs, missingApproval } = estado;
-  const temporary = new Set(accounts.filter(a => a.code === '999-99-999').map(a => a.id));
-  const remaining = movements.filter(row => temporary.has(row.accountId)).length;
+  const { pendingClassification, movements, accountRefs, missingApproval } = estado;
+  const remaining = pendingClassification.length;
   if (!remaining && !missingApproval) return null;
   return <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" role="status">
     {remaining > 0 && <p><strong>{remaining} de {movements.length} partidas por clasificar · 999-99-999</strong>{' '}
       <button type="button" className="underline" onClick={() => {
-        const index = movements.findIndex(row => temporary.has(row.accountId));
-        accountRefs.current[index]?.focus();
+        const index = pendingClassification[0];
+        if (index !== undefined) accountRefs.current[index]?.focus();
       }}>Ir a la primera pendiente</button></p>}
     {missingApproval && <p>Aprobación sin constancia. Revisa el responsable y la fecha con Contabilidad.</p>}
   </div>;

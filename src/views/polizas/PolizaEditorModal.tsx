@@ -61,6 +61,8 @@ export function useEditorPoliza({
   const submitLock = useSubmitLock();
 
   const missingAccountCount = countMovementsMissingAccount(movements);
+  const temporary = new Set(accounts.filter(a => a.code === '999-99-999').map(a => a.id));
+  const pendingClassification = movements.flatMap((row, index) => temporary.has(row.accountId) ? [index] : []);
 
   useEffect(() => {
     setConfirmDiscard(false);
@@ -186,7 +188,7 @@ export function useEditorPoliza({
     submitButtonRef, accountRefs, referenciaRefs, conceptoRefs, cargoRefs, abonoRefs,
     confirmDiscard, setConfirmDiscard, cancelDiscard, pendingQuickTemplate,
     setPendingQuickTemplate, pendingCfdiUuid, setPendingCfdiUuid, submitLock,
-    missingAccountCount, handleRequestQuickTemplate, handleRequestSavedTemplate,
+    missingAccountCount, pendingClassification, handleRequestQuickTemplate, handleRequestSavedTemplate,
     handleRequestPrimaryCfdi, handleSafeClose
   };
 }
