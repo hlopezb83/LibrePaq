@@ -2,9 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { Button, ModalShell, StatusBadge } from '../../components/ui';
 import { useOptionalCompany } from '../../context/CompanyContext';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
-import { isCloudBackendActive } from '../../lib/supabase';
-import { isGuestDemoMode } from '../../lib/sandbox/guest-demo-mode';
-import { ratificationMessage, requestRatification, type AddRatification, type RatificationScope } from '../../lib/ratificacion-add';
+import { canConsultRatification, ratificationMessage, requestRatification, type AddRatification, type RatificationScope } from '../../lib/ratificacion-add';
 import type { Poliza } from '../../shared/types';
 
 export function RatificacionAdd({pol,locked}:{pol:Poliza;locked:boolean}) {
@@ -12,7 +10,7 @@ export function RatificacionAdd({pol,locked}:{pol:Poliza;locked:boolean}) {
   const role=ctx?.effectiveCompanyRole;
   if (!ctx?.actorId || ctx.activeCompanyId!==pol.companyId || ctx.isRoleResolving ||
     ctx.isReadOnlySupportMode || ctx.isReadOnlyClient || !['CONTADOR','SOCIO','OWNER'].includes(role ?? '') ||
-    !isCloudBackendActive() || isGuestDemoMode()) return null;
+    !canConsultRatification()) return null;
   const scope={company:pol.companyId,journal:pol.id,actor:ctx.actorId};
   return <Review key={JSON.stringify([scope,role,locked])} scope={scope} locked={locked} />;
 }

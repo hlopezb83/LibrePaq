@@ -29,8 +29,12 @@ const messages: Record<string,string> = {
 export const ratificationMessage = (code: string) => messages[code] ||
   'No se pudo comprobar la ratificación. Consulta la constancia antes de volver a intentarlo.';
 
+export function canConsultRatification() {
+  return isCloudBackendActive() && !isGuestDemoMode() && !isReadOnlyWriteBlocked();
+}
+
 export async function requestRatification({company,journal,actor}: RatificationScope, input?: RatificationInput) {
-  if (!isCloudBackendActive() || isGuestDemoMode() || isReadOnlyWriteBlocked()) throw Error('RATIFY_ACCESS');
+  if (!canConsultRatification()) throw Error('RATIFY_ACCESS');
   const {data,error}=await getRequiredSupabase().rpc('erp_add_ratification',{
     p_company:company, p_journal:journal, p_actor:actor, p_confirm:input ?? null,
   });

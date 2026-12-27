@@ -5,7 +5,7 @@ DECLARE
   actor uuid:=gen_random_uuid(); org uuid:=gen_random_uuid(); co text:='qa_'||org;
   invoice text:=upper(gen_random_uuid()::text); rep text:=upper(gen_random_uuid()::text);
   sale text:='sale_'||org; income text:='collection_'||org;
-  h text:=repeat('c',64); item jsonb; event jsonb; ack jsonb; journals jsonb;
+  h text:=repeat('c',64); item jsonb; event jsonb; ack jsonb; journals jsonb; duplicate jsonb;
 BEGIN
   INSERT INTO auth.users(id,email) VALUES(actor,actor||'@example.test');
   INSERT INTO public.organizations(id,name,owner_user_id) VALUES(co,'Prueba de ratificación',actor);
@@ -43,6 +43,7 @@ BEGIN
   LOOP
     ack:=public.lc_receive(h,event);
     IF event->>'kind'='receipt' THEN
+      duplicate:=event;
       IF ack->>'status' IS DISTINCT FROM 'blocked' OR ack->>'poliza_id' IS NOT NULL
         OR coalesce(ack->>'reason','') NOT LIKE 'Posible movimiento bancario%'
         THEN RAISE EXCEPTION 'El cobro existente requiere revisión %',ack; END IF;
@@ -52,6 +53,12 @@ BEGIN
     END IF;
     IF ack IS DISTINCT FROM public.lc_receive(h,event) THEN RAISE EXCEPTION 'Reintento distinto'; END IF;
   END LOOP;
+  -- Decisión de Contabilidad en el ensayo. Se descarta solo la propuesta,
+  -- nunca el pago registrado ni la conciliación de la línea del banco.
+  ack:=public.lc_review(co,(duplicate->>'id')::uuid,'reject',
+    'Cobro ya contabilizado y conciliado en Ingreso 11. Ver REP P15.',NULL,NULL);
+  IF ack->>'status' IS DISTINCT FROM 'rejected' OR public.lc_receive(h,duplicate)->>'status' IS DISTINCT FROM 'rejected'
+    THEN RAISE EXCEPTION 'El reintento reabrió el cobro %',ack; END IF;
   IF (SELECT count(*) FROM public.bank_statement_lines WHERE company_id=co AND matched_movement_id=income||'1'
        AND abono_banco=95120)<>1 OR (SELECT count(*) FROM public.lc_proposals WHERE company_id=co)<>3
     THEN RAISE EXCEPTION 'Se alteró la conciliación o se duplicó un evento'; END IF;
