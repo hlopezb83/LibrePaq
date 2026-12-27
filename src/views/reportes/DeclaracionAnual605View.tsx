@@ -1,16 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download, Save } from 'lucide-react';
+import { Download, FileSpreadsheet, Save } from 'lucide-react';
 import {
-  AlertBanner,
-  Button,
-  FormField,
-  Input,
-  PageHeader,
-  SectionCard,
-  Select,
-  StatusBadge,
-  TableShell
+  AlertBanner, Button, EmptyState, FormField, Input, PageHeader,
+  SectionCard, Select, StatusBadge, TableShell
 } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
@@ -69,8 +62,9 @@ export function DeclaracionAnual605View() {
   };
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-4">
       <PageHeader
+        icon={<FileSpreadsheet className="w-5 h-5" aria-hidden="true" />}
         title={`Declaración Anual ${ejercicio} — Sueldos y Salarios`}
         subtitle="Papel de trabajo espejo del portal SAT (Art. 151 y Art. 152 LISR) alimentado directo de tus XML."
         titleBadge={<StatusBadge tone="emerald">Régimen 605</StatusBadge>}
@@ -154,7 +148,12 @@ export function DeclaracionAnual605View() {
 
       <SectionCard title="3. Deducciones Personales Detectadas (D01–D10)" subtitle={`UMA anual ${ejercicio}: ${formatCurrency(summary.umaAnual)} · Tope global 5 UMAs / 15%: ${formatCurrency(summary.topeGlobalArt151)}`}>
         {summary.deductionRows.length === 0 ? (
-          <p className="text-xs text-slate-600">No hay facturas con Uso CFDI D01–D10 en {ejercicio}.</p>
+          <EmptyState
+            icon={<FileSpreadsheet className="w-5 h-5" aria-hidden="true" />}
+            tone="slate"
+            title="Sin deducciones personales"
+            description={`No hay facturas con Uso CFDI D01–D10 en ${ejercicio}.`}
+          />
         ) : (
           <TableShell caption="Deducciones personales Art. 151 LISR" stickyHeader tableClassName="text-xs">
             <thead className="bg-slate-50 text-slate-600">
@@ -173,7 +172,7 @@ export function DeclaracionAnual605View() {
                   <td className="px-3 py-2 font-medium">{d.code} — {d.label}</td>
                   <td className="px-3 py-2 text-right font-mono">{formatCurrency(d.grossAmount)}</td>
                   <td className="px-3 py-2 text-right font-mono text-amber-700">{formatCurrency(d.creditNotesAmount)}</td>
-                  <td className="px-3 py-2 text-right font-mono text-rose-700">{formatCurrency(d.rejectedCashAmount)}</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums text-red-700">{formatCurrency(d.rejectedCashAmount)}</td>
                   <td className="px-3 py-2 text-right font-mono font-bold text-emerald-800">{formatCurrency(d.appliedAmount)}</td>
                   <td className="px-3 py-2 text-slate-600">{d.capNote || 'Deducible'}</td>
                 </tr>

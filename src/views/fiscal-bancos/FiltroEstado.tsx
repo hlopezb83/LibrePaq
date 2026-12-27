@@ -44,17 +44,17 @@ export function useFiltroEstado(props: BankStatementTableProps) {
     scope.year === data.ejercicio && scope.month === data.periodo && data.account.currency === 'MXN' ? props.actor : undefined;
   const monthCount = data.statementLines.filter(row => period(row) === current).length;
   const control = props.focusedMatch ? null : <>
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2 text-xs text-slate-700">
-      {receiptOnly ? <div className="flex flex-wrap gap-3"><strong>Este estado ({monthCount})</strong><label className="flex items-center gap-2 font-medium">
-        <input type="checkbox" checked={!month} onChange={e => choose(e.target.checked ? '' : current)} />
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 px-4 py-2 text-xs text-slate-700">
+      {receiptOnly ? <div className="flex flex-wrap items-center gap-3"><strong>Este estado ({monthCount})</strong><label className="flex items-center gap-2 font-medium">
+        <input type="checkbox" className="h-4 w-4 rounded border-slate-300 accent-blue-700" checked={!month} onChange={e => choose(e.target.checked ? '' : current)} />
         Incluir anteriores ({data.statementLines.length - monthCount})
       </label></div> : months.length > 1 && <label className="flex flex-wrap items-center gap-2 font-medium">Mes del movimiento
-        <select value={month} onChange={e => choose(e.target.value)} className="rounded-lg border bg-white p-1.5">
+        <select value={month} onChange={e => choose(e.target.value)} className="erp-select-standalone rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900">
           <option value="">Todos los meses</option>
           {months.map(m => <option key={m} value={m}>{m}</option>)}
         </select>
       </label>}
-      <span>Busca por fecha (31/08/2026), concepto o importe exacto (=4.00). Los filtros no cambian la cédula.</span>
+      <span className="text-slate-600">Busca por fecha (31/08/2026), concepto o importe exacto (=4.00). Los filtros no cambian la cédula.</span>
       {hidden > 0 && (!review || rowId === '*') && <strong role="status" className="text-amber-900">Selección fuera del filtro · {hidden}</strong>}
     </div>
     {review && rows.length > 0 && <RevisionOrigen key={JSON.stringify([review, rows.map(r => r.id)])}
@@ -81,11 +81,11 @@ function Seleccion({ group, hidden, onReview }: {
     observer.observe(header);
     return () => observer.disconnect();
   }, []);
-  return <div ref={bar} className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-y border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-950">
+  return <div ref={bar} className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-y border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
     <div role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1">
       {group ? <>
         <span>{group.rows.length} {group.debit ? 'retiro' : 'depósito'}{group.rows.length > 1 ? 's' : ''}</span>
-        <strong className="tabular-nums">{formatCurrency(group.amount)} MXN</strong>
+        <strong className="font-mono tabular-nums">{formatCurrency(group.amount)} MXN</strong>
       </> : <span>Elige solo retiros o solo depósitos pendientes de la misma cuenta y mes.</span>}
       {hidden > 0 && <strong className="text-xs text-amber-900">Selección fuera del filtro · {hidden}</strong>}
     </div>

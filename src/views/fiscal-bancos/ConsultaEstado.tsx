@@ -8,7 +8,7 @@ import { currentDocument, parseBankTarget, validBankView, type BankTarget } from
 import { receivedStatements } from '../../lib/librecarga/recepcion-bancaria';
 import { bankEligible } from '../../shared/bank-registry';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
-import { SectionCard } from '../../components/ui';
+import { AlertBanner, getButtonClasses, LoadingState, SectionCard } from '../../components/ui';
 import { BankStatementTable } from './BankStatementTable';
 import { BankBookMovementsTable } from './BankBookMovementsTable';
 import { useEvidenciaBancaria } from './useEvidenciaBancaria';
@@ -21,18 +21,18 @@ type Props = { activeMonth?: number; activeYear?: number; raw: string; company: 
 export function ConsultaEstado({ raw, company, actor, allowed, accessError, activeMonth, activeYear }: Props) {
   const target = parseBankTarget(raw, company);
   return <div className="space-y-3">
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-blue-50 px-4 py-2.5 text-xs text-blue-950">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs text-blue-950">
       <strong>Consulta bancaria · Solo lectura</strong>
       <span className="mr-auto">{activeYear && activeMonth ? 'Periodo activo ' + periodLabel(activeYear, activeMonth) : ''}</span>
       {target && <Link to="/integraciones/librecarga"
         search={{ empresaBanco: target.company, mesBanco: target.year + '-' + String(target.month).padStart(2, '0'), acuse: target.id, cuentaOrigen: target.originBank }}
-        className="font-semibold underline">Volver al acuse</Link>}
-      <Link to="/fiscal-bancos" search={{ tab: 'CONCILIACION' }} className="font-semibold underline">
+        className="font-semibold underline underline-offset-2">Volver al acuse</Link>}
+      <Link to="/fiscal-bancos" search={{ tab: 'CONCILIACION' }} className="font-semibold underline underline-offset-2">
         Volver al periodo activo
       </Link>
     </div>
     {!target || accessError ? <Unavailable /> : !allowed || !actor ?
-      <p role="status">Comprobando el acceso al estado bancario…</p> :
+      <LoadingState title="Comprobando el acceso al estado bancario…" /> :
       <Review key={raw + actor} target={target} actor={actor} />}
   </div>;
 }
@@ -43,8 +43,8 @@ function periodLabel(year: number, month: number) {
 }
 
 function Unavailable() {
-  return <p role="alert">No se pudo validar la empresa, el acceso, el auxiliar o la versión vigente.
-    Vuelve a Integraciones → LibreCarga → Estados bancarios y abre el acuse actualizado.</p>;
+  return <AlertBanner tone="danger" liveMode="alert">No se pudo validar la empresa, el acceso, el auxiliar o la versión vigente.
+    Vuelve a Integraciones → LibreCarga → Estados bancarios y abre el acuse actualizado.</AlertBanner>;
 }
 
 // No se monta la pantalla de captura ni sus mutaciones en una consulta histórica.
@@ -73,7 +73,7 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
   const verified = view && verifiedMonth(scope, view.data, view.history);
   const evidence = useEvidenciaBancaria(view?.data, scope, verified, actor);
   if (q.isError) return <Unavailable />;
-  if (!view) return <p role="status">Verificando el acuse y el auxiliar del mes…</p>;
+  if (!view) return <LoadingState title="Verificando el acuse y el auxiliar del mes…" />;
   const { data, doc } = view;
   const visible = focused ? view.match : data;
   const linked = focused && visible?.bookMovements[0];
@@ -84,26 +84,26 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
     <SectionCard title={data.account.name + ' · ' + periodLabel(year, month)}
       className="px-4! py-3!" bodyClassName="mt-2!"
       subtitle={`Auxiliar ${doc.accountCode} · ${doc.count} movimientos del estado`}
-      actions={doc.closing != null && <div className="text-sm text-slate-600">Saldo final{' '}
-        <strong className="whitespace-nowrap text-base tabular-nums text-slate-950">{formatCurrency(doc.closing)} {doc.currency}</strong>
+      actions={doc.closing != null && <div className="text-xs text-slate-600">Saldo final{' '}
+        <strong className="whitespace-nowrap font-mono text-base tabular-nums text-slate-950">{formatCurrency(doc.closing)} {doc.currency}</strong>
       </div>}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-slate-200 pt-2">
-      <div className="text-sm text-slate-700">
-        <strong className="block text-slate-900">Del mes · {current} {current === 1 ? 'pendiente' : 'pendientes'}</strong>
-        <span>De meses anteriores · {previous}</span>
+      <div className="text-xs text-slate-700">
+        <strong className="block text-slate-900">Del mes · <span className="font-mono tabular-nums">{current}</span> {current === 1 ? 'pendiente' : 'pendientes'}</strong>
+        <span>De meses anteriores · <span className="font-mono tabular-nums">{previous}</span></span>
       </div>
-      {focused ? <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+      {focused ? <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
         {linked && source ? <div>
-          <strong className="block">Mostrando el cruce seleccionado · <span className="whitespace-nowrap tabular-nums">{formatCurrency(source.cargoBanco || source.abonoBanco)} {doc.currency}</span></strong>
-          {source.cargoBanco ? 'Retiro' : 'Depósito'} del {formatShortDate(source.fecha)} · Conciliado con{' '}
-          <FolioEnLibros companyId={company} row={linked} /> del {formatShortDate(linked.fecha)}
+          <strong className="block">Mostrando el cruce seleccionado · <span className="whitespace-nowrap font-mono tabular-nums">{formatCurrency(source.cargoBanco || source.abonoBanco)} {doc.currency}</span></strong>
+          {source.cargoBanco ? 'Retiro' : 'Depósito'} del <span className="font-mono tabular-nums">{formatShortDate(source.fecha)}</span> · Conciliado con{' '}
+          <FolioEnLibros companyId={company} row={linked} /> del <span className="font-mono tabular-nums">{formatShortDate(linked.fecha)}</span>
           {(linked.polizaPeriodo !== month || linked.polizaEjercicio !== year) &&
-            <p>La póliza se muestra como referencia. El saldo conserva el corte del estado.</p>}
-        </div> : <span role="alert">No se pudo verificar la contrapartida. Revisa el estado completo y la póliza antes de conciliar.</span>}
-        <button type="button" className="font-semibold text-blue-800 underline" onClick={() => focus(false)}>Ver todo el estado</button>
+            <p className="text-slate-600">La póliza se muestra como referencia. El saldo conserva el corte del estado.</p>}
+        </div> : <AlertBanner tone="danger" liveMode="alert">No se pudo verificar la contrapartida. Revisa el estado completo y la póliza antes de conciliar.</AlertBanner>}
+        <button type="button" className={getButtonClasses('secondary', 'sm')} onClick={() => focus(false)}>Ver todo el estado</button>
       </div> : <label className="grid min-w-0 flex-1 basis-64 gap-1 text-xs font-semibold text-slate-700 sm:max-w-md">
         <span className="visually-hidden">Buscar en el estado y en Libros</span>
-        <input type="search" className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal placeholder:text-slate-500"
+        <input type="search" className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-normal text-slate-900 placeholder:text-slate-400"
           value={search} onChange={e => change(e.target.value)} placeholder="Buscar en el estado y en Libros…" />
       </label>}
       </div>

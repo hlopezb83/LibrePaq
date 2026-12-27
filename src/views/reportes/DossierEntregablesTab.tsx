@@ -37,7 +37,7 @@ export function DossierEntregablesTab({
             <StatusBadge tone="blue" icon={<FileCheck2 className="w-3.5 h-3.5" aria-hidden="true" />}>
               Dossier Oficial de Entregables
             </StatusBadge>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
               Carpeta de Cierre Contable y Fiscal —{' '}
               {periodo === 13
                 ? formatBalanceCutoffLabel(ejercicio, periodo, mesNombre)

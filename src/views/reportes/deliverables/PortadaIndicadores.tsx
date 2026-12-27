@@ -11,7 +11,7 @@ export function PortadaIndicadores(estado: ReturnType<typeof prepararIndicadores
   } = estado;
 
   return (
-    <article className="max-w-5xl mx-auto bg-white rounded-xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5 print-page-break mb-8">
+    <article className="max-w-5xl mx-auto bg-white rounded-2xl shadow-xs border border-slate-300 p-3.5 sm:p-6 space-y-5 print-page-break mb-8">
       <div className="border-b-2 border-slate-900 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0 flex-1">
           {logoDataUrl && (
@@ -19,7 +19,7 @@ export function PortadaIndicadores(estado: ReturnType<typeof prepararIndicadores
           )}
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600 break-words">{firmName}</div>
-            <h2 className="text-2xl font-extrabold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 uppercase tracking-tight mt-0.5 break-words">{company.name}</h2>
             <div className="text-xs font-mono text-slate-600 mt-0.5 break-words">
               RFC: <span className="font-bold text-slate-900">{company.rfc}</span> • {company.regimenFiscal} • CP {company.codigoPostal}
             </div>

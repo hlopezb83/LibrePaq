@@ -24,7 +24,7 @@ export function EnlaceAcuse({ scope, actor, line, movement }: {
   if (docs.length !== 1 || !doc) return null;
   const pair = movement ? { line: line.id, movement } : undefined;
   return <Link to="/fiscal-bancos" search={bankTargetSearch(source, doc, doc.bankId, pair)}
-    className="font-semibold text-blue-800 underline underline-offset-2">
+    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-900">
     {movement ? 'Ver cruce' : 'Ver estado y PDF del mes'}
   </Link>;
 }
