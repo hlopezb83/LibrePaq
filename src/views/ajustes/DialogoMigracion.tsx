@@ -7,7 +7,7 @@ import { ArchivosCatalogo } from './ArchivosCatalogo';
 
 const STEPS: ReadonlyArray<{ id: ContpaqWizardStep; label: string }> = [
   { id: 1, label: '1. Catálogo y Saldos' },
-  { id: 2, label: '2. Histórico de Pólizas + UUIDs' },
+  { id: 2, label: '2. Histórico de Pólizas + Folios Fiscales (UUID)' },
   { id: 3, label: '3. Validación y Cuadre' }
 ];
 
@@ -84,7 +84,7 @@ export function DialogoMigracion(estado: ReturnType<typeof useDialogoMigracion>)
       }
     >
       <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {STEPS.map((s) => (
             <button
               key={s.id}
@@ -107,7 +107,7 @@ export function DialogoMigracion(estado: ReturnType<typeof useDialogoMigracion>)
         {w.step === 2 && (
           <div className="space-y-3">
             <p className="text-xs text-slate-600">
-              Carga tu histórico de pólizas desde CONTPAQi (<strong>.txt</strong> con P/M/AD, <strong>.csv</strong>, <strong>.xlsx</strong>) o SAT Anexo 24 (<strong>PL.xml</strong> con UUIDs).
+              Carga tu histórico de pólizas desde CONTPAQi (<strong>.txt</strong> con P/M/AD, <strong>.csv</strong>, <strong>.xlsx</strong>) o SAT Anexo 24 (<strong>PL.xml</strong> con Folios Fiscales (UUID)).
             </p>
             <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-blue-200 bg-blue-50 text-xs font-bold text-blue-900 cursor-pointer hover:bg-blue-100">
               <FileCode2 className="w-4 h-4" aria-hidden="true" />

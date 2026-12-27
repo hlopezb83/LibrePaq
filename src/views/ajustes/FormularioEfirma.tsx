@@ -1,4 +1,5 @@
 import { Save, Upload } from 'lucide-react';
+import { SatFielSecuritySeals } from '../../components/fiel/SatFielSecuritySeals';
 import { AlertBanner, Button, SectionCard } from '../../components/ui';
 import { AjustesEfirmaStatusCard } from './AjustesEfirmaStatusCard';
 import { AjustesSoapHistoryCard } from './AjustesSoapHistoryCard';
@@ -53,6 +54,8 @@ export function FormularioEfirma(estado: ReturnType<typeof useFormularioEfirma>)
             )}
 
             <CargaCertificados estado={estado} />
+
+            <SatFielSecuritySeals />
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
               <div id="efirma-pass-status" role="status" aria-live="polite" className="min-w-0">

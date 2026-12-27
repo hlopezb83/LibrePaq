@@ -68,7 +68,7 @@ export function SatGroupCodePicker({ value, onSelect }: SatGroupCodePickerProps)
       htmlFor="acc-sat"
       required
       labelExtra={
-        <span className="text-[10px] font-mono tabular-nums text-slate-600">
+        <span className="text-[11px] font-mono tabular-nums text-slate-600">
           {filtered.length} de {SAT_GROUP_CODES.length} códigos
         </span>
       }

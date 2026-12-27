@@ -112,12 +112,12 @@ export function useCatalogoColumns({
           )
         }),
         columnHelper.accessor('finalBalance', {
-          header: () => <div className="text-right whitespace-nowrap">Saldo Final</div>,
+          header: () => <div className="text-right whitespace-nowrap pr-3">Saldo Final</div>,
           cell: (info) => {
             const row = info.row.original;
             const isInverted = row.isAffectable && row.finalBalance < 0;
             return (
-              <div className="text-right font-mono tabular-nums text-xs flex items-center justify-end gap-1 whitespace-nowrap">
+              <div className="text-right font-mono tabular-nums text-xs flex items-center justify-end gap-1 whitespace-nowrap pr-3">
                 {isInverted && (
                   <span title="Alerta Contable: Saldo contrario a la naturaleza de la cuenta">
                     <StatusBadge tone="red" shape="tag" className="text-[11px]! uppercase tracking-wider">
@@ -142,7 +142,7 @@ export function useCatalogoColumns({
         }),
         columnHelper.display({
           id: 'actions',
-          header: () => <div className="text-right whitespace-nowrap min-w-[128px] pr-1">Auxiliar / Acciones</div>,
+          header: () => <div className="text-right whitespace-nowrap min-w-[116px] pr-1">Auxiliar / Acciones</div>,
           cell: (info) => (
             <CatalogoActionsCell
               row={info.row.original}

@@ -39,7 +39,7 @@ export function CargaCfdiAcciones({
           />
         ) : (
           <Button
-            variant="primary"
+            variant="export"
             size="md"
             loading={isBatchContabilizarPending}
             disabled={isBatchContabilizarPending || isWriteBlocked}

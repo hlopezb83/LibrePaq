@@ -81,6 +81,10 @@ describe('Palette Ajustes — Micro-UX, WCAG AA & Keyboard Ergonomics', () => {
     expect(html).toContain('Falta seleccionar la clave privada .key');
     expect(html).toContain('Selecciona ambos archivos (.cer y .key) para actualizar tu e.firma');
     expect(html).not.toContain('Credenciales listas para cifrar y validar');
+    expect(html).toContain('Cifrado Local en Memoria');
+    expect(html).toContain('Conexión Cifrada SAT');
+    expect(html).toContain('Art. 17-D CFF Oficial');
+    expect(html).toContain('aria-label="Mostrar contraseña de clave privada"');
   });
 
   test('AjustesEfirmaAutoSyncCard usa tabular-nums en fechas y title explicativo en solo lectura', () => {

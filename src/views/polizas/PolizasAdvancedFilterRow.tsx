@@ -137,7 +137,7 @@ export function PolizasAdvancedFilterRow({
                 onWheel={(e) => e.currentTarget.blur()}
                 onChange={(e) => setMinAmount(e.target.value)}
                 placeholder="Mínimo"
-                className={`w-24! font-mono tabular-nums text-[11px] ${
+                className={`w-24! h-[30px]! font-mono tabular-nums text-xs rounded-lg ${
                   isAmountRangeInvalid ? 'border-red-500! ring-1 ring-red-500/30' : ''
                 }`}
               />
@@ -163,7 +163,7 @@ export function PolizasAdvancedFilterRow({
                 onWheel={(e) => e.currentTarget.blur()}
                 onChange={(e) => setMaxAmount(e.target.value)}
                 placeholder="Máximo"
-                className={`w-24! font-mono tabular-nums text-[11px] ${
+                className={`w-24! h-[30px]! font-mono tabular-nums text-xs rounded-lg ${
                   isAmountRangeInvalid ? 'border-red-500! ring-1 ring-red-500/30' : ''
                 }`}
               />

@@ -66,28 +66,28 @@ export function DashboardRecentPolizasTable({
       >
             <thead>
               <tr className="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                <th scope="col" className="py-3 px-4">
+                <th scope="col" className="py-2.5 px-2.5 xl:px-3.5">
                   Póliza
                 </th>
-                <th scope="col" className="py-3 px-4">
+                <th scope="col" className="py-2.5 px-2.5 xl:px-3.5">
                   Fecha
                 </th>
-                <th scope="col" className="py-3 px-4">
+                <th scope="col" className="py-2.5 px-2.5 xl:px-3.5">
                   Concepto Contable
                 </th>
-                <th scope="col" className="py-3 px-4">
+                <th scope="col" className="py-2.5 px-2.5 xl:px-3.5">
                   Origen / CFDI
                 </th>
-                <th scope="col" className="py-3 px-4 text-right">
+                <th scope="col" className="py-2.5 px-2.5 xl:px-3.5 text-right">
                   Cargos (Debe)
                 </th>
-                <th scope="col" className="py-3 px-4 text-right">
+                <th scope="col" className="py-2.5 px-2.5 xl:px-3.5 text-right">
                   Abonos (Haber)
                 </th>
-                <th scope="col" className="py-3 px-4 text-center">
+                <th scope="col" className="py-2.5 px-2.5 xl:px-3.5 text-center">
                   Estado
                 </th>
-                <th scope="col" className="py-3 px-4 text-right">
+                <th scope="col" className="py-2.5 px-2.5 xl:px-3.5 text-right">
                   Detalle
                 </th>
               </tr>
@@ -103,7 +103,7 @@ export function DashboardRecentPolizasTable({
                     : 'blue';
                 return (
                   <tr key={pol.id} className="hover:bg-blue-50/40 transition">
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 xl:px-3.5 whitespace-nowrap">
                       <Link
                         to="/polizas"
                         search={{ search: `${pol.tipo} #${pol.folio}` }}
@@ -115,16 +115,16 @@ export function DashboardRecentPolizasTable({
                         </StatusBadge>
                       </Link>
                     </td>
-                    <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 xl:px-3.5 font-mono text-slate-600 whitespace-nowrap">
                       {formatShortDate(pol.fecha)}
                     </td>
                     <td
                       title={pol.concepto}
-                      className="py-3 px-4 font-medium text-slate-800 max-w-md truncate"
+                      className="py-2.5 px-2.5 xl:px-3.5 font-medium text-slate-800 max-w-[190px] xl:max-w-xs truncate"
                     >
                       {pol.concepto}
                     </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 xl:px-3.5 whitespace-nowrap">
                       {pol.origin === 'ADD_AUTO' ? (
                         <StatusBadge
                           tone="blue"
@@ -136,13 +136,13 @@ export function DashboardRecentPolizasTable({
                         <span className="text-slate-600">Captura Manual</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 xl:px-3.5 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
                       {formatCurrency(pol.totalCargos)}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 xl:px-3.5 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
                       {formatCurrency(pol.totalAbonos)}
                     </td>
-                    <td className="py-3 px-4 text-center whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 xl:px-3.5 text-center whitespace-nowrap">
                       <StatusBadge
                         tone={isBalanced ? 'emerald' : 'red'}
                         icon={
@@ -156,7 +156,7 @@ export function DashboardRecentPolizasTable({
                         {isBalanced ? 'Cuadrada' : 'Descuadrada'}
                       </StatusBadge>
                     </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 xl:px-3.5 text-right whitespace-nowrap">
                       <Link
                         to="/polizas"
                         search={{ search: `${pol.tipo} #${pol.folio}` }}

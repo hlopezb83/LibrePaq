@@ -8,11 +8,12 @@ import {
   CheckCircle2,
   CloudDownload,
   FileSpreadsheet,
+  LayoutDashboard,
   Receipt,
   ShieldCheck,
   Wallet
 } from 'lucide-react';
-import { AlertBanner, KpiCard, PageHeader, SectionCard, StatusBadge, TableShell, getButtonClasses } from '../../components/ui';
+import { AlertBanner, EmptyState, KpiCard, LoadingState, PageHeader, SectionCard, StatusBadge, TableShell, getButtonClasses } from '../../components/ui';
 import { useCompany } from '../../context/CompanyContext';
 import { apiClient } from '../../lib/api-client';
 import { formatCurrency } from '../../lib/formatters';
@@ -44,8 +45,9 @@ export function Dashboard605View() {
       : 'ISR Anual en Cero';
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-4">
       <PageHeader
+        icon={<LayoutDashboard className="w-5 h-5" aria-hidden="true" />}
         title={`Mi Resumen Fiscal ${ejercicio}`}
         subtitle={`${activeCompany?.name || ''} · Régimen 605 Sueldos y Salarios`}
         titleBadge={<StatusBadge tone="emerald">Modo Asalariado 605</StatusBadge>}
@@ -138,10 +140,15 @@ export function Dashboard605View() {
           </Link>
         }
       >
-        {summary.employers.length === 0 ? (
-          <p className="text-xs text-slate-600">
-            Aún no hay recibos de nómina descargados para {ejercicio}. Ve a Mis Comprobantes SAT para descargarlos.
-          </p>
+        {isLoading ? (
+          <LoadingState className="border-0! shadow-none!" title="Calculando resumen por patrón…" />
+        ) : summary.employers.length === 0 ? (
+          <EmptyState
+            icon={<Building2 className="w-5 h-5" aria-hidden="true" />}
+            tone="blue"
+            title="Sin recibos de nómina en el ejercicio"
+            description={`Aún no hay recibos de nómina descargados para ${ejercicio}. Ve a Mis Comprobantes SAT para descargarlos.`}
+          />
         ) : (
           <TableShell caption="Ingresos y retenciones por patrón" tableClassName="text-xs">
             <thead className="bg-slate-50 text-slate-600">
