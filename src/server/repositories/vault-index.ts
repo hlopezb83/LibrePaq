@@ -1,5 +1,6 @@
 import { db } from '../connection';
 import { getCfdiDocuments } from './cfdi-documents';
+import { repSustitutos } from './rep-sustitutos';
 import { computeCfdiTotals, filterCfdis, getCfdiEffectivePeriodDate, isCfdiPendingForPoliza } from '../../lib/services/cfdi-filter';
 import type { VaultIndex, VaultQuery } from '../../shared/vault-query';
 import type { VaultDocument } from '../../lib/services/cfdi-filter';
@@ -33,10 +34,12 @@ export function readVaultIndex(company: string, f: VaultQuery): VaultIndex {
     'SELECT id FROM cfdi_documents WHERE company_id=? LIMIT 1 OFFSET 200'
   ).get(company);
   if (small) result.first = [];
+  const replacements = small ? undefined : repSustitutos(company);
   function* matches() {
     const rows = small ? getCfdiDocuments(company, { vaultOrder: true }) : query.all(company, year);
     for (const doc of rows) {
       if ('invalid' in doc) {
+        if (doc.tipoComprobante === 'P') doc.repSustituto = replacements?.get(doc.id);
         doc.tipoCambioInvalido = Boolean(doc.invalid);
         doc.isForeignNoCfdi = Boolean(doc.imported);
         if (doc.tipoComprobante === 'P' || doc.tipoComprobante === 'N') {

@@ -60,6 +60,7 @@ export interface CreatePolizaPayload {
 }
 
 export interface UpdatePolizaPayload {
+  preserveUnlinkedCfdi?: boolean;
   tipo: PolizaType;
   fecha: string;
   periodo?: number | null;

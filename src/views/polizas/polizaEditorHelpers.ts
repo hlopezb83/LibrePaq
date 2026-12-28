@@ -76,6 +76,7 @@ export function buildPolizaTemplateMovementsPayload(
 
 export function buildSavePolizaPayload(params: {
   companyId: string;
+  preserveUnlinkedCfdi?: boolean;
   editingPolizaId: string | null;
   editingPolizaPeriodo: number | null;
   currentYear?: number;
@@ -106,6 +107,7 @@ export function buildSavePolizaPayload(params: {
         concepto: params.concepto,
         cfdiUuid: primaryUuid,
         cfdiUuids: normalizedUuids,
+        ...(params.preserveUnlinkedCfdi ? { preserveUnlinkedCfdi: true } : {}),
         movements: params.movements
       }
     };

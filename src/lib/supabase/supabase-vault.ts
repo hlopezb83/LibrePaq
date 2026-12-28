@@ -3,6 +3,7 @@ import { vaultBlock, vaultIndex, orderVaultRows, type VaultReader } from '../../
 import { markReversedForeign } from '../librecarga/vigencia';
 import { fetchCfdiPolizaLookup, mapSupabaseCfdi } from './supabase-cfdi-mappers';
 import { hydrateCfdiXml } from './supabase-cfdi-xml';
+import { identificarSustitutos } from './rep-sustitutos';
 
 import { journalIndex, orderJournal, type JournalReader } from '../../shared/journal-query';
 import { readRows } from './validated-rows';
@@ -14,8 +15,9 @@ async function mapPage(companyId: string, ids: string[], rows: Record<string, un
   const client = getRequiredSupabase();
   if (!xml) await hydrateCfdiXml(client, companyId, rows);
   const lookup = await fetchCfdiPolizaLookup(rows);
-  const docs = rows.map(row => mapSupabaseCfdi(row, lookup));
-  return markReversedForeign(client, companyId, orderVaultRows(companyId, ids, docs));
+  const docs = orderVaultRows(companyId, ids, rows.map(row => mapSupabaseCfdi(row, lookup)));
+  await identificarSustitutos(client, companyId, docs);
+  return markReversedForeign(client, companyId, docs);
 }
 
 export const supabaseVault: VaultReader & JournalReader & CountReader = {

@@ -5,7 +5,7 @@ import { CfdiSimulatorModal } from './cfdi/CfdiSimulatorModal';
 import { CfdiXmlViewerModal } from './cfdi/CfdiXmlViewerModal';
 import { SatMetadataReconcileModal } from './cfdi/SatMetadataReconcileModal';
 import { downloadCfdiXmlFile } from './cfdi/cfdiXmlUploadHelpers';
-import { isZeroNetCfdi } from '../shared/engine/auto-poliza-helpers';
+import { isCfdiPendingForPoliza } from '../lib/services/cfdi-filter';
 import type { useVistaBoveda } from './AddCfdiView';
 
 export function DialogosDeComprobantes(estado: ReturnType<typeof useVistaBoveda>) {
@@ -52,7 +52,7 @@ export function DialogosDeComprobantes(estado: ReturnType<typeof useVistaBoveda>
         isReadOnlyClient={isReadOnlyClient}
         onClose={() => setContabilizarCfdi(null)}
         onConfirm={(opts) => {
-          if (contabilizarCfdi) {
+          if (contabilizarCfdi && !contabilizarCfdi.repSustituto) {
             autoPolizaMutation.mutate({
               cfdiId: contabilizarCfdi.id,
               operationAccountCode: operationAccountCode || undefined,
@@ -98,7 +98,7 @@ export function DialogosDeComprobantes(estado: ReturnType<typeof useVistaBoveda>
         onConfirm={(opts) => {
           setIsBatchPreviewOpen(false);
           const eligibleIds = selected
-            .filter((c) => selectedCfdiIds.has(c.id) && !c.polizaId && c.statusSat !== 'CANCELADO' && c.tipoComprobante !== 'T' && !isZeroNetCfdi(c))
+            .filter((c) => selectedCfdiIds.has(c.id) && isCfdiPendingForPoliza(c))
             .map((c) => c.id);
           if (eligibleIds.length === 0) return;
           batchContabilizarMutation.mutate({

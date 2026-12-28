@@ -81,7 +81,12 @@ test('el lote deduplica identificadores y busca la factura relacionada dentro de
   const docs = ['a','b'].map(id => ({ id, uuid: 'p-' + id, uuid_relacionado: 'FACTURA', company_id: id,
     tipo_comprobante: 'P', status_sat: 'VIGENTE', direction: 'RECIBIDO', fecha: '2026-12-01',
     emisor_rfc: 'BBB010101BBB', moneda: 'MXN', subtotal: 10, total: 10 }));
-  await withLocalQueries(url => {
+  const repChecks: unknown[] = [];
+  await withLocalQueries((url, init) => {
+    if (url.pathname.endsWith('/rpc/erp_rep_sustitutos')) {
+      repChecks.push(JSON.parse(String(init?.body)));
+      return Response.json({});
+    }
     if (url.pathname.endsWith('cfdi_documents')) {
       if (url.searchParams.has('uuid')) {
         lookup.push(url.searchParams.get('company_id') ?? '');
@@ -97,6 +102,7 @@ test('el lote deduplica identificadores y busca la factura relacionada dentro de
     expect(result.failedCount).toBe(2);
   });
   expect(lookup.sort()).toEqual(['eq.a', 'eq.b']);
+  expect(repChecks).toEqual([{p_company:'a',p_ids:['a']},{p_company:'b',p_ids:['b']}]);
 });
 
 test('la tendencia alternativa excluye P13 y conserva las dos partidas del mes', async () => {

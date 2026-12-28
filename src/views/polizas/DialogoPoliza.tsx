@@ -10,7 +10,7 @@ import { PolizaEditorSubtitle, PolizaEditorTitle, PolizaShortcutsPopover } from 
 import { PolizaMovementsTable } from './PolizaMovementsTable';
 import type { useEditorPoliza } from './PolizaEditorModal';
 
-export function DialogoPoliza(estado: ReturnType<typeof useEditorPoliza>) {
+export function DialogoPoliza(estado: ReturnType<typeof useEditorPoliza> & { avisoCruces?: React.ReactNode }) {
   const {
     dialogRef, isOpen, editingPolizaId, tipo, fecha, concepto, cfdiUuid, cfdiUuids, formError,
     movements, totalCargos, totalAbonos, difference, isBalanced, isDateDifferentPeriod,
@@ -24,10 +24,9 @@ export function DialogoPoliza(estado: ReturnType<typeof useEditorPoliza>) {
     confirmDiscard, setConfirmDiscard, cancelDiscard, pendingQuickTemplate,
     setPendingQuickTemplate, pendingCfdiUuid, setPendingCfdiUuid, submitLock,
     missingAccountCount, handleRequestQuickTemplate, handleRequestSavedTemplate,
-    handleRequestPrimaryCfdi, handleSafeClose
+    handleRequestPrimaryCfdi, handleSafeClose, editingFolio, editingPolizaPeriodo, initialSnapshot
   } = estado;
 
-  const { editingFolio, editingPolizaPeriodo, initialSnapshot } = estado;
   const editing = !!editingPolizaId && editingFolio != null;
   const month = Number(fecha.slice(5, 7));
   const target = editingPolizaPeriodo === 13 && month === 12 ? 13 : month;
@@ -97,6 +96,7 @@ export function DialogoPoliza(estado: ReturnType<typeof useEditorPoliza>) {
         </>
       }
     >
+      {estado.avisoCruces}
       <ClasificacionEditor estado={estado} />
       <PolizaEditorHeader
         editingPolizaId={editingPolizaId}

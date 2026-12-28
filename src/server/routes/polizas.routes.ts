@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import { readQueryCompanyId, rejectNonStringBodyCompanyId, resolveRequestActor } from '../auth-actor';
 import { createPolizaTransaction, deletePolizaTransaction, getPolizas, updatePolizaTransaction } from '../db';
 import { getPolizaById } from '../repositories/polizas.repo';
+import { polizaBankImpact } from '../repositories/polizas-bank-impact';
 import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import { transitionPolizaReviewStatus } from '../repositories/polizas-review.repo';
 import { getEffectiveCompanyRoleRepo } from '../repositories/workspace-members.repo';
@@ -61,6 +62,24 @@ polizasRoutes.get('/polizas', (c) => {
 
   const { year, period } = resolveYearAndPeriod(c.req.query('year'), rawPeriod, company);
   return c.json(getPolizas(company.id, year, period));
+});
+polizasRoutes.get('/polizas/:id/bank-impact', (c) => {
+  c.header('Cache-Control', 'private, no-store');
+  const q = readQueryCompanyId(c);
+  if (!q.ok) return q.response;
+  const denied = assertRouteCompanyAccess(c, q.companyId, { requireWrite: true, blockDemoWrite: true });
+  if (denied) return denied;
+  const actor = resolveRequestActor(c);
+  if (!actor.userId || actor.userId !== c.req.header('X-Expected-Actor')) {
+    return c.json({ error: 'La sesión cambió.' }, 401);
+  }
+  try {
+    const impact = polizaBankImpact(q.companyId, c.req.param('id'));
+    if (!impact) return c.json({ error: 'Póliza no encontrada en esta empresa.' }, 404);
+    return c.json(impact);
+  } catch {
+    return c.json({ error: 'No se pudieron verificar los cruces de la póliza.' }, 409);
+  }
 });
 polizasRoutes.post('/polizas', async (c) => {
   try {

@@ -5,7 +5,7 @@ import { columnHelper } from './cfdiColumnasBase';
 import type { UseCfdiColumnsProps } from './useCfdiColumns';
 
 type Props = Pick<UseCfdiColumnsProps,
-  'selectionCount' | 'filteredCfdis' | 'selectedCfdiIds' | 'toggleSelectOne' | 'toggleSelectAll' | 'onPreviewInvoice' | 'onToggleSort'
+  'selectionCount' | 'filteredCfdis' | 'selectedCfdiIds' | 'toggleSelectOne' | 'toggleSelectAll' | 'onPreviewInvoice' | 'onToggleSort' | 'verMesPago'
 > & {
   shiftKeyRef: { current: boolean };
   renderSortIcon: (field: CfdiSortField) => React.ReactNode;
@@ -13,7 +13,7 @@ type Props = Pick<UseCfdiColumnsProps,
 
 export function columnasSeleccionCfdi({
   filteredCfdis, selectionCount, selectedCfdiIds, toggleSelectOne, toggleSelectAll, onPreviewInvoice,
-  onToggleSort, shiftKeyRef, renderSortIcon
+  onToggleSort, shiftKeyRef, renderSortIcon, verMesPago
 }: Props) {
   return columnHelper.columns([
       columnHelper.display({
@@ -85,6 +85,7 @@ export function columnasSeleccionCfdi({
       cell: (info) => {
         const row = info.row.original;
         const isCancelled = row.statusSat === 'CANCELADO';
+        const pago = verMesPago?.(row);
         return (
           <div>
             <button
@@ -108,6 +109,13 @@ export function columnasSeleccionCfdi({
                   Pago: {formatShortDate(row.fechaPago)}
                 </div>
               )}
+            {pago && (
+              <button type="button" onClick={pago.abrir}
+                aria-label={`Ver ${pago.mes}, mes de pago de ${formatSerieFolio(row.serie, row.folio)}`}
+                className="ml-4.5 min-h-6 cursor-pointer whitespace-nowrap rounded-sm text-xs font-medium text-blue-800 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-blue-700">
+                Ver {pago.mes}
+              </button>
+            )}
           </div>
         );
       }

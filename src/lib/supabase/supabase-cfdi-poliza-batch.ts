@@ -77,6 +77,7 @@ export async function runBatchAutoPolizaWithClient(
       continue;
     }
     try {
+      if (cfdi.repSustituto) throw new Error('El REP original tiene sustituto. Revisa el cobro en la Bóveda.');
       if (cfdi.polizaId) throw new Error('Este CFDI ya tiene una póliza contable asociada');
       if (cfdi.tipoComprobante === 'T') throw new Error('Los comprobantes de Traslado (T) no generan póliza');
       if (cfdi.statusSat === 'CANCELADO') throw new Error('No se pueden contabilizar comprobantes cancelados ante el SAT');

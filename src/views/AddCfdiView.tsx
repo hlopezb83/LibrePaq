@@ -135,7 +135,7 @@ export function useVistaBoveda() {
   };
 
   return {
-    dialogs, addPilot: manager.addPilot, vaultIndex: manager.vaultIndex, vaultWindow: manager.vaultWindow,
+    dialogs, consultaPago: manager.consultaPago, addPilot: manager.addPilot, vaultIndex: manager.vaultIndex, vaultWindow: manager.vaultWindow,
     toast, isReversingCancelled, isSatMetadataOpen, setIsSatMetadataOpen, isBatchPreviewOpen,
     setIsBatchPreviewOpen, activeCompany, activeCompanyId, currentYear, currentPeriod,
     isPeriodLocked, isReadOnlyClient, xmlModalRef, contabilizarModalRef, simModalRef,

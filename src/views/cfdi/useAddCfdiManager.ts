@@ -19,12 +19,16 @@ import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-ty
 import { useAddCfdiMutations } from './useAddCfdiMutations';
 import { useAddCfdiEscapeSelection, useSoapPanelUrlSync } from './useAddCfdiViewActions';
 import { useVaultBlocks } from './useVaultBlocks';
+import { useConsultaMesPago } from './useConsultaMesPago';
 import { useCfdiSelection } from './useCfdiSelection';
 import { useCfdiUploadAndExport } from './useCfdiUploadAndExport';
 
 export function useAddCfdiManager() {
   const { activeCompany, activeCompanyId, actorId, effectiveCompanyRole, isReadOnlySupportMode, isReadOnlyClient: rawReadOnlyClient } = useCompany();
-  const isReadOnlyClient = Boolean(isReadOnlySupportMode || rawReadOnlyClient);
+  const currentYear = activeCompany?.currentYear ?? 2026;
+  const consulta = useConsultaMesPago(activeCompanyId, currentYear, activeCompany?.currentPeriod ?? 10);
+  const { currentPeriod } = consulta;
+  const isReadOnlyClient = Boolean(isReadOnlySupportMode || rawReadOnlyClient || consulta.soloConsulta);
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -56,31 +60,18 @@ export function useAddCfdiManager() {
     setPreviewInvoiceCfdi(null);
     setIsSimulatorOpen(false);
     setBatchSegmentId('');
-  }, [activeCompanyId]);
+  }, [activeCompanyId, currentYear, currentPeriod]);
 
   useSoapPanelUrlSync({ isReadOnlyClient, setShowSoapFielPanel });
 
-  const currentYear = activeCompany?.currentYear ?? 2026;
-  const currentPeriod = activeCompany?.currentPeriod ?? 10;
   const actor = [actorId, effectiveCompanyRole, isReadOnlyClient].join('/');
 
   const { addPilot, isPeriodLocked, isWriteBlocked, accounts, affectableAccounts, businessSegments } = useAddCfdiScope({
     activeCompanyId, currentYear, currentPeriod, actor, isReadOnlyClient
   });
   const vault = useVaultBlocks(activeCompanyId, currentYear, currentPeriod, actor);
-  const { cfdis, isLoading, isError, error, refetch } = vault;
-
-  const {
-    pendingCfdis,
-    filters: {
-      tab, setTab, tipoFilter, setTipoFilter, metodoFilter, setMetodoFilter,
-      statusSatFilter, setStatusSatFilter, formaPagoFilter, setFormaPagoFilter,
-      searchQuery, setSearchQuery, periodScope, setPeriodScope,
-      sortField, sortDir, toggleSort,
-      countInCurrentPeriod, countInCurrentYear, scopedCfdis, emitidosCount, recibidosCount,
-      filteredCfdis, sortedCfdis, filteredTotals
-    }
-  } = vault;
+  const { cfdis, isLoading, isError, error, refetch, pendingCfdis } = vault;
+  const { periodScope, setPeriodScope, filteredCfdis, sortedCfdis } = vault.filters;
 
   const { selectedCfdiIds, setSelectedCfdiIds, toggleSelectAll, toggleSelectOne } = useCfdiSelection(sortedCfdis, activeCompanyId, vault.data?.ids, vault.remote && !vault.data);
 
@@ -105,23 +96,33 @@ export function useAddCfdiManager() {
     uploadSingleXml: (payload) => uploadXmlMutation.mutateAsync(payload)
   });
   const openRequest = useRef(0);
-  useEffect(() => { openRequest.current += 1; }, [activeCompanyId, isWriteBlocked]);
+  useEffect(() => { openRequest.current += 1; }, [activeCompanyId, currentYear, currentPeriod, isWriteBlocked]);
   const openContabilizarModal = async (cfdi: CfdiDocument) => {
-    if (isWriteBlocked || cfdi.companyId !== activeCompanyId) return;
+    if (isWriteBlocked || cfdi.companyId !== activeCompanyId || cfdi.repSustituto) return;
     const request = ++openRequest.current;
     let related = cfdis;
     if (vault.remote && (cfdi.tipoComprobante === 'E' || cfdi.tipoComprobante === 'P')) {
       try {
-        related = await queryClient.fetchQuery({ queryKey: ['cfdis', activeCompanyId],
-          queryFn: () => apiClient.getCfdis(activeCompanyId), gcTime: 0 });
+        const [all, current] = await Promise.all([
+          queryClient.fetchQuery({ queryKey: ['cfdis', activeCompanyId],
+            queryFn: () => apiClient.getCfdis(activeCompanyId), gcTime: 0 }),
+          cfdi.tipoComprobante === 'P' ? apiClient.getVaultRows(activeCompanyId, [cfdi.id]) : undefined
+        ]);
+        if (request !== openRequest.current) return;
+        if (current?.[0]?.repSustituto || current?.[0]?.polizaId) return setPreviewInvoiceCfdi(current[0]);
+        related = all;
       } catch (error) {
+        if (request !== openRequest.current) return;
         toast.error('No se pudieron comprobar las facturas relacionadas', toFriendlyErrorMessage(error));
         return;
       }
     }
+    if (request !== openRequest.current) return;
+    const latest = related.find(c => c.id === cfdi.id && c.companyId === activeCompanyId);
+    if (latest?.repSustituto) return setPreviewInvoiceCfdi(latest);
     if ((addPilot || bankChoiceRequired(accounts)) && cfdi.tipoComprobante === 'P' && !cfdi.xmlRaw) {
       try {
-        const xmlRaw = related.find(c => c.id === cfdi.id)?.xmlRaw || await apiClient.getCfdiXml(cfdi.id);
+        const xmlRaw = latest?.xmlRaw || await apiClient.getCfdiXml(cfdi.id);
         cfdi = { ...cfdi, xmlRaw };
       } catch {
         if (request === openRequest.current) toast.error('Falta el XML del REP', 'Verifica el comprobante en la Bóveda.');
@@ -147,14 +148,12 @@ export function useAddCfdiManager() {
     [addPilot, contabilizarCfdi, operationAccountCode, counterAccountCode, affectableAccounts]
   );
 
-  const hasSecondaryFilters =
-    tipoFilter !== 'ALL' || metodoFilter !== 'ALL' || statusSatFilter !== 'ALL' || formaPagoFilter !== 'ALL' || searchQuery.trim().length > 0;
-  const hasActiveFilters = tab !== 'ALL' || hasSecondaryFilters;
   const isAnyBatchPending = batchContabilizarMutation.isPending || verifySatBatchMutation.isPending || isExportingZip || batchDeleteMutation.isPending;
+  const consultaPago = consulta.controles(periodScope, setPeriodScope, () => {
+    setSelectedCfdiIds(new Set());
+    setConfirmDeleteCfdiId(null);
+  }, isAnyBatchPending || isUploadingFiles || autoPolizaMutation.isPending || deleteCfdiMutation.isPending);
   useAddCfdiEscapeSelection({ selectedCount: selectedCfdiIds.size, isAnyBatchPending, clearSelection: () => setSelectedCfdiIds(new Set()) });
-  const resetFilters = () => {
-    setTab('ALL'); setTipoFilter('ALL'); setMetodoFilter('ALL'); setStatusSatFilter('ALL'); setFormaPagoFilter('ALL'); setSearchQuery('');
-  };
   const onSoapDownloadSuccess = (msg: string) => {
     invalidateAccountingQueries(queryClient, ['cfdis', 'dashboard']);
     toast.success('Descarga SAT Exitosa', msg);
@@ -170,15 +169,14 @@ export function useAddCfdiManager() {
     addPilot, vaultIndex: vault.data, vaultWindow: vault.view,
     activeCompany, activeCompanyId, currentYear, currentPeriod, isPeriodLocked, isReadOnlyClient, isWriteBlocked,
     xmlModalRef, contabilizarModalRef, simModalRef, fileInputRef,
-    tab, setTab, tipoFilter, setTipoFilter, metodoFilter, setMetodoFilter, statusSatFilter, setStatusSatFilter,
-    formaPagoFilter, setFormaPagoFilter, searchQuery, setSearchQuery,
+    ...vault.filters, setPeriodScope: consultaPago.setPeriodScope, consultaPago,
     contabilizarCfdi, setContabilizarCfdi, xmlViewerCfdi, setXmlViewerCfdi, isSimulatorOpen, setIsSimulatorOpen,
     operationAccountCode, setOperationAccountCode, counterAccountCode, setCounterAccountCode,
     selectedCfdiIds, setSelectedCfdiIds, previewInvoiceCfdi, setPreviewInvoiceCfdi,
     isDragging, setIsDragging, isUploadingFiles, uploadBatchProgress, isExportingZip,
-    copiedUuid, confirmDeleteCfdiId, setConfirmDeleteCfdiId, hasActiveFilters, hasSecondaryFilters, resetFilters,
-    showSoapFielPanel, setShowSoapFielPanel, periodScope, setPeriodScope, sortField, sortDir, toggleSort,
-    cfdis, countInCurrentPeriod, countInCurrentYear, accounts, affectableAccounts, pendingCfdis, isLoading, isError, error, refetch,
+    copiedUuid, confirmDeleteCfdiId, setConfirmDeleteCfdiId,
+    showSoapFielPanel, setShowSoapFielPanel,
+    cfdis, accounts, affectableAccounts, pendingCfdis, isLoading, isError, error, refetch,
     verifyingCfdiId: verifySatMutation.isPending ? verifySatMutation.variables ?? null : null,
     uploadXmlMutation, autoPolizaMutation, deleteCfdiMutation, batchContabilizarMutation, batchDeleteMutation,
     verifySatMutation, verifySatBatchMutation, satBatchAlert, dismissSatBatchAlert,
@@ -188,9 +186,8 @@ export function useAddCfdiManager() {
     openXmlViewer: (cfdi: CfdiDocument) => setXmlViewerCfdi(cfdi),
     handleCopyUuid,
     handleDownloadSelectedXml: () => { if (xmlViewerCfdi) void downloadCfdiXmlFile(xmlViewerCfdi, toast); },
-    previewMovements, filteredCfdis, sortedCfdis, filteredTotals, toggleSelectAll, toggleSelectOne,
+    previewMovements, toggleSelectAll, toggleSelectOne,
     handleExportCsv, handleExportZipSelected, handleSimulateSubmit, onSoapDownloadSuccess, batchProgress,
-    batchGroupingMode, setBatchGroupingMode, batchSegmentId, setBatchSegmentId, businessSegments,
-    scopedCfdis, emitidosCount, recibidosCount
+    batchGroupingMode, setBatchGroupingMode, batchSegmentId, setBatchSegmentId, businessSegments
   };
 }

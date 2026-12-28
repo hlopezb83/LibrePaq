@@ -4,6 +4,7 @@ import { LibreCargaPdfButton } from '../../../components/LibreCargaPdfButton';
 import { CfdiFacturaTab } from './CfdiFacturaTab';
 import { CfdiPolizaTab } from './CfdiPolizaTab';
 import { CfdiXmlTab } from './CfdiXmlTab';
+import { RepSustituto } from '../RepSustituto';
 import type { useInspectorCfdi } from './CfdiInvoicePreviewModal';
 import type { PreviewTabId } from './CfdiInvoicePreviewModal';
 import { c150, c24, c35 } from '../../../components/ui/cls';
@@ -117,7 +118,7 @@ export function InspectorCfdiContenido(estado: ReturnType<typeof useInspectorCfd
             icon={<Printer className="w-3.5 h-3.5" aria-hidden="true" />}
           />
 
-          {!effectiveCfdi.polizaId && onContabilizar && (
+          {!effectiveCfdi.polizaId && !effectiveCfdi.repSustituto && onContabilizar && (
             <Button
               variant="primary"
               size="sm"
@@ -153,6 +154,7 @@ export function InspectorCfdiContenido(estado: ReturnType<typeof useInspectorCfd
     >
       {effectiveCfdi && activeTab === 'FACTURA' && (
         <div role="tabpanel" id="cfdi-prev-panel-FACTURA" aria-labelledby="cfdi-prev-tab-FACTURA">
+          <RepSustituto row={effectiveCfdi} detail bankReview={!!estado.bankTab} onOpen={onClose} />
           <CfdiFacturaTab
             cfdi={effectiveCfdi}
             tipoLabel={tipoLabel}

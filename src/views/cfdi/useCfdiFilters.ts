@@ -31,20 +31,26 @@ export function useCfdiFilters(
   const [sortField, setSortField] = useState<CfdiSortField | null>(null);
   const [sortDir, setSortDir] = useState<CfdiSortDir>('desc');
 
+  const hasSecondaryFilters = tipoFilter !== 'ALL' || metodoFilter !== 'ALL' ||
+    statusSatFilter !== 'ALL' || formaPagoFilter !== 'ALL' || searchQuery.trim().length > 0;
+  const resetFilters = useCallback(() => {
+    setSearchQuery('');
+    setTab('ALL');
+    setTipoFilter('ALL');
+    setStatusSatFilter('ALL');
+    setMetodoFilter('ALL');
+    setFormaPagoFilter('ALL');
+  }, []);
+
   const resolvedCompanyKey = activeCompanyId ?? (cfdis[0]?.companyId || undefined);
   const prevCompanyIdRef = useRef<string | undefined>(resolvedCompanyKey);
   useEffect(() => {
     if (resolvedCompanyKey === undefined) return;
     if (prevCompanyIdRef.current !== undefined && prevCompanyIdRef.current !== resolvedCompanyKey) {
-      setSearchQuery('');
-      setTab('ALL');
-      setTipoFilter('ALL');
-      setStatusSatFilter('ALL');
-      setMetodoFilter('ALL');
-      setFormaPagoFilter('ALL');
+      resetFilters();
     }
     prevCompanyIdRef.current = resolvedCompanyKey;
-  }, [resolvedCompanyKey]);
+  }, [resolvedCompanyKey, resetFilters]);
 
   const toggleSort = useCallback(
     (field: CfdiSortField) => {
@@ -134,6 +140,9 @@ export function useCfdiFilters(
   return {
     pendingCfdis,
     filters: {
+      hasSecondaryFilters,
+      hasActiveFilters: tab !== 'ALL' || hasSecondaryFilters,
+      resetFilters,
       tab,
       setTab,
       tipoFilter,

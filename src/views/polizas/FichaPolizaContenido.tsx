@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { IconButton, SectionCard, StatusBadge } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
@@ -21,6 +22,7 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
   } = estado;
 
   const pending = pol.movements.filter(m => m.accountCode === '999-99-999').length;
+  const [check,refresh] = useState(0);
   return (
     <SectionCard
       as="div"
@@ -86,18 +88,26 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
           )}
           {(() => {
             const st = pol.reviewStatus ?? 'APROBADA';
-            if (pol.origin === 'ADD_AUTO' && st === 'APROBADA' && (!pol.approvedBy || !pol.approvedAt)) {
-              return <div className="inline-flex flex-wrap items-center gap-1.5 text-xs text-amber-950">
-                <StatusBadge tone="amber">Constancia pendiente en el registro original</StatusBadge>
-                <span>Figura como aprobada. {!pol.approvedBy && !pol.approvedAt ? 'Faltan el responsable y la fecha.' :
-                  !pol.approvedBy ? 'Falta el responsable.' : 'Falta la fecha.'} Consultar con Contabilidad.</span>
-                {!isReadOnlyClient && !isUpdatingReview && !isDeleting && !isReversing &&
-                  <RatificacionAdd pol={pol} locked={isPeriodLocked} />}
+            if (pol.origin === 'ADD_AUTO' && st === 'APROBADA' && (!pol.approvedBy?.trim() || !pol.approvedAt)) {
+              return <div className="basis-full space-y-1 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5 text-amber-950">
+                  <strong>Aprobación histórica</strong>
+                  <StatusBadge tone="amber">{isExpanded ? 'Datos incompletos' : 'Constancia pendiente en el registro original'}</StatusBadge>
+                  <span>Figura como aprobada. {!pol.approvedBy?.trim() && !pol.approvedAt ? 'Faltan el responsable y la fecha.' :
+                    !pol.approvedBy?.trim() ? 'Falta el responsable.' : 'Falta la fecha.'}</span>
+                </div>
+                {!isReadOnlyClient && !isUpdatingReview && !isDeleting && !isReversing && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-slate-800">
+                    <strong>Ratificación de esta versión</strong>
+                    <RatificacionAdd key={check} pol={pol} locked={isPeriodLocked} consult={isExactMatch && isExpanded} />
+                  </div>
+                )}
               </div>;
             }
             const tone = st === 'BORRADOR' ? 'amber' : st === 'REVISADA' ? 'blue' : 'emerald';
             const label = st === 'BORRADOR' ? 'Borrador' : st === 'REVISADA' ? 'Revisada' : 'Aprobada';
-            return <StatusBadge tone={tone}>{label}</StatusBadge>;
+            return <StatusBadge tone={tone}>{label}{pol.origin === 'ADD_AUTO' && st === 'APROBADA' &&
+              ' · Con responsable y fecha'}</StatusBadge>;
           })()}
           <ComprobantesDeAsiento estado={estado} />
         </div>
@@ -163,7 +173,8 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
 
       {isExpanded && (
         <div id={`poliza-movements-${pol.id}`}>
-          {!isReadOnlyClient && <CruceDePoliza pol={pol} manual={!isExactMatch} />}
+          {!isReadOnlyClient && <CruceDePoliza pol={pol} manual={!isExactMatch}
+            onRefresh={() => refresh(value => value + 1)} />}
           <PolizaCardMovementsTable
             pol={pol}
             businessSegments={businessSegments}

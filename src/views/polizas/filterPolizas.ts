@@ -31,8 +31,8 @@ export function collectPolizaUniqueUuids(pol: Poliza): string[] {
   return Array.from(
     new Set(
       [
-        ...(pol.cfdiUuids || []),
         ...(pol.cfdiUuid ? [pol.cfdiUuid] : []),
+          ...(pol.cfdiUuids || []),
         ...pol.movements.map((mv) => mv.cfdiUuid || '')
       ]
         .map((u) => u.trim().toUpperCase())

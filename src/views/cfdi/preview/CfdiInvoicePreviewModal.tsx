@@ -114,7 +114,7 @@ export function useInspectorCfdi({
   );
 
   const { autoPlan, projectionError } = useMemo(() => {
-    if (!effectiveCfdi || !accounts || accounts.length === 0) return { autoPlan: null };
+    if (!effectiveCfdi || effectiveCfdi.repSustituto || !accounts || accounts.length === 0) return { autoPlan: null };
     try {
       return { autoPlan: buildAddPosting(effectiveCfdi, accounts, {}, pilot) };
     } catch (error) {

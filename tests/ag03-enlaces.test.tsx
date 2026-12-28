@@ -5,6 +5,7 @@ import { localApiClient } from '../src/lib/api-client';
 import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
 import * as inbox from '../src/lib/librecarga/recepcion-bancaria';
 import * as review from '../src/lib/bank-review';
+import * as impact from '../src/lib/aviso-cruces';
 import { EnlacePolizaCfdi } from '../src/views/cfdi/EnlacePolizaCfdi';
 import { DocumentoBancario } from '../src/views/librecarga/DocumentoBancario';
 import { CruceDePoliza } from '../src/views/polizas/CruceDePoliza';
@@ -63,6 +64,9 @@ test('Consulta explícita de cruce y constancias, sin atribuir una aprobación p
   const reviewSpy=spyOn(review,'reviewAccess').mockResolvedValue({bank:true,review:true,legacy:false});
   const spies=[
     reviewSpy,spyOn(session,'useOptionalCompany').mockReturnValue(ctx),
+    spyOn(impact,'consultarCruces').mockImplementation(async ({company,journal})=>({
+      status:'verified',company,journal,individual:mode==='empty'?0:1,grouped:0,otherJournals:0,revision:'a'.repeat(64)
+    })),
     spyOn(review,'checkReviewMode').mockReturnValue(true),
     spyOn(inbox,'receivedLines').mockResolvedValue(source),
     spyOn(inbox,'receivedStatements').mockResolvedValue([[receipt]]),

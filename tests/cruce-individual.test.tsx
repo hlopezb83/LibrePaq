@@ -15,6 +15,7 @@ import { localApiClient } from '../src/lib/api-client';
 import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
 import * as inbox from '../src/lib/librecarga/recepcion-bancaria';
 import * as review from '../src/lib/bank-review';
+import * as impact from '../src/lib/aviso-cruces';
 import { focusedMatch, parseBankTarget, bankTargetSearch } from '../src/lib/consulta-bancaria';
 import { CruceDePoliza } from '../src/views/polizas/CruceDePoliza';
 import { ConsultaEstado } from '../src/views/fiscal-bancos/ConsultaEstado';
@@ -55,7 +56,11 @@ test('La póliza exacta enfoca su concepto y permite revisar el cruce autorizado
   const model = screenState(manager.usePolizasManager);
   const linked = {id:entry.id,year:scope.year,period:scope.month,companyId:scope.company};
   const ctx = company();
+  const verified = {status:'verified' as const,company:scope.company,journal:entry.id,individual:1,
+    grouped:0,otherJournals:0,revision:'a'.repeat(64)};
+  const check = spyOn(impact,'consultarCruces').mockResolvedValue(verified);
   const spies = [
+    check,
     spyOn(manager,'usePolizasManager').mockReturnValue({...model,linked,polizas:[journal],filteredPolizas:[journal],
       isLoading:false,isError:false,searchQuery:'EGRESO #9'}),
     spyOn(session,'useOptionalCompany').mockReturnValue(ctx),
@@ -100,6 +105,7 @@ test('La póliza exacta enfoca su concepto y permite revisar el cruce autorizado
       expect(p.root.querySelector('input[type=search]')).not.toBeNull();
       const bank=journal.movements[1]!;
       const split={...journal,movements:[...journal.movements,{...bank,id:'second'}]};
+      check.mockResolvedValue({...verified,individual:2});
       const other={...posted.statementLines[0]!,id:'other',matchedMovementId:'second',cargoBanco:12};
       const both={...posted,statementLines:[...posted.statementLines,other],bookMovements:[
         ...posted.bookMovements,{...posted.bookMovements[0]!,movementId:'second',abonoContable:12}]};

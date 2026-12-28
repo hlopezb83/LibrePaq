@@ -77,6 +77,7 @@ export function updatePolizaTransaction(
   polizaId: string,
   input: {
     tipo?: PolizaType;
+    preserveUnlinkedCfdi?: boolean;
     fecha?: string;
     periodo?: number | null;
     concepto: string;
@@ -172,7 +173,7 @@ export function updatePolizaTransaction(
         'ACCOUNT_NOT_FOUND',
         `Cuenta inválida: ${m.accountId}`
       );
-      const movUuid = m.cfdiUuid?.trim().toUpperCase() || cfdiUuid || null;
+      const movUuid = input.preserveUnlinkedCfdi && m.cfdiUuid === null ? null : m.cfdiUuid?.trim().toUpperCase() || cfdiUuid || null;
       insertMovementRow(
         `${polizaId}_m${idx + 1}_${Date.now().toString(36)}`, polizaId, acc, m,
         `${tipo.slice(0, 1)}-${nextFolio}`, input.concepto, movUuid, idx + 1

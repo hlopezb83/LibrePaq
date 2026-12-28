@@ -1,4 +1,5 @@
 import { db } from '../connection';
+import { assertRepLinks } from './rep-sustitutos';
 
 export function reconcileRemovedPolizaCfdisTx(
   dbConn: typeof db,
@@ -37,6 +38,7 @@ export function syncPolizaCfdisTx(
   prevUuids: ReadonlyArray<string>,
   nextUuids: ReadonlyArray<string>
 ): void {
+  assertRepLinks(companyId, polizaId, nextUuids, dbConn);
   const nextSet = new Set(nextUuids);
   const removed = prevUuids.filter((u) => !nextSet.has(u));
   dbConn.prepare('DELETE FROM poliza_cfdis WHERE poliza_id = ?').run(polizaId);

@@ -108,6 +108,7 @@ test('Conserva las rutas, métodos y orden de registro de los siete módulos de 
     ],
     [
       "GET /polizas",
+      "GET /polizas/:id/bank-impact",
       "POST /polizas",
       "PUT /polizas/:id",
       "DELETE /polizas/:id",

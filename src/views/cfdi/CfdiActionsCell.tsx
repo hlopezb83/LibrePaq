@@ -110,7 +110,7 @@ function CfdiActionsCellBase({
 
   return (
     <div className="flex items-center justify-end gap-1 whitespace-nowrap">
-      {!row.polizaId && (
+      {!row.polizaId && !row.repSustituto && (
         <Button
           variant="primary"
           size="sm"

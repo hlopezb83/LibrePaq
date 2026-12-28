@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { accountingRulesClient } from '../../lib/accounting-rules-client';
 import { resolveMatchingAccountingRule } from '../../shared/engine/auto-poliza.engine';
-import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
+import { isCfdiPendingForPoliza } from '../../lib/services/cfdi-filter';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
 import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
 import type { BusinessSegment, CfdiDocument } from '../../shared/types';
@@ -56,9 +56,8 @@ export function usePrevioLote({
   });
 
   const stats = useMemo(() => {
-    const eligiblePending = selectedCfdis.filter(
-      (c) => !c.polizaId && c.statusSat !== 'CANCELADO' && c.tipoComprobante !== 'T' && !isZeroNetCfdi(c)
-    );
+    const eligiblePending = selectedCfdis.filter(isCfdiPendingForPoliza);
+    const replacedCount = selectedCfdis.filter(c => c.repSustituto && !c.polizaId && c.statusSat !== 'CANCELADO').length;
     const alreadyPostedCount = selectedCfdis.filter((c) => Boolean(c.polizaId)).length;
     const cancelledCount = selectedCfdis.filter((c) => !c.polizaId && c.statusSat === 'CANCELADO').length;
     const excludedOtherCount =
@@ -81,6 +80,7 @@ export function usePrevioLote({
       pendingCount: eligiblePending.length,
       alreadyPostedCount,
       cancelledCount,
+      replacedCount,
       excludedOtherCount,
       matchedRuleCount,
       defaultMappingCount,

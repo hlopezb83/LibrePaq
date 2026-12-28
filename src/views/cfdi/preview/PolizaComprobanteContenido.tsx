@@ -1,4 +1,5 @@
 import { ConsultaEnLibros } from './ConsultaEnLibros';
+import { RepSustituto } from '../RepSustituto';
 import { pendingClassification } from '../../fiscal-bancos/evidenciaBancaria';
 import { CheckCircle2, ExternalLink, Scale } from 'lucide-react';
 import { AlertBanner, Button, EmptyState, SectionCard, StatusBadge, TableShell } from '../../../components/ui';
@@ -14,6 +15,7 @@ export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaCo
     showEstimatedNotice, handleOpenPolizaInBooks
   } = estado;
 
+  if (cfdi.repSustituto && !cfdi.polizaId) return <RepSustituto row={cfdi} detail bankReview={estado.bankReview} onOpen={onClose} />;
   if (cfdi.polizaId && isLoadingSavedPoliza) return <p role="status" className="p-4 text-sm">
     Consultando {cfdi.polizaFolio || 'póliza vinculada'}…
   </p>;
@@ -25,6 +27,7 @@ export function PolizaComprobanteContenido(estado: ReturnType<typeof usePolizaCo
 
   return (
     <SectionCard as="div" bodyClassName="mt-0! space-y-4">
+      <RepSustituto row={cfdi} detail bankReview={estado.bankReview} onOpen={onClose} />
       {estado.bankReview && <p className="font-medium text-blue-900">Consulta bancaria · Solo lectura</p>}
       {savedPoliza?.origin === 'ADD_AUTO' && (savedPoliza.reviewStatus ?? 'APROBADA') === 'APROBADA'
         && (!savedPoliza.approvedBy || !savedPoliza.approvedAt) &&

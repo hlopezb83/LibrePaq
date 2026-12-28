@@ -6,6 +6,7 @@ import { CfdiDropzoneBar } from './cfdi/CfdiDropzoneBar';
 import { CfdiFilterBar } from './cfdi/CfdiFilterBar';
 import { CfdiTable } from './cfdi/CfdiTable';
 import { toFriendlyErrorMessage } from '../lib/friendly-error';
+import { MESES_SAT } from '../shared/sat-constants';
 import type { useVistaBoveda } from './AddCfdiView';
 import { DialogosDeComprobantes } from './DialogosDeComprobantes';
 
@@ -33,7 +34,8 @@ export function VistaBoveda(estado: ReturnType<typeof useVistaBoveda>) {
   const index = estado.vaultIndex;
   const total = index ? (periodScope === 'ALL' ? index.year : index.month) : scopedCfdis.length;
   const matches = index?.ids.length ?? filteredCfdis.length;
-  const pending = index?.pending ?? pendingCfdis.map(c => c.id);
+  const replaced = new Set(estado.cfdis.filter(c => c.repSustituto).map(c => c.id));
+  const pending = index?.pending.filter(id => !replaced.has(id)) ?? pendingCfdis.map(c => c.id);
 
   return (
     <div className="space-y-4">
@@ -97,6 +99,17 @@ export function VistaBoveda(estado: ReturnType<typeof useVistaBoveda>) {
         isReadOnlyClient={isReadOnlyClient}
       />
 
+      {estado.consultaPago.soloConsulta && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">
+          <p role="status">
+            <strong>{MESES_SAT[currentPeriod - 1]?.nombre} {currentYear} · Solo consulta.</strong>{' '}
+            Para editar, cambia el periodo activo en la barra superior.
+          </p>
+          <Button variant="secondary" size="sm" onClick={() => setPeriodScope('CURRENT')}>
+            Volver al periodo activo P{String(estado.consultaPago.activePeriod).padStart(2, '0')}
+          </Button>
+        </div>
+      )}
       <CfdiFilterBar
         periodScope={periodScope} setPeriodScope={setPeriodScope}
         currentPeriod={currentPeriod} currentYear={currentYear}
@@ -134,6 +147,7 @@ export function VistaBoveda(estado: ReturnType<typeof useVistaBoveda>) {
             copiedUuid={copiedUuid}
             handleCopyUuid={handleCopyUuid}
             onPreviewInvoice={(cfdi) => setPreviewInvoiceCfdi(cfdi)}
+            verMesPago={estado.consultaPago.verMesPago}
             onOpenContabilizarModal={openContabilizarModal}
             onOpenXmlViewer={openXmlViewer}
             onVerifySat={(id) => verifySatMutation.mutate(id)}
