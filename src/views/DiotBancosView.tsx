@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useOptionalCompany } from '../context/CompanyContext';
-import { reviewAccess } from '../lib/bank-review';
-import { checkReviewMode } from '../lib/bank-review';
+import { checkReviewMode, reviewAccess } from '../lib/bank-review';
+import { showBridge } from '../lib/librecarga/configuracion';
 import { useUIModal } from '../context/UIModalContext';
 import { PARTNER_ALLOWED_FISCAL_TABS, type FiscalBancosTabId } from './fiscal-bancos/FiscalBancosTabBar';
 import { useDiotBancosManager } from './fiscal-bancos/useDiotBancosManager';
@@ -64,6 +64,9 @@ export function useVistaFiscal() {
   } = useDiotBancosManager();
 
   const session = useOptionalCompany();
+  const ready = !!session && !session.isLoading && !session.isRoleResolving && session.activeCompany?.id === activeCompanyId;
+  const supportBank = ready && !!session.actorId && session.isReadOnlySupportMode && !session.isReadOnlyClient;
+  const returnToReceipt = ready && showBridge(session.activeCompany, session.effectiveCompanyRole, session.isReadOnlySupportMode || isReadOnlyClient);
   const access = useQuery({
     queryKey: ['erp27-access', activeCompanyId, session?.actorId, session?.effectiveCompanyRole],
     queryFn: () => reviewAccess(activeCompanyId),
@@ -107,6 +110,7 @@ export function useVistaFiscal() {
     handleCsvFile, handleCsvUpload, handleDownloadDiotTxt, handleExportDiotCsv, reconFormula,
     handleAddBankLineSubmit, setIsActiveTabDirty, pendingTab, setPendingTab, safeActiveTab, preview, showBankPreview,
     verifyMode: checkReviewMode(), permissions, reviewActor: session?.actorId, accessError: access.isError,
+    supportBank, returnToReceipt,
     handleSelectTab
   };
 }

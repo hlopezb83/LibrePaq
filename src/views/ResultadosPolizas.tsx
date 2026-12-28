@@ -130,7 +130,7 @@ export function ResultadosPolizas({ m, openLedger, handlePrintPdf }: Props) {
               : MESES_SAT.find((mes) => mes.periodo === pol.periodo)?.nombre || `Periodo ${pol.periodo}`;
           const periodCount = m.summary?.periods[pol.periodo] ?? periodCounts.get(pol.periodo) ?? 0;
           const isExpanded = !!m.linked || !m.compactMode || Boolean(m.expandedIds[pol.id]);
-          const isExactMatch =
+          const isExactMatch = m.linked?.id === pol.id ||
             Boolean(m.searchQuery.trim()) &&
             (String(pol.folio) === m.searchQuery.trim() ||
               `${pol.tipo} #${pol.folio}`.toLowerCase() === m.searchQuery.trim().toLowerCase());

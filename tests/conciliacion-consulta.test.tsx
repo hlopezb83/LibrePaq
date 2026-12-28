@@ -1,5 +1,6 @@
 import { expect, spyOn, test } from 'bun:test';
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
+import * as companyContext from '../src/context/CompanyContext';
 import { localApiClient } from '../src/lib/api-client';
 import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
 import * as inbox from '../src/lib/librecarga/recepcion-bancaria';
@@ -28,7 +29,7 @@ test('Del acuse al auxiliar en consulta sin cambiar febrero, sin altas, con bús
   const view = (bank: boolean) => <RouterContextProvider router={router}>
     <VistaFiscal {...model} verifyMode activeCompanyId={scope.company} currentYear={2026} currentPeriod={2}
       localBank={raw} safeActiveTab="CONCILIACION" permissions={{bank,review:false,legacy:false}}
-      isPartnerPortal={false} reviewActor={scope.actor} isReadOnlyClient={false} />
+      isPartnerPortal={false} reviewActor={scope.actor} isReadOnlyClient={false} returnToReceipt />
   </RouterContextProvider>;
   const list = spyOn(inbox, 'receivedStatements').mockResolvedValue([[receipt]]);
   const lines = spyOn(files, 'statementLines').mockResolvedValue(source);
@@ -43,6 +44,7 @@ test('Del acuse al auxiliar en consulta sin cambiar febrero, sin altas, con bús
     await conPantalla(async p => {
       await p.render(view(false));
       await visible(p, 'No se pudo validar');
+      expect(p.root.querySelector('a[href*="mesBanco"]')).toBeNull();
       expect(list).not.toHaveBeenCalled();
       await p.render(view(true));
       await visible(p, 'Servicios Litoral');
@@ -106,5 +108,100 @@ test('Del acuse al auxiliar en consulta sin cambiar febrero, sin altas, con bús
     });
   } finally {
     for (const spy of [...spies, pdf, lines, list]) spy.mockRestore();
+  }
+});
+
+test('La lectura de soporte requiere una sesión resuelta de la empresa activa y excluye al cliente de lectura', () => {
+  const session = spyOn(companyContext,'useOptionalCompany');
+  try {
+    const state = (patch: Partial<ReturnType<typeof companyContext.useCompany>>) => {
+      session.mockImplementation(() => ({
+        ...companyContext.useCompany(), isReadOnlySupportMode:true, actorId:'soporte',
+        effectiveCompanyRole:'CLIENTE_LECTURA', ...patch,
+      }));
+      return screenState(useVistaFiscal);
+    };
+    expect(state({})).toMatchObject({supportBank:true,returnToReceipt:false});
+    for (const patch of [{isReadOnlyClient:true},{isReadOnlySupportMode:false},{isLoading:true},
+      {actorId:''},{isRoleResolving:true},{activeCompany:null}]) {
+      expect(state(patch).supportBank).toBe(false);
+    }
+  } finally { session.mockRestore(); }
+});
+
+test('Modo Soporte consulta solo la línea del auxiliar, sin acuse, PDF ni acciones de escritura', async () => {
+  const model = screenState(useVistaFiscal);
+  const router = createRouter({routeTree:createRootRoute(),history:createMemoryHistory({initialEntries:['/']})});
+  const base = bankTargetSearch(scope, receipt, receipt.bankId).consultaBanco;
+  const raw = (extra: object) => 'v1:' + JSON.stringify({ ...JSON.parse(base.slice(3)), ...extra });
+  const view = (target: string, actor = scope.actor, support = true) => <RouterContextProvider router={router}>
+    <VistaFiscal {...model} verifyMode activeCompanyId={scope.company} currentYear={2026} currentPeriod={2}
+      localBank={target} safeActiveTab="CONCILIACION" permissions={undefined}
+      isPartnerPortal={false} reviewActor={actor} isReadOnlyClient supportBank={support} />
+  </RouterContextProvider>;
+  const line = data.statementLines[2]!;
+  const link = raw({line:line.id});
+  const account = {...data.account, bankSourceId:receipt.bankId, bankEligibility:'verified' as const};
+  const statement = {...data, account};
+  const ledger = [localApiClient, supabaseCloudApi].map(api => spyOn(api, 'getBankReconciliation').mockResolvedValue(statement));
+  const list = spyOn(inbox,'receivedStatements').mockResolvedValue([[receipt]]);
+  const lines = spyOn(files,'statementLines').mockResolvedValue(source);
+  const pdf = spyOn(files,'statementPdf').mockRejectedValue(Error('Nunca se solicita el PDF'));
+  try {
+    await conPantalla(async p => {
+      await p.render(view(raw({company:'otra', line:line.id})));
+      await visible(p,'empresa de origen');
+      await p.render(view(base));
+      await visible(p,'Modo Soporte');
+      await p.render(view(link, ''));
+      await p.render(view(link, scope.actor, false));
+      await visible(p,'No se pudo validar');
+      for (const api of ledger) expect(api).not.toHaveBeenCalled();
+      await p.render(view(link));
+      await visible(p,'Sin Conciliar');
+      expect(ledger.flatMap(api => api.mock.calls)).toEqual([[scope.company, scope.account, scope.year, scope.month]]);
+      expect(p.root.textContent).toContain('Periodo activo febrero de 2026');
+      expect(p.root.textContent).toContain('Auxiliar 102-01-005 · MXN');
+      expect(p.root.textContent).toContain('cuenta autorizada del despacho');
+      expect(p.root.querySelectorAll('tbody tr')).toHaveLength(1);
+      expect(p.root.querySelector('tbody .select-all')?.textContent).toBe(line.referencia);
+      expect(p.root.querySelector('a[href*="mesBanco"], button, input')).toBeNull();
+      expect(p.root.textContent).not.toContain('Volver al acuse');
+      expect(p.root.textContent).toContain('Volver al periodo activo');
+      for (const altered of [
+        {...statement, account:{...account, bankSourceId:crypto.randomUUID()}},
+        {...statement, account:{...account, bankValidFrom:'2026-11-01'}},
+        {...statement, account:{...account, companyId:'otra'}},
+        {...statement, periodo:9},
+        {...statement, statementLines:[line, line]},
+        {...statement, statementLines:[{...line, accountId:'ajena'}]},
+        {...statement, statementLines:[{...line, currency:'USD' as const}]},
+        {...statement, statementLines:[{...line, fecha:'2026-09-30'}]},
+      ]) {
+        await p.render(view(base));
+        for (const spy of ledger) spy.mockResolvedValue(altered);
+        await p.render(view(link));
+        await visible(p,'No se pudo confirmar el movimiento');
+        expect(p.root.querySelector('table')).toBeNull();
+      }
+      for (const spy of ledger) spy.mockResolvedValue(statement);
+      const cruce = raw({cruce:{line:line.id, movement:'mov1'}});
+      await p.render(view(cruce));
+      await visible(p,'No se pudo confirmar el movimiento');
+      expect(p.root.querySelector('table')).toBeNull();
+      await p.render(view(base));
+      for (const spy of ledger) spy.mockResolvedValue({...statement,statementLines:[{...line,matchedMovementId:'mov1',matchedPolizaFolio:'INGRESO-5'}]});
+      await p.render(view(cruce));
+      await visible(p,'Conciliado (INGRESO-5)');
+      expect(p.root.querySelector('button, input')).toBeNull();
+      await p.render(view(base));
+      for (const spy of ledger) spy.mockRejectedValue(Error('Datos privados'));
+      await p.render(view(link));
+      await visible(p,'No se pudo confirmar el movimiento');
+      expect(p.root.textContent).not.toContain('Datos privados');
+      for (const spy of [list, lines, pdf]) expect(spy).not.toHaveBeenCalled();
+    });
+  } finally {
+    for (const spy of [...ledger, list, lines, pdf]) spy.mockRestore();
   }
 });
