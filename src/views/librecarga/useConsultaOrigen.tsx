@@ -11,16 +11,17 @@ export function useConsultaOrigen(company: Company, bankActor: string | false | 
   const [receipt] = useState(() => {
     const params = router?.state.location.search;
     return params?.empresaBanco === company.id && params.mesBanco && Number(params.mesBanco.slice(0, 4)) < 9999
-      ? { month: params.mesBanco, id: params.acuse, bank: params.cuentaOrigen } : undefined;
+      ? { month: params.mesBanco, id: params.acuse, bank: params.cuentaOrigen, version: params.versionAcuse } : undefined;
   });
   const [bankMonth, setBankMonth] = useState(receipt?.month);
   const bankPanel = bankActor && <RecepcionBancaria
-        initialMonth={bankMonth} focusReceipt={receipt?.month === bankMonth ? receipt?.id : undefined}
+        initialMonth={bankMonth} focusVersion={receipt?.version} focusReceipt={receipt?.month === bankMonth ? receipt?.id : undefined}
         originBank={receipt?.bank} readOnly={!!receipt?.bank}
         remember={(mesBanco, acuse) => {
           setBankMonth(mesBanco);
           if (router) void router.navigate({ to: '/integraciones/librecarga', replace: true, resetScroll: false,
-            search: { empresaBanco: company.id, mesBanco, acuse, cuentaOrigen: receipt?.bank } });
+            search: { empresaBanco: company.id, mesBanco, acuse, cuentaOrigen: receipt?.bank,
+              versionAcuse: acuse && acuse === receipt?.id ? receipt.version : undefined } });
         }}
         scope={{ company: company.id, actor: bankActor, year: company.currentYear, month: company.currentPeriod }}
         configure={receipt?.bank ? undefined : configure} />;

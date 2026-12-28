@@ -77,7 +77,7 @@ export async function fetchVerifiedMovementsForCompany(
     for (const row of readRows(data ?? [])) {
       const pol = readJoinedPeriod(row.polizas, companyId);
       const id = readRowId(row.id);
-      if (!chunk.includes(id)) throw Error('Movimiento ajeno a la consulta bancaria.');
+      if (result.has(id) || !chunk.includes(id)) throw Error('Movimiento ajeno a la consulta bancaria.');
       result.set(id, {
         id,
         polizaId: readRowId(row.poliza_id),

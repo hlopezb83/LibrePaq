@@ -98,6 +98,7 @@ export interface CfdiDocument {
   usoCfdi: string;
   uuidRelacionado?: string | null;
   statusSat: 'VIGENTE' | 'CANCELADO';
+  sinEstadoSat?: boolean;
   validacionEfos?: string | null;
   esCancelable?: string | null;
   estatusCancelacion?: string | null;

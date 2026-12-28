@@ -4,6 +4,7 @@ import * as companyContext from '../src/context/CompanyContext';
 import { localApiClient } from '../src/lib/api-client';
 import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
 import * as inbox from '../src/lib/librecarga/recepcion-bancaria';
+import * as verificacion from '../src/lib/supabase/supabase-bank-validation';
 import * as files from '../src/lib/librecarga/estados';
 import { bankTargetSearch } from '../src/lib/consulta-bancaria';
 import { VistaFiscal } from '../src/views/VistaFiscal';
@@ -147,6 +148,7 @@ test('Modo Soporte consulta solo la línea del auxiliar, sin acuse, PDF ni accio
   const ledger = [localApiClient, supabaseCloudApi].map(api => spyOn(api, 'getBankReconciliation').mockResolvedValue(statement));
   const list = spyOn(inbox,'receivedStatements').mockResolvedValue([[receipt]]);
   const lines = spyOn(files,'statementLines').mockResolvedValue(source);
+  const verify = spyOn(verificacion, 'fetchVerifiedMovementsForCompany').mockResolvedValue(new Map());
   const pdf = spyOn(files,'statementPdf').mockRejectedValue(Error('Nunca se solicita el PDF'));
   try {
     await conPantalla(async p => {
@@ -224,6 +226,6 @@ test('Modo Soporte consulta solo la línea del auxiliar, sin acuse, PDF ni accio
       for (const spy of [list, lines, pdf]) expect(spy).not.toHaveBeenCalled();
     });
   } finally {
-    for (const spy of [...ledger, list, lines, pdf]) spy.mockRestore();
+    for (const spy of [...ledger, list, lines, pdf, verify]) spy.mockRestore();
   }
 });

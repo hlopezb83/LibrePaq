@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { AlertBanner, LoadingState } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
-import { focusedMatch, type BankTarget } from '../../lib/consulta-bancaria';
+import { cruceDeAuxiliar } from '../../lib/cruce-entre-meses';
+import type { BankTarget } from '../../lib/consulta-bancaria';
 import { bankEligible } from '../../shared/bank-registry';
 import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 import { parseCalendarDate } from '../../shared/date-utils';
@@ -29,12 +30,13 @@ export function MovimientoSoporte({ target, actor }: { target: BankTarget; actor
           data.ejercicio !== year || data.periodo !== month || line.companyId !== company || line.accountId !== account ||
           line.ejercicio !== year || line.periodo !== month || (line.currency && line.currency !== data.account.currency) ||
           (cruce && line.matchedMovementId !== cruce.movement) ||
-          (originBank && data.account.bankSourceId !== originBank && !localOnly) ||
-          (localOnly && cruce && !focusedMatch(data, cruce))) return null;
+          (originBank && data.account.bankSourceId !== originBank && !localOnly)) return null;
       const day = line.fecha.slice(0, 10);
       const date = parseCalendarDate(day);
       if (date.isoDate !== day || date.year !== year || date.month !== month || !bankEligible(data.account, day)) return null;
-      return { ...data, statementLines: lines, bookMovements: [], localOnly };
+      const verified = localOnly && cruce ? await cruceDeAuxiliar(target, data, signal) : { statementLines: lines };
+      if (!verified) return null;
+      return { ...data, statementLines: verified.statementLines, bookMovements: [], localOnly };
     },
   });
   return <>

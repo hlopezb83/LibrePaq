@@ -22,6 +22,7 @@ export const rootSearchSchema = z.object({
 });
 
 export const addSearchSchema = z.object({
+  uuid: z.guid().optional(),
   sat: optionalSearchString,
   openSat: optionalSearchString,
   companyId: optionalSearchString
@@ -80,4 +81,5 @@ export const libreCargaSearchSchema = z.object({
   mesBanco: z.string().regex(/^(?!9999)(19\d\d|[2-9]\d\d\d)-(0[1-9]|1[0-2])$/).optional().catch(undefined),
   cuentaOrigen: z.guid().optional(),
   acuse: z.guid().optional(),
+  versionAcuse: z.int().positive().optional(),
 });

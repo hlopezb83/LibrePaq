@@ -184,16 +184,17 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
 }
 export function LibreCargaView() {
   const { hasAdminAccess, loading } = useAuth();
-  const { empresaBanco: origin, mesBanco, cuentaOrigen, acuse } = useSearch({ from: '/integraciones/librecarga' });
+  const { empresaBanco: origin, mesBanco, cuentaOrigen, acuse, versionAcuse } = useSearch({ from: '/integraciones/librecarga' });
   const { activeCompany, effectiveCompanyRole, isRoleResolving, isLoading, isReadOnlySupportMode, isReadOnlyClient } =
     useCompany();
   if (loading || isLoading || isRoleResolving) return <LoadingState title='Verificando empresa y permisos…' />;
   if (hasAdminAccess || !activeCompany || !showBridge(activeCompany, effectiveCompanyRole, isReadOnlySupportMode || isReadOnlyClient)) {
     return <p role='status' className='rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-700'>Esta integración no está disponible para la empresa seleccionada.</p>;
   }
-  if ((origin || mesBanco || cuentaOrigen || acuse) && (origin !== activeCompany.id || !mesBanco)) return <p role="alert" className={c3}>
-    La empresa activa no corresponde al enlace bancario. Selecciona la empresa de origen y vuelve a abrir el enlace.
+  const incomplete = !!versionAcuse && (!origin || !mesBanco || !cuentaOrigen || !acuse);
+  if (incomplete || ((origin || mesBanco || cuentaOrigen || acuse) && (origin !== activeCompany.id || !mesBanco))) return <p role="alert" className={c3}>
+    {incomplete ? 'Enlace bancario incompleto.' : 'La empresa activa no corresponde al enlace bancario. Selecciona la empresa de origen y vuelve a abrir el enlace.'}
     {' '}<Link to="/integraciones/librecarga" search={{}} className={getButtonClasses('secondary', 'sm', 'ml-2')}>Salir de la consulta</Link>
   </p>;
-  return <Workspace key={JSON.stringify([activeCompany.id, cuentaOrigen])} company={activeCompany} manage={canManageLibreCarga(effectiveCompanyRole)} />;
+  return <Workspace key={JSON.stringify([activeCompany.id, cuentaOrigen, versionAcuse, versionAcuse && mesBanco, versionAcuse && acuse])} company={activeCompany} manage={canManageLibreCarga(effectiveCompanyRole)} />;
 }

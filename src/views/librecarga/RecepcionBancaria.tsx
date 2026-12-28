@@ -8,7 +8,7 @@ import { DocumentoBancario, totalMovimientos } from './DocumentoBancario';
 import { c1, c121 } from '../../components/ui/cls';
 
 type Props = {
-  originBank?: string; initialMonth?: string; focusReceipt?: string; remember?: (month: string, id?: string) => void;
+  originBank?: string; initialMonth?: string; focusReceipt?: string; focusVersion?: number; remember?: (month: string, id?: string) => void;
   scope: InboxScope; readOnly?: boolean; configure?: () => void };
 
 export function ConsultaDocumental({ scope }: Pick<Props, 'scope'>) {
@@ -31,7 +31,7 @@ function validPeriod(period: string) {
   return /^(19\d\d|[2-9]\d\d\d)-(0[1-9]|1[0-2])$/.test(period) && Number(period.slice(0, 4)) <= 9998;
 }
 
-function Bandeja({ scope: initial, readOnly, configure, initialMonth, focusReceipt, remember, originBank }: Props) {
+function Bandeja({ scope: initial, readOnly, configure, initialMonth, focusReceipt, focusVersion, remember, originBank }: Props) {
   const client = useQueryClient();
   const [period, change] = useState(initialMonth ?? initial.year + '-' + String(Math.min(initial.month, 12)).padStart(2, '0'));
   const scope = { actor: initial.actor, company: initial.company, year: Number(period.slice(0, 4)), month: Number(period.slice(5)) };
@@ -58,7 +58,10 @@ function Bandeja({ scope: initial, readOnly, configure, initialMonth, focusRecei
       pending.current = false;
     },
   });
-  const receipts = query.data?.filter(([current]) => !originBank || current?.bankId === originBank);
+  const pinned = focusVersion !== undefined && period === initialMonth;
+  const receipts = query.data?.filter(([current]) => (!originBank || current?.bankId === originBank) &&
+    (!pinned || current?.id === focusReceipt));
+  const outdated = pinned && receipts?.[0]?.[0]?.version !== focusVersion;
   const disabled = submit.isPending || submit.isError || query.isFetching;
   function confirm(item: BankDocument) {
     if (pending.current || disabled || readOnly) return;
@@ -87,6 +90,7 @@ function Bandeja({ scope: initial, readOnly, configure, initialMonth, focusRecei
     {!valid ? <p role="alert">Elige un mes de consulta válido.</p> :
       query.isError ? <p role="alert">No se pudieron consultar los acuses. Comprueba la empresa y el permiso bancario.</p> :
       query.isFetching || !receipts ? <p role="status">Verificando los estados recibidos…</p> :
+      outdated ? <p role="alert">El acuse solicitado cambió o ya no está disponible. Consulta la versión vigente en la recepción de la cuenta.</p> :
       !receipts.length ? <p role="status">Sin estados recibidos para este mes. Comprueba la entrega y el acuse en LibreCarga.</p> :
       receipts.map(versions => <DocumentoBancario
         key={JSON.stringify([period, versions[0]?.id, versions[0]?.version, versions[0]?.accountId, query.dataUpdatedAt])}
