@@ -24,6 +24,8 @@ function applyContextWithSdk(Sentry: typeof SentrySdk, ctx: SentryAppContextInpu
 }
 
 function loadAndInitSentry(cfg: SentryEnvConfig): Promise<typeof SentrySdk | null> {
+  // Permitir que Vite omita el SDK en compilaciones que ya operan sin telemetría.
+  if (import.meta.env.PROD && !import.meta.env.VITE_SENTRY_DSN) return Promise.resolve(null);
   if (sentrySdk) return Promise.resolve(sentrySdk);
   if (sentryLoadPromise) return sentryLoadPromise;
 
