@@ -114,6 +114,7 @@ export function validatePolizaPayload(raw: unknown): {
   concepto: string;
   cfdiUuid: string | null;
   cfdiUuids?: string[];
+  preserveUnlinkedCfdi?: boolean;
   origin: 'MANUAL' | 'ADD_AUTO';
   reversedPolizaId: string | null;
   systemJobKey: string | null;
@@ -141,6 +142,7 @@ export function validatePolizaPayload(raw: unknown): {
     concepto: data.concepto,
     cfdiUuid: data.cfdiUuid || null,
     cfdiUuids: data.cfdiUuids,
+    ...(data.preserveUnlinkedCfdi ? { preserveUnlinkedCfdi: true } : {}),
     origin: data.origin,
     reversedPolizaId: data.reversedPolizaId || null,
     systemJobKey: data.systemJobKey || null,

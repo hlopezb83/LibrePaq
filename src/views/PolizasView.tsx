@@ -13,10 +13,14 @@ import { PolizaImportModal } from './polizas/PolizaImportModal';
 import { PolizaTemplatesModal } from './polizas/PolizaTemplatesModal';
 import { printPolizasFormalPdf } from './polizas/polizaPrintDocument';
 import { usePolizasManager } from './polizas/usePolizasManager';
+import { useAvisoCruces } from './polizas/AvisoCruces';
+import { useCambioRep } from './polizas/CambioRep';
 import { ResultadosPolizas } from './ResultadosPolizas';
 
 export function PolizasView() {
   const m = usePolizasManager();
+  const cruces = useAvisoCruces(m);
+  const rep = useCambioRep(m, m.savePolizaMutation.isPending || cruces.checking);
   const { openLedger } = useUIModal();
   const toast = useToast();
 
@@ -54,16 +58,17 @@ export function PolizasView() {
 
   const editor = buildPolizaEditorGroups({
     ...m,
-    isPendingSave: m.savePolizaMutation.isPending,
+    isPendingSave: m.savePolizaMutation.isPending || cruces.checking || rep.checking,
     onClose: () => m.setIsEditorOpen(false),
     onSave: () => {
       if (m.isEditorPeriodLocked || !m.isBalanced || countMovementsMissingAccount(m.movements) || m.savePolizaMutation.isPending) return;
-      return m.savePolizaMutation.mutateAsync().catch(() => undefined);
+      return rep.save(() => cruces.save(() => m.savePolizaMutation.mutateAsync())).catch(() => undefined);
     }
   });
 
   return (
     <div className="space-y-4">
+      {cruces.result}
       {!m.linked && <McpProposalsLink label="Solicitudes pendientes de IA" />}
       {m.linked && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700">
@@ -132,6 +137,7 @@ export function PolizasView() {
 
       {/* Modal de Captura o Edición de Pólizas */}
       <PolizaEditorModal
+        avisoCruces={<>{rep.panel}{cruces.warning}</>}
         dialogRef={m.dialogRef}
         isOpen={m.isEditorOpen}
         {...editor}

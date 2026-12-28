@@ -101,6 +101,8 @@ export interface CfdiDocument {
   validacionEfos?: string | null;
   esCancelable?: string | null;
   estatusCancelacion?: string | null;
+  /** Sustitución de REP acreditada por la Bóveda. No altera la vigencia ante el SAT. */
+  repSustituto?: { uuid: string; folio: string; polizaId: string | null; polizaFolio?: string | null } | null;
   polizaId: string | null;
   polizaFolio?: string | null;
   deductiblePct?: number;

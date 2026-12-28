@@ -9,6 +9,7 @@ export type RpcDef<
 };
 
 export type DatabaseFunctions = {
+  erp_journal_bank_impact: RpcDef<{p_company:string; p_journal:string; p_actor:string}>;
   erp_add_ratification: RpcDef<{p_company:string; p_journal:string; p_actor:string;
     p_confirm:import('./ratificacion-add').RatificationInput | null}>;
   exercise_next_access: RpcDef<{p_company:string;p_year:number;p_action:'status'|'list'|'set';p_data:Record<string,unknown>}>;
@@ -73,6 +74,7 @@ export type DatabaseFunctions = {
   erp_journal_index: RpcDef<{ p_company: string; filters: import('../shared/journal-query').JournalQuery }>;
   erp_count: RpcDef<{ p_company: string; metric: string; y: number; m: number; account: string }>;
   erp_cfdi_index: RpcDef<{ p_company: string; filters: import('../shared/vault-query').VaultQuery }>;
+  erp_rep_sustitutos: RpcDef<{ p_company: string; p_ids: string[] }>;
   admin_get_company_detail: RpcDef<{ p_company_id: string }, unknown>;
   admin_get_platform_summary: RpcDef<Record<string, never>, unknown>;
   sat_prepare_close: RpcDef<{ p_company: string; p_year: number; p_month: number }, number>;

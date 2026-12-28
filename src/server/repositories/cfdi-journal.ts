@@ -14,6 +14,7 @@ import { insertMovementStmt, insertPolizaStmt, maxFolioQuery } from './polizas-s
 import { listAccountingRulesRepo } from './accounting-rules.repo';
 import { assertLocalCfdi69BAllowed, resolveLocalThirdPartyForCfdi, stripUndefinedAutoPolizaOverrides } from './cfdi-repo-helpers';
 import { getCfdiById } from './cfdi-documents';
+import { assertRepLinks } from './rep-sustitutos';
 
 /**
  * H-01, H-04, H-05:
@@ -115,6 +116,7 @@ export function generateAutoPolizaFromCfdiId(
   const now = new Date().toISOString();
 
   const tx = db.transaction(() => {
+    if (cfdi.tipoComprobante === 'P') assertRepLinks(company.id, polizaId, [cfdi.uuid]);
     insertPolizaStmt.run(
       polizaId,
       company.id,

@@ -2,12 +2,8 @@ import type { Database } from 'bun:sqlite';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import { assertPeriodOpen } from './period-locks.repo';
 
-/**
- * Recorre la componente conexa completa (bank_statement_lines <-> bank_statement_matches)
- * vinculada a `polizaId`, valida candados de todas las líneas bancarias y pólizas tocadas,
- * y limpia los enlaces antes de modificar o borrar la póliza.
- */
-export function clearBankMatchesForPolizaTx(database: Database, polizaId: string): void {
+/** Alcance de lectura compartido por la vista previa y la limpieza transaccional. */
+export function bankMatchScopeForPoliza(database: Database, polizaId: string) {
   const hasMatches = Boolean(database.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bank_statement_matches'").get());
   const movIds = new Set<string>(
     (database.prepare<{ id: string }, [string]>('SELECT id FROM poliza_movements WHERE poliza_id = ?').all(polizaId)).map((r) => r.id)
@@ -23,6 +19,7 @@ export function clearBankMatchesForPolizaTx(database: Database, polizaId: string
       if (r.movement_id) movIds.add(r.movement_id);
     }
   }
+  let complete = false;
   for (let hop = 0; hop < 50; hop += 1) {
     const [prevL, prevM] = [lineIds.size, movIds.size];
     if (movIds.size > 0) {
@@ -35,9 +32,18 @@ export function clearBankMatchesForPolizaTx(database: Database, polizaId: string
       for (const id of qIds(`SELECT matched_movement_id AS id FROM bank_statement_lines WHERE id IN (${ph(lArr.length)}) AND matched_movement_id IS NOT NULL`, lArr)) movIds.add(id);
       if (hasMatches) for (const id of qIds(`SELECT movement_id AS id FROM bank_statement_matches WHERE bank_line_id IN (${ph(lArr.length)}) AND movement_id IS NOT NULL`, lArr)) movIds.add(id);
     }
-    if (lineIds.size === prevL && movIds.size === prevM) break;
+    if (lineIds.size === prevL && movIds.size === prevM) {
+      complete = true;
+      break;
+    }
   }
+  return { lineIds, movIds, hasMatches, complete };
+}
 
+/** Valida los periodos implicados antes de retirar los enlaces de una edición o baja. */
+export function clearBankMatchesForPolizaTx(database: Database, polizaId: string): void {
+  const { lineIds, movIds, hasMatches } = bankMatchScopeForPoliza(database, polizaId);
+  const ph = (n: number) => Array.from({ length: n }, () => '?').join(',');
   const lArr = Array.from(lineIds);
   const mArr = Array.from(movIds);
   if (lArr.length > 0) {

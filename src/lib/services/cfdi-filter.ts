@@ -69,7 +69,7 @@ export type VaultDocument = Pick<CfdiDocument, 'id' | 'uuid' | 'fecha' | 'fechaP
   'direction' | 'serie' | 'folio' | 'emisorRfc' | 'emisorNombre' | 'receptorRfc' | 'receptorNombre' |
   'conceptoPrincipal' | 'moneda' | 'tipoCambio' | 'subtotal' | 'descuento' | 'ivaTrasladado' |
   'isrRetenido' | 'ivaRetenido' | 'total' | 'metodoPago' | 'formaPago' | 'statusSat' | 'polizaId' |
-  'tipoCambioInvalido' | 'isForeignNoCfdi' | 'libreCargaReversed'>;
+  'tipoCambioInvalido' | 'isForeignNoCfdi' | 'libreCargaReversed' | 'repSustituto'>;
 
 export function isCfdiPendingForPoliza(doc: VaultDocument): boolean {
   return pendingForJournal(doc);
@@ -87,6 +87,8 @@ export function filterCfdis<T extends VaultDocument>(
   formaPagoFilter: CfdiFormaPagoFilter = 'ALL'
 ): T[] {
   const yearPrefix = currentPeriodPrefix.slice(0, 4);
+  const q = searchQuery.trim().toLowerCase();
+  const repFolio = /^p-?\d+$/.test(q) ? q.replace('-', '') : null;
 
   return cfdis.filter((doc) => {
     const effectiveDate = getCfdiEffectivePeriodDate(doc);
@@ -122,9 +124,10 @@ export function filterCfdis<T extends VaultDocument>(
 
     if (formaPagoFilter !== 'ALL' && (doc.formaPago || '') !== formaPagoFilter) return false;
 
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
+    if (!q) return true;
     return (
+      (repFolio !== null && doc.tipoComprobante === 'P' &&
+        ((doc.serie ?? '').trim() + (doc.folio ?? '').trim()).replaceAll('-', '').toLowerCase() === repFolio) ||
       doc.uuid.toLowerCase().includes(q) ||
       doc.emisorNombre.toLowerCase().includes(q) ||
       doc.emisorRfc.toLowerCase().includes(q) ||

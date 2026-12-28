@@ -12,6 +12,7 @@ import { getAccounts } from './accounts.repo';
 import { listAccountingRulesRepo } from './accounting-rules.repo';
 import { generateAutoPolizaFromCfdiId } from './cfdi-journal';
 import { getCfdiById } from './cfdi-documents';
+import { assertRepLinks, omittedRepIds } from './rep-sustitutos';
 import { getCompanyById } from './companies.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 import { getPolizaById } from './polizas-read';
@@ -33,9 +34,11 @@ export function batchGenerateAutoPolizasFromCfdiIds(
   errors: Array<{ cfdiId: string; error: string }>;
 } {
   // P2-01: deduplicar IDs (evita CFDI_CONCURRENT_CLAIM y partidas duplicadas en pólizas concentradas).
-  const cfdiIds = Array.from(new Set(cfdiIdsRaw.filter((id) => typeof id === 'string' && id.length > 0)));
+  const unique = Array.from(new Set(cfdiIdsRaw.filter((id) => typeof id === 'string' && id.length > 0)));
+  const omitted = omittedRepIds(unique);
+  const cfdiIds = unique.filter(id => !omitted.has(id));
   const createdPolizas: Poliza[] = [];
-  let skipped = 0;
+  let skipped = unique.length - cfdiIds.length;
   const errors: Array<{ cfdiId: string; error: string }> = [];
   const groupingMode = overrides?.groupingMode ?? 'PER_CFDI';
 
@@ -136,6 +139,7 @@ export function batchGenerateAutoPolizasFromCfdiIds(
         const polizaId = `pol_${crypto.randomUUID().slice(0, 8)}`;
         const now = new Date().toISOString();
         const tx = db.transaction(() => {
+          assertRepLinks(companyId, polizaId, grp.cfdiUuids);
           const maxRow = maxFolioQuery.get(companyId, grp.polizaType, grp.year, grp.period) as { max_folio: number } | null;
           const nextFolio = (maxRow?.max_folio ?? 0) + 1;
           insertPolizaStmt.run(polizaId, companyId, grp.polizaType, nextFolio, grp.accountingDate, grp.year, grp.period, grp.concepto, grp.primaryUuid || null, 'ADD_AUTO', now);

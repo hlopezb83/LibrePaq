@@ -28,7 +28,7 @@ export function useVaultBlocks(company: string, year: number, month: number, act
   const f = local.filters;
   const request: VaultQuery = { year, month, scope: f.periodScope, tab: f.tab, kind: f.tipoFilter,
     status: f.statusSatFilter, method: f.metodoFilter, payment: f.formaPagoFilter,
-    search: f.searchQuery, sort: f.sortField, dir: f.sortDir };
+    search: f.searchQuery.trim(), sort: f.sortField, dir: f.sortDir };
   const key = JSON.stringify([company, actor, request]);
   const index = useQuery({
     queryKey: ['cfdis', company, 'index', key],

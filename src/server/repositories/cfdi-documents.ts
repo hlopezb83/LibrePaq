@@ -5,6 +5,7 @@ import { parseCalendarDate } from '../../shared/date-utils';
 import { isCfdiBelongingToCompany, extractCfdiFechaPago } from '../../shared/xml-utils';
 import type { CfdiDocument, Company } from '../../shared/types';
 import { assertPeriodOpen } from './period-locks.repo';
+import { repSustitutos } from './rep-sustitutos';
 import { deleteCfdiRecordHelper, mapCfdiRowWithExtras, type CfdiRowExtra } from './cfdi-repo-helpers';
 
 export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolean; vaultOrder?: boolean; backup?: boolean; ids?: string[]; portfolioOnly?: boolean; cancelledOnly?: boolean }): CfdiDocument[] {
@@ -44,6 +45,13 @@ export function getCfdiDocuments(companyId: string, opts?: { includeXml?: boolea
       doc.createdAt = row.created_at || undefined;
     }
     documents.push(doc);
+  }
+  if (!opts?.backup && documents.some(d => d.tipoComprobante === 'P')) {
+    const replacements = repSustitutos(companyId);
+    for (const doc of documents) {
+      const replacement = replacements.get(doc.id);
+      if (replacement) doc.repSustituto = replacement;
+    }
   }
   return documents;
 }

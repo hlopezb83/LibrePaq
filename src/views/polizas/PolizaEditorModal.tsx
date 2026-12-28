@@ -193,7 +193,7 @@ export function useEditorPoliza({
   };
 }
 
-export function PolizaEditorModal(props: PolizaEditorModalProps) {
+export function PolizaEditorModal(props: PolizaEditorModalProps & { avisoCruces?: React.ReactNode }) {
   const estado = useEditorPoliza(props);
-  return <DialogoPoliza {...estado} />;
+  return <DialogoPoliza {...estado} avisoCruces={props.avisoCruces} />;
 }

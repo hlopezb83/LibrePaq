@@ -64,19 +64,27 @@ export function FiltrosCfdi(estado: ReturnType<typeof useFiltrosCfdi>) {
             id="add-search"
             value={searchQuery}
             onChange={setSearchQuery}
-            ariaLabel="Buscar CFDI por UUID, RFC, Razón Social o Concepto"
+            ariaLabel="Buscar CFDI por folio, UUID, RFC, razón social o concepto"
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
             hintKey="/"
             aria-keyshortcuts="/ F3"
-            placeholder="Buscar RFC, emisor, concepto o UUID..."
+            placeholder="Buscar folio, RFC, emisor, concepto o UUID…"
             clearLabel="Limpiar búsqueda de comprobantes"
             containerClassName="w-full md:w-80 shrink-0"
           />
         </div>
       </div>
 
+      {periodScope === 'CURRENT' && /^(p-?\d+|[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})$/i.test(searchQuery.trim()) && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700">
+          <span>Los REP se encuentran por la fecha del pago, aunque se hayan emitido después.</span>
+          <Button variant="secondary" size="sm" onClick={() => setPeriodScope('ALL')}>
+            Buscar en todo {currentYear}
+          </Button>
+        </div>
+      )}
       <div
         id="cfdi-advanced-filters"
         className={`${showMobileAdvanced ? 'grid' : 'hidden md:grid'} grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2.5 border-t border-slate-100`}

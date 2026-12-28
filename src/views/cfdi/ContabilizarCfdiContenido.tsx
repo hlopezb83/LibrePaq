@@ -7,6 +7,7 @@ import { CfdiPolizaPreviewTable } from './CfdiPolizaPreviewTable';
 import { CfdiRuleLearningBar } from './CfdiRuleLearningBar';
 import type { useContabilizarCfdi } from './CfdiContabilizarModal';
 import { CuentasCfdi } from './CuentasCfdi';
+import { RepSustituto } from './RepSustituto';
 import { c6 } from '../../components/ui/cls';
 
 export function ContabilizarCfdiContenido(estado: ReturnType<typeof useContabilizarCfdi>) {
@@ -24,6 +25,12 @@ export function ContabilizarCfdiContenido(estado: ReturnType<typeof useContabili
     isDirty, forceClose, handleRequestClose
   } = estado;
 
+  if (selectedCfdi?.repSustituto) return (
+    <ModalShell dialogRef={dialogRef} isOpen onClose={forceClose}
+      titleId="modal-contabilizar-title" title="Revisión de sustitución de REP">
+      <RepSustituto row={selectedCfdi} detail onOpen={forceClose} />
+    </ModalShell>
+  );
   return (
     <ModalShell
       dialogRef={dialogRef} isOpen={Boolean(selectedCfdi)} onClose={handleRequestClose} deferClose={isDirty}

@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { EnlacePolizaCfdi } from './EnlacePolizaCfdi';
+import { RepSustituto } from './RepSustituto';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { StatusBadge } from '../../components/ui';
 import type { CfdiDocument } from '../../shared/types';
@@ -11,10 +12,12 @@ import { c166 } from '../../components/ui/cls';
 export { cfdiTableFeatures } from './cfdiColumnasBase';
 import { columnasSeleccionCfdi } from './columnasSeleccionCfdi';
 import { columnasImportesCfdi } from './columnasImportesCfdi';
+import type { VerMesPago } from './useConsultaMesPago';
 
 export type { CfdiSortField };
 
 export interface UseCfdiColumnsProps {
+  verMesPago?: VerMesPago;
   selectionCount?: number;
   filteredCfdis: CfdiDocument[];
   selectedCfdiIds: Set<string>;
@@ -40,7 +43,7 @@ export interface UseCfdiColumnsProps {
 }
 
 export function useCfdiColumns({
-  filteredCfdis, selectionCount,
+  filteredCfdis, selectionCount, verMesPago,
   selectedCfdiIds,
   toggleSelectAll,
   toggleSelectOne,
@@ -76,7 +79,7 @@ export function useCfdiColumns({
       columnHelper.columns([
         ...columnasSeleccionCfdi({
           filteredCfdis, selectionCount, selectedCfdiIds, toggleSelectOne, toggleSelectAll, onPreviewInvoice,
-          onToggleSort, shiftKeyRef, renderSortIcon
+          onToggleSort, shiftKeyRef, renderSortIcon, verMesPago
         }),
       columnHelper.accessor('direction', {
         header: 'Tipo',
@@ -108,9 +111,10 @@ export function useCfdiColumns({
               {row.statusSat !== 'CANCELADO' && /en proceso/i.test(row.estatusCancelacion ?? '') && (
                 <StatusBadge tone="amber">Cancelación en proceso</StatusBadge>
               )}
+              {row.repSustituto && <RepSustituto row={row} />}
               {row.polizaId ? (
                 <EnlacePolizaCfdi key={row.companyId + ':' + row.polizaId} row={row} />
-              ) : (
+              ) : !row.repSustituto && (
                 <StatusBadge tone="amber">Sin Póliza</StatusBadge>
               )}
             </div>
@@ -144,7 +148,7 @@ export function useCfdiColumns({
       verifyingCfdiId, selectedCfdiIds, filteredCfdis, selectionCount, isPeriodLocked,
       isReadOnlyClient, handleCopyUuid, onConfirmDelete, onOpenContabilizarModal,
       onOpenXmlViewer, onPreviewInvoice, onVerifySat, setConfirmDeleteCfdiId,
-      toggleSelectAll, toggleSelectOne, sortField, sortDir, onToggleSort
+      toggleSelectAll, toggleSelectOne, sortField, sortDir, onToggleSort, verMesPago
     ]
   );
 }

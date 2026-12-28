@@ -82,6 +82,10 @@ export function Bandeja({ q, connected, relocating, selected, filter, page, refr
                         <td className={c236}>{money(r.data.amount, r.data.currency)}</td>
                         <td className='font-medium sm:px-2.5 sm:py-2'>
                           {statuses[r.status]}
+                          {r.poliza_id && <span className="block text-xs text-slate-700">
+                            {r.data.state === 'cancelled' && r.status === 'approved' ?
+                              'Reversión en LibrePaq' : 'Póliza vinculada en LibrePaq'}
+                          </span>}
                           <span className="block text-[11px] font-normal text-slate-600 tabular-nums">Versión {r.version}</span>
                         </td>
                         <td className='text-right sm:px-2.5 sm:py-2'>

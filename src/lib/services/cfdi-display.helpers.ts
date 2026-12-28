@@ -31,13 +31,17 @@ export function sortCfdis(
   return copy;
 }
 
-export function isCfdiNonContabilizable(
-  cfdi: Pick<
-    CfdiDocument,
-    'statusSat' | 'tipoComprobante' | 'tipoCambioInvalido' | 'direction' | 'total' | 'subtotal' | 'descuento' | 'ivaTrasladado'
-  >
-): boolean {
+type CfdiParaContabilizar = Pick<CfdiDocument,
+  'statusSat' | 'tipoComprobante' | 'tipoCambioInvalido' | 'direction' | 'total' | 'subtotal' | 'descuento' |
+  'ivaTrasladado' | 'repSustituto'>;
+
+export function folioSustituto(rep: NonNullable<CfdiDocument['repSustituto']>) {
+  return rep.folio.trim() || rep.uuid;
+}
+
+export function isCfdiNonContabilizable(cfdi: CfdiParaContabilizar): boolean {
   return (
+    Boolean(cfdi.repSustituto) ||
     cfdi.statusSat === 'CANCELADO' ||
     cfdi.tipoComprobante === 'T' ||
     cfdi.tipoCambioInvalido === true ||
@@ -47,12 +51,15 @@ export function isCfdiNonContabilizable(
 }
 
 export function getCfdiContabilizarDisabledReason(
-  cfdi: Pick<
-    CfdiDocument,
-    'statusSat' | 'tipoComprobante' | 'tipoCambioInvalido' | 'direction' | 'total' | 'subtotal' | 'descuento' | 'ivaTrasladado'
-  >,
+  cfdi: CfdiParaContabilizar,
   locks: { isReadOnlyClient?: boolean; isPeriodLocked?: boolean; isWriteBlocked?: boolean }
 ): string | undefined {
+  if (cfdi.repSustituto) {
+    if (!cfdi.repSustituto.uuid) {
+      return 'Hay varios REP que sustituyen este comprobante. Revisa sus XML y las pólizas vinculadas antes de continuar.';
+    }
+    return `El REP ${folioSustituto(cfdi.repSustituto)} sustituye este comprobante. Se omite el original para evitar duplicar el cobro.`;
+  }
   if (locks.isReadOnlyClient) {
     return 'Modo solo lectura: no se pueden generar pólizas.';
   }

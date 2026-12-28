@@ -110,6 +110,11 @@ export function PrevioLoteCfdi(estado: ReturnType<typeof usePrevioLote>) {
           </AlertBanner>
         )}
 
+        {stats.replacedCount > 0 && (
+          <AlertBanner tone="info">
+            {stats.replacedCount === 1 ? 'Se omite 1 REP con sustituto' : `Se omiten ${stats.replacedCount} REP con sustituto`} para evitar duplicar el cobro.
+          </AlertBanner>
+        )}
         {stats.pendingCount === 0 && (
           <AlertBanner tone="info" icon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}>
             No hay comprobantes elegibles para contabilizar en la selección actual.

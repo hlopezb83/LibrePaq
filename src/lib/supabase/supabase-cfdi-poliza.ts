@@ -1,6 +1,7 @@
 import { bankRegistryEnabled } from '../../shared/bank-registry';
 import { usesReview } from '../bank-review';
 import { buildAddPosting } from '../../shared/engine/add-posting';
+import { identificarSustitutos } from './rep-sustitutos';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../supabase';
 import { checkCfdi69BBlock } from '../../shared/engine/auto-poliza-batch';
@@ -40,7 +41,9 @@ export async function runAutoPolizaFromCfdiWithClient(
 
     if (cfdiErr || !cfdiRow) throw new Error('CFDI no encontrado en el ADD');
     cfdi = mapSupabaseCfdi(cfdiRow);
+    await identificarSustitutos(client, cfdi.companyId, [cfdi]);
   }
+  if (cfdi.repSustituto) throw new Error('El REP original tiene sustituto. Revisa el cobro en la Bóveda.');
   if (cfdi.polizaId) throw new Error('Este CFDI ya tiene una póliza contable asociada');
   if (cfdi.tipoComprobante === 'T') {
     throw new Error('Los comprobantes de Traslado (T) no generan póliza contable');

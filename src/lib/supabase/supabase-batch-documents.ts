@@ -6,6 +6,7 @@ import { mapSupabaseCfdi } from './supabase-cfdi-mappers';
 import { chunkArray } from './supabase-pagination';
 import { preloadAutoPolizaBatchContext, type AutoPolizaBatchContext } from './supabase-cfdi-poliza';
 import { prefetchRelatedCfdiOverridesMap } from './supabase-batch-relations';
+import { identificarSustitutos } from './rep-sustitutos';
 
 async function fetchSat69BSituacionByRfcs(
   client: SupabaseClient | null,
@@ -52,6 +53,7 @@ export async function loadBatchDocuments(client: SupabaseClient | null, cfdiIds:
 
     const uniqueCompanyIds = Array.from(new Set(Array.from(cfdiById.values()).map((c) => c.companyId)));
     for (const cid of uniqueCompanyIds) {
+      await identificarSustitutos(client, cid, [...cfdiById.values()].filter(d => d.companyId === cid));
       contextByCompanyId.set(cid, await preloadAutoPolizaBatchContext(cid, client));
     }
   }

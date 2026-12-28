@@ -69,6 +69,7 @@ export const polizaUpdates = {
       fecha: string;
       periodo?: number | null;
       concepto: string;
+      preserveUnlinkedCfdi?: boolean;
       cfdiUuid?: string | null;
       cfdiUuids?: string[];
       movements: PolizaMovementInput[];
@@ -115,7 +116,7 @@ export const polizaUpdates = {
     const nextUuids = collectPolizaCfdiUuids(payload.cfdiUuid, payload.cfdiUuids, payload.movements);
     const primaryNextUuid = payload.cfdiUuid?.trim().toUpperCase() || nextUuids[0] || null;
     const movementsToInsert = buildPolizaMovementInsertRows(
-      polizaId, payload.movements, accMap, payload.concepto, primaryNextUuid
+      polizaId, payload.movements, accMap, payload.concepto, primaryNextUuid, payload.preserveUnlinkedCfdi
     );
 
     let snap: Awaited<ReturnType<typeof loadUpdatePolizaSnapshots>> | null = mockMode

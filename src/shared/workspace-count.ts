@@ -10,10 +10,10 @@ export interface CountReader {
 }
 
 type PendingDocument = Pick<CfdiDocument, 'tipoComprobante' | 'direction' | 'statusSat' | 'polizaId' |
-  'total' | 'subtotal' | 'descuento' | 'tipoCambioInvalido' | 'libreCargaReversed'>;
+  'total' | 'subtotal' | 'descuento' | 'tipoCambioInvalido' | 'libreCargaReversed' | 'repSustituto'>;
 
 export function pendingForJournal(doc: PendingDocument) {
-  return !doc.polizaId && !doc.libreCargaReversed && !doc.tipoCambioInvalido &&
+  return !doc.polizaId && !doc.repSustituto && !doc.libreCargaReversed && !doc.tipoCambioInvalido &&
     doc.statusSat !== 'CANCELADO' && doc.tipoComprobante !== 'T' &&
     !(doc.tipoComprobante === 'N' && doc.direction === 'RECIBIDO') && !isZeroNetCfdi(doc);
 }

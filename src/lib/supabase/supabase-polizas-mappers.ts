@@ -84,7 +84,8 @@ export function buildPolizaMovementInsertRows(
   movements: ReadonlyArray<PolizaMovementInput>,
   accMap: ReadonlyMap<string, { code: string; name: string }>,
   defaultConcepto: string,
-  cfdiUuid?: string | null
+  cfdiUuid?: string | null,
+  preserveUnlinkedCfdi = false
 ) {
   const headerUuid = cfdiUuid?.trim().toUpperCase() || null;
   const optAmt = (v: unknown): number | null => {
@@ -100,7 +101,8 @@ export function buildPolizaMovementInsertRows(
   return movements.map((m, idx) => {
     const cached = accMap.get(m.accountId);
     const explicitMovUuid = m.cfdiUuid?.trim().toUpperCase() || null;
-    const movUuid = explicitMovUuid ?? headerUuid;
+    // En edición null conserva una partida sin CFDI. Una partida nueva sin valor hereda la cabecera.
+    const movUuid = preserveUnlinkedCfdi && m.cfdiUuid === null ? null : explicitMovUuid ?? headerUuid;
     return {
       id: `mov_${polizaId}_${idx + 1}`,
       poliza_id: polizaId,

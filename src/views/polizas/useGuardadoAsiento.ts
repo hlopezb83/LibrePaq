@@ -39,8 +39,11 @@ export function useGuardadoAsiento(contexto: ReturnType<typeof useContextoOperac
         );
       }
       validarBancosDePoliza(activeCompanyId, fecha, contexto.accounts, movements);
+      const current = contexto.polizas.find(p => p.id === editingPolizaId && p.companyId === activeCompanyId);
+      const unlinked = new Set(current?.movements.filter(row => !row.cfdiUuid).map(row => row.id));
       const built = buildSavePolizaPayload({
         companyId: activeCompanyId,
+        preserveUnlinkedCfdi: movements.some(row => row.cfdiUuid === null && row._rowId && unlinked.has(row._rowId)),
         editingPolizaId,
         editingPolizaPeriodo,
         currentYear,

@@ -167,7 +167,7 @@ export function usePolizasManager() {
     editingFolio: editingPoliza?.folio, editingPolizaPeriodo,
     editorSessionId, initialSnapshot, handleUseActivePeriodDate,
     tipo, setTipo, fecha, setFecha, concepto, setConcepto,
-    cfdiUuid, cfdiUuids, pendingCfdiOverwriteUuid, setPendingCfdiOverwriteUuid, formError, setFormError,
+    cfdiUuid, cfdiUuids, setCfdiUuids, pendingCfdiOverwriteUuid, setPendingCfdiOverwriteUuid, formError, setFormError,
     predictedNextFolio, isDateDifferentPeriod, savePolizaMutation, deletePolizaMutation,
     closeYearMutation, createPedimentoMutation, reversePolizaMutation, reviewStatusMutation,
     isPedimentoModalOpen, setIsPedimentoModalOpen, isTemplatesModalOpen, setIsTemplatesModalOpen,

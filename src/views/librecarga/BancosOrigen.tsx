@@ -40,13 +40,15 @@ export function useBankSettings(company: string, initialKey: string, local: UseQ
 export function UltimoContacto({ status }: { status: SourceStatus }) {
   if (!status.connected) return null;
   if (!status.lastContactAt) return <p role="status" className={c1}>Aún no hay contacto de LibreCarga para comprobar la cola de envíos. Pide a Tesorería verificar la conexión en LibreCarga y actualiza esta vista.</p>;
-  return <p className={c1}>
-    Última comunicación de LibreCarga <time dateTime={status.lastContactAt}>{when(status.lastContactAt)}</time>.
-    {' '}En ese momento había {status.queued} en cola y {status.failed} con error.{' '}
+  return <div className={c1}>
+    <p><strong>Envíos de LibreCarga</strong> · Última comunicación de LibreCarga <time dateTime={status.lastContactAt}>{when(status.lastContactAt)}</time>.
+    {' '}{status.queued ?? 'Sin dato'} en cola y {status.failed ?? 'sin dato'} con error.{' '}
     {status.suspended ? 'Suspensión técnica. El administrador de la integración debe restablecer la comunicación.' :
       status.paused ? 'Envíos contables en pausa. Los PDF bancarios pueden recibirse por separado.' : 'Envíos contables activos.'}
     {!!status.failed && ' Pide al responsable de LibreCarga revisar las entregas fallidas y sus reintentos.'}
-  </p>;
+    </p>
+    <p><strong>Pólizas en LibrePaq</strong> · La cola cuenta envíos. Antes de registrar un cobro, revisa si ya tiene póliza en la Bóveda.</p>
+  </div>;
 }
 
 type RowProps = {

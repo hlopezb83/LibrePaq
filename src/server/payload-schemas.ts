@@ -76,6 +76,7 @@ export const PolizaMovementSchema = z.object({
 });
 
 export const PolizaPayloadSchema = z.object({
+  preserveUnlinkedCfdi: z.boolean().optional(),
   companyId: z.string().trim().default('comp_tnn_01'),
   tipo: z.enum(['INGRESO', 'EGRESO', 'DIARIO', 'ORDEN']).default('DIARIO'),
   fecha: z.string().default(() => getTodayLocalIso()),
