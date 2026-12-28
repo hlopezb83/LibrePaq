@@ -95,7 +95,7 @@ export function DatosEmisorReceptor({
             </span>
           </div>
           <div className="flex sm:justify-end items-center gap-1.5 text-xs flex-wrap">
-            {cfdi.statusSat !== 'CANCELADO' && /^en proceso$/i.test(cfdi.estatusCancelacion ?? '') && (
+            {cfdi.statusSat !== 'CANCELADO' && /en proceso/i.test(cfdi.estatusCancelacion ?? '') && (
               <StatusBadge tone="amber">Cancelación en proceso</StatusBadge>
             )}
             {cfdi.statusSat !== 'CANCELADO' && cfdi.esCancelable && (() => {

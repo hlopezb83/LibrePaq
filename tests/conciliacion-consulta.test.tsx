@@ -197,7 +197,9 @@ test('Modo Soporte consulta solo la línea del auxiliar, sin acuse, PDF ni accio
       await visible(p,'No se pudo confirmar el movimiento');
       expect(p.root.querySelector('table')).toBeNull();
       await p.render(view(base));
-      for (const spy of ledger) spy.mockResolvedValue({...statement,statementLines:[{...line,matchedMovementId:'mov1',matchedPolizaFolio:'INGRESO-5'}]});
+      const movement = {...SAMPLE_RECON.bookMovements[0]!, movementId:'mov1', isMatched:true,
+        polizaFolio:'INGRESO-5', cargoContable:line.abonoBanco, abonoContable:0};
+      for (const spy of ledger) spy.mockResolvedValue({...statement,bookMovements:[movement],statementLines:[{...line,matchedMovementId:'mov1',matchedPolizaFolio:'INGRESO-5'}]});
       await p.render(view(cruce));
       await visible(p,'Conciliado (INGRESO-5)');
       expect(p.root.querySelector('button, input')).toBeNull();
@@ -211,7 +213,6 @@ test('Modo Soporte consulta solo la línea del auxiliar, sin acuse, PDF ni accio
       await p.render(view(link));
       await visible(p,'No se verificó el origen en LibreCarga');
       expect(p.root.querySelectorAll('tbody tr')).toHaveLength(1);
-      const movement = {...SAMPLE_RECON.bookMovements[0]!, movementId:'mov1', isMatched:true};
       for (const spy of ledger) spy.mockResolvedValue({...linked, bookMovements:[movement]});
       await p.render(view(cruce));
       await visible(p,'Conciliado (INGRESO-5)');

@@ -34,7 +34,7 @@ export function MovimientoSoporte({ target, actor }: { target: BankTarget; actor
       const day = line.fecha.slice(0, 10);
       const date = parseCalendarDate(day);
       if (date.isoDate !== day || date.year !== year || date.month !== month || !bankEligible(data.account, day)) return null;
-      const verified = localOnly && cruce ? await cruceDeAuxiliar(target, data, signal) : { statementLines: lines };
+      const verified = cruce ? await cruceDeAuxiliar(target, data, signal) : { statementLines: lines };
       if (!verified) return null;
       return { ...data, statementLines: verified.statementLines, bookMovements: [], localOnly };
     },

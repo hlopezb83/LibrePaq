@@ -1,7 +1,9 @@
 import { expect, spyOn, test } from 'bun:test';
-import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
+import { AddCfdiRoute } from '../src/views/AddCfdiView';
 import { addSearchSchema, libreCargaSearchSchema } from '../src/routerSearchSchemas';
-import { buscarComprobante, ConsultaComprobante } from '../src/views/cfdi/ConsultaComprobante';
+import { buscarComprobante } from '../src/lib/consulta-comprobante';
+import { ConsultaComprobante } from '../src/views/cfdi/ConsultaComprobante';
 import { EstadoFiscalLocal, fuenteFiscal } from '../src/views/cfdi/preview/EstadoFiscalLocal';
 import { RecepcionBancaria } from '../src/views/librecarga/RecepcionBancaria';
 import { localApiClient } from '../src/lib/api-client';
@@ -46,19 +48,43 @@ test('El UUID exacto no admite patrones, ambigüedad o cambio de empresa al leer
 });
 
 test('Bóveda rechaza el UUID de una empresa ajena antes de solicitar comprobantes', async () => {
-  const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory({ initialEntries: ['/'] }) });
+  const root = createRootRoute();
+  const route = createRoute({ getParentRoute: () => root, path: '/add', validateSearch: addSearchSchema, component: AddCfdiRoute });
+  const url = '/add?companyId=ajena&sat=open&uuid=' + uuid;
+  const router = createRouter({ routeTree: root.addChildren([route]), history: createMemoryHistory({ initialEntries: [url] }) });
+  await router.load();
   const current = spyOn(ctx, 'useCompany').mockReturnValue({
     actorId: scope.actor, activeCompany: { ...company, id: scope.company }, effectiveCompanyRole: 'CONTADOR',
   } as ReturnType<typeof ctx.useCompany>);
   const calls = [localApiClient, supabaseCloudApi].map(api => spyOn(api, 'getCfdis'));
   try {
     await conPantalla(async p => {
-      await p.render(<RouterContextProvider router={router}><ConsultaComprobante uuid={uuid} company="ajena" /></RouterContextProvider>);
+      await p.render(<RouterContextProvider router={router}><AddCfdiRoute /></RouterContextProvider>);
       await visible(p, 'Revisa la empresa');
       expect(p.root.textContent).not.toContain(uuid);
       for (const call of calls) expect(call).not.toHaveBeenCalled();
     });
   } finally { current.mockRestore(); for (const call of calls) call.mockRestore(); }
+});
+
+test('La liga abre únicamente el comprobante guardado y respeta el mes activo', async () => {
+  const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory({ initialEntries: ['/'] }) });
+  const active = { ...company, id: scope.company, currentPeriod: 2 };
+  const current = spyOn(ctx, 'useCompany').mockReturnValue({
+    actorId: scope.actor, activeCompany: active, effectiveCompanyRole: 'CONTADOR',
+  } as ReturnType<typeof ctx.useCompany>);
+  const mode = spyOn(cloud, 'isCloudBackendActive').mockReturnValue(false);
+  const calls = [localApiClient, supabaseCloudApi].map(api => spyOn(api, 'getCfdis')
+    .mockResolvedValue([{ ...doc, xmlRaw: '<cfdi:Comprobante />' }, { ...doc, id: 'otro', uuid: crypto.randomUUID() }]));
+  try {
+    await conPantalla(async p => {
+      await p.render(<RouterContextProvider router={router}><ConsultaComprobante uuid={uuid} company={scope.company} /></RouterContextProvider>);
+      await p.esperar(() => !!document.body.textContent?.includes(doc.uuid.slice(0, 18)));
+      expect(document.body.textContent).not.toContain('Descargar del SAT');
+      expect(active.currentPeriod).toBe(2);
+      expect(calls.flatMap(s => s.mock.calls)).toEqual([[scope.company]]);
+    });
+  } finally { current.mockRestore(); mode.mockRestore(); for (const call of calls) call.mockRestore(); }
 });
 
 test('La Bóveda identifica la fuente y distingue trámite, acuse y conciliación', async () => {
@@ -87,14 +113,23 @@ test('La comprobación usa únicamente la fecha del documento solicitado, sin ll
   const mode = spyOn(cloud, 'isCloudBackendActive').mockReturnValue(true);
   const db = cloud.getRequiredSupabase();
   const rpc = spyOn(db, 'rpc').mockImplementation((() => ({
-    abortSignal: () => Promise.resolve({ data: { [doc.id]: { satCheckedAt: '2026-08-31T18:02:00Z', satSource: 'metadata' } } }),
+    abortSignal: () => Promise.resolve({ data: { [doc.id]: { uuid, satStatus: doc.statusSat,
+      satCheckedAt: '2026-08-31T18:02:00Z', satSource: 'metadata', substitutions: [{
+        originalUuid: crypto.randomUUID(), originalFolio: 'P21', replacementUuid: uuid, replacementFolio: 'P187',
+        relation: '04', source: 'vault_xml', cancellationReceipt: 'unknown',
+        cancellationStatus: 'En proceso', originalSatStatus: 'VIGENTE',
+      }] } } }),
   })) as never);
   try {
     await conPantalla(async p => {
       await p.render(<EstadoFiscalLocal cfdi={doc} />);
       await visible(p, 'Metadatos SAT');
       expect(p.root.textContent).toContain('12:02 CDMX');
+      expect(p.root.textContent).toContain('P21 → P187');
+      expect(p.root.textContent).toContain('Acuse de cancelación · sin confirmar');
       expect(rpc).toHaveBeenCalledWith('erp_cfdi_checks', { p_company: scope.company, p_ids: [doc.id] });
+      await p.render(<EstadoFiscalLocal cfdi={{ ...doc, statusSat: 'CANCELADO' }} />);
+      expect(p.root.textContent).not.toContain('12:02 CDMX');
       await p.render(<EstadoFiscalLocal cfdi={{ ...doc, id: 'otro' }} />);
       expect(p.root.textContent).toContain('Registro local · sin fecha de verificación');
     });
