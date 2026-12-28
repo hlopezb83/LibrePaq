@@ -6,18 +6,39 @@ CREATE INDEX lp_sat_checks_document ON public.sat_checks(company_id,doc,checked_
 
 CREATE FUNCTION public.erp_cfdi_checks(p_company text,p_ids text[])
 RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' SET timezone='UTC' AS $fn$
+  WITH selected AS MATERIALIZED (
+    SELECT d.id,d.uuid,d.tipo_comprobante,d.status_sat,d.last_sat_check_at,d.is_foreign_no_cfdi
+    FROM public.cfdi_documents d
+    WHERE cardinality(p_ids) BETWEEN 1 AND 100 AND d.company_id=p_company AND d.id=ANY(p_ids)
+  ), pairs AS MATERIALIZED (
+    -- Una pareja exige XML, timbres, emisor, receptor y aplicaciones compatibles.
+    -- La relación 04 no acredita una cancelación ni la existencia de un acuse.
+    SELECT s.original_uuid,s.nuevo_uuid,jsonb_build_object(
+      'originalUuid',s.original_uuid,'originalFolio',concat(o.serie,o.folio),
+      'replacementUuid',s.nuevo_uuid,'replacementFolio',s.nuevo_folio,
+      'relation','04','source','vault_xml','cancellationReceipt','unknown',
+      'originalSatStatus',o.status_sat,'cancellationStatus',nullif(o.estatus_cancelacion,'')) AS item
+    FROM public.erp_rep_pares(p_company) s
+    JOIN public.cfdi_documents o ON o.company_id=p_company AND o.id=s.original_id
+    WHERE EXISTS (SELECT FROM selected d WHERE d.tipo_comprobante='P'
+      AND upper(d.uuid) IN (s.original_uuid,s.nuevo_uuid))
+  )
   SELECT coalesce(jsonb_object_agg(d.id,jsonb_build_object(
+    'uuid',d.uuid,'satStatus',d.status_sat,
+    'substitutions',CASE WHEN d.tipo_comprobante='P' THEN coalesce((
+      SELECT jsonb_agg(p.item ORDER BY p.original_uuid,p.nuevo_uuid)
+      FROM pairs p WHERE upper(d.uuid) IN (p.original_uuid,p.nuevo_uuid)
+    ),'[]'::jsonb) ELSE '[]'::jsonb END,
     'satCheckedAt',CASE WHEN NOT coalesce(d.is_foreign_no_cfdi,false) AND d.status_sat IN ('VIGENTE','CANCELADO')
       THEN CASE WHEN s.status=d.status_sat THEN s.checked_at WHEN s.status IS NULL THEN d.last_sat_check_at END END,
     'satSource',CASE WHEN s.status=d.status_sat AND s.status IN ('VIGENTE','CANCELADO')
       AND NOT coalesce(d.is_foreign_no_cfdi,false) AND s.source IN ('manual','metadata','uuid')
       THEN s.source ELSE 'vault' END)), '{}'::jsonb)
-  FROM public.cfdi_documents d LEFT JOIN LATERAL (
+  FROM selected d LEFT JOIN LATERAL (
     SELECT h.status,h.checked_at,h.source FROM public.sat_checks h
     WHERE h.company_id=p_company AND h.doc=d.id AND h.uuid=upper(d.uuid)
     ORDER BY h.checked_at DESC,h.id DESC LIMIT 1
   ) s ON true
-  WHERE cardinality(p_ids) BETWEEN 1 AND 100 AND d.company_id=p_company AND d.id=ANY(p_ids)
 $fn$;
 REVOKE ALL ON FUNCTION public.erp_cfdi_checks(text,text[]) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.erp_cfdi_checks(text,text[]) TO authenticated;
@@ -26,10 +47,27 @@ GRANT EXECUTE ON FUNCTION public.erp_cfdi_checks(text,text[]) TO authenticated;
 -- empresa proviene de la credencial, nunca de los argumentos del asistente.
 DO $bank$
 DECLARE ddl text:=pg_get_functiondef('public.erp27_mcp_bank_month(text,public.lc_links,int,int,uuid,uuid)'::regprocedure);
-  needle constant text:=$q$jsonb_build_object('month',mon,'catalogAvailable'$q$;
+  needle text:=$q$jsonb_build_object('month',mon,'catalogAvailable'$q$;
 BEGIN
   IF strpos(ddl,needle)=0 THEN RAISE EXCEPTION 'Revisar el contrato de recepción bancaria'; END IF;
   EXECUTE replace(ddl,needle,$q$jsonb_build_object('company',c,'month',mon,'catalogAvailable'$q$);
+
+  -- En un grupo la línea guarda también el primer movimiento a modo de
+  -- puntero. Sólo sus aplicaciones son importes. Preservar la versión del
+  -- cursor y los permisos de las funciones existentes al ajustar la lectura.
+  ddl:=pg_get_functiondef('public.erp27_mcp_legacy_applied(text,text,text,text,numeric)'::regprocedure);
+  needle:=$q$WHERE b.company_id=c AND b.id=$2 AND m.account_id=account$q$;
+  IF strpos(ddl,needle)=0 THEN RAISE EXCEPTION 'Revisar las aplicaciones del auxiliar'; END IF;
+  EXECUTE replace(ddl,needle,needle||$q$
+      AND NOT EXISTS(SELECT FROM public.bank_statement_matches grouped
+        WHERE grouped.company_id=c AND grouped.bank_line_id=b.id)$q$);
+
+  ddl:=pg_get_functiondef('public.erp27_mcp_bank_read(text,uuid,text,jsonb)'::regprocedure);
+  needle:=$q$WHERE bl.company_id=c AND bl.id=r.local_id AND bl.account_id=doc.account_id$q$;
+  IF strpos(ddl,needle)=0 THEN RAISE EXCEPTION 'Revisar el cruce del auxiliar'; END IF;
+  EXECUTE replace(ddl,needle,needle||$q$
+           AND NOT EXISTS(SELECT FROM public.bank_statement_matches grouped
+             WHERE grouped.company_id=c AND grouped.bank_line_id=bl.id)$q$);
 END $bank$;
 
 -- El UUID del evento y la versión del envío son identificadores diferentes.
@@ -89,7 +127,7 @@ REVOKE ALL ON FUNCTION public.erp27_mcp_inbox(text,jsonb) FROM PUBLIC,anon,authe
 CREATE OR REPLACE FUNCTION public.erp27_mcp_file(c text,args jsonb)
 RETURNS jsonb LANGUAGE plpgsql STABLE SET search_path='' SET timezone='UTC' AS $$
 DECLARE ids text[]; docs text[]; suggestions jsonb:='[]'; result jsonb; target text:=args->>'journalId'; line_ text:=args->>'lineId';
-  checks_ jsonb; pairs_ jsonb; selector text; jkey jsonb:=args->'journal';
+  checks_ jsonb; pairs_ jsonb; selector text; jkey jsonb:=args->'journal'; missing_ text[];
   document_ text:=upper(args->>'uuid'); guid constant text:='^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$';
 BEGIN
  IF jsonb_typeof(args) IS DISTINCT FROM 'object'
@@ -142,6 +180,7 @@ BEGIN
    UNION SELECT m.poliza_id FROM public.bank_statement_lines b
      JOIN public.poliza_movements m ON m.id=b.matched_movement_id
      WHERE b.company_id=c AND b.id=line_
+       AND NOT EXISTS(SELECT FROM public.bank_statement_matches t WHERE t.company_id=c AND t.bank_line_id=b.id)
    UNION SELECT t.poliza_id FROM public.bank_statement_matches t WHERE t.company_id=c AND t.bank_line_id=line_
  )
  SELECT coalesce(array_agg(p.id),'{}') INTO ids FROM public.polizas p JOIN entry e ON e.id=p.id WHERE p.company_id=c;
@@ -164,10 +203,11 @@ BEGIN
  SELECT coalesce(array_agg(DISTINCT uuid) FILTER(WHERE uuid IS NOT NULL),'{}') INTO docs FROM connected;
  -- Si el XML acredita una sustitución, la búsqueda por cualquiera de los
  -- dos REP debe abrir el mismo expediente. No inferir el trámite del SAT.
- SELECT coalesce(jsonb_agg(jsonb_build_object('originalUuid',s.original_uuid,'replacementUuid',s.nuevo_uuid,
-    'source','vault_xml','relation','04','cancellationReceipt','unknown')
-    ORDER BY s.original_uuid,s.nuevo_uuid),'[]') INTO pairs_
- FROM public.erp_rep_pares(c) s WHERE s.original_uuid=ANY(docs) OR s.nuevo_uuid=ANY(docs);
+ IF cardinality(docs)>100 THEN RAISE EXCEPTION 'MCP_NARROW'; END IF;
+ checks_:=public.erp_cfdi_checks(c,ARRAY(SELECT d.id FROM public.cfdi_documents d
+   WHERE d.company_id=c AND upper(d.uuid)=ANY(docs)));
+ SELECT coalesce(jsonb_agg(DISTINCT pair ORDER BY pair),'[]') INTO pairs_
+ FROM jsonb_each(checks_) x CROSS JOIN LATERAL jsonb_array_elements(x.value->'substitutions') pair;
  SELECT coalesce(array_agg(DISTINCT u),'{}') INTO docs FROM (
    SELECT unnest(docs) u UNION ALL SELECT pair->>'originalUuid' FROM jsonb_array_elements(pairs_) pair
    UNION ALL SELECT pair->>'replacementUuid' FROM jsonb_array_elements(pairs_) pair
@@ -181,8 +221,11 @@ BEGIN
  ) j WHERE j.id IS NOT NULL;
  IF cardinality(ids)>40 OR cardinality(docs)>100 THEN RAISE EXCEPTION 'MCP_NARROW'; END IF;
 
- checks_:=public.erp_cfdi_checks(c,ARRAY(SELECT d.id FROM public.cfdi_documents d
-   WHERE d.company_id=c AND upper(d.uuid)=ANY(docs)));
+ IF pairs_<>'[]'::jsonb THEN
+   missing_:=ARRAY(SELECT d.id FROM public.cfdi_documents d
+     WHERE d.company_id=c AND upper(d.uuid)=ANY(docs) AND NOT checks_?d.id);
+   IF cardinality(missing_)>0 THEN checks_:=checks_||public.erp_cfdi_checks(c,missing_); END IF;
+ END IF;
  SELECT jsonb_build_object('company',c,'selector',selector,'substitutions',pairs_,
    'selectedJournalId',CASE WHEN selector IN ('journal','journalId') AND target=ANY(ids) THEN target END,
    'view','file','asOf',statement_timestamp(),'scope','traditional',
@@ -206,14 +249,15 @@ BEGIN
      'debit',m.dr::text,'credit',m.cr::text,'lines',coalesce(m.rows_,'[]'),
      'matches',coalesce((SELECT jsonb_agg(jsonb_build_object('lineId',b.id,'movementId',v.movement,
         'sourceId',o.source_id,'accountId',b.account_id,'statementId',(e.document).statement_id,
-        'version',(e.document).version,'bankId',(e.document).payload->>'bankId','individual',b.matched_movement_id IS NOT DISTINCT FROM v.movement,
+        'version',(e.document).version,'bankId',(e.document).payload->>'bankId','individual',v.individual,
         'date',b.fecha::date,'signedAmount',(b.abono_banco-b.cargo_banco)::text,
         'matched',v.nominal::text,'currency',ac.currency,'account',ac.code) ORDER BY b.id,v.movement)
        FROM (
-         SELECT s.id line,s.matched_movement_id movement,abs(s.abono_banco-s.cargo_banco) nominal
+         SELECT s.id line,s.matched_movement_id movement,abs(s.abono_banco-s.cargo_banco) nominal,true AS individual
          FROM public.bank_statement_lines s JOIN public.poliza_movements pm ON pm.id=s.matched_movement_id
          WHERE s.company_id=c AND pm.poliza_id=p.id
-         UNION ALL SELECT t.bank_line_id,t.movement_id,t.matched_amount FROM public.bank_statement_matches t
+           AND NOT EXISTS(SELECT FROM public.bank_statement_matches t WHERE t.company_id=c AND t.bank_line_id=s.id)
+         UNION ALL SELECT t.bank_line_id,t.movement_id,t.matched_amount,false FROM public.bank_statement_matches t
           WHERE t.company_id=c AND t.poliza_id=p.id
        ) v JOIN public.bank_statement_lines b ON b.company_id=c AND b.id=v.line
        JOIN public.accounts ac ON ac.id=b.account_id AND ac.company_id=c
@@ -231,7 +275,7 @@ BEGIN
          -- El estado de aprobación se informa por separado en reviewStatus.
          AND EXISTS(SELECT FROM public.poliza_movements pm
            WHERE pm.poliza_id=p.id AND pm.id=v.movement AND pm.account_id=b.account_id
-             AND (b.matched_movement_id IS NULL OR
+             AND (NOT v.individual OR
                (CASE WHEN ac.currency='USD' THEN public.erp27_usd_amount(pm.cargo_me,pm.abono_me,pm.tipo_cambio,pm.cargo,pm.abono)
                   ELSE pm.cargo-pm.abono END)=b.abono_banco-b.cargo_banco))),'[]')) ORDER BY p.fecha,p.id)
      FROM public.polizas p LEFT JOIN public.cfdi_documents d ON d.company_id=c AND d.poliza_id=p.id AND upper(d.uuid)=upper(p.cfdi_uuid)

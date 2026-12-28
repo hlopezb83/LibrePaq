@@ -344,5 +344,27 @@ BEGIN
       OR report#>>'{documents,0,amount}' IS DISTINCT FROM '77677.35'
       THEN RAISE EXCEPTION 'Expediente incorrecto % %',args,report; END IF;
   END LOOP;
+
+  -- Formato anterior al piloto. Un puntero a la primera partida coexiste
+  -- con las aplicaciones. Esta empresa aún no tiene el guard del piloto.
+  INSERT INTO public.accounts(id,company_id,code,name,type,nature,level,is_affectable,sat_group_code,currency)
+    VALUES(co||'_b',co||'_otra','102.13','Banco','ACTIVO','DEUDORA',1,true,'102.01','MXN');
+  INSERT INTO public.polizas(id,company_id,tipo,folio,fecha,ejercicio,periodo,concepto,review_status)
+    VALUES(co||'_n1',co||'_otra','INGRESO',4,'2026-08-28',2026,8,'Agrupado','APROBADA');
+  INSERT INTO public.poliza_movements(id,poliza_id,account_id,account_code,account_name,cargo,abono,line_position)
+    SELECT co||'_m'||n,co||'_n1',co||'_b','102.13','Banco',amt,0,n FROM (VALUES(1,10),(2,20),(3,15)) v(n,amt);
+  INSERT INTO public.bank_statement_lines(id,company_id,account_id,fecha,ejercicio,periodo,descripcion,abono_banco,matched_movement_id)
+    VALUES(co||'_l1',co||'_otra',co||'_b','2026-08-28',2026,8,'Grupo',30,co||'_m1'),
+      (co||'_l2',co||'_otra',co||'_b','2026-08-28',2026,8,'Puntero heredado',15,co||'_m3');
+  INSERT INTO public.bank_statement_matches(id,company_id,bank_line_id,movement_id,poliza_id,matched_amount)
+    SELECT co||'_bsm'||n,co||'_otra',co||'_l'||l,co||'_m'||n,co||'_n1',amt
+    FROM (VALUES(1,1,10),(1,2,20),(2,3,15)) v(l,n,amt);
+  report:=public.erp27_mcp_file(co||'_otra',jsonb_build_object('lineId',co||'_l1'));
+  IF jsonb_array_length(report#>'{journals,0,matches}') IS DISTINCT FROM 3
+    OR EXISTS(SELECT FROM jsonb_array_elements(report#>'{journals,0,matches}') m
+      WHERE m->>'individual' IS DISTINCT FROM 'false')
+    OR (SELECT sum((m->>'matched')::numeric) FROM jsonb_array_elements(report#>'{journals,0,matches}') m) IS DISTINCT FROM 45
+    OR (SELECT nominal FROM public.erp27_mcp_legacy_applied(co||'_otra',co||'_l2',co||'_b','MXN',15)) IS DISTINCT FROM 15
+    THEN RAISE EXCEPTION 'Se duplicó la primera partida del grupo %',report; END IF;
 END $test$;
 ROLLBACK;

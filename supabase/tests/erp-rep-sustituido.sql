@@ -70,6 +70,16 @@ BEGIN
   IF (public.erp_cfdi_checks('reps',ARRAY['rep-21'])#>>'{rep-21,satCheckedAt}')::timestamptz
         IS DISTINCT FROM '2026-12-28T15:00:00Z'::timestamptz
     THEN RAISE EXCEPTION 'No se conservó la fecha verificada'; END IF;
+  FOREACH term IN ARRAY ARRAY['rep-21','rep-187'] LOOP
+    res:=public.erp_cfdi_checks('reps',ARRAY[term])->term;
+    IF res->>'uuid' IS DISTINCT FROM (SELECT uuid FROM public.cfdi_documents WHERE id=term)
+      OR res->>'satStatus' IS DISTINCT FROM 'VIGENTE'
+      OR res#>>'{substitutions,0,originalFolio}' IS DISTINCT FROM 'P21'
+      OR res#>>'{substitutions,0,replacementFolio}' IS DISTINCT FROM 'P187'
+      OR res#>>'{substitutions,0,cancellationStatus}' IS DISTINCT FROM 'En proceso'
+      OR res#>>'{substitutions,0,cancellationReceipt}' IS DISTINCT FROM 'unknown'
+      THEN RAISE EXCEPTION 'Faltó el par autorizado del REP %',res; END IF;
+  END LOOP;
   IF has_function_privilege('anon','public.erp_rep_sustitutos(text,text[])','EXECUTE')
      OR (SELECT count(*) FROM public.erp_rep_pares('reps'))<>1 THEN RAISE EXCEPTION 'Relaciones incorrectas'; END IF;
   res:=public.erp_cfdi_index('reps',q);
