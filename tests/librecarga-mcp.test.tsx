@@ -18,7 +18,7 @@ import { exercise } from './fiscal-bancos-transiciones';
 
 const context = { company: 'comp-1', actor: crypto.randomUUID() };
 const id = crypto.randomUUID(), version = crypto.randomUUID(), expiresAt = '2099-11-01T11:00:00Z';
-const detail: McpDetail = {
+const detail = {
   id, version, expiresAt, changed: false, error: null, current: null, receipt: null,
   snapshot: {
     bankId: 'acct', bankCode: '102.01', last4: '0101', amount: 80, currency: 'MXN', date: '2026-10-04',
@@ -28,12 +28,12 @@ const detail: McpDetail = {
     balances: [{ code: '102.01', currency: 'MXN', initial_balance: 0, net: 120, movements: 4 }],
     journals: [], documents: [], proposals: [],
   },
-};
+} satisfies McpDetail;
 const receipt: McpReceipt = { id, version, decision: 'approve', intent: 'journal', actor: context.actor,
   at: '2026-10-31T18:00:00Z', journal: 'pol_1' };
 const status: McpStatus = { keys: [{ id, scope: 'read', issuedAt: receipt.at, expiresAt }],
   requests: [{ id, expiresAt, intent: 'journal', bankCode: '102.01', date: detail.snapshot.date, decision: null }] };
-const link: McpDetail['snapshot'] = { ...detail.snapshot, intent: 'link', movements: [], currency: 'USD',
+const link: Exclude<McpDetail['snapshot'], {intent:'reclass'}> = { ...detail.snapshot, intent: 'link', movements: [], currency: 'USD',
   journals: [{ id: 'p2', type: 'INGRESO', folio: 7, date: '2026-10-04', status: 'APROBADA',
     reference: 'A4', debit: 1600, credit: 0, rate: 20 }] };
 const refresh = () => {};
@@ -108,8 +108,11 @@ test('Equivalentes, conflictos, divisas, vencimiento y acuses no habilitan una n
   expect(screen({ changed: true, error: 'MCP_PERIOD' })).toContain('periodo está cerrado');
   expect(screen({ changed: true, error: 'MCP_CURRENCY' })).toContain('moneda de la partida contable es incompatible');
   const review = screen({ snapshot: { ...link, intent: 'review', reason: 'existing',
-    documents: [{ uuid: 'doc', folio: 'F1' }], proposals: [{ status: 'pending' }] } });
+    currency: 'MXN', groupLines: [{ lineId: 'a', amount: '-4.00' }, { lineId: 'b', amount: '-0.64' }],
+    documents: [{ uuid: 'doc', folio: 'F1', groupWith: ['b'], total: '4.64' }], proposals: [{ status: 'pending' }] } });
   expect(review).toContain('Documento F1');
+  expect(review).toContain('Revisa juntos los dos movimientos');
+  for (const amount of ['4.00', '0.64', '4.64']) expect(review).toContain(amount);
   expect(review).toContain('propuestas previas');
   expect(review).not.toContain('Confirmar vínculo');
   expect(screen({ snapshot: { ...link, intent: 'review', reason: 'currency' } })).toContain('tipo de cambio documentado');
@@ -233,4 +236,19 @@ test('La bandeja vacía y sus fallos presentan una acción de recuperación', as
   await expect(failed.fetchQuery({ retry: false, queryKey: ['lp-mcp', context],
     queryFn: async () => { throw Error('Fallo de prueba'); } })).rejects.toThrow();
   expect(render(<McpPanel {...panel} />, false, failed)).toContain('Volver a consultar');
+});
+
+test('Reclasificación muestra el antes y después sin permitir crear otro asiento', () => {
+  const snapshot: McpDetail['snapshot'] = {
+    intent: 'reclass', journalId:'pol_1', year:2026, month:9, date:'2026-09-02', folio:1, kind:'EGRESO',
+    total:'4.64', revision:'abc', uuid:crypto.randomUUID(), justification:'Verificar comisión de banco',
+    changes:[{movementId:'l1',from:'999-99-999',to:'701-10-001',targetName:'Comisiones',debit:'4',credit:'0'}],
+  };
+  const screen = (changed: boolean) => render(<McpReview context={context} detail={{...detail,snapshot,changed}} refresh={refresh}/>);
+  expect(screen(false)).toContain('999-99-999');
+  expect(screen(false)).toContain('701-10-001');
+  expect(screen(false)).toContain('Aprobar y reclasificar');
+  expect(screen(false)).not.toContain('Ver soporte bancario');
+  expect(screen(false)).not.toContain('registrar póliza');
+  expect(screen(true)).not.toContain('Aprobar y reclasificar');
 });

@@ -90,11 +90,26 @@ BEGIN
       RAISE EXCEPTION 'Ratificación duplicada';
     EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'RATIFY_ALREADY' THEN RAISE; END IF; END;
   END LOOP;
+  IF has_function_privilege('service_role','public.erp27_mcp_file(text,jsonb)','EXECUTE')
+    OR has_function_privilege('authenticated','public.erp27_mcp_apply_reclass(text,uuid,jsonb)','EXECUTE')
+    THEN RAISE EXCEPTION 'Consulta interna expuesta'; END IF;
+  draft:=public.erp27_mcp_file(co,jsonb_build_object('lineId',co||'_line'));
+  IF jsonb_array_length(draft->'journals') IS DISTINCT FROM 2 OR
+     (SELECT count(*) FROM jsonb_array_elements(draft->'journals') j
+       WHERE j#>>'{ratification,status}'='current')<>2
+    OR (SELECT sum(jsonb_array_length(j->'lines')) FROM jsonb_array_elements(draft->'journals') j)<>7
+    OR draft::text LIKE '%Comprobante ficticio%' OR draft::text LIKE '%<venta%'
+    THEN RAISE EXCEPTION 'Expediente y constancias %',draft; END IF;
+  IF public.erp27_mcp_file('otra',jsonb_build_object('uuid',rep))->'journals'<>'[]'::jsonb
+    THEN RAISE EXCEPTION 'Cruce entre empresas'; END IF;
   SELECT * INTO STRICT audit FROM public.add_ratifications WHERE journal_id=income;
   IF audit.signed_at<transaction_timestamp() OR audit.actor<>actor OR jsonb_array_length(audit.reviewed->'bank')<>1
     OR (SELECT matched_movement_id FROM public.bank_statement_lines WHERE company_id=co) IS DISTINCT FROM income||'1'
     THEN RAISE EXCEPTION 'No se conservó el vínculo bancario'; END IF;
   UPDATE public.poliza_movements SET referencia='otro cambio' WHERE id=income||'2';
+  IF NOT EXISTS(SELECT FROM jsonb_array_elements(public.erp27_mcp_file(co,jsonb_build_object('uuid',invoice))->'journals') j
+      WHERE j->>'journalId'=income AND j#>>'{ratification,status}'='stale')
+    THEN RAISE EXCEPTION 'No detectó versión desactualizada'; END IF;
   IF public.erp_add_ratification(co,income,actor::text)->>'proof' IS NOT NULL
     OR (SELECT count(*) FROM public.add_ratifications WHERE company_id=co)<>2 THEN RAISE EXCEPTION 'Ratificación heredada'; END IF;
   DELETE FROM public.erp27_pilot WHERE company_id=co;

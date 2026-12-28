@@ -37,9 +37,8 @@ function reportRows(value: unknown, columns: readonly string[]): Data[] {
   });
 }
 
-function oauthBankReport(data: Data): Data {
-  // El lector histórico conserva sus referencias para los clientes de clave.
-  // OAuth recibe sólo las columnas contables y de identificación.
+function bankReport(data: Data): Data {
+  // Ningún perfil necesita texto bancario para identificar una línea.
   return {
     periods: reportRows(data.periods, [
       "year",
@@ -101,6 +100,8 @@ async function hash(token: string) {
 
 function safeError(code?: string, pagedBankReading = false) {
   switch (code) {
+    case "MCP_NARROW":
+      return "El expediente es demasiado amplio. Consulta por UUID o por póliza.";
     case "MCP_PERIOD":
       return "El periodo está cerrado.";
     case "MCP_LINE":
@@ -201,7 +202,9 @@ export async function mcp(
   let write = oauth?.write ?? false;
   if (!oauth) {
     const ctx = await invoke(digest, "access", {
-      seen: id !== null && ["initialize", "server/discover", "tools/list", "tools/call", "ping"].includes(q.method),
+      seen: id !== null &&
+        ["initialize", "server/discover", "tools/list", "tools/call", "ping"]
+          .includes(q.method),
     });
     if (
       ctx.error || (ctx.data?.scope !== "read" && ctx.data?.scope !== "prepare")
@@ -270,6 +273,7 @@ export async function mcp(
           typeof call.data.cursor === "string";
         return result({
           isError: true,
+          structuredContent: failure(code),
           ...(oauth && code === "MCP_OAUTH_ACCESS"
             ? { _meta: { "mcp/www_authenticate": [oauth.challenge] } }
             : {}),
@@ -282,8 +286,8 @@ export async function mcp(
           }],
         });
       }
-      const data = oauth && call.action === "consultar_estados"
-        ? oauthBankReport(response.data)
+      const data = call.action === "consultar_estados"
+        ? bankReport(response.data)
         : response.data;
       const output = withLinks(data, base);
       return result({
@@ -294,4 +298,35 @@ export async function mcp(
     default:
       return fail(-32601, "Método no admitido", 200);
   }
+}
+
+function failure(code: unknown) {
+  const known = [
+    "MCP_INPUT",
+    "MCP_PERIOD",
+    "MCP_LINE",
+    "MCP_CURRENCY",
+    "MCP_ACCOUNT",
+    "MCP_EVIDENCE",
+    "MCP_VERSION",
+    "MCP_LIMIT",
+    "MCP_ACCESS",
+    "MCP_OAUTH_ACCESS",
+    "MCP_NARROW",
+    "MCP_REVIEW",
+  ];
+  const error = typeof code === "string" && known.includes(code)
+    ? code
+    : "MCP_ERROR";
+  return {
+    error,
+    retryable: error === "MCP_LIMIT",
+    nextAction: error === "MCP_VERSION"
+      ? "refresh"
+      : error === "MCP_LIMIT"
+      ? "wait"
+      : error === "MCP_NARROW"
+      ? "narrow"
+      : "review_in_erp",
+  };
 }

@@ -5,6 +5,7 @@ import type { BankReconciliationResponse } from '../shared/types';
 const target = z.object({
   company: z.string().min(1), account: z.string().min(1),
   year: z.int().min(1900).max(9998), month: z.int().min(1).max(12),
+  line: z.string().min(1).max(180).optional(),
   cruce: z.object({ line: z.string().min(1).max(180), movement: z.string().min(1).max(180) }).optional(),
   originBank: z.guid().optional(), id: z.guid(), version: z.int().positive(),
 });
@@ -22,7 +23,7 @@ export function parseBankTarget(raw: string, company: string) {
   if (!raw.startsWith('v1:') || raw.length > 1024) return null;
   try {
     const result = target.safeParse(JSON.parse(raw.slice(3)));
-    return result.success && result.data.company === company ? result.data : null;
+    return result.success && !(result.data.line && result.data.cruce) && result.data.company === company ? result.data : null;
   } catch { return null; }
 }
 
