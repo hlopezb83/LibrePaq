@@ -300,3 +300,18 @@ test('Bancos vuelve a consultar al guardar una póliza y bloquea el envío de gr
     });
   }finally{[...queries,...submits,failure].forEach(s=>s.mockRestore());}
 });
+
+test('El enlace de MCP aísla la línea sin mostrar partidas de otro periodo ni fingir un cruce', async () => {
+  const input = { ...scope, id: receipt.id, version: receipt.version, line: line.id };
+  const target = parseBankTarget('v1:' + JSON.stringify(input), scope.company);
+  if (!target) throw Error('Falta el destino bancario');
+  const signal = new AbortController().signal;
+  const view = { ...data, statementLines: [line, { ...line, id: 'similar' }], bookMovements: [book] };
+  const selected = await cruceDeEstado(target, receipt, view, signal);
+  expect(selected?.statementLines).toEqual([line]);
+  expect(selected?.bookMovements).toEqual([]);
+  expect(await cruceDeEstado({ ...target, month: 9 }, receipt, view, signal)).toBeNull();
+  expect(await cruceDeEstado({ ...target, account: 'otra' }, receipt, view, signal)).toBeNull();
+  expect(await cruceDeEstado(target, receipt, { ...view, statementLines: [line, line] }, signal)).toBeNull();
+  expect(parseBankTarget('v1:' + JSON.stringify({ ...input, cruce: pair }), scope.company)).toBeNull();
+});

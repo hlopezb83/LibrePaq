@@ -50,7 +50,7 @@ function Unavailable() {
 
 // No se monta la pantalla de captura ni sus mutaciones en una consulta histórica.
 function Review({ target, actor }: { target: BankTarget; actor: string }) {
-  const [focused, focus] = useState(!!target.cruce);
+  const [focused, focus] = useState(!!target.cruce || !!target.line);
   const [search, change] = useState('');
   const { company, year, month, account } = target;
   const scope = { company, year, month, account, actor };
@@ -94,7 +94,8 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
         <span>De meses anteriores · <span className={c0}>{previous}</span></span>
       </div>
       {focused ? <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
-        {linked && source ? <div>
+        {target.line && source ? <strong>Movimiento seleccionado · {formatShortDate(source.fecha)} · {formatCurrency(source.cargoBanco || source.abonoBanco)} {doc.currency}</strong> :
+          linked && source ? <div>
           <strong className="block">Mostrando el cruce seleccionado · <span className="whitespace-nowrap font-mono tabular-nums">{formatCurrency(source.cargoBanco || source.abonoBanco)} {doc.currency}</span></strong>
           {source.cargoBanco ? 'Retiro' : 'Depósito'} del <span className={c0}>{formatShortDate(source.fecha)}</span> · Conciliado con{' '}
           <FolioEnLibros companyId={company} row={linked} /> del <span className={c0}>{formatShortDate(linked.fecha)}</span>
@@ -113,7 +114,7 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
     {visible && <BankStatementTable key={String(focused)} receiptOnly={!focused} focusedMatch={focused} actor={actor} reconData={visible} evidence={evidence} isPeriodLocked={false} isReadOnlyClient
       searchQuery={search} onClearSearch={() => change('')} isCreatePolizaPending={false}
       isUnmatchPending={false} onUnmatchBankLine={() => undefined} />}
-    {visible && doc.currency === 'MXN' && <BankBookMovementsTable reconData={visible} searchQuery={search}
+    {visible && !(focused && target.line) && doc.currency === 'MXN' && <BankBookMovementsTable reconData={visible} searchQuery={search}
       onClearSearch={() => change('')} isWriteLocked />}
     {doc.currency === 'MXN' && <ConciliacionArithmeticCard compact reconData={data} reconFormula={formulaBanco(data)}
       actor={actor} verified={verified} bankBalanceDraft={closing?.toFixed(2) ?? ''} hasCapturedBankBalance={closing != null}

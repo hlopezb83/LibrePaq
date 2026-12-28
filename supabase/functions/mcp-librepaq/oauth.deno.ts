@@ -216,7 +216,7 @@ Deno.test("OAuth MCP descubre el recurso y valida audiencia, cliente, concesión
   equal((await post(valid, "tools/call", params)).status, 401);
 });
 
-Deno.test("El lector con clave manual conserva el contrato de referencias", async () => {
+Deno.test("La clave manual conserva los identificadores y omite texto bancario", async () => {
   const reply = await mcp(
     new Request(resource.replace("/oauth/mcp", ""), {
       method: "POST",
@@ -238,7 +238,13 @@ Deno.test("El lector con clave manual conserva el contrato de referencias", asyn
   );
   equal(reply.status, 200);
   const { result } = await reply.json();
-  equal(result.structuredContent.lines[0].reference, noteFromBank);
+  equal(result.structuredContent.lines[0].lineId, technicalLine.lineId);
+  equal(
+    result.structuredContent.lines[0].statementId,
+    technicalLine.statementId,
+  );
+  equal("reference" in result.structuredContent.lines[0], false);
+  equal(JSON.stringify(result).includes(noteFromBank), false);
   equal(result.structuredContent.total, 1);
   equal(JSON.stringify(result.structuredContent), result.content[0].text);
 });

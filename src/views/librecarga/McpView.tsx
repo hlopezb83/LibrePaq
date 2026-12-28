@@ -12,6 +12,7 @@ import { c0, c1, c123, c15, c258, c3, c5 } from '../../components/ui/cls';
 
 const title = {
   journal: 'Póliza bancaria', link: 'Vínculo con póliza existente', review: 'Revisión de antecedentes',
+  reclass: 'Reclasificar una póliza existente',
   rebuild: 'Distribución en el libro reconstruido',
 };
 const action = { approve: 'Aprobada', reject: 'Rechazada', return: 'Devuelta para corrección' };
@@ -136,10 +137,10 @@ export function McpReview({ context, detail, refresh }: { context: Context; deta
     {resolved ? <McpResult receipt={resolved}/> : <p className={c1}>Vence {when(detail.expiresAt)}. La revisión mantiene intactos los saldos.</p>}
     {detail.changed && <h3 className={c15}>Propuesta original sin vigencia</h3>}
     <McpPlan plan={detail.snapshot}/>
-    <Button variant="secondary" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
+    {detail.snapshot.intent !== 'reclass' && <Button variant="secondary" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
       {open ? 'Ocultar soporte' : 'Ver soporte bancario'}
-    </Button>
-    {open && <McpEvidence detail={detail} context={context}/>}
+    </Button>}
+    {open && detail.snapshot.intent !== 'reclass' && <McpEvidence detail={{snapshot:detail.snapshot}} context={context}/>}
     {detail.changed && <div className={c123}>
       <p role="alert">Cambió la información de la propuesta. {detail.error ? requestError(detail.error) : 'Compara los datos actuales y pide una nueva versión.'}</p>
       {detail.current && <><h3 className="text-sm font-bold text-amber-950">Situación actual</h3><McpPlan plan={detail.current}/></>}
@@ -148,11 +149,12 @@ export function McpReview({ context, detail, refresh }: { context: Context; deta
       {possible && <label className={c258}>
         <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" checked={confirmed} disabled={decide.isPending || decide.isError}
           onChange={e => setConfirmed(e.target.checked)} />
-        Verifiqué el PDF, las cuentas, los importes y los antecedentes de esta versión.
+        {detail.snapshot.intent === 'reclass' ? 'Verifiqué el CFDI, la póliza y cada cambio de auxiliar de esta versión.' :
+          'Verifiqué el PDF, las cuentas, los importes y los antecedentes de esta versión.'}
       </label>}
       <div className="flex flex-wrap gap-3">
         {possible && <Button disabled={!confirmed || decide.isPending || decide.isError} onClick={() => decide.mutate('approve')}>
-          {detail.snapshot.intent === 'rebuild' ? 'Confirmar y enviar a revisión' :
+          {detail.snapshot.intent === 'reclass' ? 'Aprobar y reclasificar' : detail.snapshot.intent === 'rebuild' ? 'Confirmar y enviar a revisión' :
             detail.snapshot.intent === 'link' ? 'Confirmar vínculo' : 'Aprobar y registrar póliza'}
         </Button>}
         <Button variant="secondary" disabled={decide.isPending || decide.isError} onClick={() => decide.mutate('return')}>Devolver para corrección</Button>

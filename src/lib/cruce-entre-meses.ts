@@ -8,6 +8,11 @@ import { apiClient } from './api-client';
 export async function cruceDeEstado(t: BankTarget, doc: BankDocument, data: BankReconciliationResponse,
   signal: AbortSignal) {
   const pair = t.cruce;
+  if (t.line) {
+    const lines = data.statementLines.filter(l => l.id === t.line && l.companyId === t.company && l.accountId === t.account &&
+      l.ejercicio === t.year && l.periodo === t.month && l.fecha.slice(0,10) >= doc.from && l.fecha.slice(0,10) <= doc.to);
+    return lines.length === 1 ? { ...data, statementLines: lines, bookMovements: [] } : null;
+  }
   if (!pair) return data;
   const lines = data.statementLines.filter(l => l.id === pair.line);
   const line = lines[0];

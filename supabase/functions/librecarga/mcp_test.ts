@@ -107,10 +107,10 @@ test("MCP 2026 incluye caché privada sin vigencia sólo en descubrimiento y lis
 
 test("Las herramientas nunca aprueban, resuelven dictámenes ni aceptan datos de otra empresa", async () => {
   let list = await mcp(request("tools/list"), invoke);
-  assert.equal((await list.json()).result.tools.length, 9);
+  assert.equal((await list.json()).result.tools.length, 12);
   const read: Invoke = () => Promise.resolve({ data: { scope: "read" } });
   list = await mcp(request("tools/list"), read);
-  assert.equal((await list.json()).result.tools.length, 7);
+  assert.equal((await list.json()).result.tools.length, 9);
   const args = {
     lineId: crypto.randomUUID(),
     requestId: crypto.randomUUID(),
@@ -274,7 +274,8 @@ test("MCP distingue la apertura pendiente y una moneda incompatible", async () =
         data: {
           view: "reconstruction",
           documents: [{
-            reason: "Aprueba la apertura de la cuenta antes de importar al borrador.",
+            reason:
+              "Aprueba la apertura de la cuenta antes de importar al borrador.",
           }],
         },
       });
@@ -289,7 +290,10 @@ test("MCP distingue la apertura pendiente y una moneda incompatible", async () =
     report.structuredContent.url,
     "https://librepaq.com/integraciones/librecarga",
   );
-  assert.deepEqual(JSON.parse(report.content[0].text), report.structuredContent);
+  assert.deepEqual(
+    JSON.parse(report.content[0].text),
+    report.structuredContent,
+  );
 
   const denied = await mcp(
     request("tools/call", {
@@ -318,6 +322,26 @@ test("MCP distingue la apertura pendiente y una moneda incompatible", async () =
   );
   const result = (await denied.json()).result;
   assert.equal(result.isError, true);
-  assert.match(result.content[0].text, /moneda de la partida contable es incompatible/);
+  assert.match(
+    result.content[0].text,
+    /moneda de la partida contable es incompatible/,
+  );
   assert.doesNotMatch(result.content[0].text, /ya está conciliada/);
+});
+
+test("MCP de estados omite las referencias bancarias también con clave manual", async () => {
+  const res = await mcp(
+    request("tools/call", {
+      name: "lp_consultar_estados",
+      arguments: { year: 2026, fromMonth: 8, toMonth: 8 },
+    }),
+    (_d, action) =>
+      Promise.resolve({
+        data: action === "access"
+          ? { scope: "read" }
+          : { lines: [{ reference: "PRIVADO", lineId: "l1" }] },
+      }),
+  );
+  const body = await res.text();
+  assert.ok(body.includes("l1") && !body.includes("PRIVADO"));
 });

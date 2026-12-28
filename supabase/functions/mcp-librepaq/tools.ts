@@ -61,7 +61,57 @@ const rebuildStatement = {
 } as const;
 const rebuildRequired = ["year", "bookId", "statementId", "version"];
 
+const localId = {
+  type: "string",
+  pattern: "^[a-zA-Z0-9._:-]{1,120}$",
+} as const;
 const tools = [
+  {
+    name: "lp_expediente_poliza",
+    description:
+      "Lee el libro tradicional y la Bóveda. Indica un solo identificador. Incluye CFDI, relaciones de pago, partidas, cruces y constancia actual. satStatus es el registro local. No suma REP y factura ni permite firmar.",
+    schema: schema({
+      journalId: localId,
+      lineId: localId,
+      sourceId: uuid,
+      uuid: { ...uuid, pattern: uuid.pattern.replaceAll("a-f", "a-fA-F") },
+      folio: { type: "string", pattern: "^[A-Za-z0-9._/-]{1,80}$" },
+    }, []),
+    action: "expediente_poliza",
+  },
+  {
+    name: "lp_estado_recepcion",
+    description:
+      "Consulta eventos recibidos por mes efectivo, versión y evento. Distingue acuses, posibles duplicados y pólizas. Una página vacía no demuestra entrega o rechazo. Usa nextOffset para continuar.",
+    schema: schema({
+      year,
+      month,
+      eventId: uuid,
+      version: { type: "string", pattern: "^[0-9]{1,18}$" },
+      offset: { type: "integer", minimum: 0, maximum: 1000000 },
+    }, ["year", "month"]),
+    action: "estado_recepcion",
+  },
+  {
+    name: "lp_preparar_reclasificacion",
+    description:
+      "Propone cambios de auxiliares no bancarios en una póliza Auto ADD MXN sin cruces ni firma. Requiere aprobación humana en LibrePaq. No cambia importes. Reutiliza requestId para recuperar el mismo intento.",
+    schema: schema({
+      requestId: uuid,
+      journalId: localId,
+      reason: { type: "string", pattern: "^[^\\u0000-\\u001f\\u007f]{8,400}$" },
+      changes: {
+        type: "array",
+        minItems: 1,
+        maxItems: 20,
+        items: schema({
+          movementId: localId,
+          targetCode: { type: "string", pattern: "^[A-Za-z0-9._-]{1,80}$" },
+        }, ["movementId", "targetCode"]),
+      },
+    }, ["requestId", "journalId", "reason", "changes"]),
+    action: "preparar_reclasificacion",
+  },
   {
     name: "lp_consultar_estados",
     description:
@@ -84,7 +134,7 @@ const tools = [
   {
     name: "lp_conciliacion_libro",
     description:
-      "Lee los renglones de la versión vigente de un estado verificado. Distingue evidencia, incorporación, importe aplicado, remanente y contabilización. Reporta el estado fiscal vigente de las pólizas con vínculo verificable o unknown si no puede comprobarlo. Usa nextCursor para páginas posteriores.",
+      "Lee los renglones de la versión vigente de un estado verificado. Distingue evidencia, incorporación, importe aplicado, remanente y contabilización. foreignReviews describe dictámenes de extranjeros sin CFDI. Para estado SAT o ratificación consulta lp_expediente_poliza. Usa nextCursor para páginas posteriores.",
     schema: schema({
       year,
       ...book,
@@ -179,7 +229,11 @@ const tools = [
   },
 ] as const;
 
-const writes = new Set(["preparar_poliza", "preparar_cruce_reconstruido"]);
+const writes = new Set([
+  "preparar_reclasificacion",
+  "preparar_poliza",
+  "preparar_cruce_reconstruido",
+]);
 
 export function listTools(write: boolean) {
   return tools.filter((t) => write || !writes.has(t.action)).map(
@@ -203,6 +257,9 @@ export function toolCall(name: unknown, args: unknown, write: boolean) {
   if (!tool) return null;
   const data = args ?? {};
   if (!valid(data, tool.schema)) return null;
+  if (tool.action === "expediente_poliza" && Object.keys(data).length !== 1) {
+    return null;
+  }
   if (
     Object.hasOwn(data, "book") &&
     (data.book === "reconstructed") !== Object.hasOwn(data, "bookId")
@@ -218,14 +275,70 @@ export function withLinks(data: Record<string, unknown>, base: string) {
       url: base + "/propuestas-mcp?mcp=" + data.id,
     };
   }
+  if (data.view === "file" && Array.isArray(data.journals)) {
+    return {
+      ...data,
+      journals: data.journals.map((j) => ({
+        ...j,
+        url: journalUrl(base, j.journalId, j.year, j.month),
+      })),
+    };
+  }
+  if (data.view === "inbox" && Array.isArray(data.events)) {
+    return {
+      ...data,
+      url: base + "/integraciones/librecarga",
+      events: data.events.map((e) => ({
+        ...e,
+        ...(e.journalId ? { url: journalUrl(base, e.journalId) } : {}),
+      })),
+    };
+  }
   if (data.view === "reception" || data.view === "reconstruction") {
     return { ...data, url: base + "/integraciones/librecarga" };
   }
   if (data.view === "reconciliation") {
-    return { ...data, url: base + "/fiscal-bancos?tab=CONCILIACION" };
+    const url = base + "/fiscal-bancos?tab=CONCILIACION";
+    if (!data.accountId || !data.company || !Array.isArray(data.lines)) {
+      return { ...data, url };
+    }
+    return {
+      ...data,
+      url,
+      lines: data.lines.map((row) => {
+        if (!row.lineId || typeof row.date !== "string") return row;
+        const target = {
+          company: data.company,
+          account: data.accountId,
+          id: data.statementId,
+          version: data.version,
+          originBank: data.bankId,
+          year: Number(row.date.slice(0, 4)),
+          month: Number(row.date.slice(5, 7)),
+          ...(row.movementId
+            ? { cruce: { line: row.lineId, movement: row.movementId } }
+            : { line: row.lineId }),
+        };
+        return {
+          ...row,
+          url: url + "&consultaBanco=" +
+            encodeURIComponent("v1:" + JSON.stringify(target)),
+        };
+      }),
+    };
   }
   return {
     ...data,
     url: base + (data.lines ? "/fiscal-bancos?tab=CONCILIACION" : "/cuentas"),
   };
+}
+
+function journalUrl(base: string, id: string, year?: number, month?: number) {
+  const url = new URL("/polizas", base);
+  url.searchParams.set("polizaId", id);
+  if (year && month) {
+    url.searchParams.set("ejercicio", String(year));
+    url.searchParams.set("periodo", String(month));
+  }
+  return url.href;
 }

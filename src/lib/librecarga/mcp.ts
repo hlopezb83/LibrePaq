@@ -4,7 +4,7 @@ export { librePaqMcpUrl } from '../supabase';
 
 const id = z.guid();
 const time = z.iso.datetime({ offset: true });
-const intent = z.enum(['journal', 'link', 'review', 'rebuild']);
+const intent = z.enum(['journal', 'link', 'review', 'rebuild', 'reclass']);
 const decision = z.enum(['approve', 'reject', 'return']);
 const scope = z.enum(['read', 'prepare']);
 const connections = z.object({ connections: z.array(z.object({
@@ -20,7 +20,7 @@ const receipt = z.object({
   id, version: id, decision, at: time, actor: id, journal: z.string().nullable(), intent, group: id.nullish(),
 });
 const snapshot = z.object({
-  intent,
+  intent: intent.exclude(['reclass']),
   reason: z.enum(['currency', 'existing']).nullable(),
   bankId: z.string(),
   bankCode: z.string(),
@@ -42,7 +42,8 @@ const snapshot = z.object({
     id: z.string(), type: z.string(), folio: z.number(), date: z.iso.date(), status: z.string(),
     debit: z.number(), credit: z.number(), rate: z.number().nullable(), reference: z.string().nullable(),
   })),
-  documents: z.array(z.object({ uuid: z.string(), folio: z.string().nullable() })),
+  groupLines: z.array(z.object({ lineId: z.string(), amount: z.string() })).length(2).optional(),
+  documents: z.array(z.object({ uuid: z.string(), folio: z.string().nullable(), groupWith: z.array(z.string()).nullish(), paymentDateMatch: z.boolean().optional(), total: z.string().optional() })),
   proposals: z.array(z.object({ status: z.string() })),
   rebuild: z.object({
     bookId: id,
@@ -62,9 +63,17 @@ const snapshot = z.object({
     })).min(1).max(40),
   }).optional(),
 });
+const correction = z.object({
+  intent: z.literal('reclass'), journalId: z.string(), kind: z.string(), folio: z.number(), uuid: z.string(),
+  year: z.number(), month: z.number(), date: z.iso.date(), total: z.string(), revision: z.string(),
+  justification: z.string(), changes: z.array(z.object({
+    movementId: z.string(), from: z.string(), to: z.string(), targetName: z.string(), debit: z.string(), credit: z.string(),
+  })).min(1).max(20),
+});
+const plan = z.discriminatedUnion('intent', [snapshot, correction]);
 const detail = z.object({
-  id, version: id, expiresAt: time, changed: z.boolean(), snapshot,
-  current: snapshot.nullable(), receipt: receipt.nullable(), error: z.string().nullable(),
+  id, version: id, expiresAt: time, changed: z.boolean(), snapshot: plan,
+  current: plan.nullable(), receipt: receipt.nullable(), error: z.string().nullable(),
 });
 export type McpConnection = z.infer<typeof connections>['connections'][number];
 export type McpStatus = z.infer<typeof status>;

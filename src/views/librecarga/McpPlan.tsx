@@ -8,7 +8,7 @@ import { money } from './comun';
 import { c0, c185, c228, c254, c3, c31, c42, c50, c63, c85 } from '../../components/ui/cls';
 
 type Context = { company: string; actor: string };
-export function McpEvidence({ detail, context }: { detail: McpDetail; context: Context }) {
+export function McpEvidence({ detail, context }: { detail: { snapshot: Exclude<McpDetail['snapshot'], {intent:'reclass'}> }; context: Context }) {
   const x = detail.snapshot;
   const scope = { ...context, account: x.bankId, year: x.year, month: x.month };
   const records = useQuery({ retry: false, gcTime: 0, refetchOnWindowFocus: false, queryKey: ['erp27-statements', scope],
@@ -20,6 +20,21 @@ export function McpEvidence({ detail, context }: { detail: McpDetail; context: C
 }
 
 export function McpPlan({ plan }: { plan: McpDetail['snapshot'] }) {
+  if (plan.intent === 'reclass') return <div className={c254}>
+    <Link to="/polizas" search={{ polizaId: plan.journalId, ejercicio: String(plan.year), periodo: String(plan.month) }}
+      className="font-semibold text-blue-800 underline">{plan.kind} {plan.folio} · {plan.date}</Link>
+    <p className="break-all">CFDI {plan.uuid}</p>
+    <p>Motivo propuesto por el asistente</p><blockquote className="break-words">{plan.justification}</blockquote>
+    <TableShell caption="Auxiliares a reclasificar · MXN" tableClassName="text-xs">
+      <thead><tr className={c85}><th className={c185}>Actual</th><th className={c185}>Propuesto</th>
+        <th className={c50}>Cargo</th><th className={c50}>Abono</th></tr></thead>
+      <tbody className={c42}>{plan.changes.map(row => <tr key={row.movementId}>
+        <td className={c185}>{row.from}</td><td className={c185}>{row.to} · {row.targetName}</td>
+        <td className={c63}>{money(Number(row.debit))}</td><td className={c63}>{money(Number(row.credit))}</td>
+      </tr>)}</tbody>
+    </TableShell>
+    <p>Solo cambiarán los auxiliares indicados. La póliza conservará su folio y el total de {money(Number(plan.total))} por lado.</p>
+  </div>;
   if (plan.intent === 'rebuild' && plan.rebuild) return <div className={c254}>
     <p className="font-medium text-slate-900">Auxiliar <span className="font-mono">{plan.bankCode}</span> · terminación <span className="font-mono">{plan.last4}</span> · {plan.currency}</p>
     <p className="text-slate-600">Borrador <span className="font-mono">{plan.rebuild.bookId}</span> · Revisión {plan.rebuild.revision} · Versión bancaria {plan.receipt.version}</p>
@@ -64,7 +79,13 @@ export function McpPlan({ plan }: { plan: McpDetail['snapshot'] }) {
       <p className={c228}>{row.reference} · Cargo {money(row.debit)} · Abono {money(row.credit)}
         {row.rate && plan.currency === 'USD' ? ' · Tipo de cambio ' + row.rate : ''}</p>
     </div>)}
-    {plan.documents.map(d => <p key={d.uuid} className={c31}>Documento {d.folio} · {d.uuid}</p>)}
+    {plan.groupLines && <p className={c31}>
+      Revisa juntos los dos movimientos de {plan.groupLines.map(row => money(Math.abs(Number(row.amount)), plan.currency)).join(' y ')}.
+      {' '}Confirma el desglose en el CFDI antes de conciliarlos.
+    </p>}
+    {plan.documents.map(d => <p key={d.uuid} className={c31}>Documento {d.folio} · {d.uuid}
+      {d.groupWith?.length && d.total ? ' · Posible total agrupado de ' + money(Number(d.total), plan.currency) : ''}
+      {d.paymentDateMatch ? ' · Coincide con la fecha efectiva del REP.' : ''}</p>)}
     {!!plan.proposals.length && <Link to="/integraciones/librecarga" className={getButtonClasses('secondary', 'sm')}>
       Revisar {plan.proposals.length} propuestas previas de LibreCarga
     </Link>}
