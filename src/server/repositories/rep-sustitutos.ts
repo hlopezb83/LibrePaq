@@ -66,7 +66,10 @@ const projection = `SELECT c.id, upper(c.uuid) uuid, c.direction, upper(c.emisor
   FROM cfdi_documents c LEFT JOIN polizas p ON c.company_id=p.company_id AND c.poliza_id=p.id
   WHERE c.company_id=? AND c.tipo_comprobante='P'`;
 
-function* pairs(company: string, conn: typeof db): Generator<Pair> {
+// Agotar ambos cursores antes de validar. En Bun 1.4.3 una excepción mientras
+// iterate() está suspendido impide volver a enlazar parámetros a la consulta.
+// Conservamos los pares, no los XML completos de la empresa.
+function pairs(company: string, conn: typeof db): Pair[] {
   const candidates = new Map<string, Array<{ key: string; replacement: Replacement }>>();
   const rows = conn.query<Row, [string]>(projection + ` AND c.status_sat='VIGENTE'
     AND coalesce(c.tipo_cambio_invalido,0)=0 AND instr(c.xml_raw,'CfdiRelacionados')>0`);
@@ -82,16 +85,18 @@ function* pairs(company: string, conn: typeof db): Generator<Pair> {
       candidates.set(original, list);
     }
   }
-  if (!candidates.size) return;
+  if (!candidates.size) return [];
+  const matches: Pair[] = [];
   const originals = conn.query<Row, [string, string]>(projection + ' AND upper(c.uuid) IN (SELECT value FROM json_each(?))');
   for (const row of originals.iterate(company, JSON.stringify([...candidates.keys()]))) {
     const data = parse(row);
     if (!data) continue;
     const key = JSON.stringify([row.direction, row.issuer, row.recipient, data.payments]);
     for (const candidate of candidates.get(row.uuid) ?? []) {
-      if (candidate.key === key) yield { id: row.id, original: row.uuid, journal: row.journal, replacement: candidate.replacement };
+      if (candidate.key === key) matches.push({ id: row.id, original: row.uuid, journal: row.journal, replacement: candidate.replacement });
     }
   }
+  return matches;
 }
 
 export function repSustitutos(company: string) {

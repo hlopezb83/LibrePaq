@@ -113,13 +113,17 @@ test('SQLite rechaza sustituciones aparentes, XML inválido y sustitutos cancela
 test('SQLite excluye el original de lotes y rechaza nuevos vínculos por cabecera o partida', () => {
   withBooks(company => {
     const old = receipt(company, original);
-    receipt(company, replacement);
+    const next = receipt(company, replacement);
     for (const groupingMode of ['BY_DAY', 'PER_CFDI'] as const) {
       const result = batchGenerateAutoPolizasFromCfdiIds([old.id], { groupingMode });
       expect(result).toMatchObject({ skipped: 1, created: 0, failed: 0 });
     }
     const input = journal(company, original);
     expect(() => createPolizaTransaction(input)).toThrow(/REP sustituto/);
+    // Una validación rechazada no deja un cursor abierto para la siguiente consulta.
+    const index = readVaultIndex(company.id, defaultVaultQuery(2026, 8));
+    expect(index.pending).toEqual([next.id]);
+    expect(index.first?.find(d => d.id === old.id)?.repSustituto?.uuid).toBe(replacement);
     expect(() => createPolizaTransaction({ ...input, cfdiUuid: null,
       movements: input.movements.map(m => ({ ...m, cfdiUuid: original })) })).toThrow(/REP sustituto/);
     expect(() => generateAutoPolizaFromCfdiId(old.id, { counterAccountCode: account(company, '102').code }))
