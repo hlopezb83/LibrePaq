@@ -45,6 +45,18 @@ test('El REP original conserva su vigencia en la Bóveda, pero sólo el sustitut
   expect(html).not.toContain('Cancelado SAT');
 });
 
+test('La Bóveda indica cuándo puede cambiarse el REP desde la póliza original', () => {
+  const row = { ...rep, polizaId: 'original', polizaFolio: 'INGRESO-5',
+    repSustituto: { ...rep.repSustituto!, polizaId: null } };
+  const pending = render(<RepSustituto row={row} detail />);
+  expect(pending).toContain('Revisar INGRESO-5');
+  expect(pending).toContain('al confirmar la baja del original');
+  const ready = render(<RepSustituto row={{ ...row, statusSat: 'CANCELADO' }} detail />);
+  expect(ready).toContain('elige Editar');
+  expect(ready).not.toContain('al confirmar la baja del original');
+  expect(render(<RepSustituto row={row} detail bankReview />)).not.toContain('Revisar INGRESO-5');
+});
+
 test('El inspector y el formulario omiten la proyección de un REP con sustituto sin póliza', () => {
   const row = { ...rep, repSustituto: { ...rep.repSustituto!, polizaId: null } };
   const html = render(<CfdiPolizaTab cfdi={row} onClose={noop} autoPlan={null} onContabilizar={noop} />);

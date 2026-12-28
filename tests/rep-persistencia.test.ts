@@ -31,7 +31,7 @@ test('Sustituir el REP conserva el CFDI principal y las partidas sin soporte, en
     expect(payload.cfdiUuids).toEqual([invoice, next]);
     const map = (edit: boolean) => buildPolizaMovementInsertRows(saved.id, payload.movements,
       new Map(), payload.concepto, payload.cfdiUuid, edit).map(m => m.cfdi_uuid);
-    expect(map(payload.preserveUnlinkedCfdi!)).toEqual([next, invoice, null]);
+    expect(map('preserveUnlinkedCfdi' in payload && payload.preserveUnlinkedCfdi === true)).toEqual([next, invoice, null]);
     expect(map(false)).toEqual([next, invoice, invoice]);
     expect(updatePolizaTransaction(saved.id, validatePolizaPayload(payload))).toBeTrue();
     expect(db.query('SELECT cfdi_uuid FROM polizas WHERE id=?').values(saved.id)).toEqual([[invoice]]);

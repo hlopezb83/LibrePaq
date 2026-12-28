@@ -7,6 +7,7 @@ import { polizasRoutes } from '../src/server/routes/polizas.routes';
 import { consultarCruces, conRiesgo } from '../src/lib/aviso-cruces';
 import * as client from '../src/lib/api/api-helpers';
 import * as mode from '../src/lib/supabase';
+import * as bankScope from '../src/server/repositories/bank-match-cleanup';
 
 test('SQLite consulta el componente bancario entre pólizas y periodos sin tocar vínculos ni permisos', async () => {
   const actor = 'qa-' + crypto.randomUUID();
@@ -62,6 +63,14 @@ test('SQLite consulta el componente bancario entre pólizas y periodos sin tocar
       expect(conRiesgo(linked)).toBeTrue();
       expect(await inspect(a.id)).toEqual(linked);
       expect(conRiesgo(await inspect(free.id))).toBeFalse();
+      const unavailable = spyOn(bankScope, 'bankMatchScopeForPoliza').mockImplementation(() => {
+        throw new Error('Consulta interrumpida');
+      });
+      try {
+        const response = await request(actor);
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({ error: 'No se pudieron verificar los cruces de la póliza.' });
+      } finally { unavailable.mockRestore(); }
       expect(writes()).toEqual(before);
     } finally { local.mockRestore(); route.mockRestore(); }
   } finally {
