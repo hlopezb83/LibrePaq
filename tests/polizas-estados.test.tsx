@@ -2,7 +2,7 @@ import { expect, spyOn, test } from 'bun:test';
 import * as React from 'react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
 import * as companyHooks from '../src/context/CompanyContext';
-import { ToastProvider } from '../src/context/ToastContext';
+import * as alerts from '../src/context/ToastContext';
 import { polizasSearchSchema } from '../src/routerSearchSchemas';
 import { conPantalla } from './piloto-dom';
 import { exercise } from './fiscal-bancos-transiciones';
@@ -21,6 +21,8 @@ const noop=()=>{};
 
 test('El mismo listado pasa de Bóveda a MCP y al mes activo sin heredar búsqueda ni rango', async () => {
   const ctx = screenState(() => companyHooks.useCompany());
+  const toast = screenState(() => alerts.useToast());
+  const notice = spyOn(alerts, 'useToast').mockReturnValue(toast);
   const session = spyOn(companyHooks, 'useCompany').mockReturnValue({
     ...ctx, activeCompany: { ...ctx.activeCompany!, currentYear: 2026, currentPeriod: 2 },
   });
@@ -35,7 +37,7 @@ test('El mismo listado pasa de Bóveda a MCP y al mes activo sin heredar búsque
   try {
     await conPantalla(async p => {
       await router.load();
-      const show = () => p.render(<RouterContextProvider router={router}><ToastProvider><Listado/></ToastProvider></RouterContextProvider>);
+      const show = () => p.render(<RouterContextProvider router={router}><Listado/></RouterContextProvider>);
       await show();
       const value = () => p.root.querySelector('output')?.textContent;
       const open = async (id: string, period: number) => {
@@ -49,7 +51,7 @@ test('El mismo listado pasa de Bóveda a MCP y al mes activo sin heredar búsque
       await open('febrero', 2);
       expect(value()).toBe('febrero||CURRENT|2|2|2');
     });
-  } finally { session.mockRestore(); }
+  } finally { session.mockRestore(); notice.mockRestore(); }
 });
 
 test('El listado separa errores, periodo vacío, filtro sin resultados y grupos históricos',()=>{
