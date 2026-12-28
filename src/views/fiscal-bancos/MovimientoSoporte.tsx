@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { AlertBanner, LoadingState } from '../../components/ui';
 import { apiClient } from '../../lib/api-client';
-import type { BankTarget } from '../../lib/consulta-bancaria';
+import { focusedMatch, type BankTarget } from '../../lib/consulta-bancaria';
 import { bankEligible } from '../../shared/bank-registry';
+import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { BankStatementTable } from './BankStatementTable';
 
@@ -20,20 +21,26 @@ export function MovimientoSoporte({ target, actor }: { target: BankTarget; actor
       signal.throwIfAborted();
       const lines = data.statementLines.filter(row => row.id === lineId);
       const line = lines[0];
+      // Un padrón inactivo no asigna origen. El enlace solo puede identificar
+      // una línea local y nunca acreditar el origen que trae la URL.
+      const localOnly = !!originBank && data.account.bankSourceId === undefined &&
+        !bankChoiceRequired([data.account]) && !/^102[.-]01[.-]00[12]$/.test(data.account.code.trim());
       if (!line || lines.length !== 1 || data.account.companyId !== company || data.account.id !== account ||
           data.ejercicio !== year || data.periodo !== month || line.companyId !== company || line.accountId !== account ||
           line.ejercicio !== year || line.periodo !== month || (line.currency && line.currency !== data.account.currency) ||
           (cruce && line.matchedMovementId !== cruce.movement) ||
-          (originBank && data.account.bankSourceId !== originBank)) return null;
+          (originBank && data.account.bankSourceId !== originBank && !localOnly) ||
+          (localOnly && cruce && !focusedMatch(data, cruce))) return null;
       const day = line.fecha.slice(0, 10);
       const date = parseCalendarDate(day);
       if (date.isoDate !== day || date.year !== year || date.month !== month || !bankEligible(data.account, day)) return null;
-      return { ...data, statementLines: lines, bookMovements: [] };
+      return { ...data, statementLines: lines, bookMovements: [], localOnly };
     },
   });
   return <>
     <AlertBanner title="Modo Soporte.">
-      {lineId && actor && 'Solo se muestra el movimiento del auxiliar de LibrePaq. '}
+      {query.data && !query.isFetching && 'Solo se muestra el movimiento del auxiliar de LibrePaq. '}
+      {query.data?.localOnly && !query.isFetching && 'El padrón bancario está inactivo. No se verificó el origen en LibreCarga. '}
       Para verificar la versión del acuse y el PDF, abre este enlace con una cuenta autorizada del despacho.
     </AlertBanner>
     {lineId && actor && (query.isPending || query.isFetching ?

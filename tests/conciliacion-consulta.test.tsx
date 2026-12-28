@@ -13,6 +13,7 @@ import { render, screenState } from './fiscal-bancos-render';
 import { conPantalla } from './piloto-dom';
 import { button, visible } from './recepcion-bancaria-datos';
 import { data, entry, invoice, receipt, scope, source } from './conciliacion-contexto-datos';
+import { SAMPLE_RECON } from './fiscal-bancos-datos';
 
 test('La cédula distingue un estado totalmente conciliado de un estado sin movimientos', () => {
   const label = 'Movimientos vinculados (0 pendientes)';
@@ -170,6 +171,10 @@ test('Modo Soporte consulta solo la línea del auxiliar, sin acuse, PDF ni accio
       expect(p.root.textContent).toContain('Volver al periodo activo');
       for (const altered of [
         {...statement, account:{...account, bankSourceId:crypto.randomUUID()}},
+        {...statement, account:{...data.account, bankSourceId:crypto.randomUUID()}},
+        {...statement, account:{...account, bankSourceId:undefined}},
+        {...statement, account:{...data.account, bankChoiceRequired:true}},
+        {...statement, account:{...data.account, code:'102-01-001'}},
         {...statement, account:{...account, bankValidFrom:'2026-11-01'}},
         {...statement, account:{...account, companyId:'otra'}},
         {...statement, periodo:9},
@@ -194,6 +199,23 @@ test('Modo Soporte consulta solo la línea del auxiliar, sin acuse, PDF ni accio
       await p.render(view(cruce));
       await visible(p,'Conciliado (INGRESO-5)');
       expect(p.root.querySelector('button, input')).toBeNull();
+      expect(p.root.textContent).not.toContain('padrón bancario está inactivo');
+      await p.render(view(base));
+      const linked = {...data, statementLines:[{...line, matchedMovementId:'mov1', matchedPolizaFolio:'INGRESO-5'}]};
+      for (const spy of ledger) spy.mockResolvedValue(linked);
+      await p.render(view(cruce));
+      await visible(p,'No se pudo confirmar el movimiento');
+      expect(p.root.querySelector('table')).toBeNull();
+      await p.render(view(link));
+      await visible(p,'No se verificó el origen en LibreCarga');
+      expect(p.root.querySelectorAll('tbody tr')).toHaveLength(1);
+      const movement = {...SAMPLE_RECON.bookMovements[0]!, movementId:'mov1', isMatched:true};
+      for (const spy of ledger) spy.mockResolvedValue({...linked, bookMovements:[movement]});
+      await p.render(view(cruce));
+      await visible(p,'Conciliado (INGRESO-5)');
+      expect(p.root.textContent).toContain('padrón bancario está inactivo');
+      expect(p.root.querySelectorAll('tbody tr')).toHaveLength(1);
+      expect(p.root.querySelector('a[href*="mesBanco"], button, input')).toBeNull();
       await p.render(view(base));
       for (const spy of ledger) spy.mockRejectedValue(Error('Datos privados'));
       await p.render(view(link));
