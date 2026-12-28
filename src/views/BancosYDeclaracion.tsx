@@ -29,6 +29,7 @@ export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
     return <div role="region" aria-label="Consulta bancaria" className="min-w-0 max-w-full">
       <ConsultaEstado key={JSON.stringify([estado.localBank, scope.company, scope.actor])}
         activeMonth={scope.month} activeYear={scope.year} raw={estado.localBank} company={scope.company} actor={scope.actor}
+        support={estado.supportBank && estado.verifyMode} returnToReceipt={estado.returnToReceipt}
         allowed={pilot2027 && !isReadOnlyClient} accessError={estado.accessError || (!!estado.permissions && !pilot2027) || isReadOnlyClient || !estado.verifyMode} />
     </div>;
   }

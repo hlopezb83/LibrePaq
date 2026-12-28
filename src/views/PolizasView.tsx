@@ -72,7 +72,7 @@ export function PolizasView() {
       {!m.linked && <McpProposalsLink label="Solicitudes pendientes de IA" />}
       {m.linked && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700">
-          <span>Póliza vinculada al CFDI · P{String(m.linked.period).padStart(2, '0')}/{m.linked.year}{m.historical ? ' · Consulta histórica de solo lectura' : ''}</span>
+          <span>{m.searchQuery ? 'Póliza vinculada al CFDI' : 'Póliza solicitada'} · P{String(m.linked.period).padStart(2, '0')}/{m.linked.year}{m.historical ? ' · Consulta histórica de solo lectura' : ''}</span>
           <Button variant="secondary" size="sm" onClick={m.clearAllFilters}>Ver todas las pólizas del periodo activo</Button>
         </div>
       )}

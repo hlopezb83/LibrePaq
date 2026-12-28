@@ -22,10 +22,19 @@ export function useEstadoListadoPolizas() {
     [routerState.location.search]
   );
 
-  const searchFilters = usePolizasSearchFilters(urlSearchParam, currentPeriod, urlPeriodScope, urlPeriodo);
+  // El enlace exacto determina la consulta desde el primer render, incluso si el
+  // listado conserva una búsqueda o un rango anterior al cambiar de póliza.
+  const linked = useMemo(() => linkedPolizaTarget(routerState.location.search, activeCompanyId, urlSearchParam),
+    [routerState.location.search, activeCompanyId, urlSearchParam]);
+  const list = usePolizasSearchFilters(linked ? '' : urlSearchParam, currentPeriod,
+    linked ? null : urlPeriodScope, linked ? null : urlPeriodo);
+  const searchFilters: typeof list = linked ? {
+    ...list, searchQuery: urlSearchParam, filterTipo: 'ALL', originFilter: 'ALL',
+    minAmount: '', maxAmount: '', parsedMin: null, parsedMax: null, hasAdvancedFilters: true,
+    periodScope: linked.period === currentPeriod ? 'CURRENT' : 'RANGE',
+    periodFrom: linked.period, periodTo: linked.period
+  } : list;
   const { filterTipo, originFilter, searchQuery, periodScope, periodFrom, periodTo, parsedMin, parsedMax } = searchFilters;
-  const linked = useMemo(() => linkedPolizaTarget(routerState.location.search, activeCompanyId, searchQuery),
-    [routerState.location.search, activeCompanyId, searchQuery]);
   const currentYear = linked?.year ?? activeCompany?.currentYear;
   const historical = Boolean(linked && linked.year !== activeCompany?.currentYear);
   const isReadOnlyClient = Boolean(isReadOnlySupportMode || rawReadOnlyClient || historical);

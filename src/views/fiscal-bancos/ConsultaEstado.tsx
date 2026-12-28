@@ -10,6 +10,7 @@ import { bankEligible } from '../../shared/bank-registry';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import { AlertBanner, getButtonClasses, LoadingState, SectionCard } from '../../components/ui';
 import { BankStatementTable } from './BankStatementTable';
+import { MovimientoSoporte } from './MovimientoSoporte';
 import { BankBookMovementsTable } from './BankBookMovementsTable';
 import { useEvidenciaBancaria } from './useEvidenciaBancaria';
 import { pendingBreakdown, verifiedMonth } from './evidenciaBancaria';
@@ -17,24 +18,30 @@ import { ConciliacionArithmeticCard } from './ConciliacionArithmeticCard';
 import { formulaBanco } from './formulaBanco';
 import { c0, c1, c149 } from '../../components/ui/cls';
 
-type Props = { activeMonth?: number; activeYear?: number; raw: string; company: string; actor?: string; allowed: boolean; accessError: boolean };
+type Props = {
+  activeMonth?: number; activeYear?: number; raw: string; company: string; actor?: string;
+  allowed: boolean; accessError: boolean; support?: boolean; returnToReceipt?: boolean;
+};
 
-export function ConsultaEstado({ raw, company, actor, allowed, accessError, activeMonth, activeYear }: Props) {
+export function ConsultaEstado({ raw, company, actor, allowed, accessError, activeMonth, activeYear, support, returnToReceipt }: Props) {
   const target = parseBankTarget(raw, company);
+  const receiptLink = !!target && !support && returnToReceipt && allowed && !accessError && !!actor;
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs text-blue-950">
       <strong>Consulta bancaria · Solo lectura</strong>
       <span className="mr-auto">{activeYear && activeMonth ? 'Periodo activo ' + periodLabel(activeYear, activeMonth) : ''}</span>
-      {target && <Link to="/integraciones/librecarga"
+      {receiptLink && <Link to="/integraciones/librecarga"
         search={{ empresaBanco: target.company, mesBanco: target.year + '-' + String(target.month).padStart(2, '0'), acuse: target.id, cuentaOrigen: target.originBank }}
         className="font-semibold underline underline-offset-2">Volver al acuse</Link>}
       <Link to="/fiscal-bancos" search={{ tab: 'CONCILIACION' }} className="font-semibold underline underline-offset-2">
         Volver al periodo activo
       </Link>
     </div>
-    {!target || accessError ? <Unavailable /> : !allowed || !actor ?
+    {!target ? <AlertBanner tone="danger" liveMode="alert">Revisa el enlace y comprueba que esté activa la empresa de origen.</AlertBanner> :
+      support ? <MovimientoSoporte target={target} actor={actor} /> :
+      accessError ? <Unavailable /> : !allowed || !actor ?
       <LoadingState title="Comprobando el acceso al estado bancario…" /> :
-      <Review key={raw + actor} target={target} actor={actor} />}
+      <Review key={raw + actor} target={target} actor={actor} returnToReceipt={receiptLink} />}
   </div>;
 }
 
@@ -43,13 +50,13 @@ function periodLabel(year: number, month: number) {
   return new Date(year, month - 1, 1).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
 }
 
-function Unavailable() {
+function Unavailable({ returnToReceipt }: { returnToReceipt?: boolean }) {
   return <AlertBanner tone="danger" liveMode="alert">No se pudo validar la empresa, el acceso, el auxiliar o la versión vigente.
-    Vuelve a Integraciones → LibreCarga → Estados bancarios y abre el acuse actualizado.</AlertBanner>;
+    {' '}{returnToReceipt ? 'Vuelve al acuse y abre la versión vigente.' : 'Comprueba tus permisos con el despacho.'}</AlertBanner>;
 }
 
 // No se monta la pantalla de captura ni sus mutaciones en una consulta histórica.
-function Review({ target, actor }: { target: BankTarget; actor: string }) {
+function Review({ target, actor, returnToReceipt }: { target: BankTarget; actor: string; returnToReceipt?: boolean }) {
   const [focused, focus] = useState(!!target.cruce || !!target.line);
   const [search, change] = useState('');
   const { company, year, month, account } = target;
@@ -73,7 +80,7 @@ function Review({ target, actor }: { target: BankTarget; actor: string }) {
   const view = q.isSuccess && !q.isFetching ? q.data : undefined;
   const verified = view && verifiedMonth(scope, view.data, view.history);
   const evidence = useEvidenciaBancaria(view?.data, scope, verified, actor);
-  if (q.isError) return <Unavailable />;
+  if (q.isError) return <Unavailable returnToReceipt={returnToReceipt} />;
   if (!view) return <LoadingState title="Verificando el acuse y el auxiliar del mes…" />;
   const { data, doc } = view;
   const visible = focused ? view.match : data;

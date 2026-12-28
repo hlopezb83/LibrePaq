@@ -1,9 +1,13 @@
 import { expect, spyOn, test } from 'bun:test';
 import * as React from 'react';
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
 import * as companyHooks from '../src/context/CompanyContext';
+import * as alerts from '../src/context/ToastContext';
+import { polizasSearchSchema } from '../src/routerSearchSchemas';
+import { conPantalla } from './piloto-dom';
 import { exercise } from './fiscal-bancos-transiciones';
 import { controls } from './fiscal-bancos-elementos';
-import { render } from './fiscal-bancos-render';
+import { render, screenState } from './fiscal-bancos-render';
 import { reportData } from './reportes-escenarios';
 import { InlineConfirm } from '../src/components/ui';
 import { ResultadosPolizas } from '../src/views/ResultadosPolizas';
@@ -14,6 +18,41 @@ import { AccionesListado } from '../src/views/polizas/AccionesListado';
 
 const { client,polizas } = reportData();
 const noop=()=>{};
+
+test('El mismo listado pasa de Bóveda a MCP y al mes activo sin heredar búsqueda ni rango', async () => {
+  const ctx = screenState(() => companyHooks.useCompany());
+  const toast = screenState(() => alerts.useToast());
+  const notice = spyOn(alerts, 'useToast').mockReturnValue(toast);
+  const session = spyOn(companyHooks, 'useCompany').mockReturnValue({
+    ...ctx, activeCompany: { ...ctx.activeCompany!, currentYear: 2026, currentPeriod: 2 },
+  });
+  const root = createRootRoute();
+  const route = createRoute({getParentRoute: () => root, path: '/polizas', validateSearch: polizasSearchSchema});
+  const history = createMemoryHistory({initialEntries:['/polizas?polizaId=diario&ejercicio=2026&periodo=8&search=DIARIO+%2319']});
+  const router = createRouter({routeTree: root.addChildren([route]), history});
+  function Listado() {
+    const s = useEstadoListadoPolizas();
+    return <output>{[s.linked?.id, s.searchQuery, s.periodScope, s.periodFrom, s.periodTo, s.currentPeriod].join('|')}</output>;
+  }
+  try {
+    await conPantalla(async p => {
+      await router.load();
+      const show = () => p.render(<RouterContextProvider router={router}><Listado/></RouterContextProvider>);
+      await show();
+      const value = () => p.root.querySelector('output')?.textContent;
+      const open = async (id: string, period: number) => {
+        history.push('/polizas?polizaId=' + id + '&ejercicio=2026&periodo=' + period);
+        await router.load();
+        await show();
+      };
+      expect(value()).toBe('diario|DIARIO #19|RANGE|8|8|2');
+      await open('ingreso', 8);
+      expect(value()).toBe('ingreso||RANGE|8|8|2');
+      await open('febrero', 2);
+      expect(value()).toBe('febrero||CURRENT|2|2|2');
+    });
+  } finally { session.mockRestore(); notice.mockRestore(); }
+});
 
 test('El listado separa errores, periodo vacío, filtro sin resultados y grupos históricos',()=>{
   const [m] = exercise(usePolizasManager,[],client());

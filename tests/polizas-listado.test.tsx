@@ -161,3 +161,30 @@ test('La navegación desde un CFDI conserva el periodo y protege las pólizas de
   expect(html.replace(/<[^>]+>/g,' ')).toContain('Póliza vinculada al CFDI · P10/2024 · Consulta histórica de solo lectura');
   expect(html).toContain('Ver todas las pólizas del periodo activo');
 });
+
+test('El enlace de lp_expediente_poliza abre solo el asiento solicitado sin exigir texto de búsqueda', () => {
+  const open = (params: string, year = company.currentYear) => {
+    const selected = { ...pol, id:'pol_destino', companyId:company.id, ejercicio:year, periodo:8, concepto:'Asiento solicitado' };
+    const q = client();
+    q.setQueryData(queryKeys.polizas(company.id, year, 'ALL'), [
+      { ...selected, id:'pol_otro', concepto:'Otro asiento del mes' },
+      selected
+    ]);
+    return render(<PolizasView/>, false, q, '/polizas?ejercicio=' + year + '&periodo=8&' + params);
+  };
+  const html = open('polizaId=pol_destino');
+  expect(html).toContain('Póliza solicitada · P08/' + company.currentYear);
+  expect(html).not.toContain('Consulta histórica');
+  expect(html).toContain('poliza-movements-pol_destino');
+  expect(html).not.toContain('Otro asiento del mes');
+  expect(html).toContain('Ver todas las pólizas del periodo activo');
+  const historical = open('polizaId=pol_destino', 2024);
+  expect(historical).toContain('P08/2024 · Consulta histórica de solo lectura');
+  expect(historical).toContain('poliza-movements-pol_destino');
+  for (const params of ['polizaId=pol_ausente', 'polizaId=pol_destino&companyId=otra']) {
+    const missing = open(params);
+    expect(missing).toContain('No se encontró la póliza vinculada');
+    expect(missing).not.toContain('Asiento solicitado');
+    expect(missing).not.toContain('Otro asiento del mes');
+  }
+});

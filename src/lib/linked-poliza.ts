@@ -13,7 +13,8 @@ export function linkedPolizaTarget(search: unknown, companyId: string, query: st
   const id = readSearchParam(search, 'polizaId');
   const year = Number(readSearchParam(search, 'ejercicio'));
   const period = Number(readSearchParam(search, 'periodo'));
-  if (!id || !query || query !== readSearchParam(search, 'search') ||
+  // El expediente MCP aporta la clave exacta sin la etiqueta de búsqueda que agrega la Bóveda.
+  if (!id?.trim() || query !== (readSearchParam(search, 'search') ?? '') ||
       !Number.isInteger(year) || year < 2000 || year > 2100 ||
       !Number.isInteger(period) || period < 1 || period > 13) return null;
   return { id, year, period, companyId: readSearchParam(search, 'companyId') || companyId };
