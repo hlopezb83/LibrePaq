@@ -1,76 +1,14 @@
+import {
+  book,
+  fiscalUuid,
+  month,
+  schema,
+  uuid,
+  valid,
+  year,
+} from "./schema.ts";
 export { withLinks } from "./links.ts";
 
-type ObjectField = {
-  type: "object";
-  properties: Record<string, Field>;
-  required: string[];
-  additionalProperties: false;
-};
-type Field =
-  | ObjectField
-  | { type: "string"; pattern: string; description?: string }
-  | { type: "integer"; minimum: number; maximum: number }
-  | {
-    type: "array";
-    minItems: number;
-    maxItems: number;
-    items: ReturnType<typeof schema>;
-  };
-const uuid = {
-  type: "string",
-  pattern: "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$",
-} as const;
-const fiscalUuid = {
-  ...uuid,
-  pattern: uuid.pattern.replaceAll("a-f", "a-fA-F"),
-};
-const month = { type: "integer", minimum: 1, maximum: 12 } as const;
-const year = { type: "integer", minimum: 2000, maximum: 2200 } as const;
-const book = {
-  book: {
-    type: "string",
-    pattern: "^(traditional|reconstructed)$",
-    description: "Selecciona el auxiliar tradicional o un libro reconstruido.",
-  },
-  bookId: {
-    ...uuid,
-    description:
-      "Obligatorio para el libro reconstruido. Omite en el tradicional.",
-  },
-} as const;
-function schema(
-  properties: Record<string, Field>,
-  required: string[],
-): ObjectField {
-  return { type: "object", properties, required, additionalProperties: false };
-}
-function valid(
-  input: unknown,
-  rule: ReturnType<typeof schema>,
-): input is Record<string, unknown> {
-  if (
-    !input || typeof input !== "object" || Array.isArray(input) ||
-    rule.required.some((key) => !Object.hasOwn(input, key))
-  ) return false;
-  return Object.entries(input).every(([key, value]) => {
-    if (!Object.hasOwn(rule.properties, key)) return false;
-    const field = rule.properties[key];
-    switch (field.type) {
-      case "object":
-        return valid(value, field);
-      case "integer":
-        return typeof value === "number" && Number.isSafeInteger(value) &&
-          value >= field.minimum && value <= field.maximum;
-      case "array":
-        return Array.isArray(value) && value.length >= field.minItems &&
-          value.length <= field.maxItems &&
-          value.every((item) => valid(item, field.items));
-      case "string":
-        return typeof value === "string" &&
-          new RegExp(field.pattern).test(value);
-    }
-  });
-}
 const rebuildStatement = {
   year,
   bookId: uuid,
@@ -83,7 +21,71 @@ const localId = {
   type: "string",
   pattern: "^[a-zA-Z0-9._:-]{1,120}$",
 } as const;
+const accountCode = {
+  type: "string",
+  pattern: "^[0-9]{3}([.-][0-9]{1,12}){0,5}$",
+} as const;
+const amount = {
+  type: "string",
+  pattern: "^[0-9]{1,12}(\\.[0-9]{1,2})?$",
+} as const;
+const concept = {
+  type: "string",
+  pattern: "^[^\\u0000-\\u001f\\u007f]{1,240}$",
+} as const;
 const tools = [
+  {
+    name: "lp_preparar_cuenta",
+    description:
+      "Propone un auxiliar afectable MXN con saldo inicial cero bajo una agrupadora no bancaria. Hereda tipo y naturaleza. Consulta parentCode y el grupo SAT en lp_consultar_cuentas. Usa un UUID por intento. Requiere aprobación en LibrePaq.",
+    schema: schema({
+      requestId: uuid,
+      parentCode: accountCode,
+      code: { type: "string", pattern: "^[0-9]{3}(-[0-9]{1,6}){1,4}$" },
+      name: { type: "string", pattern: "^[^\\u0000-\\u001f\\u007f]{1,120}$" },
+      satGroupCode: { type: "string", pattern: "^[0-9]{3}\\.[0-9]{2}$" },
+    }, ["requestId", "parentCode", "code", "name", "satGroupCode"]),
+    action: "preparar_cuenta",
+  },
+  {
+    name: "lp_preparar_poliza_manual",
+    description:
+      "Propone una póliza manual en MXN de 2 a 40 partidas balanceadas. Cada importe es texto decimal, con cero en el lado opuesto. Incluye referencia por partida. No concilia ni vincula CFDI. Requiere aprobación en LibrePaq.",
+    schema: schema({
+      requestId: uuid,
+      date: { type: "string", pattern: "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$" },
+      type: { type: "string", pattern: "^(INGRESO|EGRESO|DIARIO)$" },
+      concept,
+      movements: {
+        type: "array",
+        minItems: 2,
+        maxItems: 40,
+        items: schema({
+          code: accountCode,
+          debit: amount,
+          credit: amount,
+          reference: {
+            type: "string",
+            pattern: "^[^\\u0000-\\u001f\\u007f]{1,80}$",
+          },
+          concept,
+        }, ["code", "debit", "credit", "reference"]),
+      },
+    }, ["requestId", "date", "type", "concept", "movements"]),
+    action: "preparar_poliza_manual",
+  },
+  {
+    name: "lp_preparar_incorporacion",
+    description:
+      "Propone incorporar todo el estado verificado al auxiliar tradicional de Bancos. Usa statementId, version y bankCode como accountCode de lp_recepcion_bancaria. Requiere aprobación en LibrePaq. No genera pólizas ni cruces.",
+    schema: schema({
+      requestId: uuid,
+      statementId: uuid,
+      version: rebuildStatement.version,
+      accountCode,
+    }, ["requestId", "statementId", "version", "accountCode"]),
+    action: "preparar_incorporacion",
+  },
   {
     name: "lp_expediente_poliza",
     description:
@@ -194,7 +196,7 @@ const tools = [
   {
     name: "lp_consultar_cuentas",
     description:
-      "Consulta hasta 100 contracuentas afectables en MXN, por inicio del código del catálogo.",
+      "Consulta hasta 100 contracuentas afectables en MXN, por inicio del código del catálogo. Incluye su agrupadora parentCode y código SAT satGroupCode.",
     schema: schema(
       { prefix: { type: "string", pattern: "^[0-9.-]{0,32}$" } },
       [],
@@ -266,6 +268,9 @@ const tools = [
 ] as const;
 
 const writes = new Set([
+  "preparar_cuenta",
+  "preparar_poliza_manual",
+  "preparar_incorporacion",
   "preparar_reclasificacion",
   "preparar_poliza",
   "preparar_cruce_reconstruido",

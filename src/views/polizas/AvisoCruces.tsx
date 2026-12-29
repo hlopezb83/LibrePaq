@@ -2,33 +2,52 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useOptionalCompany } from '../../context/CompanyContext';
 import { Button } from '../../components/ui';
+import { apiClient } from '../../lib/api-client';
+import { formatCurrency } from '../../lib/formatters';
+import type { Poliza } from '../../shared/types';
+import { CuadrePoliza, RevisionPoliza } from './EstadoDePoliza';
+import { CruceDePoliza } from './CruceDePoliza';
 import { conRiesgo, consultarCruces, mismoAlcance, resumenCruces, type Impact } from '../../lib/aviso-cruces';
 import type { usePolizasManager } from './usePolizasManager';
 
 type Editor = Pick<ReturnType<typeof usePolizasManager>, 'activeCompanyId' | 'currentYear' | 'currentPeriod' |
   'isEditorOpen' | 'editingPolizaId' | 'editingFolio' | 'isEditorPeriodLocked' | 'editorSessionId' |
   'tipo' | 'concepto' | 'fecha' | 'cfdiUuids' | 'movements' | 'initialSnapshot'>;
-type Result = { key: string; label: string; before: Impact; after?: Impact };
+type Result = { key: string; label: string; before?: Impact; after?: Impact; pol?: Poliza };
 
 function Resultado({ result, dismiss }: { result: Result; dismiss: () => void }) {
-  const { before, after, label } = result;
+  const { before, after, label, pol } = result;
   const summary = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (conRiesgo(before)) summary.current?.scrollIntoView?.({ block: 'nearest' });
+    if (!before || conRiesgo(before)) summary.current?.scrollIntoView?.({ block: 'nearest' });
   }, [before]);
-  return <div ref={summary} role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950">
-    <div className="min-w-0 flex-1">
-      <strong>{label} · Cambios guardados</strong>
-      <p>{!after ? 'Comprobando los cruces después de guardar…' : after.status === 'stale'
-        ? 'No se pudo volver a verificar la póliza. Actualiza la consulta.' : resumenCruces(after)}</p>
-      {before.status === 'verified' && conRiesgo(before) && after?.status === 'verified' &&
-        <p>Antes de guardar · {resumenCruces(before)}</p>}
-      {after && (conRiesgo(before) || conRiesgo(after)) &&
-        <p>Revisa la conciliación en Bancos antes de registrar otro movimiento.</p>}
+  return <div ref={summary} className="flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950">
+    <div role="status" className="min-w-0 flex-auto space-y-1">
+      <strong>{label} · {before ? 'Cambios guardados' : 'Póliza registrada'}</strong>
+      {pol && <div className="flex flex-wrap items-center gap-2">
+        <RevisionPoliza pol={pol} />
+        <CuadrePoliza pol={pol} />
+        <span className="font-mono text-xs">Cargos {formatCurrency(pol.totalCargos)} · Abonos {formatCurrency(pol.totalAbonos)}</span>
+      </div>}
+      {before && <>
+        <p>{!after ? 'Comprobando los cruces después de guardar…' : after.status === 'stale'
+          ? 'No se pudo volver a verificar la póliza. Actualiza la consulta.' : resumenCruces(after)}</p>
+        {before.status === 'verified' && conRiesgo(before) && after?.status === 'verified' &&
+          <p>Antes de guardar · {resumenCruces(before)}</p>}
+        {after && (conRiesgo(before) || conRiesgo(after)) &&
+          <p>Revisa la conciliación en Bancos antes de registrar otro movimiento.</p>}
+      </>}
     </div>
-    {after?.status === 'verified' && (conRiesgo(before) || conRiesgo(after)) &&
+    {before && after?.status === 'verified' && (conRiesgo(before) || conRiesgo(after)) &&
       <Link to="/fiscal-bancos" search={{ tab: 'CONCILIACION' }} className="font-semibold underline">Comprobar en Bancos</Link>}
+    {pol && <Link to="/polizas" search={{ companyId: pol.companyId, polizaId: pol.id,
+      ejercicio: String(pol.ejercicio), periodo: String(pol.periodo) }}
+      className="inline-flex min-h-10 items-center font-semibold text-blue-800 underline focus-visible:outline-2"
+      onClick={dismiss}>Ver póliza</Link>}
     <Button variant="secondary" size="sm" onClick={dismiss}>Cerrar aviso</Button>
+    {!before && pol && <div className="min-w-0 basis-full empty:hidden">
+      <CruceDePoliza pol={pol} manual />
+    </div>}
   </div>;
 }
 
@@ -81,9 +100,15 @@ export function useAvisoCruces(m: Editor) {
     if (root) (root.querySelector('input') ?? root).focus();
   }
 
-  async function save(commit: () => Promise<unknown>) {
-    if (!m.editingPolizaId) { await commit(); return; }
+  async function save(commit: () => Promise<Poliza | { updated: boolean } | void>) {
     const origin = context.current;
+    if (!m.editingPolizaId) {
+      const saved = await commit();
+      if (saved && 'tipo' in saved && saved.companyId === company && !blocked && context.current === origin) {
+        setResult({key, label: saved.tipo + ' #' + saved.folio, pol: saved});
+      }
+      return;
+    }
     if (!journal || blocked || m.isEditorPeriodLocked || checking || origin?.key !== key) return;
     if (!check || check.status === 'stale') return ask('Verifica el estado bancario antes de guardar.');
     if (conRiesgo(check) && !accepted) return ask('Confirma que revisaste el riesgo antes de guardar.');
@@ -101,14 +126,19 @@ export function useAvisoCruces(m: Editor) {
     }
     setAccepted(false);
     setPrompt('');
-    await commit();
+    const saved = await commit();
     if (context.current !== origin) return;
     const moved = m.initialSnapshot && (m.initialSnapshot.tipo !== m.tipo || m.initialSnapshot.fecha !== m.fecha);
     const label = moved || m.editingFolio == null ? 'Póliza' : m.tipo + ' #' + m.editingFolio;
     setResult({ key, label, before });
-    const after = await consultarCruces(scope);
+    // Actualizar devuelve solo un acuse. La lectura posterior puede tener un folio o periodo nuevo.
+    const [after, rows] = await Promise.all([
+      consultarCruces(scope),
+      saved && 'updated' in saved && saved.updated ? apiClient.getJournalRows(company, [journal]).catch(() => []) : [],
+    ]);
     if (context.current !== origin) return;
-    setResult(prev => prev?.key === key ? { ...prev, after } : prev);
+    const pol = rows.find(p => p.id === journal && p.companyId === company);
+    setResult(prev => prev?.key === key ? { ...prev, after, pol, label: pol ? pol.tipo + ' #' + pol.folio : label } : prev);
   }
 
   const warning = journal && !m.isEditorPeriodLocked && <div ref={panel} tabIndex={-1}

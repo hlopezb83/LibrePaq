@@ -95,9 +95,11 @@ function McpKeys({ connections, company, refresh }: { connections: McpConnection
       <label className={c13}>Permiso de la nueva clave
         <select value={scope} onChange={e => setScope(e.target.value === 'prepare' ? 'prepare' : 'read')}
           className="erp-select-standalone mt-1 block w-full max-w-md rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900">
-          <option value="read">Solo consulta</option><option value="prepare">Consulta y preparación de pólizas</option>
+          <option value="read">Solo consulta</option><option value="prepare">Consulta y preparación</option>
         </select>
       </label>
+      {scope === 'prepare' && <p>Permite proponer altas de auxiliares, pólizas, incorporaciones y cruces.
+        Cada decisión requiere tu confirmación en LibrePaq.</p>}
       <Button disabled={busy || full || !name.trim()} onClick={() => manage.mutate({ action: 'issue' })}>
         Generar clave por 7 días
       </Button>

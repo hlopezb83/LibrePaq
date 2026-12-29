@@ -77,7 +77,7 @@ export function useGuardadoAsiento(contexto: ReturnType<typeof useContextoOperac
       if ('tipo' in saved) {
         toast.success(
           `Póliza ${saved.tipo} #${saved.folio} Registrada`,
-          `Sumas iguales cuadradas por ${formatCurrency(saved.totalCargos)}.`
+          `Cargos ${formatCurrency(saved.totalCargos)} · Abonos ${formatCurrency(saved.totalAbonos)}.`
         );
       } else {
         const edited = contexto.polizas.find(p => p.id === editingPolizaId);

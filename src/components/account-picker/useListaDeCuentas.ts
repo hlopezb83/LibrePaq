@@ -7,7 +7,7 @@ export function useListaDeCuentas(
   disabled:boolean, effectiveOpen:boolean, setIsOpen:(open:boolean)=>void,
   listRef:React.RefObject<HTMLDivElement|null>, filteredAccounts:(Account | AccountWithBalance)[],
   highlightedIndex:number, containerRef:React.RefObject<HTMLDivElement|null>,
-  setQuery:(value:string)=>void, setIsTyping:(value:boolean)=>void
+  setQuery:(value:string)=>void, setIsTyping:(value:boolean)=>void, bankLabels?: ReadonlyMap<string, string>
 ) {
   const { refs, floatingStyles } = useFloating({
     strategy: 'fixed',
@@ -24,7 +24,7 @@ export function useListaDeCuentas(
         apply({ rects, availableHeight, elements }) {
           const maxW = typeof window !== 'undefined' ? Math.max(280, window.innerWidth - 32) : 360;
           Object.assign(elements.floating.style, {
-            width: `${Math.min(Math.max(rects.reference.width, 320), maxW)}px`
+            width: `${Math.min(Math.max(rects.reference.width, bankLabels ? 410 : 320), maxW)}px`
           });
           if (listRef.current) {
             const maxListH = Math.max(120, Math.min(240, availableHeight - 48));
@@ -39,7 +39,8 @@ export function useListaDeCuentas(
   const rowVirtualizer = useVirtualizer({
     count: effectiveOpen ? filteredAccounts.length : 0,
     getScrollElement: () => listRef.current,
-    estimateSize: () => 36,
+    getItemKey: React.useCallback((index: number) => filteredAccounts[index]!.id, [filteredAccounts]),
+    estimateSize: index => bankLabels?.has(filteredAccounts[index]!.id) ? 66 : 36,
     overscan: 6
   });
 

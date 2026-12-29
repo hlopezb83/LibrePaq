@@ -12,6 +12,7 @@ import { usePolizasKeyboardShortcuts } from './usePolizasKeyboardShortcuts';
 import { usePolizasMutations } from './usePolizasMutations';
 import { usePolizasContextSync } from './usePolizasSearchFilters';
 import { useEstadoListadoPolizas } from './useEstadoListadoPolizas';
+import { aprobacionHistorica } from './EstadoDePoliza';
 
 export function usePolizasManager() {
   const {
@@ -162,8 +163,7 @@ export function usePolizasManager() {
     filteredPolizas, filteredPolizasTotals, ...searchFilters, clearAllFilters, compactMode, setCompactMode,
     expandedIds, setExpandedIds, confirmDeleteId, setConfirmDeleteId, confirmReverseId, setConfirmReverseId,
     copiedPolizaId, isEditorOpen, setIsEditorOpen, editingPolizaId,
-    missingApproval: editingPoliza?.origin === 'ADD_AUTO' && (editingPoliza.reviewStatus ?? 'APROBADA') === 'APROBADA' &&
-      (!editingPoliza.approvedBy || !editingPoliza.approvedAt),
+    missingApproval: !!editingPoliza && aprobacionHistorica(editingPoliza),
     editingFolio: editingPoliza?.folio, editingPolizaPeriodo,
     editorSessionId, initialSnapshot, handleUseActivePeriodDate,
     tipo, setTipo, fecha, setFecha, concepto, setConcepto,

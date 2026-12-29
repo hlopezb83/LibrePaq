@@ -100,6 +100,8 @@ async function hash(token: string) {
 
 function safeError(code?: string, pagedBankReading = false) {
   switch (code) {
+    case "MCP_REVIEW":
+      return "Hay antecedentes o una solicitud pendiente. Revisa el registro en LibrePaq antes de preparar otra propuesta.";
     case "MCP_NARROW":
       return "El expediente es demasiado amplio. Consulta por UUID o por póliza.";
     case "MCP_PERIOD":

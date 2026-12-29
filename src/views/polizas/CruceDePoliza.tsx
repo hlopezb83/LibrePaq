@@ -9,7 +9,7 @@ import { EnlaceAcuse } from '../../components/EnlaceAcuse';
 
 export function CruceDePoliza({ pol, manual = false, onRefresh }: { pol: Poliza; manual?: boolean; onRefresh?:()=>void }) {
   const session = useOptionalCompany();
-  const banks = pol.movements.filter(m => m.accountCode.startsWith('102-'));
+  const banks = pol.movements.filter(m => /^102[.-]/.test(m.accountCode));
   const bank = banks[0];
   if (!bank || !session?.actorId || session.isRoleResolving ||
     session.activeCompanyId !== pol.companyId || session.isReadOnlyClient || session.isReadOnlySupportMode ||
@@ -32,8 +32,9 @@ function VinculoBanco({ pol, banks, actor, role, manual, onRefresh }: {
   });
   const data = query.isSuccess && !query.isFetching ? query.data : undefined;
   const {impact, pairs = [], groups = []} = data ?? {};
-  const label = banks.every(b => b.accountId === scope.account) ? banks[0]!.accountName : 'Varias cuentas';
-  const message = !requested ? '' : query.isFetching ? 'Consultando…' :
+  const label = banks.every(b => b.accountId === scope.account)
+    ? banks[0]!.accountCode + ' · ' + banks[0]!.accountName : 'Varias cuentas';
+  const message = !requested ? 'Sin consultar' : query.isFetching ? 'Consultando…' :
     impact?.status === 'denied' ? 'Sin acceso para verificar. Consulta a Contabilidad.' :
     impact?.status === 'stale' ? 'La póliza o la sesión cambió. Actualiza la ficha.' :
     impact?.status === 'verified' ? (
@@ -43,7 +44,7 @@ function VinculoBanco({ pol, banks, actor, role, manual, onRefresh }: {
     ) : 'No se pudo verificar el cruce. Revisa el acceso a Bancos.';
   return <div className="space-y-1 border-b border-slate-200 bg-white px-4 py-2 text-xs text-slate-800">
     <div className="flex flex-wrap items-center gap-2">
-      <strong>Cruce bancario · {label}</strong>
+      <strong className="min-w-0 wrap-anywhere">Cruce bancario · {label}</strong>
       <span role="status">{message}</span>
       <button type="button" disabled={query.isFetching}
         onClick={() => {
@@ -52,7 +53,7 @@ function VinculoBanco({ pol, banks, actor, role, manual, onRefresh }: {
           if (requested) void query.refetch();
           else request(true);
         }}
-        className="min-h-8 cursor-pointer rounded-lg border border-blue-200 px-3 font-semibold text-blue-800 hover:bg-blue-50">
+        className="min-h-10 sm:min-h-8 cursor-pointer rounded-lg border border-blue-200 px-3 font-semibold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-700">
         {query.isFetching ? 'Consultando…' : requested ? 'Volver a consultar' : 'Consultar cruce'}
       </button>
     </div>

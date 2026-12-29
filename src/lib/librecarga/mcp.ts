@@ -4,7 +4,7 @@ export { librePaqMcpUrl } from '../supabase';
 
 const id = z.guid();
 const time = z.iso.datetime({ offset: true });
-const intent = z.enum(['journal', 'link', 'review', 'rebuild', 'reclass']);
+const intent = z.enum(['journal', 'link', 'review', 'rebuild', 'reclass', 'account', 'manual', 'incorporate']);
 const decision = z.enum(['approve', 'reject', 'return']);
 const scope = z.enum(['read', 'prepare']);
 const connections = z.object({ connections: z.array(z.object({
@@ -18,9 +18,10 @@ const status = z.object({
 });
 const receipt = z.object({
   id, version: id, decision, at: time, actor: id, journal: z.string().nullable(), intent, group: id.nullish(),
+  accountCode: z.string().optional(), statementId: id.optional(), count: z.int().positive().optional(), folio: z.int().positive().optional(),
 });
 const snapshot = z.object({
-  intent: intent.exclude(['reclass']),
+  intent: intent.exclude(['reclass', 'account', 'manual', 'incorporate']),
   reason: z.enum(['currency', 'existing']).nullable(),
   bankId: z.string(),
   bankCode: z.string(),
@@ -70,7 +71,26 @@ const correction = z.object({
     movementId: z.string(), from: z.string(), to: z.string(), targetName: z.string(), debit: z.string(), credit: z.string(),
   })).min(1).max(20),
 });
-const plan = z.discriminatedUnion('intent', [snapshot, correction]);
+const account = z.object({
+  intent: z.literal('account'), code: z.string(), name: z.string(), parentCode: z.string(), parentName: z.string(),
+  type: z.string(), nature: z.string(), level: z.int().positive(), currency: z.literal('MXN'), satGroupCode: z.string(),
+});
+const decimal = z.string().regex(/^-?\d+(\.\d+)?$/);
+const manual = z.object({
+  intent: z.literal('manual'), kind: z.enum(['DIARIO', 'INGRESO', 'EGRESO']), date: z.iso.date(),
+  currency: z.literal('MXN'), concept: z.string(), total: decimal,
+  movements: z.array(z.object({
+    accountCode: z.string(), accountName: z.string(), cargo: z.number().nonnegative(), abono: z.number().nonnegative(),
+    referencia: z.string(), concepto: z.string(), bank: z.boolean(),
+  })).min(2).max(40),
+});
+const incorporation = z.object({
+  intent: z.literal('incorporate'), bankId: z.string(), bankCode: z.string(), bank: z.string(), last4: z.string().regex(/^\d{4}$/),
+  date: z.iso.date(), until: z.iso.date(), year: z.int(), month: z.int(), currency: z.enum(['MXN', 'USD']),
+  count: z.int().positive(), opening: decimal, closing: decimal, deposits: decimal, charges: decimal,
+  receipt: z.object({ id, version: z.int().positive(), support: z.string().regex(/^sha256:[0-9a-f]{64}$/) }),
+});
+const plan = z.discriminatedUnion('intent', [snapshot, correction, account, manual, incorporation]);
 const detail = z.object({
   id, version: id, expiresAt: time, changed: z.boolean(), snapshot: plan,
   current: plan.nullable(), receipt: receipt.nullable(), error: z.string().nullable(),
@@ -83,10 +103,11 @@ export type McpScope = z.infer<typeof scope>;
 export type Decision = z.infer<typeof decision>;
 
 export function requestError(code: string) {
+  if (code === 'MCP_REVIEW') return 'Se detectaron antecedentes. Comprueba las solicitudes y los registros existentes.';
   if (code === 'MCP_VERSION') return 'La solicitud cambió. Actualiza los datos y pide una nueva revisión.';
   if (code === 'MCP_LIMIT') return 'Ya tienes cinco accesos. Revoca uno antes de generar otro.';
   if (code === 'MCP_REPLACEMENT') return 'Verifica la actividad del reemplazo y el estado de la clave anterior.';
-  if (code === 'MCP_INPUT') return 'Revisa el nombre y el permiso del asistente.';
+  if (code === 'MCP_INPUT') return 'Revisa los datos de la solicitud y el permiso del asistente.';
   if (code === 'MCP_PERIOD') return 'El periodo está cerrado.';
   if (code === 'MCP_LINE') return 'La partida ya se concilió o cambió en Bancos.';
   if (code === 'MCP_CURRENCY') return 'La moneda de la partida contable es incompatible con la del estado bancario. Revisa la cuenta de origen.';
@@ -140,12 +161,24 @@ export async function mcpCloseConnection(company: string, key: string, action: '
 
 export async function mcpDetail(company: string, requestId: string) {
   const result = detail.parse(await run(company, 'get', requestId));
-  if (result.id !== requestId) throw Error(requestError('MCP_VERSION'));
+  if (result.id !== requestId || (result.receipt && !matchesProposal(result, result.receipt)))
+    throw Error(requestError('MCP_VERSION'));
   return result;
+}
+
+function matchesProposal(request: McpDetail, result: McpReceipt) {
+  const plan = request.snapshot;
+  if (result.id !== request.id || result.version !== request.version || result.intent !== plan.intent) return false;
+  if (result.decision !== 'approve') return true;
+  if (plan.intent === 'manual') return !!result.journal && !!result.folio;
+  if (plan.intent === 'account') return result.accountCode === plan.code;
+  if (plan.intent === 'incorporate') return result.statementId === plan.receipt.id &&
+    result.count === plan.count && result.accountCode === plan.bankCode;
+  return true;
 }
 export async function mcpDecide(company: string, request: McpDetail, action: Decision) {
   const result = receipt.parse(await run(company, action, request.id, request.version));
-  if (result.id !== request.id || result.version !== request.version || result.decision !== action)
+  if (!matchesProposal(request, result) || result.decision !== action)
     throw Error(requestError('MCP_VERSION'));
   return result;
 }

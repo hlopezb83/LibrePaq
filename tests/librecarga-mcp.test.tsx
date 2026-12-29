@@ -252,3 +252,96 @@ test('Reclasificación muestra el antes y después sin permitir crear otro asien
   expect(screen(false)).not.toContain('registrar póliza');
   expect(screen(true)).not.toContain('Aprobar y reclasificar');
 });
+
+test('Altas, pólizas manuales e incorporaciones muestran cada efecto y requieren confirmación vigente', async () => {
+  const account = {
+    intent:'account',code:'205-02-001',parentCode:'205-02',parentName:'Acreedores',name:'Persona de prueba',
+    type:'PASIVO',nature:'ACREEDORA',level:3,currency:'MXN',satGroupCode:'205.02',
+  } satisfies McpDetail['snapshot'];
+  const debit = {accountCode:'102-01-003',accountName:'Banco',cargo:500,abono:0,referencia:'F-01',concepto:'Depósito',bank:true};
+  const manual = {
+    intent:'manual',kind:'INGRESO',date:'2026-08-20',currency:'MXN',total:'1000',concept:'Préstamo de prueba',
+    movements:[debit,{...debit,referencia:'F-02'},{accountCode:account.code,accountName:account.name,cargo:0,abono:1000,
+      referencia:'F',concepto:'Pasivo',bank:false}],
+  } satisfies McpDetail['snapshot'];
+  const bank = {
+    intent:'incorporate',bankId:'bank',bankCode:debit.accountCode,bank:'BBVA',last4:'0042',date:'2026-08-01',
+    until:'2026-08-31',year:2026,month:8,currency:'MXN',count:3,opening:'100',closing:'1090',deposits:'1000',
+    charges:'10',receipt:detail.snapshot.receipt,
+  } satisfies McpDetail['snapshot'];
+  const cases = [
+    [account,'Aprobar y crear auxiliar',['205-02-001','Acreedores','205.02','saldo inicial será cero'],
+      { accountCode:account.code, journal:null },'creado con saldo inicial cero'],
+    [manual,'Aprobar y registrar póliza',['F-01','F-02','1,000.00','3 partidas','sin vincular CFDI'],
+      { folio:22 },'folio 22'],
+    [bank,'Confirmar incorporación completa',['3 movimientos del estado completo','Versión 3','1,090.00','Ver soporte bancario'],
+      { statementId:bank.receipt.id,count:3,accountCode:debit.accountCode,journal:null },'sin generar pólizas ni cruces'],
+  ] as const;
+  let data: McpDetail = detail;
+  const rpc = spyOn(getRequiredSupabase(),'rpc').mockImplementation((async () => ({data,error:null})) as never);
+  try {
+    for (const [snapshot,label,checks,extras,message] of cases) {
+      data = {...detail,snapshot};
+      const ready = await mcpDetail(context.company,id);
+      const screen = (d: McpDetail) => render(<McpReview context={context} detail={d} refresh={refresh}/>);
+      const html = screen(ready);
+      for (const value of checks) expect(html).toContain(value);
+      if (snapshot.intent !== 'incorporate') expect(html).not.toContain('Ver soporte bancario');
+      expect(screen({...ready,changed:true})).not.toContain(label);
+      exercise(() => McpReview({context,detail:ready,refresh}),[
+        tree => {expect(button(tree,label).disabled).toBe(true);check(tree);},
+        tree => {expect(button(tree,label).disabled).toBe(false);},
+      ]);
+      data = {...data,receipt:{...receipt,...extras,intent:snapshot.intent}};
+      const done = screen(await mcpDetail(context.company,id));
+      expect(done).toContain(message);
+      expect(done).not.toContain(label);
+    }
+    const invalid = render(<McpReview context={context} refresh={refresh}
+      detail={{...detail,snapshot:{...account,satGroupCode:'205.99'}}}/>);
+    expect(invalid).toContain('El código SAT no coincide');
+    expect(invalid).not.toContain('Aprobar y crear auxiliar');
+    data = {...detail,snapshot:bank,receipt:{...receipt,intent:'incorporate',statementId:bank.receipt.id,
+      count:2,accountCode:bank.bankCode,journal:null}};
+    await expect(mcpDetail(context.company,id)).rejects.toThrow('cambió');
+  } finally {
+    rpc.mockRestore();
+  }
+});
+
+test('Confirmar la incorporación actualiza el auxiliar, los estados y la bandeja después del acuse', async () => {
+  const snapshot = {
+    intent:'incorporate',bankId:'bank',bankCode:'102-01-003',bank:'BBVA',last4:'0042',date:'2026-08-01',
+    until:'2026-08-31',year:2026,month:8,currency:'MXN',count:3,opening:'100',closing:'1090',deposits:'1000',
+    charges:'10',receipt:detail.snapshot.receipt,
+  } satisfies McpDetail['snapshot'];
+  const ack: McpReceipt = {...receipt,intent:snapshot.intent,journal:null,statementId:snapshot.receipt.id,
+    accountCode:snapshot.bankCode,count:snapshot.count};
+  const client = fiscalClient();
+  const invalidate = spyOn(client,'invalidateQueries');
+  const rpc = spyOn(getRequiredSupabase(),'rpc').mockImplementation((async () => ({data:ack,error:null})) as never);
+  const done = new Promise<string>(resolve => {
+    const unsubscribe = client.getMutationCache().subscribe(event => {
+      if (event.type !== 'updated' || !['success','error'].includes(event.action.type)) return;
+      unsubscribe();
+      resolve(event.action.type);
+    });
+  });
+  try {
+    exercise(() => McpReview({context,detail:{...detail,snapshot},refresh}),[check,tree => {
+      expect(rpc).not.toHaveBeenCalled();
+      expect(invalidate).not.toHaveBeenCalled();
+      button(tree,'Confirmar incorporación completa').onClick?.({} as React.MouseEvent<HTMLButtonElement>);
+    }],client);
+    expect(await done).toBe('success');
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith('erp27_mcp_user',{
+      p_company:context.company,p_action:'approve',p_id:id,p_version:version,p_scope:null,
+    });
+    for (const key of ['erp27-bank','erp27-statements','erp27-inbox'])
+      expect(invalidate).toHaveBeenCalledWith({queryKey:[key]});
+  } finally {
+    invalidate.mockRestore();
+    rpc.mockRestore();
+  }
+});

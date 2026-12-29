@@ -18,6 +18,7 @@ interface AccountPickerComboboxProps {
 }
 
 export const AccountPickerCombobox = React.memo(AccountPickerComboboxBase);
+export const EtiquetasBancarias = React.createContext<ReadonlyMap<string, string> | undefined>(undefined);
 
 export function useSelectorCuenta({
   id,
@@ -36,6 +37,7 @@ export function useSelectorCuenta({
   const listRef = useRef<HTMLDivElement>(null);
   const hasNavigatedRef = useRef(false);
   const listboxId = useId();
+  const bankLabels = React.useContext(EtiquetasBancarias);
 
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -56,7 +58,7 @@ export function useSelectorCuenta({
 
   const {refs, floatingStyles, rowVirtualizer} = useListaDeCuentas(
     disabled, effectiveOpen, setIsOpen, listRef, filteredAccounts, highlightedIndex,
-    containerRef, setQuery, setIsTyping
+    containerRef, setQuery, setIsTyping, bankLabels
   );
 
   useEffect(() => {
@@ -179,7 +181,7 @@ export function useSelectorCuenta({
     id, disabled, accounts, value, onInputRef, placeholder, ariaLabel, autoFocus,
     containerRef, inputRef, listRef, listboxId, isOpen, setIsOpen, query, setQuery,
     setIsTyping, highlightedIndex, setHighlightedIndex, effectiveOpen, filteredAccounts, refs,
-    floatingStyles, rowVirtualizer, handleSelect, handleKeyDown, displayValue
+    floatingStyles, rowVirtualizer, handleSelect, handleKeyDown, displayValue, bankLabels, selectedAccount
   };
 }
 
