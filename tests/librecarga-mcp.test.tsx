@@ -308,3 +308,40 @@ test('Altas, pólizas manuales e incorporaciones muestran cada efecto y requiere
     rpc.mockRestore();
   }
 });
+
+test('Confirmar la incorporación actualiza el auxiliar, los estados y la bandeja después del acuse', async () => {
+  const snapshot = {
+    intent:'incorporate',bankId:'bank',bankCode:'102-01-003',bank:'BBVA',last4:'0042',date:'2026-08-01',
+    until:'2026-08-31',year:2026,month:8,currency:'MXN',count:3,opening:'100',closing:'1090',deposits:'1000',
+    charges:'10',receipt:detail.snapshot.receipt,
+  } satisfies McpDetail['snapshot'];
+  const ack: McpReceipt = {...receipt,intent:snapshot.intent,journal:null,statementId:snapshot.receipt.id,
+    accountCode:snapshot.bankCode,count:snapshot.count};
+  const client = fiscalClient();
+  const invalidate = spyOn(client,'invalidateQueries');
+  const rpc = spyOn(getRequiredSupabase(),'rpc').mockImplementation((async () => ({data:ack,error:null})) as never);
+  const done = new Promise<string>(resolve => {
+    const unsubscribe = client.getMutationCache().subscribe(event => {
+      if (event.type !== 'updated' || !['success','error'].includes(event.action.type)) return;
+      unsubscribe();
+      resolve(event.action.type);
+    });
+  });
+  try {
+    exercise(() => McpReview({context,detail:{...detail,snapshot},refresh}),[check,tree => {
+      expect(rpc).not.toHaveBeenCalled();
+      expect(invalidate).not.toHaveBeenCalled();
+      button(tree,'Confirmar incorporación completa').onClick?.({} as React.MouseEvent<HTMLButtonElement>);
+    }],client);
+    expect(await done).toBe('success');
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith('erp27_mcp_user',{
+      p_company:context.company,p_action:'approve',p_id:id,p_version:version,p_scope:null,
+    });
+    for (const key of ['erp27-bank','erp27-statements','erp27-inbox'])
+      expect(invalidate).toHaveBeenCalledWith({queryKey:[key]});
+  } finally {
+    invalidate.mockRestore();
+    rpc.mockRestore();
+  }
+});

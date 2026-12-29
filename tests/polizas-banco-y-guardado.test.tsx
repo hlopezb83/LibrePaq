@@ -1,11 +1,14 @@
 import { expect, spyOn, test } from 'bun:test';
+import { createClient } from '@supabase/supabase-js';
+import { Virtualizer } from '@tanstack/react-virtual';
+import { AccountPickerDropdown } from '../src/components/account-picker/AccountPickerDropdown';
+import type { Database } from '../src/lib/database.types';
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as session from '../src/context/CompanyContext';
 import * as auth from '../src/context/AuthContext';
 import * as backend from '../src/lib/supabase';
 import * as catalog from '../src/lib/librecarga/bancos';
-import * as pagination from '../src/lib/supabase/supabase-pagination';
 import * as impact from '../src/lib/aviso-cruces';
 import { etiquetasBancarias, useBancosVinculados } from '../src/views/polizas/useBancosVinculados';
 import { AccountPickerCombobox, EtiquetasBancarias } from '../src/components/account-picker/AccountPickerCombobox';
@@ -57,11 +60,55 @@ test('Las cuentas homónimas se distinguen por identidad, moneda y equivalencia 
   }
 });
 
+test('El selector presenta ambos auxiliares y permite elegir el manual aunque esté vinculado el homónimo', async () => {
+  const labels = etiquetasBancarias(company, accounts, { mappings: [mapping], status });
+  const selected: string[] = [];
+  // El DOM de pruebas no calcula el alto disponible de la lista virtual.
+  const rowVirtualizer = new Virtualizer<HTMLDivElement, Element>({
+    count: accounts.length, initialRect: { width: 320, height: 240 }, estimateSize: () => 66,
+    getScrollElement: () => null, observeElementOffset: () => {}, observeElementRect: () => {}, scrollToFn: () => {},
+  });
+  await conPantalla(async p => {
+    await p.render(<AccountPickerDropdown floatingRef={() => {}} floatingStyles={{}} listRef={{current:null}}
+      listboxId="cuentas" query="" value={linked.id} highlightedIndex={0} setHighlightedIndex={() => {}}
+      filteredAccounts={accounts} bankLabels={labels} rowVirtualizer={rowVirtualizer}
+      onSelect={account => selected.push(account.id)}/>);
+    const rows = Array.from(p.root.querySelectorAll('[role="listbox"] [role="option"]'));
+    expect(rows).toHaveLength(2);
+    for (const account of accounts) {
+      const row = rows.find(r => r.textContent?.includes(account.code))!;
+      expect(row.textContent).toContain(account.name);
+      expect(row.textContent).toContain(account.currency);
+      expect(row.textContent).toContain(labels.get(account.id)!);
+      expect(row.getAttribute('aria-selected')).toBe(String(account.id === linked.id));
+    }
+    await p.click(rows.find(r => r.textContent?.includes(manual.code))!);
+    expect(selected).toEqual([manual.id]);
+    await p.render(<EtiquetasBancarias value={labels}>
+      <AccountPickerCombobox accounts={accounts} value={manual.id} onChange={id => selected.push(id)}/>
+    </EtiquetasBancarias>);
+    const input = p.root.querySelector('input')!;
+    await p.click(input);
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(input.getAttribute('aria-activedescendant')).toBe(input.getAttribute('aria-controls') + '-opt-' + manual.id);
+    expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toContain('Sin vínculo confirmado');
+    expect(selected).toEqual([manual.id]);
+  });
+});
+
 test('Una consulta por editor y empresa. Al perder permiso no se conserva la marca de LibreCarga', async () => {
   const state = ctx();
   const identity = screenState(() => auth.useAuth());
   const read = spyOn(catalog, 'bankCatalog').mockResolvedValue(status);
-  const maps = spyOn(pagination, 'fetchAllRows').mockResolvedValue([mapping]);
+  const requests: URL[] = [];
+  const local = createClient<Database>('http://127.0.0.1:9', 'local', {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: Object.assign(async (url: RequestInfo | URL) => {
+      requests.push(new URL(String(url)));
+      return Response.json([mapping]);
+    }, { preconnect: () => {} }) },
+  });
+  const maps = spyOn(backend, 'getRequiredSupabase').mockReturnValue(local);
   const spies = [read, maps, spyOn(session, 'useOptionalCompany').mockReturnValue(state),
     spyOn(backend, 'isCloudBackendActive').mockReturnValue(true),
     spyOn(auth, 'useOptionalAuth').mockReturnValue({ ...identity, user: { ...identity.user!, id: actor },
@@ -77,11 +124,16 @@ test('Una consulta por editor y empresa. Al perder permiso no se conserva la mar
       await p.render(<Editor open/>);
       await visible(p, expected);
       expect(read).toHaveBeenCalledTimes(1);
-      expect(maps).toHaveBeenCalledTimes(1);
+      expect(requests).toHaveLength(1);
+      expect(requests[0]!.pathname).toBe('/rest/v1/lc_mappings');
+      expect(requests[0]!.searchParams.get('company_id')).toBe('eq.' + company);
+      expect(requests[0]!.searchParams.get('key')).toBe('like.bank:%');
+      expect(requests[0]!.searchParams.get('order')).toBe('key.asc');
       state.isReadOnlySupportMode = true;
       await p.render(<Editor open/>);
       expect(p.root.textContent).toBe('Vínculo sin verificar');
       expect(read).toHaveBeenCalledTimes(1);
+      expect(requests).toHaveLength(1);
     });
   } finally { spies.forEach(s => s.mockRestore()); }
 });
@@ -130,4 +182,12 @@ test('Un borrador con partidas por clasificar conserva sus dos advertencias', ()
   expect(html).toContain('Borrador');
   expect(html).toContain('partidas por clasificar');
   expect(html).not.toMatch(/Cuadrada|Aprobada|ratifica/i);
+});
+
+test('Una póliza revisada y descuadrada muestra la diferencia absoluta sin confundirla con la aprobación', () => {
+  const pol = { ...entry, reviewStatus: 'REVISADA' as const, isBalanced: false, totalCargos: 12, totalAbonos: 43.75 };
+  const html = renderToStaticMarkup(<><RevisionPoliza pol={pol}/><CuadrePoliza pol={pol}/></>);
+  expect(html).toContain('Revisada');
+  expect(html).toContain('Descuadrada ($31.75)');
+  expect(html).not.toMatch(/Aprobada|ratifica/i);
 });
