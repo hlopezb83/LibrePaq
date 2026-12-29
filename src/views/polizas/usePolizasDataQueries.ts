@@ -1,4 +1,5 @@
 import { useJournal } from './useJournal';
+import { useBancosVinculados } from './useBancosVinculados';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
@@ -87,6 +88,7 @@ export function usePolizasDataQueries(
   const isPeriodLocked = Boolean(periodLock?.isLocked);
   const isPeriod13Locked = currentPeriod === 13 ? isPeriodLocked : Boolean(period13Lock?.isLocked);
   const affectableAccounts = useMemo(() => accounts.filter((a) => a.isAffectable), [accounts]);
+  const bankLabels = useBancosVinculados(activeCompanyId, affectableAccounts, editor);
   const pendingCfdis = useMemo(() => cfdis.filter(isCfdiPendingForPoliza), [cfdis]);
 
   return {
@@ -100,6 +102,7 @@ export function usePolizasDataQueries(
     isPeriod13Locked,
     periodLocksMap,
     affectableAccounts,
+    bankLabels,
     pendingCfdis,
     businessSegments,
     polizaTemplates

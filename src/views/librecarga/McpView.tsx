@@ -8,9 +8,11 @@ import { mcpDecide, mcpDetail, mcpStatus, requestError, type Decision, type McpD
 import { McpConnections, mcpWhen as when, type McpContext as Context } from './McpConnections';
 import { useMcpAccess } from './useMcpAccess';
 import { McpEvidence, McpPlan } from './McpPlan';
+import { matchingSatGroup } from './McpOperations';
 import { c0, c1, c123, c15, c258, c3, c5 } from '../../components/ui/cls';
 
 const title = {
+  account: 'Alta de auxiliar en MXN', manual: 'Póliza manual en MXN', incorporate: 'Incorporación del estado completo',
   journal: 'Póliza bancaria', link: 'Vínculo con póliza existente', review: 'Revisión de antecedentes',
   reclass: 'Reclasificar una póliza existente',
   rebuild: 'Distribución en el libro reconstruido',
@@ -101,6 +103,9 @@ function McpResult({ receipt }: { receipt: McpReceipt }) {
   return <div className="space-y-2 text-xs text-slate-700" role="status">
     <p className="font-medium">{receipt.group ? 'Enviada a revisión en Reconstrucción' : action[receipt.decision]} · {when(receipt.at)}</p>
     <p className="break-all font-mono text-[11px] text-slate-600">Acuse {receipt.id}</p>
+    {receipt.decision === 'approve' && receipt.intent === 'account' && <p>Auxiliar {receipt.accountCode} creado con saldo inicial cero.</p>}
+    {receipt.decision === 'approve' && receipt.intent === 'manual' && <p>Póliza manual registrada con folio {receipt.folio}. La conciliación se revisa por separado.</p>}
+    {receipt.decision === 'approve' && receipt.intent === 'incorporate' && <p>Se incorporaron {receipt.count} movimientos al auxiliar {receipt.accountCode} sin generar pólizas ni cruces.</p>}
     {receipt.group && <Link to="/integraciones/librecarga" className={getButtonClasses('secondary', 'sm')}>
       Abrir Reconstrucción
     </Link>}
@@ -125,22 +130,27 @@ export function McpReview({ context, detail, refresh }: { context: Context; deta
       if (result.decision === 'approve') {
         invalidateAccountingQueries(client, context.company);
         void client.invalidateQueries({ queryKey: ['erp27-bank'] });
+        if (result.intent === 'incorporate') {
+          void client.invalidateQueries({ queryKey: ['erp27-statements'] });
+          void client.invalidateQueries({ queryKey: ['erp27-inbox'] });
+        }
       }
     },
     onError: () => { setConfirmed(false); },
   });
   const resolved = detail.receipt ?? decide.data;
   const possible = detail.snapshot.intent !== 'review' && !detail.changed &&
+    (detail.snapshot.intent !== 'account' || !!matchingSatGroup(detail.snapshot)) &&
     (detail.snapshot.intent !== 'rebuild' || !!detail.snapshot.rebuild);
   if (expired && !resolved) return <p role="alert" className={c3}>La solicitud venció. Prepara una nueva desde el asistente.</p>;
   return <SectionCard title={title[detail.snapshot.intent]} bodyClassName="space-y-4">
     {resolved ? <McpResult receipt={resolved}/> : <p className={c1}>Vence {when(detail.expiresAt)}. La revisión mantiene intactos los saldos.</p>}
     {detail.changed && <h3 className={c15}>Propuesta original sin vigencia</h3>}
     <McpPlan plan={detail.snapshot}/>
-    {detail.snapshot.intent !== 'reclass' && <Button variant="secondary" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
+    {'bankId' in detail.snapshot && <Button variant="secondary" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
       {open ? 'Ocultar soporte' : 'Ver soporte bancario'}
     </Button>}
-    {open && detail.snapshot.intent !== 'reclass' && <McpEvidence detail={{snapshot:detail.snapshot}} context={context}/>}
+    {open && 'bankId' in detail.snapshot && <McpEvidence detail={{snapshot:detail.snapshot}} context={context}/>}
     {detail.changed && <div className={c123}>
       <p role="alert">Cambió la información de la propuesta. {detail.error ? requestError(detail.error) : 'Compara los datos actuales y pide una nueva versión.'}</p>
       {detail.current && <><h3 className="text-sm font-bold text-amber-950">Situación actual</h3><McpPlan plan={detail.current}/></>}
@@ -149,12 +159,16 @@ export function McpReview({ context, detail, refresh }: { context: Context; deta
       {possible && <label className={c258}>
         <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 accent-blue-700" checked={confirmed} disabled={decide.isPending || decide.isError}
           onChange={e => setConfirmed(e.target.checked)} />
-        {detail.snapshot.intent === 'reclass' ? 'Verifiqué el CFDI, la póliza y cada cambio de auxiliar de esta versión.' :
+        {detail.snapshot.intent === 'account' ? 'Revisé el código, la agrupadora, la naturaleza y la clave del SAT.' :
+          detail.snapshot.intent === 'manual' ? 'Verifiqué los antecedentes, la fecha, las cuentas y los importes de todas las partidas.' :
+          detail.snapshot.intent === 'incorporate' ? 'Verifiqué el PDF, el auxiliar y la versión. Confirmo la incorporación de todo el estado.' :
+          detail.snapshot.intent === 'reclass' ? 'Verifiqué el CFDI, la póliza y cada cambio de auxiliar de esta versión.' :
           'Verifiqué el PDF, las cuentas, los importes y los antecedentes de esta versión.'}
       </label>}
       <div className="flex flex-wrap gap-3">
         {possible && <Button disabled={!confirmed || decide.isPending || decide.isError} onClick={() => decide.mutate('approve')}>
-          {detail.snapshot.intent === 'reclass' ? 'Aprobar y reclasificar' : detail.snapshot.intent === 'rebuild' ? 'Confirmar y enviar a revisión' :
+          {detail.snapshot.intent === 'account' ? 'Aprobar y crear auxiliar' : detail.snapshot.intent === 'incorporate' ? 'Confirmar incorporación completa' :
+            detail.snapshot.intent === 'reclass' ? 'Aprobar y reclasificar' : detail.snapshot.intent === 'rebuild' ? 'Confirmar y enviar a revisión' :
             detail.snapshot.intent === 'link' ? 'Confirmar vínculo' : 'Aprobar y registrar póliza'}
         </Button>}
         <Button variant="secondary" disabled={decide.isPending || decide.isError} onClick={() => decide.mutate('return')}>Devolver para corrección</Button>

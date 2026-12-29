@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import { aprobacionHistorica, CuadrePoliza, RevisionPoliza } from './EstadoDePoliza';
 import { IconButton, SectionCard, StatusBadge } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
@@ -18,10 +19,9 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
     onCopyPoliza, onPrintPoliza, onDuplicate, onReverse, onConfirmReverse, onCancelReverse,
     onRequestReverse, onEdit, onConfirmDelete, onCancelDelete, onRequestDelete,
     onTransitionReviewStatus, onOpenLedger, businessSegments, isWriteBlocked, folioLabel,
-    discrepancyAmount, tipoChipClasses
+    tipoChipClasses
   } = estado;
 
-  const pending = pol.movements.filter(m => m.accountCode === '999-99-999').length;
   const [check,refresh] = useState(0);
   return (
     <SectionCard
@@ -86,12 +86,13 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
               Auto ADD
             </StatusBadge>
           )}
-          {(() => {
-            const st = pol.reviewStatus ?? 'APROBADA';
-            if (pol.origin === 'ADD_AUTO' && st === 'APROBADA' && (!pol.approvedBy?.trim() || !pol.approvedAt)) {
-              return <div className="basis-full space-y-1 text-xs">
+          {isExactMatch && pol.origin === 'MANUAL' && !pol.systemJobKey &&
+            <StatusBadge tone="slate">Captura manual</StatusBadge>}
+          <RevisionPoliza pol={pol} />
+          <CuadrePoliza pol={pol} />
+          {aprobacionHistorica(pol) && (
+              <div className="basis-full space-y-1 text-xs">
                 <div className="flex flex-wrap items-center gap-1.5 text-amber-950">
-                  <strong>Aprobación histórica</strong>
                   <StatusBadge tone="amber">{isExpanded ? 'Datos incompletos' : 'Constancia pendiente en el registro original'}</StatusBadge>
                   <span>Figura como aprobada. {!pol.approvedBy?.trim() && !pol.approvedAt ? 'Faltan el responsable y la fecha.' :
                     !pol.approvedBy?.trim() ? 'Falta el responsable.' : 'Falta la fecha.'}</span>
@@ -102,13 +103,8 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
                     <RatificacionAdd key={check} pol={pol} locked={isPeriodLocked} consult={isExactMatch && isExpanded} />
                   </div>
                 )}
-              </div>;
-            }
-            const tone = st === 'BORRADOR' ? 'amber' : st === 'REVISADA' ? 'blue' : 'emerald';
-            const label = st === 'BORRADOR' ? 'Borrador' : st === 'REVISADA' ? 'Revisada' : 'Aprobada';
-            return <StatusBadge tone={tone}>{label}{pol.origin === 'ADD_AUTO' && st === 'APROBADA' &&
-              ' · Con responsable y fecha'}</StatusBadge>;
-          })()}
+              </div>
+          )}
           <ComprobantesDeAsiento estado={estado} />
         </div>
 
@@ -123,23 +119,6 @@ export function FichaPolizaContenido(estado: ReturnType<typeof useFichaPoliza>) 
               <strong className="text-slate-900 tabular-nums">{formatCurrency(pol.totalAbonos)}</strong>
             </div>
           </div>
-
-          {pending > 0 && <StatusBadge tone="amber" className="text-xs! font-semibold!"
-            icon={<AlertTriangle className="size-3.5" aria-hidden="true" />}>
-            {pending} de {pol.movements.length} partidas por clasificar
-          </StatusBadge>}
-          {pol.isBalanced ? (
-            pending > 0 ? <span className="text-xs text-slate-600">Sumas iguales</span> :
-              <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}>Cuadrada</StatusBadge>
-          ) : (
-            <StatusBadge
-              tone="red"
-              icon={<AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />}
-              className="font-mono tabular-nums"
-            >
-              Descuadrada ({formatCurrency(discrepancyAmount)})
-            </StatusBadge>
-          )}
 
           <PolizaCardActions grouped={isExactMatch}
             pol={pol}

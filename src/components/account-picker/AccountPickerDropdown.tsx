@@ -16,6 +16,7 @@ interface AccountPickerDropdownProps {
   highlightedIndex: number;
   setHighlightedIndex: (idx: number) => void;
   filteredAccounts: (Account | AccountWithBalance)[];
+  bankLabels?: ReadonlyMap<string, string>;
   rowVirtualizer: Virtualizer<HTMLDivElement, Element>;
   onSelect: (account: Account | AccountWithBalance) => void;
 }
@@ -31,6 +32,7 @@ export function AccountPickerDropdown({
   highlightedIndex,
   setHighlightedIndex,
   filteredAccounts,
+  bankLabels,
   rowVirtualizer,
   onSelect
 }: AccountPickerDropdownProps) {
@@ -48,7 +50,7 @@ export function AccountPickerDropdown({
           {filteredAccounts.length} cuenta{filteredAccounts.length === 1 ? '' : 's'} encontrada
           {filteredAccounts.length === 1 ? '' : 's'}
         </span>
-        <span className="font-mono flex items-center gap-1">
+        <span className="font-mono hidden sm:flex items-center gap-1">
           <Kbd>↑↓</Kbd>
           <span>navegar •</span>
           <Kbd>Enter</Kbd>
@@ -85,6 +87,7 @@ export function AccountPickerDropdown({
               if (!account) return null;
               const isSelected = account.id === value;
               const isHighlighted = virtualRow.index === highlightedIndex;
+              const bankLabel = bankLabels?.get(account.id);
               const balance =
                 'finalBalance' in account ? account.finalBalance : account.initialBalance;
 
@@ -112,7 +115,14 @@ export function AccountPickerDropdown({
                         : 'text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  <div className="flex items-center gap-2 truncate pr-2">
+                  {bankLabel ? <div className="min-w-0 flex-1 pr-2 leading-4">
+                    <div className="flex items-center gap-2 font-mono font-bold">
+                      <span>{account.code}</span>
+                      <span>{account.currency}</span>
+                    </div>
+                    <span className="block truncate" title={account.name}>{account.name}</span>
+                    <span className="block text-[11px] font-semibold">{bankLabel}</span>
+                  </div> : <div className="flex items-center gap-2 truncate pr-2">
                     <span
                       className={`font-mono font-bold shrink-0 ${
                         isHighlighted ? 'text-white' : 'text-blue-900'
@@ -123,10 +133,10 @@ export function AccountPickerDropdown({
                     <span className="truncate" title={account.name}>
                       {account.name}
                     </span>
-                  </div>
+                  </div>}
 
                   <div className="flex items-center gap-2 shrink-0 font-mono text-[11px]">
-                    {account.satGroupCode && (
+                    {!bankLabel && account.satGroupCode && (
                       <StatusBadge
                         tone={isHighlighted ? 'blue' : 'slate'}
                         shape="tag"
@@ -142,7 +152,7 @@ export function AccountPickerDropdown({
                     >
                       [{account.nature.charAt(0)}]
                     </StatusBadge>
-                    {balance !== undefined && (
+                    {!bankLabel && balance !== undefined && (
                       <span
                         className={`hidden sm:inline-flex font-mono ${
                           isHighlighted ? 'text-white' : 'text-slate-700'

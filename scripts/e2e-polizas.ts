@@ -131,6 +131,36 @@ async function verifyAccountHint(page: Page) {
   }
 }
 
+async function verifyBankPicker(page: Page) {
+  const field = 'input[aria-label="Cuenta contable partida 1"]';
+  await page.focus(field);
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => done())));
+  await page.keyboard.down('Control');
+  await page.keyboard.press('a');
+  await page.keyboard.up('Control');
+  await page.keyboard.type('10201');
+  await page.waitForFunction(() => document.querySelectorAll('dialog[open] [role="listbox"] [role="option"]').length >= 2);
+  await page.keyboard.press('ArrowDown');
+  const picker = await page.$eval(field, el => {
+    const list = document.getElementById(el.getAttribute('aria-controls')!);
+    const active = document.getElementById(el.getAttribute('aria-activedescendant')!);
+    const rows = Array.from(list?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
+    return list?.contains(active) && rows.every(row => {
+      const r = row.getBoundingClientRect();
+      return row.innerText.includes('MXN') && row.innerText.includes('102-01-') &&
+        !row.innerText.includes('Vinculada a LibreCarga') && row.scrollHeight <= row.clientHeight &&
+        r.left >= 0 && r.right <= innerWidth;
+    });
+  });
+  assert(picker, 'Cuentas bancarias visibles sin sugerir vínculos en la demo');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Referencia partida 1');
+  assert(await page.$eval(field, el => {
+    const detail = document.getElementById(el.getAttribute('aria-describedby')!);
+    return detail?.textContent?.includes('MXN') && detail.scrollWidth <= detail.clientWidth;
+  }), 'La moneda y el estado del banco permanecen accesibles después de elegirlo');
+}
+
 async function verifyIva(page: Page) {
   const cargo = (n: number) => `input[aria-label="Cargo partida ${n}"]`;
   for (const [n, amount] of [[2, 200], [1, 100]] as const) {
@@ -164,7 +194,7 @@ async function verifyIva(page: Page) {
   console.log('04 · F4 calcula $16 y $32 por separado');
 }
 
-async function verifyPendingCfdi(page: Page) {
+async function verifyPendingCfdi(page: Page, onlySave = false) {
   const add = 'button[title^="Capturar nueva"]';
   const select = 'select[aria-label="Seleccionar CFDI para asociar a la póliza"]';
   await page.waitForSelector(add, { visible: true });
@@ -177,6 +207,20 @@ async function verifyPendingCfdi(page: Page) {
   await page.keyboard.press('Enter');
   await page.keyboard.up('Control');
   await page.waitForFunction(() => !document.querySelector('dialog[open]') && document.body.innerText.includes('Registrada'));
+  const link = 'a[href*="polizaId="]';
+  await page.waitForSelector(link, { visible: true });
+  assert(await page.$eval(link, el => {
+    const r = el.getBoundingClientRect();
+    const summary = el.parentElement?.innerText ?? '';
+    return el.textContent === 'Ver póliza' && r.left >= 0 && r.right <= innerWidth &&
+      summary.includes('Cuadrada') && summary.includes('Aprobada') && !summary.includes('Ratific');
+  }), 'Tras guardar se distinguen revisión, cuadre y enlace exacto');
+  if (onlySave) {
+    await page.click(link);
+    await page.waitForFunction(() => document.body.innerText.includes('Póliza solicitada'));
+    assert(new URL(page.url()).searchParams.get('polizaId'));
+    return;
+  }
   await page.click(add);
   await page.waitForSelector('dialog[open] #pol-concepto');
   await page.waitForFunction((selector, value) => {
@@ -216,11 +260,15 @@ try {
     await verifyLayout(page);
     console.log('19 · Botón y totales visibles', w, h);
     await verifyFocus(page);
+    await verifyBankPicker(page);
     console.log('20 · Foco restaurado al cancelar por teclado y por botón', w, h);
     if (w < 1024) await verifyAccountHint(page);
     await verifyIva(page);
     await page.close();
   }
+  const mobile = await openBooks(350, 680);
+  await verifyPendingCfdi(mobile, true);
+  await mobile.close();
   const pending = await openBooks(1440, 900);
   await verifyPendingCfdi(pending);
   await pending.close();

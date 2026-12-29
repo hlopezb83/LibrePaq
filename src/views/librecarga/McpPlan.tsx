@@ -3,16 +3,19 @@ import { Link } from '@tanstack/react-router';
 import { getButtonClasses, TableShell } from '../../components/ui';
 import type { McpDetail } from '../../lib/librecarga/mcp';
 import { statementHistory } from '../../lib/librecarga/estados';
+import { receivedStatements } from '../../lib/librecarga/recepcion-bancaria';
+import { McpOperations } from './McpOperations';
 import { OriginalBancario } from '../../components/OriginalBancario';
 import { money } from './comun';
 import { c0, c185, c228, c254, c3, c31, c42, c50, c63, c85 } from '../../components/ui/cls';
 
 type Context = { company: string; actor: string };
-export function McpEvidence({ detail, context }: { detail: { snapshot: Exclude<McpDetail['snapshot'], {intent:'reclass'}> }; context: Context }) {
+export function McpEvidence({ detail, context }: { detail: { snapshot: Extract<McpDetail['snapshot'], {bankId:string}> }; context: Context }) {
   const x = detail.snapshot;
   const scope = { ...context, account: x.bankId, year: x.year, month: x.month };
-  const records = useQuery({ retry: false, gcTime: 0, refetchOnWindowFocus: false, queryKey: ['erp27-statements', scope],
-    queryFn: ({ signal }) => statementHistory(scope, signal) });
+  const inbox = x.intent === 'incorporate';
+  const records = useQuery({ retry: false, gcTime: 0, refetchOnWindowFocus: false, queryKey: [inbox ? 'erp27-mcp-inbox' : 'erp27-statements', scope],
+    queryFn: async ({ signal }) => inbox ? (await receivedStatements(scope, signal)).flat() : statementHistory(scope, signal) });
   if (records.isPending) return <p role="status">Consultando el original…</p>;
   const item = records.data?.find(r => r.id === x.receipt.id && r.version === x.receipt.version && r.support === x.receipt.support);
   if (!item || records.isError) return <p role="alert">Revisa el original en Bancos.</p>;
@@ -20,6 +23,7 @@ export function McpEvidence({ detail, context }: { detail: { snapshot: Exclude<M
 }
 
 export function McpPlan({ plan }: { plan: McpDetail['snapshot'] }) {
+  if (plan.intent === 'account' || plan.intent === 'manual' || plan.intent === 'incorporate') return <McpOperations plan={plan} />;
   if (plan.intent === 'reclass') return <div className={c254}>
     <Link to="/polizas" search={{ polizaId: plan.journalId, ejercicio: String(plan.year), periodo: String(plan.month) }}
       className="font-semibold text-blue-800 underline">{plan.kind} {plan.folio} · {plan.date}</Link>

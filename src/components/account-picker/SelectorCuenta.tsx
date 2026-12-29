@@ -9,8 +9,9 @@ export function SelectorCuenta(estado: ReturnType<typeof useSelectorCuenta>) {
     id, disabled, accounts, value, onInputRef, placeholder, ariaLabel, autoFocus,
     containerRef, inputRef, listRef, listboxId, isOpen, setIsOpen, query, setQuery,
     setIsTyping, highlightedIndex, setHighlightedIndex, effectiveOpen, filteredAccounts, refs,
-    floatingStyles, rowVirtualizer, handleSelect, handleKeyDown, displayValue
+    floatingStyles, rowVirtualizer, handleSelect, handleKeyDown, displayValue, bankLabels, selectedAccount
   } = estado;
+  const label = bankLabels?.get(value);
 
   return (
     <div
@@ -40,6 +41,7 @@ export function SelectorCuenta(estado: ReturnType<typeof useSelectorCuenta>) {
             : undefined
         }
         aria-label={ariaLabel}
+        aria-describedby={label ? listboxId + '-banco' : undefined}
         aria-autocomplete="list"
         autoFocus={autoFocus}
         value={displayValue}
@@ -98,6 +100,11 @@ export function SelectorCuenta(estado: ReturnType<typeof useSelectorCuenta>) {
         className={`font-mono ${effectiveOpen ? 'border-blue-600 ring-2 ring-blue-600/20 shadow-xs' : ''}`}
       />
 
+      {label && selectedAccount && <div id={listboxId + '-banco'}
+        className="mt-1 max-w-full whitespace-normal wrap-anywhere text-xs text-slate-700">
+        <strong>{selectedAccount.currency} · {selectedAccount.name}</strong>
+        <span className="block">{label}</span>
+      </div>}
       {effectiveOpen && (() => {
         const portalRoot = containerRef.current?.closest('dialog') ?? undefined;
         return (
@@ -112,6 +119,7 @@ export function SelectorCuenta(estado: ReturnType<typeof useSelectorCuenta>) {
             highlightedIndex={highlightedIndex}
             setHighlightedIndex={setHighlightedIndex}
             filteredAccounts={filteredAccounts}
+            bankLabels={bankLabels}
             rowVirtualizer={rowVirtualizer}
             onSelect={handleSelect}
           />

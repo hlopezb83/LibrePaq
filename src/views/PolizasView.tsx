@@ -16,6 +16,7 @@ import { usePolizasManager } from './polizas/usePolizasManager';
 import { useAvisoCruces } from './polizas/AvisoCruces';
 import { useCambioRep } from './polizas/CambioRep';
 import { ResultadosPolizas } from './ResultadosPolizas';
+import { EtiquetasBancarias } from '../components/account-picker/AccountPickerCombobox';
 
 export function PolizasView() {
   const m = usePolizasManager();
@@ -136,12 +137,14 @@ export function PolizasView() {
       </div>
 
       {/* Modal de Captura o Edición de Pólizas */}
-      <PolizaEditorModal
-        avisoCruces={<>{rep.panel}{cruces.warning}</>}
-        dialogRef={m.dialogRef}
-        isOpen={m.isEditorOpen}
-        {...editor}
-      />
+      <EtiquetasBancarias value={m.bankLabels}>
+        <PolizaEditorModal
+          avisoCruces={<>{rep.panel}{cruces.warning}</>}
+          dialogRef={m.dialogRef}
+          isOpen={m.isEditorOpen}
+          {...editor}
+        />
+      </EtiquetasBancarias>
 
       <PedimentoEditorModal
         isOpen={m.isPedimentoModalOpen} onClose={() => m.setIsPedimentoModalOpen(false)}
