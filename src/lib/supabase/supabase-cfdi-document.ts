@@ -57,6 +57,7 @@ export function mapSupabaseCfdi(
     usoCfdi: String(row.uso_cfdi || 'G03'),
     uuidRelacionado: row.uuid_relacionado ? String(row.uuid_relacionado) : null,
     statusSat: (row.status_sat as 'VIGENTE' | 'CANCELADO') || 'VIGENTE',
+    ...(row.status_sat !== 'VIGENTE' && row.status_sat !== 'CANCELADO' ? { sinEstadoSat: true } : {}),
     validacionEfos: row.validacion_efos ? String(row.validacion_efos) : null,
     esCancelable: row.es_cancelable ? String(row.es_cancelable) : null,
     estatusCancelacion: row.estatus_cancelacion ? String(row.estatus_cancelacion) : null,

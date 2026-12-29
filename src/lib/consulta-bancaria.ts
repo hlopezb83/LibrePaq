@@ -31,8 +31,8 @@ export function parseBankTarget(raw: string, company: string) {
 export function focusedMatch(data: BankReconciliationResponse, pair: BankTarget['cruce']) {
   if (!pair) return data;
   const statementLines = data.statementLines.filter(l => l.id === pair.line && l.matchedMovementId === pair.movement);
-  const bookMovements = data.bookMovements.filter(m => m.movementId === pair.movement && m.isMatched);
-  if (statementLines.length !== 1 || bookMovements.length !== 1) return null;
+  const bookMovements = data.bookMovements.filter(m => m.movementId === pair.movement);
+  if (statementLines.length !== 1 || bookMovements.length !== 1 || !bookMovements[0]?.isMatched) return null;
   return { ...data, statementLines, bookMovements };
 }
 
@@ -44,7 +44,7 @@ export function currentDocument(t: BankTarget, docs: BankDocument[][]) {
     doc.from.slice(0, 7) <= month && doc.to.slice(0, 7) >= month ? doc : null;
 }
 
-export function validBankView(t: BankTarget, doc: BankDocument, data: BankReconciliationResponse) {
+export function validBankView(t: BankTarget, doc: Pick<BankDocument, 'accountCode' | 'currency'>, data: BankReconciliationResponse) {
   return data.account.companyId === t.company && data.account.id === t.account &&
     data.account.code === doc.accountCode && data.account.currency === doc.currency &&
     data.ejercicio === t.year && data.periodo === t.month;

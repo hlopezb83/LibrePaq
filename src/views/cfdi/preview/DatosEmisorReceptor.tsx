@@ -1,4 +1,5 @@
 import { AlertCircle, Calendar, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { EstadoFiscalLocal } from './EstadoFiscalLocal';
 import { StatusBadge } from '../../../components/ui';
 import { CopyableChip } from '../../../components/ui/CopyableChip';
 import { formatShortDate } from '../../../lib/formatters';
@@ -114,12 +115,13 @@ export function DatosEmisorReceptor({
               );
             })()}
             <StatusBadge
-              tone={cfdi.statusSat === 'VIGENTE' ? 'emerald' : 'red'}
+              tone={cfdi.sinEstadoSat ? 'amber' : cfdi.statusSat === 'VIGENTE' ? 'emerald' : 'red'}
               icon={<ShieldCheck className="w-3 h-3" aria-hidden="true" />}
             >
-              Estatus SAT: {cfdi.statusSat}
+              Estatus SAT: {cfdi.sinEstadoSat ? 'Sin confirmar' : cfdi.statusSat}
             </StatusBadge>
           </div>
+          {!cfdi.isForeignNoCfdi && <EstadoFiscalLocal cfdi={cfdi} />}
         </div>
       </div>
 

@@ -116,8 +116,14 @@ BEGIN
     VALUES(co||'-match',co,imported_line,co||'-credit',co||'-voucher',7000);
   report:=public.erp27_mcp_call(k,'conciliacion_libro',selected);
   IF report#>>'{lines,0,incorporated}' IS DISTINCT FROM 'true'
+    OR report#>>'{lines,0,movementId}' IS NOT NULL
     OR (report#>>'{lines,0,applied}')::numeric IS DISTINCT FROM 7000::numeric
     OR (report#>>'{lines,0,remaining}')::numeric IS DISTINCT FROM 3000::numeric THEN RAISE EXCEPTION 'Aplicación parcial'; END IF;
+  received:=public.erp27_mcp_call(k,'expediente_poliza',jsonb_build_object('lineId',imported_line));
+  IF received#>>'{journals,0,matches,0,statementId}' IS DISTINCT FROM sid::text
+    OR received#>>'{journals,0,matches,0,individual}' IS DISTINCT FROM 'false'
+    OR received#>>'{journals,0,matches,0,lineId}' IS DISTINCT FROM imported_line
+    THEN RAISE EXCEPTION 'La aplicación parcial debe abrir la línea'; END IF;
   IF public.erp27_mcp_call(k,'consultar_estados','{"year":2026,"fromMonth":1,"toMonth":1}')
     #>>'{periods,0,pending}' IS DISTINCT FROM '107' THEN RAISE EXCEPTION 'El auxiliar marcó el parcial completo'; END IF;
   BEGIN

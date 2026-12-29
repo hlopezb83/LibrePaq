@@ -1,4 +1,13 @@
+export { withLinks } from "./links.ts";
+
+type ObjectField = {
+  type: "object";
+  properties: Record<string, Field>;
+  required: string[];
+  additionalProperties: false;
+};
 type Field =
+  | ObjectField
   | { type: "string"; pattern: string; description?: string }
   | { type: "integer"; minimum: number; maximum: number }
   | {
@@ -11,6 +20,10 @@ const uuid = {
   type: "string",
   pattern: "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$",
 } as const;
+const fiscalUuid = {
+  ...uuid,
+  pattern: uuid.pattern.replaceAll("a-f", "a-fA-F"),
+};
 const month = { type: "integer", minimum: 1, maximum: 12 } as const;
 const year = { type: "integer", minimum: 2000, maximum: 2200 } as const;
 const book = {
@@ -25,7 +38,10 @@ const book = {
       "Obligatorio para el libro reconstruido. Omite en el tradicional.",
   },
 } as const;
-function schema(properties: Record<string, Field>, required: string[]) {
+function schema(
+  properties: Record<string, Field>,
+  required: string[],
+): ObjectField {
   return { type: "object", properties, required, additionalProperties: false };
 }
 function valid(
@@ -40,6 +56,8 @@ function valid(
     if (!Object.hasOwn(rule.properties, key)) return false;
     const field = rule.properties[key];
     switch (field.type) {
+      case "object":
+        return valid(value, field);
       case "integer":
         return typeof value === "number" && Number.isSafeInteger(value) &&
           value >= field.minimum && value <= field.maximum;
@@ -69,23 +87,41 @@ const tools = [
   {
     name: "lp_expediente_poliza",
     description:
-      "Lee el libro tradicional y la Bóveda. Indica un solo identificador. Incluye CFDI, relaciones de pago, partidas, cruces y constancia actual. satStatus es el registro local. No suma REP y factura ni permite firmar.",
+      "Consulta el libro tradicional y la Bóveda por un solo identificador. Usa journal para una póliza y folio para un CFDI. Separa pago, cruce, constancia, vigencia local, sustitución y acuse. Evita sumar los REP sustituidos. No consulta el SAT ni firma.",
     schema: schema({
       journalId: localId,
       lineId: localId,
       sourceId: uuid,
-      uuid: { ...uuid, pattern: uuid.pattern.replaceAll("a-f", "a-fA-F") },
-      folio: { type: "string", pattern: "^[A-Za-z0-9._/-]{1,80}$" },
+      uuid: fiscalUuid,
+      folio: {
+        type: "string",
+        pattern: "^[A-Za-z0-9._/-]{1,80}$",
+        description: "Serie y folio del CFDI según la Bóveda.",
+      },
+      sourceReference: {
+        type: "string",
+        pattern: "^[A-Za-z0-9._/-]{1,80}$",
+        description:
+          "Referencia de compra recibida de LibreCarga con un único UUID verificado.",
+      },
+      journal: schema({
+        type: { type: "string", pattern: "^(DIARIO|INGRESO|EGRESO)$" },
+        folio: { type: "integer", minimum: 1, maximum: 2147483647 },
+        month: { ...month, maximum: 13 },
+        year,
+      }, ["type", "folio", "month", "year"]),
     }, []),
     action: "expediente_poliza",
   },
   {
     name: "lp_estado_recepcion",
     description:
-      "Consulta eventos recibidos por mes efectivo, versión y evento. Distingue acuses, posibles duplicados y pólizas. Una página vacía no demuestra entrega o rechazo. Usa nextOffset para continuar.",
+      "Coteja eventos recibidos por mes y día efectivos. eventId es el UUID del evento y version es su número en texto. uuid filtra por CFDI propio o relacionado. Sigue nextOffset. Una página vacía no acredita entrega ni rechazo.",
     schema: schema({
       year,
       month,
+      day: { type: "integer", minimum: 1, maximum: 31 },
+      uuid: fiscalUuid,
       eventId: uuid,
       version: { type: "string", pattern: "^[0-9]{1,18}$" },
       offset: { type: "integer", minimum: 0, maximum: 1000000 },
@@ -261,84 +297,15 @@ export function toolCall(name: unknown, args: unknown, write: boolean) {
     return null;
   }
   if (
+    tool.action === "estado_recepcion" && typeof data.day === "number" &&
+    data.day >
+      new Date(Date.UTC(Number(data.year), Number(data.month), 0)).getUTCDate()
+  ) return null;
+  if (
     Object.hasOwn(data, "book") &&
     (data.book === "reconstructed") !== Object.hasOwn(data, "bookId")
   ) {
     return null;
   }
   return { action: tool.action, data };
-}
-export function withLinks(data: Record<string, unknown>, base: string) {
-  if (typeof data.id === "string" && new RegExp(uuid.pattern).test(data.id)) {
-    return {
-      ...data,
-      url: base + "/propuestas-mcp?mcp=" + data.id,
-    };
-  }
-  if (data.view === "file" && Array.isArray(data.journals)) {
-    return {
-      ...data,
-      journals: data.journals.map((j) => ({
-        ...j,
-        url: journalUrl(base, j.journalId, j.year, j.month),
-      })),
-    };
-  }
-  if (data.view === "inbox" && Array.isArray(data.events)) {
-    return {
-      ...data,
-      url: base + "/integraciones/librecarga",
-      events: data.events.map((e) => ({
-        ...e,
-        ...(e.journalId ? { url: journalUrl(base, e.journalId) } : {}),
-      })),
-    };
-  }
-  if (data.view === "reception" || data.view === "reconstruction") {
-    return { ...data, url: base + "/integraciones/librecarga" };
-  }
-  if (data.view === "reconciliation") {
-    const url = base + "/fiscal-bancos?tab=CONCILIACION";
-    if (!data.accountId || !data.company || !Array.isArray(data.lines)) {
-      return { ...data, url };
-    }
-    return {
-      ...data,
-      url,
-      lines: data.lines.map((row) => {
-        if (!row.lineId || typeof row.date !== "string") return row;
-        const target = {
-          company: data.company,
-          account: data.accountId,
-          id: data.statementId,
-          version: data.version,
-          originBank: data.bankId,
-          year: Number(row.date.slice(0, 4)),
-          month: Number(row.date.slice(5, 7)),
-          ...(row.movementId
-            ? { cruce: { line: row.lineId, movement: row.movementId } }
-            : { line: row.lineId }),
-        };
-        return {
-          ...row,
-          url: url + "&consultaBanco=" +
-            encodeURIComponent("v1:" + JSON.stringify(target)),
-        };
-      }),
-    };
-  }
-  return {
-    ...data,
-    url: base + (data.lines ? "/fiscal-bancos?tab=CONCILIACION" : "/cuentas"),
-  };
-}
-
-function journalUrl(base: string, id: string, year?: number, month?: number) {
-  const url = new URL("/polizas", base);
-  url.searchParams.set("polizaId", id);
-  if (year && month) {
-    url.searchParams.set("ejercicio", String(year));
-    url.searchParams.set("periodo", String(month));
-  }
-  return url.href;
 }

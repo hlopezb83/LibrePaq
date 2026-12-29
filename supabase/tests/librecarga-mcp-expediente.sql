@@ -61,6 +61,23 @@ BEGIN
   SET LOCAL ROLE postgres;
   IF (public.erp27_mcp_call(old_key,'estado_recepcion','{"year":2026,"month":8}')->>'sourcePaused')::boolean IS NOT TRUE
     THEN RAISE EXCEPTION 'Pausa omitida'; END IF;
+  report:=public.erp27_mcp_call(old_key,'recepcion_bancaria','{"year":2026,"month":8}');
+  IF report->>'company' IS DISTINCT FROM co OR report#>>'{book,year}' IS DISTINCT FROM '2026'
+    OR report#>>'{documents,0,statementId}' IS DISTINCT FROM sid::text
+    OR report#>>'{documents,0,version}' IS DISTINCT FROM '2'
+    THEN RAISE EXCEPTION 'Sin empresa, mes o acuse para la consulta'; END IF;
+  FOREACH args IN ARRAY ARRAY[
+    '{"journal":{"type":"EGRESO","folio":51,"month":9}}'::jsonb,
+    '{"journal":{"type":"EGRESO","folio":"51","month":9,"year":2026}}',
+    '{"journal":{"type":"EGRESO","folio":51,"month":9,"year":2026,"company":"otra"}}',
+    '{"journal":{"type":"EGRESO","folio":51,"month":9,"year":2026},"folio":"1"}',
+    '{"journal":null}', '{"uuid":null}', '{"journalId":"x","folio":null}'
+  ] LOOP
+    BEGIN
+      PERFORM public.erp27_mcp_call(old_key,'expediente_poliza',args);
+      RAISE EXCEPTION 'Selector inválido admitido %',args;
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_INPUT' THEN RAISE; END IF; END;
+  END LOOP;
   FOR phase IN 1..3 LOOP
     IF phase=1 THEN
       report:=public.erp27_mcp_call(old_key,'expediente_poliza',jsonb_build_object('sourceId',item->>'id'));
@@ -112,10 +129,26 @@ BEGIN
       detail:=args;
     ELSIF phase=3 THEN
       UPDATE public.bank_statement_lines SET matched_movement_id=co||'_eg'||(case when cargo_banco=4 then '3' else '4' end) WHERE company_id=co;
+      INSERT INTO public.polizas(id,company_id,tipo,folio,fecha,ejercicio,periodo,concepto)
+        VALUES(co||'_agosto',co,'EGRESO',51,'2026-08-02',2026,8,'Folio repetido');
       report:=public.erp27_mcp_call(old_key,'expediente_poliza',jsonb_build_object('sourceId',item->>'id'));
       IF jsonb_array_length(report#>'{journals,0,matches}') IS DISTINCT FROM 2
         OR report#>>'{journals,0,month}' IS DISTINCT FROM '9' OR report#>>'{journals,0,foreignReview}' IS DISTINCT FROM 'not_applicable'
         THEN RAISE EXCEPTION 'Cruce de dos líneas entre meses %',report; END IF;
+      IF EXISTS (SELECT FROM jsonb_array_elements(report#>'{journals,0,matches}') x
+        WHERE x->>'statementId' IS DISTINCT FROM sid::text OR x->>'accountId' IS DISTINCT FROM acct
+          OR x->>'version' IS DISTINCT FROM '2' OR x->>'bankId' IS DISTINCT FROM bank::text
+          OR x->>'date' IS DISTINCT FROM '2026-08-31' OR x->>'individual' IS DISTINCT FROM 'true')
+        THEN RAISE EXCEPTION 'Cruce sin origen verificable %',report; END IF;
+      args:='{"journal":{"type":"EGRESO","folio":51,"month":9,"year":2026}}';
+      report:=public.erp27_mcp_call(old_key,'expediente_poliza',args);
+      IF report->>'selectedJournalId' IS DISTINCT FROM co||'_eg' OR jsonb_array_length(report->'journals')<>1
+        OR report#>>'{documents,0,folio}' IS DISTINCT FROM 'F9001'
+        OR public.erp27_mcp_call(old_key,'expediente_poliza',jsonb_set(args,'{journal,month}','8'))->>'selectedJournalId'
+             IS DISTINCT FROM co||'_agosto'
+        OR public.erp27_mcp_call(old_key,'expediente_poliza',jsonb_set(args,'{journal,year}','2025'))->>'reason'
+             IS DISTINCT FROM 'no_local_match'
+        THEN RAISE EXCEPTION 'Póliza equivocada %',report; END IF;
       BEGIN
         PERFORM public.erp27_mcp_call(key_hash,'preparar_reclasificacion',detail||jsonb_build_object('requestId',gen_random_uuid()));
         RAISE EXCEPTION 'Reclasificación con cruces';
@@ -153,6 +186,41 @@ BEGIN
       END;
     END LOOP;
   END LOOP;
+
+  -- Las 51 entradas comparten versión. El orden por UUID desempata y los filtros
+  -- efectivo y documental deben aplicarse antes de los límites de cada página.
+  INSERT INTO public.lc_proposals(id,company_id,kind,source,version,digest,status,data)
+  SELECT ('10000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,co,'receipt','recibo-'||i,158,h,'pending',
+    jsonb_build_object('date',CASE WHEN i=52 THEN '2026-08-30' ELSE '2026-08-31' END,
+      'state','active','amount',5,'currency','MXN','reference','sin exponer',
+      'uuid',CASE WHEN i=51 THEN doc ELSE gen_random_uuid()::text END,
+      'relatedUuid',CASE WHEN i<=50 THEN doc END)
+  FROM generate_series(1,52) i;
+  args:=jsonb_build_object('year',2026,'month',8,'day',31,'uuid',lower(doc));
+  report:=public.erp27_mcp_call(old_key,'estado_recepcion',args);
+  IF report->>'nextOffset' IS DISTINCT FROM '50' OR jsonb_array_length(report->'events')<>50
+    OR report#>>'{events,49,eventId}' IS DISTINCT FROM '10000000-0000-4000-8000-000000000050'
+    OR report::text LIKE '%sin exponer%' THEN RAISE EXCEPTION 'Primera página inexacta'; END IF;
+  report:=public.erp27_mcp_call(old_key,'estado_recepcion',args||'{"offset":50}');
+  IF report->>'nextOffset' IS NOT NULL OR jsonb_array_length(report->'events')<>1
+    OR report#>>'{events,0,eventId}' IS DISTINCT FROM '10000000-0000-4000-8000-000000000051'
+    OR report#>>'{events,0,uuid}' IS DISTINCT FROM doc
+    OR report#>'{events,0,version}' IS DISTINCT FROM '"158"'::jsonb
+    THEN RAISE EXCEPTION 'Segunda página inexacta'; END IF;
+  IF public.erp27_mcp_call(old_key,'estado_recepcion',args||'{"day":30}')->'events' IS DISTINCT FROM '[]'::jsonb
+    OR public.erp27_mcp_call(old_key,'estado_recepcion',args||'{"version":"159"}')->'events' IS DISTINCT FROM '[]'::jsonb
+    OR public.erp27_mcp_call(old_key,'estado_recepcion',args||'{"eventId":"10000000-0000-4000-8000-000000000051"}')->'events'
+       IS DISTINCT FROM report->'events'
+    OR NOT (SELECT source_paused FROM public.lc_links WHERE company_id=co)
+    THEN RAISE EXCEPTION 'El filtrado debe conservar la pausa y distinguir evento de versión'; END IF;
+  report:=public.erp27_mcp_call(old_key,'estado_recepcion',args||'{"offset":1}');
+  IF report->>'nextOffset' IS NOT NULL OR jsonb_array_length(report->'events') IS DISTINCT FROM 50
+    OR report#>>'{events,49,eventId}' IS DISTINCT FROM '10000000-0000-4000-8000-000000000051'
+    THEN RAISE EXCEPTION 'Se anunció una página vacía'; END IF;
+  BEGIN
+    PERFORM public.erp27_mcp_call(old_key,'estado_recepcion',args||'{"month":2}');
+    RAISE EXCEPTION 'Día inexistente admitido';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'MCP_INPUT' THEN RAISE; END IF; END;
 
 END $test$;
 ROLLBACK;
@@ -247,5 +315,56 @@ BEGIN
   report:=public.erp27_mcp_plan(co,args);
   IF report#>>'{documents,0,paymentDateMatch}' IS DISTINCT FROM 'true' OR report->>'intent'<>'review'
     THEN RAISE EXCEPTION 'Usó fecha de emisión del complemento'; END IF;
+
+  -- Una misma combinación puede existir en otra empresa, y una referencia
+  -- interna se resuelve únicamente con la equivalencia entregada.
+  INSERT INTO public.companies(id,user_id,organization_id,name,rfc,regimen_fiscal,codigo_postal)
+    VALUES(co||'_otra',actor::text,co,'Otra','BBB010101BBB','601','64000');
+  INSERT INTO public.polizas(id,company_id,tipo,folio,fecha,ejercicio,periodo,concepto)
+    VALUES(co||'_7',co,'EGRESO',7,'2026-08-28',2026,8,'Pago'),
+      (co||'_otro7',co||'_otra','EGRESO',7,'2026-08-28',2026,8,'Pago de otra empresa');
+  doc:=upper(gen_random_uuid()::text);
+  INSERT INTO public.cfdi_documents(id,company_id,uuid,fecha,tipo_comprobante,direction,emisor_rfc,emisor_nombre,
+    receptor_rfc,receptor_nombre,concepto_principal,moneda,tipo_cambio,total,xml_raw,serie,folio,status_sat,metodo_pago,poliza_id)
+    VALUES(doc,co,doc,'2026-08-28','I','RECIBIDO','CCC010101CC1','Proveedor','AAA010101AAA','Empresa',
+        'Gasto','MXN',1,77677.35,'<Comprobante/>','','10284','VIGENTE','PUE',co||'_7');
+  report:=public.erp27_mcp_call(old_key,'expediente_poliza','{"journal":{"type":"EGRESO","folio":7,"month":8,"year":2026}}');
+  IF report->>'selectedJournalId' IS DISTINCT FROM co||'_7' OR report::text LIKE '%_otro7%'
+    OR report#>>'{documents,0,uuid}' IS DISTINCT FROM doc
+    OR public.erp27_mcp_call(old_key,'expediente_poliza','{"folio":"FP-000222"}')->>'reason' IS DISTINCT FROM 'no_local_match'
+    OR public.erp27_mcp_call(old_key,'expediente_poliza','{"sourceReference":"FP-000222"}')->>'reason' IS DISTINCT FROM 'no_local_match'
+    THEN RAISE EXCEPTION 'Referencia inferida o empresa equivocada %',report; END IF;
+  INSERT INTO public.lc_proposals(id,company_id,kind,source,version,digest,status,data,poliza_id)
+    VALUES(gen_random_uuid(),co,'purchase','compra',1,h,'linked',
+      jsonb_build_object('reference','FP-000222','uuid',doc,'rfc','CCC010101CC1','currency','MXN',
+        'amount',77677.35,'state','active','date','2026-08-28'),co||'_7');
+  FOREACH args IN ARRAY ARRAY['{"sourceReference":"FP-000222"}'::jsonb,'{"folio":"10284"}',jsonb_build_object('uuid',doc)] LOOP
+    report:=public.erp27_mcp_call(old_key,'expediente_poliza',args);
+    IF report#>>'{journals,0,journalId}' IS DISTINCT FROM co||'_7'
+      OR report#>>'{documents,0,amount}' IS DISTINCT FROM '77677.35'
+      THEN RAISE EXCEPTION 'Expediente incorrecto % %',args,report; END IF;
+  END LOOP;
+
+  -- Formato anterior al piloto. Un puntero a la primera partida coexiste
+  -- con las aplicaciones. Esta empresa aún no tiene el guard del piloto.
+  INSERT INTO public.accounts(id,company_id,code,name,type,nature,level,is_affectable,sat_group_code,currency)
+    VALUES(co||'_b',co||'_otra','102.13','Banco','ACTIVO','DEUDORA',1,true,'102.01','MXN');
+  INSERT INTO public.polizas(id,company_id,tipo,folio,fecha,ejercicio,periodo,concepto,review_status)
+    VALUES(co||'_n1',co||'_otra','INGRESO',4,'2026-08-28',2026,8,'Agrupado','APROBADA');
+  INSERT INTO public.poliza_movements(id,poliza_id,account_id,account_code,account_name,cargo,abono,line_position)
+    SELECT co||'_m'||n,co||'_n1',co||'_b','102.13','Banco',amt,0,n FROM (VALUES(1,10),(2,20),(3,15)) v(n,amt);
+  INSERT INTO public.bank_statement_lines(id,company_id,account_id,fecha,ejercicio,periodo,descripcion,abono_banco,matched_movement_id)
+    VALUES(co||'_l1',co||'_otra',co||'_b','2026-08-28',2026,8,'Grupo',30,co||'_m1'),
+      (co||'_l2',co||'_otra',co||'_b','2026-08-28',2026,8,'Puntero heredado',15,co||'_m3');
+  INSERT INTO public.bank_statement_matches(id,company_id,bank_line_id,movement_id,poliza_id,matched_amount)
+    SELECT co||'_bsm'||n,co||'_otra',co||'_l'||l,co||'_m'||n,co||'_n1',amt
+    FROM (VALUES(1,1,10),(1,2,20),(2,3,15)) v(l,n,amt);
+  report:=public.erp27_mcp_file(co||'_otra',jsonb_build_object('lineId',co||'_l1'));
+  IF jsonb_array_length(report#>'{journals,0,matches}') IS DISTINCT FROM 3
+    OR EXISTS(SELECT FROM jsonb_array_elements(report#>'{journals,0,matches}') m
+      WHERE m->>'individual' IS DISTINCT FROM 'false')
+    OR (SELECT sum((m->>'matched')::numeric) FROM jsonb_array_elements(report#>'{journals,0,matches}') m) IS DISTINCT FROM 45
+    OR (SELECT nominal FROM public.erp27_mcp_legacy_applied(co||'_otra',co||'_l2',co||'_b','MXN',15)) IS DISTINCT FROM 15
+    THEN RAISE EXCEPTION 'Se duplicó la primera partida del grupo %',report; END IF;
 END $test$;
 ROLLBACK;

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useSearch } from '@tanstack/react-router';
+import { ConsultaComprobante } from './cfdi/ConsultaComprobante';
 import { useQueryClient } from '@tanstack/react-query';
 import { collectCancelledWithPolizaTargets, reverseCancelledCfdiPolizas } from '../lib/services/cfdi-reversal.service';
 import { useVaultDialogs } from './cfdi/useVaultDialogs';
@@ -11,6 +13,12 @@ import { usePersonal605Mode } from '../lib/regime-605-mode';
 import { AddCfdi605View } from './cfdi/AddCfdi605View';
 import { toFriendlyErrorMessage } from '../lib/friendly-error';
 import { VistaBoveda } from './VistaBoveda';
+
+// Una liga de consulta no monta la carga de XML, descargas del SAT ni acciones masivas.
+export function AddCfdiRoute() {
+  const { uuid, companyId } = useSearch({ from: '/add' });
+  return uuid ? <ConsultaComprobante uuid={uuid} company={companyId} /> : <AddCfdiView />;
+}
 
 export function AddCfdiView() {
   const { activeCompany, actorId, effectiveCompanyRole, isReadOnlySupportMode } = useCompany();

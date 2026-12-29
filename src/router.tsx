@@ -19,7 +19,7 @@ const addRoute = createRoute({
   component: withOperationalRouteGuard(
     lazyRouteComponent(
       () => import('./views/AddCfdiView'),
-      'AddCfdiView'
+      'AddCfdiRoute'
     )
   )
 });

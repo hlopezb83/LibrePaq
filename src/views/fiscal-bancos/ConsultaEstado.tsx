@@ -31,7 +31,8 @@ export function ConsultaEstado({ raw, company, actor, allowed, accessError, acti
       <strong>Consulta bancaria · Solo lectura</strong>
       <span className="mr-auto">{activeYear && activeMonth ? 'Periodo activo ' + periodLabel(activeYear, activeMonth) : ''}</span>
       {receiptLink && <Link to="/integraciones/librecarga"
-        search={{ empresaBanco: target.company, mesBanco: target.year + '-' + String(target.month).padStart(2, '0'), acuse: target.id, cuentaOrigen: target.originBank }}
+        search={{ empresaBanco: target.company, mesBanco: target.year + '-' + String(target.month).padStart(2, '0'), acuse: target.id, cuentaOrigen: target.originBank,
+          versionAcuse: target.originBank ? target.version : undefined }}
         className="font-semibold underline underline-offset-2">Volver al acuse</Link>}
       <Link to="/fiscal-bancos" search={{ tab: 'CONCILIACION' }} className="font-semibold underline underline-offset-2">
         Volver al periodo activo

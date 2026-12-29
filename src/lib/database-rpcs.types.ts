@@ -74,6 +74,7 @@ export type DatabaseFunctions = {
   erp_journal_index: RpcDef<{ p_company: string; filters: import('../shared/journal-query').JournalQuery }>;
   erp_count: RpcDef<{ p_company: string; metric: string; y: number; m: number; account: string }>;
   erp_cfdi_index: RpcDef<{ p_company: string; filters: import('../shared/vault-query').VaultQuery }>;
+  erp_cfdi_checks: RpcDef<{ p_company: string; p_ids: string[] }>;
   erp_rep_sustitutos: RpcDef<{ p_company: string; p_ids: string[] }>;
   admin_get_company_detail: RpcDef<{ p_company_id: string }, unknown>;
   admin_get_platform_summary: RpcDef<Record<string, never>, unknown>;

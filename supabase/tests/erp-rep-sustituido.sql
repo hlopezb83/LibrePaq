@@ -32,6 +32,34 @@ SELECT 'rep-'||i,'reps',stamp,CASE WHEN i=187 THEN '2026-12-28' ELSE '2026-08-19
     CASE WHEN i=29 THEN '01' ELSE '04' END) END,
  CASE WHEN i=187 THEN '113.01' ELSE '116.00' END,CASE WHEN i=28 THEN 2 ELSE 1 END,stamp) END
 FROM (SELECT i,'00000000-0000-4000-8000-'||lpad(i::text,12,'0') stamp FROM unnest(ARRAY[21,28,29,30,31,187]) i) t;
+UPDATE public.cfdi_documents SET estatus_cancelacion='En proceso' WHERE id='rep-21';
+INSERT INTO public.sat_checks(company_id,doc,uuid,status,source,checked_at)
+  SELECT company_id,id,uuid,status_sat,'manual','2026-12-28T15:00:00Z' FROM public.cfdi_documents WHERE id='rep-21';
+DO $file$
+DECLARE res jsonb; term text;
+BEGIN
+  FOREACH term IN ARRAY ARRAY['P21','P187'] LOOP
+    res:=public.erp27_mcp_file('reps',jsonb_build_object('folio',term));
+    IF jsonb_array_length(res->'documents') IS DISTINCT FROM 2
+      OR jsonb_array_length(res->'substitutions') IS DISTINCT FROM 1
+      OR res#>>'{substitutions,0,cancellationReceipt}' IS DISTINCT FROM 'unknown'
+      OR res#>>'{documents,0,cancellationStatus}' IS DISTINCT FROM 'En proceso'
+      OR res#>>'{documents,0,satSource}' IS DISTINCT FROM 'manual'
+      OR res#>>'{documents,1,satSource}' IS DISTINCT FROM 'vault'
+      OR res#>>'{documents,1,satCheckedAt}' IS NOT NULL
+      THEN RAISE EXCEPTION 'REP, fuente o trámite incorrectos %',res; END IF;
+  END LOOP;
+  IF has_function_privilege('anon','public.erp_cfdi_checks(text,text[])','EXECUTE')
+    OR public.erp_cfdi_checks('reps',array_fill('rep-21'::text,ARRAY[101]))<>'{}'
+    THEN RAISE EXCEPTION 'Comprobación sin límites'; END IF;
+  UPDATE public.cfdi_documents SET estatus_cancelacion='Solicitud rechazada' WHERE id='rep-21';
+  res:=public.erp27_mcp_file('reps','{"folio":"P187"}');
+  IF res#>>'{documents,0,cancellationStatus}' IS DISTINCT FROM 'Solicitud rechazada'
+    OR res#>>'{documents,0,satStatus}' IS DISTINCT FROM 'VIGENTE'
+    OR res#>>'{substitutions,0,cancellationReceipt}' IS DISTINCT FROM 'unknown'
+    THEN RAISE EXCEPTION 'El rechazo no acredita la cancelación ni el acuse'; END IF;
+  UPDATE public.cfdi_documents SET estatus_cancelacion='En proceso' WHERE id='rep-21';
+END $file$;
 SET LOCAL ROLE authenticated;
 DO $test$
 DECLARE
@@ -39,6 +67,19 @@ DECLARE
   res jsonb; lookup jsonb; term text;
 BEGIN
   PERFORM set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+  IF (public.erp_cfdi_checks('reps',ARRAY['rep-21'])#>>'{rep-21,satCheckedAt}')::timestamptz
+        IS DISTINCT FROM '2026-12-28T15:00:00Z'::timestamptz
+    THEN RAISE EXCEPTION 'No se conservó la fecha verificada'; END IF;
+  FOREACH term IN ARRAY ARRAY['rep-21','rep-187'] LOOP
+    res:=public.erp_cfdi_checks('reps',ARRAY[term])->term;
+    IF res->>'uuid' IS DISTINCT FROM (SELECT uuid FROM public.cfdi_documents WHERE id=term)
+      OR res->>'satStatus' IS DISTINCT FROM 'VIGENTE'
+      OR res#>>'{substitutions,0,originalFolio}' IS DISTINCT FROM 'P21'
+      OR res#>>'{substitutions,0,replacementFolio}' IS DISTINCT FROM 'P187'
+      OR res#>>'{substitutions,0,cancellationStatus}' IS DISTINCT FROM 'En proceso'
+      OR res#>>'{substitutions,0,cancellationReceipt}' IS DISTINCT FROM 'unknown'
+      THEN RAISE EXCEPTION 'Faltó el par autorizado del REP %',res; END IF;
+  END LOOP;
   IF has_function_privilege('anon','public.erp_rep_sustitutos(text,text[])','EXECUTE')
      OR (SELECT count(*) FROM public.erp_rep_pares('reps'))<>1 THEN RAISE EXCEPTION 'Relaciones incorrectas'; END IF;
   res:=public.erp_cfdi_index('reps',q);
@@ -70,6 +111,8 @@ BEGIN
      OR NOT EXISTS (SELECT FROM public.cfdi_documents WHERE id='rep-21' AND status_sat='VIGENTE' AND poliza_id IS NULL)
      THEN RAISE EXCEPTION 'Vínculo incorrecto %',res; END IF;
   PERFORM set_config('request.jwt.claims','{"sub":"81000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+  IF public.erp_cfdi_checks('reps',ARRAY['rep-21'])<>'{}'::jsonb
+    THEN RAISE EXCEPTION 'La fecha revela un comprobante ajeno'; END IF;
   IF public.erp_rep_sustitutos('reps',ARRAY['rep-21'])<>'{}'::jsonb THEN RAISE EXCEPTION 'Cruce entre empresas'; END IF;
   IF public.erp_cfdi_index('reps',lookup || '{"search":"P187"}')->'ids' IS DISTINCT FROM '[]'::jsonb
     THEN RAISE EXCEPTION 'Búsqueda fuera de la empresa autorizada'; END IF;
@@ -110,4 +153,14 @@ BEGIN
     OR EXISTS (SELECT FROM public.poliza_cfdis WHERE poliza_id='rep-pol-6' OR cfdi_uuid=anterior)
     THEN RAISE EXCEPTION 'Se alteró la póliza del cobro'; END IF;
 END $editor$;
+RESET ROLE;
+DO $accepted$
+DECLARE report jsonb;
+BEGIN
+  report:=public.erp27_mcp_file('reps','{"folio":"P21"}');
+  IF report#>>'{documents,0,satStatus}' IS DISTINCT FROM 'CANCELADO'
+    OR report#>>'{documents,0,satCheckedAt}' IS NOT NULL
+    OR report#>>'{journals,0,journalId}' IS DISTINCT FROM 'rep-pol-5'
+    THEN RAISE EXCEPTION 'Se heredó una fecha de otro estado o se perdió el asiento'; END IF;
+END $accepted$;
 ROLLBACK;
