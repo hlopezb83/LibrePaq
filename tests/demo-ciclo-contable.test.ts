@@ -117,3 +117,23 @@ test('La demo separa los segmentos y resuelve el tipo de cambio sin publicar avi
   expect(await demo.getActiveBroadcast()).toBeNull();
   expect(await demo.recordAdminAuditLog()).toBeUndefined();
 });
+
+test('La demo filtra REP y nómina por pago, conserva el orden y entrega copias del RFC activo', async () => {
+  const state = getGuestDemoState();
+  const row = { ...state.cfdis[0]!, fecha: '2025-12-31', fechaPago: '2026-01-02' };
+  const { companyId } = row;
+  state.cfdis = [
+    { ...row, tipoComprobante: 'I', id: 'factura' },
+    { ...row, tipoComprobante: 'P', id: 'pago' },
+    { ...row, tipoComprobante: 'N', id: 'nomina' },
+    { ...row, tipoComprobante: 'P', id: 'sin-fecha', fechaPago: '' },
+    { ...row, tipoComprobante: 'N', id: 'otra', companyId: 'otra' }
+  ];
+  const january = await demo.getCfdis(companyId, { ejercicio: 2026, periodo: 1 });
+  expect(january.map(c => c.id)).toEqual(['pago', 'nomina']);
+  january[0]!.fechaPago = null;
+  expect((await demo.getCfdis(companyId, { periodo: 1 }))[0]!.fechaPago).toBe('2026-01-02');
+  expect((await demo.getCfdis(companyId, { ejercicio: 2025 })).map(c => c.id)).toEqual(['factura', 'sin-fecha']);
+  expect(await demo.getCfdis(companyId, { ejercicio: 2026, periodo: 13 })).toEqual([]);
+  expect(await demo.getCfdis(companyId, { ejercicio: 0, periodo: 0 })).toHaveLength(4);
+});
