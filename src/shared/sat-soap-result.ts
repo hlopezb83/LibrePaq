@@ -1,3 +1,4 @@
+import { normalizeValidacionEfos } from '../../supabase/functions/_shared/sat-69b-precedence';
 import type { SatCfdiStatusCheckResult } from './types';
 
 export interface SatCfdiStatusQueryParams {
@@ -27,22 +28,7 @@ export function extractSoapTagValue(xml: string, tagName: string): string | null
   return val || null;
 }
 
-/** Normaliza ValidacionEFOS del SAT al código canónico compartido con la Edge Function. */
-export function normalizeValidacionEfos(
-  raw: string | null | undefined
-): '100_PRESUNTO_O_DEFINITIVO_69B' | '200_LIMPIO' {
-  const upper = String(raw ?? '').trim().toUpperCase();
-  if (
-    upper === '100' ||
-    upper.startsWith('100_') ||
-    upper.startsWith('100 -') ||
-    upper.includes('PRESUNTO') ||
-    upper.includes('DEFINITIV')
-  ) {
-    return '100_PRESUNTO_O_DEFINITIVO_69B';
-  }
-  return '200_LIMPIO';
-}
+export { normalizeValidacionEfos };
 
 export function parseSatCfdiSoapResponseXml(
   params: Pick<SatCfdiStatusQueryParams, 'uuid' | 'currentStatus'>,
