@@ -93,7 +93,11 @@ describe('Ronda 25 Ola 2 — CFDI 4.0, REP 2.0, Descarga SAT SOAP y Paridad SQLi
 
   it('0. Guardrails: archivos src/ propios <= 350 líneas y cero `: any` en views/components', () => {
     const ownedSrc = [
-      'src/shared/cfdi-xml-pago.ts',
+      'src/shared/cfdi-xml.ts',
+      'supabase/functions/_shared/cfdi-pago20.ts',
+      'supabase/functions/_shared/cfdi-pago-impuestos.ts',
+      'supabase/functions/_shared/cfdi-pago-documentos.ts',
+      'supabase/functions/_shared/cfdi-impuestos.ts',
       'src/shared/sat-cfdi-status.ts',
       'src/views/cfdi/cfdiXmlUploadHelpers.ts',
       'src/views/cfdi/cfdiXmlBatchFeedback.ts',

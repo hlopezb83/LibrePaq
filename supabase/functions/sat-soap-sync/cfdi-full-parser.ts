@@ -8,9 +8,10 @@ import {
   findFirst,
   numAttr,
   parseXmlTree,
-  round2
+  round2,
+  xmlReader
 } from './cfdi-xml-tree.ts';
-import { parsePago20 } from './cfdi-pago20-parser.ts';
+import { leerPagos } from '../_shared/cfdi-pago20.ts';
 import { parseNomina12, parseStandardImpuestosAndBreakdown } from './cfdi-impuestos-parser.ts';
 
 export {
@@ -101,7 +102,7 @@ export function parseCfdiFull(xmlRaw: string): ParsedCfdiFull | null {
   let relatedDocs: CfdiRelatedDoc[] | null = null;
 
   if (tipoComprobante === 'P') {
-    const p20 = parsePago20(comprobante, uuidRelacionado);
+    const p20 = leerPagos(xmlReader, comprobante, findFirst(comprobante, 'Totales'), uuidRelacionado);
     fechaPago = p20.fechaPago;
     subtotal = p20.subtotal;
     ivaTrasladado = p20.ivaTrasladado;

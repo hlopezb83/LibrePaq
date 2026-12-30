@@ -1,5 +1,5 @@
 import type { CfdiTipo } from './types';
-import { findNodes, getAttr, type XmlNode } from './cfdi-xml-complements';
+import { findNodes, getAttr, type XmlNode } from './cfdi-xml-nodes';
 
 export function leerRelacionesCfdi(comprobante: XmlNode, tipoComprobante: CfdiTipo) {
   const relGroups = findNodes(comprobante, 'CfdiRelacionados');

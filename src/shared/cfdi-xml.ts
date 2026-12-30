@@ -1,6 +1,8 @@
 import { stripXmlAddenda } from './xml-utils';
 import type { CfdiCartaPorte, CfdiExportacion, CfdiInformacionGlobal, CfdiRelatedDoc, CfdiTaxBreakdown, CfdiTipo } from './types';
-import { extractCfdiTaxBreakdown, getAttr, parseNomina12Complement, parsePago20Complement, parseStandardImpuestos } from './cfdi-xml-complements';
+import { leerPagos } from '../../supabase/functions/_shared/cfdi-pago20';
+import { findNodes, getAttr, xmlReader } from './cfdi-xml-nodes';
+import { parseNomina12Complement, parseStandardImpuestos } from './cfdi-xml-complements';
 import { leerRelacionesCfdi } from './cfdi-relaciones';
 import { leerEncabezadoCfdi, leerDatosTransporteYExportacion } from './cfdi-xml-encabezado';
 
@@ -89,7 +91,7 @@ export function parseCfdiXmlString(
   let relatedDocs: CfdiRelatedDoc[] | null = null;
 
   if (tipoComprobante === 'P') {
-    const pago = parsePago20Complement(comprobante, uuidRelacionado);
+    const pago = leerPagos(xmlReader, comprobante, findNodes(comprobante, 'Totales')[0] ?? null, uuidRelacionado);
     fechaPago = pago.fechaPago;
     subtotal = pago.subtotal;
     ivaTrasladado = pago.ivaTrasladado;
@@ -122,11 +124,11 @@ export function parseCfdiXmlString(
     rawMetodo = 'PUE';
     formaPago = '99';
   } else {
-    const imp = parseStandardImpuestos(comprobante);
+    const imp = parseStandardImpuestos(comprobante, subtotal - descuento);
     ivaTrasladado = imp.ivaTrasladado;
     isrRetenido = imp.isrRetenido;
     ivaRetenido = imp.ivaRetenido;
-    taxBreakdown = extractCfdiTaxBreakdown(comprobante, subtotal - descuento, ivaTrasladado);
+    taxBreakdown = imp.taxBreakdown;
     if (tipoComprobante === 'E' && headerUuidsRel.length > 1) {
       relatedDocs = headerUuidsRel.map((u) => ({
         idDocumento: u,

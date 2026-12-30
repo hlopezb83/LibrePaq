@@ -3,7 +3,7 @@ import { SAFETY_BOUNDS } from './sat-constants';
 import { getTodayLocalIso } from './date-utils';
 import { stripXmlAddenda } from './xml-utils';
 import type { CfdiCartaPorte, CfdiExportacion, CfdiInformacionGlobal, CfdiTipo } from './types';
-import { findNode, findNodes, getAttr, type XmlNode } from './cfdi-xml-complements';
+import { findNode, findNodes, getAttr, type XmlNode } from './cfdi-xml-nodes';
 import { round2 } from './cfdi-xml-nodes';
 
 let cachedXmlParser: XMLParser | null = null;
