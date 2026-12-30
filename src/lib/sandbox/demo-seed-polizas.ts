@@ -1,4 +1,5 @@
 import { buildAutoPolizaPlan, fromCents, toCents } from '../../shared/accounting-engine';
+import { withOpeningBalance } from '../../shared/engine/financial-reports.engine';
 import { parseCalendarDate } from '../../shared/date-utils';
 import type { Account, BankStatementLine, CfdiDocument, Poliza } from '../../shared/types';
 import type { BankN1MatchRecord } from '../../shared/types/bank-n1.types';
@@ -9,13 +10,7 @@ export function autoPostDemoCfdi(
   polizas: Poliza[],
   createdAt: string
 ): void {
-  const accountsWithBal = accounts.map((a) => ({
-    ...a,
-    initialBalanceComputed: a.initialBalance,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: a.initialBalance
-  }));
+  const accountsWithBal = accounts.map(withOpeningBalance);
   const plan = buildAutoPolizaPlan(cfdi, accountsWithBal);
   const { year: pYear, month: pPeriod } = parseCalendarDate(cfdi.fecha);
   const polId = `pol_${cfdi.id}`;

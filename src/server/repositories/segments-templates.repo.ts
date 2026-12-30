@@ -1,8 +1,8 @@
 import type { BusinessSegmentInput } from '../../shared/types/segments-templates.types';
 import { db, mapAccountRow, type AccountDbRow } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
-import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
-import type { AccountWithBalance, BusinessSegment, FinancialStatementsResponse } from '../../shared/types';
+import { computeFinancialStatementsData, withOpeningBalance, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
+import type { BusinessSegment, FinancialStatementsResponse } from '../../shared/types';
 import { getCompanyById } from './companies.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 export { listPolizaTemplatesRepo, createPolizaTemplateRepo, updatePolizaTemplateRepo, deletePolizaTemplateRepo } from './poliza-templates';
@@ -140,16 +140,7 @@ export function getSegmentFinancialStatementsRepo(
   const accRows = db
     .query<AccountDbRow, [string]>('SELECT * FROM accounts WHERE company_id = ? ORDER BY code ASC')
     .all(companyId);
-  const accounts: AccountWithBalance[] = accRows.map((r) => {
-    const base = mapAccountRow(r);
-    return {
-      ...base,
-      initialBalanceComputed: base.initialBalance,
-      periodCharges: 0,
-      periodCredits: 0,
-      finalBalance: base.initialBalance
-    };
-  });
+  const accounts = accRows.map(r => withOpeningBalance(mapAccountRow(r)));
 
   const movRows = db
     .query<{

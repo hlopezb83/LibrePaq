@@ -3,7 +3,8 @@ import { validateBankLineAmounts, type IncomingBankCsvLine } from '../../shared/
 import { parseCalendarDate } from '../../shared/date-utils';
 import { findBankReconciliationMatches } from '../../shared/engine/bank-reconciliation.engine';
 import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
-import type { AccountWithBalance, BankReconciliationResponse } from '../../shared/types';
+import { demoAccountBalances } from './guest-demo-trial-balance';
+import type { BankReconciliationResponse } from '../../shared/types';
 import type { ImportBankPdfLineInput } from '../api/bank-n1.api';
 import { assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
@@ -121,9 +122,7 @@ export function buildGuestDemoBankOps(
       if (!line) throw new Error('Movimiento bancario no encontrado');
       if (line.matchedMovementId) throw new Error('El movimiento ya se encuentra conciliado');
       assertDemoPeriodOpen(line.companyId, line.ejercicio, line.periodo);
-      const accounts: AccountWithBalance[] = s.accounts
-        .filter((a) => a.companyId === line.companyId)
-        .map((a) => ({ ...a, initialBalanceComputed: a.initialBalance, periodCharges: 0, periodCredits: 0, finalBalance: a.initialBalance }));
+      const accounts = demoAccountBalances(s, line.companyId);
       const plan = buildBankLinePolizaPlan({
         accounts,
         accountId: line.accountId,

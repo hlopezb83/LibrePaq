@@ -13,7 +13,7 @@ import type { AnnualTaxInputs } from '../../shared/types/annual-tax.types';
 import type { InventoryPeriodRecord } from '../../shared/types/cost-of-sales.types';
 import type { Company } from '../../shared/types';
 import { assertDemoPeriodOpen, getGuestDemoState, type GuestDemoState } from './guest-demo-store';
-import { getDemoCompanyOrFirst } from './guest-demo-trial-balance';
+import { demoAccountBalances, demoMovements, getDemoCompanyOrFirst } from './guest-demo-trial-balance';
 
 function buildDemoInventoryPeriodRecord(
   s: GuestDemoState,
@@ -75,10 +75,8 @@ export const guestDemoAnnualInventory = {
     const s = getGuestDemoState();
     const comp = getDemoCompanyOrFirst(companyId);
     const y = ejercicio || comp.currentYear;
-    const accs = s.accounts.filter((a) => a.companyId === comp.id).map((a) => ({ ...a, initialBalanceComputed: a.initialBalance, periodCharges: 0, periodCredits: 0, finalBalance: a.initialBalance }));
-    const movs = s.polizas.filter((pol) => pol.companyId === comp.id && pol.ejercicio <= y).flatMap((pol) =>
-      pol.movements.map((m) => ({ account_id: m.accountId, cargo: m.cargo, abono: m.abono, polizas: { company_id: pol.companyId, ejercicio: pol.ejercicio, periodo: pol.periodo } }))
-    );
+    const accs = demoAccountBalances(s, comp.id);
+    const movs = demoMovements(s, comp.id, y);
     const { trialBalance, monthlyBalancesByPeriod } = buildAnnualMonthlyBalancesFromMovements(accs, movs, y);
     const pair = resolveAnnualInpcPair(y);
     const inputs: AnnualTaxInputs = s.annualSnapshots.find((sn) => sn.companyId === comp.id && sn.ejercicio === y) ?? {

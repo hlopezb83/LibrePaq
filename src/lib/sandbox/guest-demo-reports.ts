@@ -1,40 +1,18 @@
 import { buildDashboardKpisFromTrialBalance, buildMonthlyTrendFromPolizas } from '../../shared/engine/dashboard.engine';
-import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
+import { demoFinancialStatements } from './guest-demo-trial-balance';
 import { computeProgressiveLedgerEntries } from '../../shared/engine/ledger-balance.engine';
 import { collectLedgerDescendants } from '../../shared/engine/ledger-descendants';
 import { buildSatAnexo24Xml, type Anexo24CfdiMetadata, type SatAnexo24Options, type SatXmlType } from '../../shared/sat-anexo24';
-import type { AccountLedgerEntry, AccountLedgerResponse, AccountWithBalance, DashboardSummary, FinancialStatementsResponse } from '../../shared/types';
+import type { AccountLedgerEntry, AccountLedgerResponse, DashboardSummary, FinancialStatementsResponse } from '../../shared/types';
 import { requireDemoCompany, getGuestDemoState } from './guest-demo-store';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
-function buildJoinedMovs(companyId: string): JoinedPolizaMovementInput[] {
-  const s = getGuestDemoState();
-  return s.polizas
-    .filter((p) => p.companyId === companyId)
-    .flatMap((p) =>
-      p.movements.map((m) => ({
-        account_id: m.accountId,
-        cargo: m.cargo,
-        abono: m.abono,
-        polizas: { company_id: p.companyId, ejercicio: p.ejercicio, periodo: p.periodo }
-      }))
-    );
-}
 
 export async function getDemoReports(companyId: string, year?: number, period?: number): Promise<FinancialStatementsResponse> {
   const s = getGuestDemoState();
   const company = requireDemoCompany(companyId);
   const ejercicio = year || company.currentYear;
   const periodo = period || company.currentPeriod;
-  const accs: AccountWithBalance[] = s.accounts
-    .filter((a) => a.companyId === company.id)
-    .map((a) => ({
-      ...a,
-      initialBalanceComputed: a.initialBalance,
-      periodCharges: 0,
-      periodCredits: 0,
-      finalBalance: a.initialBalance
-    }));
-  return computeFinancialStatementsData(company, accs, buildJoinedMovs(company.id), ejercicio, periodo);
+  return demoFinancialStatements(s, company, ejercicio, periodo);
 }
 
 export const guestDemoReports = {
