@@ -1,13 +1,13 @@
 import { formatCurrency } from '../../../lib/formatters';
 import { KpiCard, TableShell } from '../../../components/ui';
-import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
+import { DeliverableSignaturesBlock } from './DeliverableLayout';
 import type { prepararIndicadores } from './DeliverableCoverAndRatiosDoc';
 import { c115, c12, c237, c38, c47, c8 } from '../../../components/ui/cls';
 
 export function PortadaIndicadores(estado: ReturnType<typeof prepararIndicadores>) {
   const {
-    company, year, period, firmName, preparerName, logoDataUrl, accountantNotes, issuanceCity,
-    issuanceDate, auditorName, auditorCedula, legalRepName, legalRepTitle,
+    company, year, period, firmName, logoDataUrl, accountantNotes, issuanceCity,
+    issuanceDate,
     selectedSegmentLabel, cutoff, kpiCards, chartItems, chartMax, dia17, ratioRows
   } = estado;
 
@@ -140,13 +140,7 @@ export function PortadaIndicadores(estado: ReturnType<typeof prepararIndicadores
         </p>
       </div>
 
-      <DeliverableSignaturesBlock
-        preparerName={preparerName}
-        auditorName={auditorName}
-        auditorCedula={auditorCedula}
-        legalRepName={legalRepName}
-        legalRepTitle={legalRepTitle}
-      />
+      <DeliverableSignaturesBlock {...estado} />
     </article>
   );
 }

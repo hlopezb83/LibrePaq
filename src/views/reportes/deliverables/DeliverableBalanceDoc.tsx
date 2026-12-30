@@ -1,33 +1,16 @@
 import { formatCurrency } from '../../../lib/formatters';
 import { formatBalanceCutoffLabel } from '../../../shared/date-utils';
-import type { Company, AccountWithBalance, FinancialStatementsResponse } from '../../../shared/types';
-import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
-import { c103, c105, c107, c115, c133, c158, c223, c244, c30, c32, c37, c38, c47, c77, c8 } from '../../../components/ui/cls';
+import type { AccountWithBalance, FinancialStatementsResponse } from '../../../shared/types';
+import { DeliverableHeader, DeliverableSignaturesBlock, type DeliverableInfo } from './DeliverableLayout';
+import { c103, c133, c223, c244, c32 } from '../../../components/ui/cls';
 
-interface DeliverableBalanceDocProps {
-  company: Company;
-  year: number;
-  period: number;
-  mesNombre: string;
-  firmName: string;
-  preparerName?: string;
-  logoDataUrl?: string;
-  issuanceCity?: string;
-  issuanceDate: string;
+interface DeliverableBalanceDocProps extends DeliverableInfo {
   hideZeroAccounts?: boolean;
   balanceSheet: FinancialStatementsResponse['balanceSheet'];
-  auditorName: string;
-  auditorCedula: string;
-  legalRepName: string;
-  legalRepTitle: string;
-  selectedSegmentLabel?: string | null;
 }
 
-export function DeliverableBalanceDoc({
-  company, year, period, mesNombre, firmName, preparerName, logoDataUrl,
-  issuanceCity, issuanceDate, hideZeroAccounts = false, balanceSheet,
-  auditorName, auditorCedula, legalRepName, legalRepTitle, selectedSegmentLabel
-}: DeliverableBalanceDocProps) {
+export function DeliverableBalanceDoc(props: DeliverableBalanceDocProps) {
+  const { year, period, mesNombre, hideZeroAccounts = false, balanceSheet } = props;
   const cutoffLabel = formatBalanceCutoffLabel(year, period, mesNombre);
   const isBalanced = Math.abs(balanceSheet.totalActivo - balanceSheet.totalPasivoMasCapital) < 0.05;
   const isLoss = balanceSheet.utilidadEjercicio < 0;
@@ -79,32 +62,16 @@ export function DeliverableBalanceDoc({
 
   return (
     <article className={c32}>
-      <div className={c30}>
-        <div className={c115}>
-          {logoDataUrl && (
-            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={160} height={48} loading="lazy" className={c105} />
-          )}
-          <div className="min-w-0 flex-1">
-            <div className={c47}>{firmName}</div>
-            <h2 className={c37}>{company.name}</h2>
-            <div className={c158}>
-              RFC: <span className={c38}>{company.rfc}</span> • {company.regimenFiscal}
-            </div>
-            <div className={c107}>Estado de Situación Financiera / Balance General (NIF B-6)</div>
-            <div className={c8}>
-              {cutoffLabel} • Cifras en Pesos Mexicanos (MXN)
-              {selectedSegmentLabel && <> • <strong className="text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
-            </div>
-          </div>
+      <DeliverableHeader
+        info={props}
+        code="SIT"
+        title="Estado de Situación Financiera / Balance General (NIF B-6)"
+        detail={<>{cutoffLabel} • Cifras en Pesos Mexicanos (MXN)</>}
+      >
+        <div className={`${isBalanced ? 'text-emerald-800' : 'text-amber-800'} font-bold mt-1`}>
+          {isBalanced ? 'Ecuación A = P + C Verificada' : `Diferencia: ${formatCurrency(Math.abs(balanceSheet.totalActivo - balanceSheet.totalPasivoMasCapital))}`}
         </div>
-        <div className={c77}>
-          <div>Folio: DOC-SIT-{year}-{String(period).padStart(2, '0')}</div>
-          <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
-          <div className={`${isBalanced ? 'text-emerald-800' : 'text-amber-800'} font-bold mt-1`}>
-            {isBalanced ? 'Ecuación A = P + C Verificada' : `Diferencia: ${formatCurrency(Math.abs(balanceSheet.totalActivo - balanceSheet.totalPasivoMasCapital))}`}
-          </div>
-        </div>
-      </div>
+      </DeliverableHeader>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs balance-grid">
         <div className="border border-slate-200 rounded-lg p-3 space-y-2.5 balance-card">
@@ -168,13 +135,7 @@ export function DeliverableBalanceDoc({
         </div>
       </div>
 
-      <DeliverableSignaturesBlock
-        preparerName={preparerName}
-        auditorName={auditorName}
-        auditorCedula={auditorCedula}
-        legalRepName={legalRepName}
-        legalRepTitle={legalRepTitle}
-      />
+      <DeliverableSignaturesBlock {...props} />
     </article>
   );
 }

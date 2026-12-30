@@ -2,27 +2,14 @@ import { sumCashAndBanks101To103 } from '../../../shared/engine/deliverables-fin
 import { formatCurrency } from '../../../lib/formatters';
 import { formatBalanceCutoffLabel } from '../../../shared/date-utils';
 import { computeExecutiveFinancialRatios } from '../../../shared/engine/financial-ratios.engine';
-import type { Company, FinancialStatementsResponse, FiscalWorkpaperResponse } from '../../../shared/types';
+import type { FinancialStatementsResponse, FiscalWorkpaperResponse } from '../../../shared/types';
+import type { DeliverableInfo } from './DeliverableLayout';
 import { PortadaIndicadores } from './PortadaIndicadores';
 
-interface DeliverableCoverAndRatiosDocProps {
-  company: Company;
-  year: number;
-  period: number;
-  mesNombre: string;
-  firmName: string;
-  preparerName?: string;
-  logoDataUrl?: string;
+interface DeliverableCoverAndRatiosDocProps extends DeliverableInfo {
   accountantNotes?: string;
-  issuanceCity?: string;
-  issuanceDate: string;
   reportsData: FinancialStatementsResponse;
   fiscalData?: FiscalWorkpaperResponse | null;
-  auditorName: string;
-  auditorCedula: string;
-  legalRepName: string;
-  legalRepTitle: string;
-  selectedSegmentLabel?: string | null;
 }
 
 const fmtRatio = (val: number | null, suffix: string) =>

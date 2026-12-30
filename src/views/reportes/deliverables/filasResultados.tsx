@@ -1,6 +1,5 @@
 import { formatCurrency } from '../../../lib/formatters';
-import type { AccountWithBalance } from '../../../shared/types';
-import type { prepararResultados } from './DeliverableResultadosDoc';
+import type { AccountWithBalance, FinancialStatementsResponse } from '../../../shared/types';
 
 export const fmtPct = (amount: number, base: number) =>
   !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
@@ -31,7 +30,13 @@ const signedMes = (acc: AccountWithBalance, expected: 'ACREEDORA' | 'DEUDORA') =
 
 export function crearFilasResultados({
   period, hideZeroAccounts, incomeStatement, mesSales, prevAccMap
-}: Pick<ReturnType<typeof prepararResultados>, 'period' | 'hideZeroAccounts' | 'incomeStatement' | 'mesSales' | 'prevAccMap'>) {
+}: {
+  period: number;
+  hideZeroAccounts: boolean;
+  incomeStatement: FinancialStatementsResponse['incomeStatement'];
+  mesSales: number;
+  prevAccMap: Map<string, AccountWithBalance>;
+}) {
   const numCellClass = 'py-1 px-2 text-right font-mono tabular-nums whitespace-nowrap text-[11px]';
 
   const renderSectionHeader = (title: string) => (

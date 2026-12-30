@@ -16,7 +16,8 @@ type Props = Pick<ExecutiveDeliverablePackageModalProps, 'company' | 'year' | 'p
 };
 
 export function DocumentosEntregables({ company, year, period, d }: Props) {
-  const sigProps = {
+  const info = {
+    company, year, period, mesNombre: d.mesNombre,
     firmName: d.firmName, preparerName: d.preparerName, logoDataUrl: d.logoDataUrl,
     issuanceCity: d.issuanceCity, issuanceDate: d.issuanceDate, auditorName: d.auditorName,
     auditorCedula: d.auditorCedula, legalRepName: d.legalRepName, legalRepTitle: d.legalRepTitle,
@@ -35,55 +36,49 @@ export function DocumentosEntregables({ company, year, period, d }: Props) {
       )}
       {d.activeTab === 'DOSSIER' && d.includeCoverRatios && d.reportsData && (
         <DeliverableCoverAndRatiosDoc
-          company={company} year={year} period={period} mesNombre={d.mesNombre}
           accountantNotes={d.accountantNotes}
           reportsData={d.reportsData} fiscalData={d.fiscalData}
-          {...sigProps}
+          {...info}
         />
       )}
 
       {((d.activeTab === 'DOSSIER' && d.includeBalanza) || d.activeTab === 'BALANZA') && d.reportsData && (
         <DeliverableBalanzaDoc
-          company={company} year={year} period={period} mesNombre={d.mesNombre}
           hideZeroAccounts={d.hideZeroAccounts}
           trialBalance={d.reportsData.trialBalance} totals={d.reportsData.totals}
-          {...sigProps}
+          {...info}
         />
       )}
 
       {((d.activeTab === 'DOSSIER' && d.includeResultados) || d.activeTab === 'RESULTADOS') && d.reportsData && (
         <DeliverableResultadosDoc
-          company={company} year={year} period={period} mesNombre={d.mesNombre}
           hideZeroAccounts={d.hideZeroAccounts}
           incomeStatement={d.reportsData.incomeStatement}
           prevMonthIncomeStatement={d.prevMonthReportsData?.incomeStatement}
-          {...sigProps}
+          {...info}
         />
       )}
 
       {((d.activeTab === 'DOSSIER' && d.includeBalance) || d.activeTab === 'BALANCE') && d.reportsData && (
         <DeliverableBalanceDoc
-          company={company} year={year} period={period} mesNombre={d.mesNombre}
           hideZeroAccounts={d.hideZeroAccounts}
           balanceSheet={d.reportsData.balanceSheet}
-          {...sigProps}
+          {...info}
         />
       )}
 
       {d.activeTab === 'DOSSIER' && d.includeNifAging && d.extendedStatements && (
         <DeliverableNifSummaryDoc
-          company={company} year={year} period={period} mesNombre={d.mesNombre}
           extendedStatements={d.extendedStatements} agingData={d.agingData}
-          {...sigProps}
+          {...info}
         />
       )}
 
       {d.activeTab === 'DOSSIER' && d.includeNifAging && (d.bankReconciliations.length > 0 || d.agingData) && (
         <DeliverableBancosCxcDoc
-          company={company} year={year} period={period} mesNombre={d.mesNombre}
           bankReconciliations={d.bankReconciliations} agingData={d.agingData}
           trialBalance={d.reportsData?.trialBalance}
-          {...sigProps}
+          {...info}
         />
       )}
 
@@ -104,10 +99,9 @@ export function DocumentosEntregables({ company, year, period, d }: Props) {
 
       {((d.activeTab === 'DOSSIER' && d.includeDia17) || d.activeTab === 'DIA17') && d.fiscalData && (
         <DeliverableDia17Doc
-          company={company} year={year} period={period} mesNombre={d.mesNombre}
           fechaVencimientoDia17={d.fechaVencimientoDia17}
           fiscalData={d.fiscalData} isrSaldoNoAplicado={d.isrSaldoNoAplicado}
-          {...sigProps}
+          {...info}
         />
       )}
     </>
