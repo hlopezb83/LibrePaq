@@ -9,12 +9,15 @@ export function getCfdiExchangeRate(doc: CfdiDocument): number {
     : 1;
 }
 
+export function taxBreakdownBaseCents({ taxBreakdown: tb }: CfdiDocument, tc: number): number | null {
+  if (!tb) return null;
+  const total = tb.base16 + tb.base8 + tb.base0 + tb.baseExento + (tb.baseNoObjeto ?? 0);
+  return total > 0 ? toCents(total * tc) : null;
+}
+
 export function resolveRepBaseCents(doc: CfdiDocument, tc: number): number {
-  const tb = doc.taxBreakdown as (CfdiDocument['taxBreakdown'] & { baseNoObjeto?: number }) | undefined;
-  if (tb) {
-    const tbSum = tb.base16 + tb.base8 + tb.base0 + tb.baseExento + (tb.baseNoObjeto ?? 0);
-    if (tbSum > 0) return toCents(tbSum * tc);
-  }
+  const base = taxBreakdownBaseCents(doc, tc);
+  if (base !== null) return base;
   const drPaidMxnCents =
     doc.relatedDocs && doc.relatedDocs.length > 0
       ? sumCents(doc.relatedDocs.map((dr) => resolveDrPaidMxnForDiot(dr, doc, tc)))

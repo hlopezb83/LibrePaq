@@ -1,5 +1,5 @@
 import type { AnnualTaxRegimeType, AnnualTaxSummaryResponse } from '../types/annual-tax.types';
-import { roundArt20Cff } from './sat-dyp-formatter';
+import { fmtDypPesos, fmtExactMxn, roundArt20Cff } from './sat-dyp-rounding';
 
 export interface AnnualSatDypCasilla {
   id: string;
@@ -15,24 +15,6 @@ const REGIME_TITLES: Record<AnnualTaxRegimeType, string> = {
   PF_ART152: 'Declaración Anual Personas Físicas — Act. Empresarial / Profesional (612)',
   PF_RESICO: 'Declaración Anual Personas Físicas — RESICO (626)'
 };
-
-function fmtDypPesos(val: number): string {
-  return roundArt20Cff(val).toLocaleString('es-MX', {
-    style: 'currency',
-    currency: 'MXN',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0
-  });
-}
-
-function fmtExactMxn(val: number): string {
-  return val.toLocaleString('es-MX', {
-    style: 'currency',
-    currency: 'MXN',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-}
 
 /**
  * Construye las casillas redondeadas en pesos enteros (Art. 20 CFF) para capturar

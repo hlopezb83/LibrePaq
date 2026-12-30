@@ -1,4 +1,4 @@
-import { parseCalendarDate } from '../date-utils';
+import { toDayNumber } from './bank-n1-matcher';
 import type { BankReconciliationResponse, BankStatementLine } from '../types';
 import { toCents } from './invariants-and-math';
 
@@ -13,12 +13,6 @@ function normalizeBankRef(raw: string | null | undefined): string {
   const clean = (raw ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!clean || clean === 'MOVBANCO' || /^CSV\d+$/.test(clean) || clean.length < 3) return '';
   return clean;
-}
-
-function toDayIndex(fecha: string | null | undefined): number | null {
-  if (!fecha || !/^\d{4}-\d{1,2}-\d{1,2}/.test(fecha.trim())) return null;
-  const { year, month, day } = parseCalendarDate(fecha);
-  return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
 }
 
 function computeMatchScore(
@@ -37,8 +31,8 @@ function computeMatchScore(
     const mConc = normalizeBankRef(bm.concepto);
     if ((bRef && mConc.includes(bRef)) || (mRef && bDesc.includes(mRef))) refScore = 1;
   }
-  const bDay = toDayIndex(bLine.fecha);
-  const mDay = toDayIndex(bm.fecha);
+  const bDay = toDayNumber(bLine.fecha);
+  const mDay = toDayNumber(bm.fecha);
   const dayDiff = bDay !== null && mDay !== null ? Math.abs(bDay - mDay) : 9999;
   return { refScore, dayDiff };
 }

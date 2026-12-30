@@ -1,11 +1,5 @@
-import { escapeXmlAttr } from './cfdi-xml';
+import { truncXml } from './anexo24-solicitud';
 import type { Poliza, ThirdPartyRecord } from './types';
-
-function truncXmlAttr(value: string | null | undefined, maxChars: number): string {
-  const clean = (value ?? '').trim();
-  const sliced = clean.length > maxChars ? clean.slice(0, maxChars) : clean;
-  return escapeXmlAttr(sliced);
-}
 
 const VALID_MET_PAGOS = new Set<string>([
   '01', '02', '03', '04', '05', '06', '07', '08', '09', '10',
@@ -138,14 +132,14 @@ export function createUniqueSatPolizaIdResolver(): (p: Pick<Poliza, 'tipo' | 'fo
   const seen = new Set<string>();
   return (p) => {
     const base = `${p.tipo}-${p.folio}${p.periodo === 13 ? '-P13' : ''}`;
-    let candidate = truncXmlAttr(base, 50);
+    let candidate = truncXml(base, 50);
     if (!seen.has(candidate)) {
       seen.add(candidate);
       return candidate;
     }
     let idx = 2;
-    while (seen.has(truncXmlAttr(`${base}-${idx}`, 50))) idx += 1;
-    candidate = truncXmlAttr(`${base}-${idx}`, 50);
+    while (seen.has(truncXml(`${base}-${idx}`, 50))) idx += 1;
+    candidate = truncXml(`${base}-${idx}`, 50);
     seen.add(candidate);
     return candidate;
   };
