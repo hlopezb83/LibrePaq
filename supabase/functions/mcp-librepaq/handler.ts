@@ -291,7 +291,9 @@ export async function mcp(
       const data = call.action === "consultar_estados"
         ? bankReport(response.data)
         : response.data;
-      const output = withLinks(data, base);
+      const output = call.action === "preparar_xml_librecarga"
+        ? reportRows([data], ["referencia", "uuid", "folio", "vence"])[0]
+        : withLinks(data, base);
       return result({
         structuredContent: output,
         content: [{ type: "text", text: JSON.stringify(output) }],
