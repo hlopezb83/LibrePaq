@@ -38,7 +38,8 @@ export async function workbook(run:()=>Promise<unknown>){
   const zip=unzipSync(new Uint8Array(await blob.arrayBuffer()));
   const xml=(file:string)=>strFromU8(zip['xl/'+file+'.xml']??new Uint8Array());
   const strings=Array.from(xml('sharedStrings').matchAll(/<si>(.*?)<\/si>/gs),m=>m[1]!);
-  const sheet=(index=1)=>xml('worksheets/sheet'+index)
+  const rawSheet=(index=1)=>xml('worksheets/sheet'+index);
+  const sheet=(index=1)=>rawSheet(index)
     .replace(/(<c [^>]*t="s"[^>]*><v>)(\d+)<\/v>/g,(_,prefix,id)=>prefix+strings[Number(id)]+'</v>');
-  return {name,meta:xml('workbook'),result,sheet};
+  return {name,meta:xml('workbook'),text:xml('sharedStrings'),result,sheet,rawSheet};
 }

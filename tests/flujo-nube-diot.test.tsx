@@ -9,6 +9,7 @@ import {useDiotBancosManager} from '../src/views/fiscal-bancos/useDiotBancosMana
 import {usePadronProveedores} from '../src/views/fiscal-bancos/usePadronProveedores';
 import type {ThirdPartyRecord} from '../src/shared/types';
 import {exercise} from './fiscal-bancos-transiciones';
+import {download} from './recorrido-archivos';
 import {render} from './fiscal-bancos-render';
 import {base,company,diot,fiscalClient} from './fiscal-bancos-escenarios';
 import * as rebuild from '../src/lib/rebuild-year';
@@ -124,30 +125,19 @@ test('La cédula DIOT conserva el periodo, CFDI, retenciones y línea del SAT en
   expect(state.activeTab).toBe('DIOT');
   const csv=spyOn(formatters,'downloadCsvFile').mockImplementation(()=>{});
   const notify=spyOn(toast,'success').mockReturnValue('archivo');
-  const oldDoc=Object.getOwnPropertyDescriptor(globalThis,'document');
-  const oldUrl=Object.getOwnPropertyDescriptor(URL,'createObjectURL');
-  const files:Blob[]=[];
-  const names:string[]=[];
   try{
-    Object.defineProperty(globalThis,'document',{configurable:true,value:{
-      getElementById:()=>null,
-      createElement:()=>({download:'',click(){names.push(this.download);}})
-    }});
-    Object.defineProperty(URL,'createObjectURL',{configurable:true,value:(blob:Blob)=>{
-      files.push(blob);return 'blob:local';
-    }});
-    state.handleExportDiotCsv();
-    state.handleDownloadDiotTxt();
+    const file=await download(()=>{
+      state.handleExportDiotCsv();
+      state.handleDownloadDiotTxt();
+    });
     const [name,headers,rows]=csv.mock.calls[0]!;
     expect(name).toBe('Cedula_DIOT_'+company.rfc+'_2025_P10.csv');
     expect(headers).toHaveLength(15);
     expect(rows).toEqual([['04','03',company.rfc,'Proveedor de servicios',1000,0,0,0,0,160,0,0,1160,1,diot.batchTxtContent]]);
-    expect(names).toEqual([diot.filename]);
-    expect(await files[0]!.text()).toBe(diot.batchTxtContent);
+    expect(file.name).toBe(diot.filename);
+    expect(await file.blob.text()).toBe(diot.batchTxtContent);
   }finally{
     csv.mockRestore();notify.mockRestore();
-    if(oldDoc)Object.defineProperty(globalThis,'document',oldDoc);else Reflect.deleteProperty(globalThis,'document');
-    if(oldUrl)Object.defineProperty(URL,'createObjectURL',oldUrl);else Reflect.deleteProperty(URL,'createObjectURL');
   }
 });
 
