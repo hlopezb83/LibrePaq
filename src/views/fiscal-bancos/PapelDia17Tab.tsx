@@ -1,3 +1,4 @@
+import type { DeliverableTabId } from '../../context/UIModalContext';
 import { useEffect, useState } from 'react';
 import { useCompany } from '../../context/CompanyContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
@@ -11,7 +12,7 @@ export interface PapelDia17TabProps {
   isPeriodLocked?: boolean;
   isReadOnlyClient?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
-  onOpenDeliverable?: (tab: 'DOSSIER' | 'BALANZA' | 'RESULTADOS' | 'BALANCE' | 'DIA17' | 'CONFIG') => void;
+  onOpenDeliverable?: (tab: DeliverableTabId) => void;
 }
 
 export function usePanelDia17({

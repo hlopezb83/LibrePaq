@@ -197,6 +197,7 @@ describe('Ronda 8 — Regresión Landing, Funnel, Legal, Index y Palette UI/UX',
       'src/views/landing/LandingFooterSection.tsx',
       'src/views/PrivacyPolicyView.tsx',
       'src/views/TermsOfServiceView.tsx',
+      'src/views/LegalPage.tsx',
       'src/views/IndexView.tsx'
     ];
 

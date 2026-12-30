@@ -1,3 +1,4 @@
+import type { DeliverableTabId } from '../../../context/UIModalContext';
 import { useEffect } from 'react';
 import { FileCheck2 } from 'lucide-react';
 import type { Company } from '../../../shared/types';
@@ -15,7 +16,7 @@ export interface ExecutiveDeliverablePackageModalProps {
   period: number;
   isOpen: boolean;
   onClose: () => void;
-  initialTab?: 'DOSSIER' | 'BALANZA' | 'RESULTADOS' | 'BALANCE' | 'DIA17' | 'CONFIG';
+  initialTab?: DeliverableTabId;
 }
 
 export function ExecutiveDeliverablePackageModal({
