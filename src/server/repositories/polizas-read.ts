@@ -1,14 +1,11 @@
 import { db, type PolizaDbRow, type PolizaMovementDbRow } from '../connection';
-import { fromCents, sumCents } from '../../shared/accounting-engine';
+import { movementPaymentDetails, optionalMovementNumber, polizaTotals } from '../../shared/poliza-movements';
 import type { Poliza, PolizaMovement } from '../../shared/types';
 import { collectPolizaCfdiUuidsRepo } from './polizas-cfdi-links';
 
-function mapPolizaMovementRow(m: PolizaMovementDbRow & Record<string, unknown>): PolizaMovement {
-  const optNum = (v: unknown): number | null => {
-    if (v === null || v === undefined || v === '') return null;
-    const n = Number(v);
-    return Number.isFinite(n) ? n : null;
-  };
+type MovementRow = PolizaMovementDbRow & Record<string, unknown>;
+
+function mapPolizaMovementRow(m: MovementRow): PolizaMovement {
   return {
     id: m.id,
     polizaId: m.poliza_id,
@@ -19,19 +16,11 @@ function mapPolizaMovementRow(m: PolizaMovementDbRow & Record<string, unknown>):
     concepto: m.concepto,
     cargo: Number(m.cargo),
     abono: Number(m.abono),
-    cargoMe: optNum(m.cargo_me),
-    abonoMe: optNum(m.abono_me),
-    tipoCambio: optNum(m.tipo_cambio),
+    cargoMe: optionalMovementNumber(m.cargo_me),
+    abonoMe: optionalMovementNumber(m.abono_me),
+    tipoCambio: optionalMovementNumber(m.tipo_cambio),
     cfdiUuid: m.cfdi_uuid,
-    paymentMethodSat: m.payment_method_sat ? String(m.payment_method_sat) : null,
-    bankCodeOri: m.bank_code_ori ? String(m.bank_code_ori) : null,
-    accountOri: m.account_ori ? String(m.account_ori) : null,
-    bankCodeDest: m.bank_code_dest ? String(m.bank_code_dest) : null,
-    accountDest: m.account_dest ? String(m.account_dest) : null,
-    beneficiaryName: m.beneficiary_name ? String(m.beneficiary_name) : null,
-    beneficiaryRfc: m.beneficiary_rfc ? String(m.beneficiary_rfc) : null,
-    chequeNum: m.cheque_num ? String(m.cheque_num) : null,
-    businessSegmentId: m.business_segment_id ? String(m.business_segment_id) : null
+    ...movementPaymentDetails(m)
   };
 }
 
@@ -58,7 +47,7 @@ export function getPolizas(companyId: string, ejercicio?: number, periodo?: numb
 
   const polizaIds = JSON.stringify(polizaRows.map((p) => p.id));
   const allMovRows = db
-    .query<PolizaMovementDbRow, string[]>(`SELECT * FROM poliza_movements WHERE poliza_id IN (SELECT value FROM json_each(?)) ORDER BY poliza_id, line_position, rowid`)
+    .query<MovementRow, string[]>(`SELECT * FROM poliza_movements WHERE poliza_id IN (SELECT value FROM json_each(?)) ORDER BY poliza_id, line_position, rowid`)
     .all(polizaIds);
 
   const linkMap = new Map<string, string[]>();
@@ -82,51 +71,19 @@ export function getPolizas(companyId: string, ejercicio?: number, periodo?: numb
       list = [];
       movMap.set(m.poliza_id, list);
     }
-    list.push(mapPolizaMovementRow(m as PolizaMovementDbRow & Record<string, unknown>));
+    list.push(mapPolizaMovementRow(m));
   }
 
-  return polizaRows.map((p) => {
-    const rawP = p as PolizaDbRow & { reversed_poliza_id?: string | null; system_job_key?: string | null };
-    const movements = movMap.get(p.id) || [];
-    const totalCargosCents = sumCents(movements.map((m) => m.cargo));
-    const totalAbonosCents = sumCents(movements.map((m) => m.abono));
-    const cfdiUuids = collectPolizaCfdiUuidsRepo(p.cfdi_uuid, linkMap.get(p.id), movements);
-
-    return {
-      id: p.id,
-      companyId: p.company_id,
-      tipo: p.tipo,
-      folio: Number(p.folio),
-      fecha: p.fecha,
-      ejercicio: Number(p.ejercicio),
-      periodo: Number(p.periodo),
-      concepto: p.concepto,
-      cfdiUuid: p.cfdi_uuid ?? cfdiUuids[0] ?? null,
-      cfdiUuids,
-      origin: p.origin,
-      reversedPolizaId: rawP.reversed_poliza_id ?? null,
-      systemJobKey: rawP.system_job_key ?? null,
-      reviewStatus: (p.review_status as Poliza['reviewStatus']) || 'APROBADA',
-      reviewedBy: p.reviewed_by ?? null,
-      reviewedAt: p.reviewed_at ?? null,
-      approvedBy: p.approved_by ?? null,
-      approvedAt: p.approved_at ?? null,
-      totalCargos: fromCents(totalCargosCents),
-      totalAbonos: fromCents(totalAbonosCents),
-      isBalanced: totalCargosCents === totalAbonosCents && totalCargosCents > 0,
-      createdAt: p.created_at,
-      movements
-    };
-  });
+  return polizaRows.map(p => mapPoliza(p, movMap.get(p.id) ?? [], linkMap.get(p.id)));
 }
 
 export function getPolizaById(polizaId: string, companyId?: string): Poliza | null {
-  const p = db.query('SELECT * FROM polizas WHERE id = ? AND (? IS NULL OR company_id = ?)')
-    .get(polizaId, companyId ?? null, companyId ?? null) as PolizaDbRow | null;
+  const p = db.query<PolizaDbRow, [string, string | null, string | null]>('SELECT * FROM polizas WHERE id = ? AND (? IS NULL OR company_id = ?)')
+    .get(polizaId, companyId ?? null, companyId ?? null);
   if (!p) return null;
 
   const movRows = db
-    .query<PolizaMovementDbRow, [string]>('SELECT * FROM poliza_movements WHERE poliza_id = ? ORDER BY line_position, rowid')
+    .query<MovementRow, [string]>('SELECT * FROM poliza_movements WHERE poliza_id = ? ORDER BY line_position, rowid')
     .all(polizaId);
 
   let linkUuids: string[] = [];
@@ -139,15 +96,12 @@ export function getPolizaById(polizaId: string, companyId?: string): Poliza | nu
     // Fallback
   }
 
-  const movements: PolizaMovement[] = movRows.map((m) =>
-    mapPolizaMovementRow(m as PolizaMovementDbRow & Record<string, unknown>)
-  );
+  return mapPoliza(p, movRows.map(mapPolizaMovementRow), linkUuids);
+}
 
-  const totalCargosCents = sumCents(movements.map((m) => m.cargo));
-  const totalAbonosCents = sumCents(movements.map((m) => m.abono));
+function mapPoliza(p: PolizaDbRow, movements: PolizaMovement[], linkUuids?: string[]): Poliza {
   const cfdiUuids = collectPolizaCfdiUuidsRepo(p.cfdi_uuid, linkUuids, movements);
 
-  const rawP = p as PolizaDbRow & { reversed_poliza_id?: string | null; system_job_key?: string | null };
   return {
     id: p.id,
     companyId: p.company_id,
@@ -160,16 +114,14 @@ export function getPolizaById(polizaId: string, companyId?: string): Poliza | nu
     cfdiUuid: p.cfdi_uuid ?? cfdiUuids[0] ?? null,
     cfdiUuids,
     origin: p.origin,
-    reversedPolizaId: rawP.reversed_poliza_id ?? null,
-    systemJobKey: rawP.system_job_key ?? null,
-    reviewStatus: (p.review_status as Poliza['reviewStatus']) || 'APROBADA',
+    reversedPolizaId: p.reversed_poliza_id ?? null,
+    systemJobKey: p.system_job_key ?? null,
+    reviewStatus: p.review_status || 'APROBADA',
     reviewedBy: p.reviewed_by ?? null,
     reviewedAt: p.reviewed_at ?? null,
     approvedBy: p.approved_by ?? null,
     approvedAt: p.approved_at ?? null,
-    totalCargos: fromCents(totalCargosCents),
-    totalAbonos: fromCents(totalAbonosCents),
-    isBalanced: totalCargosCents === totalAbonosCents && totalCargosCents > 0,
+    ...polizaTotals(movements),
     createdAt: p.created_at,
     movements
   };

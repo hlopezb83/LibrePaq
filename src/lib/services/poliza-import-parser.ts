@@ -1,4 +1,5 @@
-import { fromCents, sumCents, toCents } from '../../shared/engine/invariants-and-math';
+import { polizaTotals } from '../../shared/poliza-movements';
+import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import { resolvePolizaYearPeriod } from '../../shared/date-utils';
 import type { Account } from '../../shared/types';
 import { parseAnexo24PolizasXmlGroups } from './poliza-anexo24-pl-parser';
@@ -106,9 +107,7 @@ export function buildPolizaImportPreview(params: {
       };
     });
 
-    const totalCargosCents = sumCents(movements.map((m) => m.cargo));
-    const totalAbonosCents = sumCents(movements.map((m) => m.abono));
-    const isBalanced = totalCargosCents === totalAbonosCents && totalCargosCents > 0;
+    const totals = polizaTotals(movements);
     const errors: string[] = [];
     if (!validDate) errors.push('Fecha inválida (usa fecha calendario real YYYY-MM-DD)');
     errors.push(...periodoErrors);
@@ -119,7 +118,7 @@ export function buildPolizaImportPreview(params: {
     if (hasInvalidAmount) errors.push('Contiene importes numéricos inválidos');
     if (hasNegativeAmount) errors.push('Contiene montos negativos (< 0)');
     if (hasSimultaneousSide) errors.push('Partida con Cargo y Abono simultáneos');
-    if (!isBalanced) errors.push('No cumple partida doble (Debe ≠ Haber o en $0.00)');
+    if (!totals.isBalanced) errors.push('No cumple partida doble (Debe ≠ Haber o en $0.00)');
     if (hasAccountError) errors.push('Contiene cuentas inválidas o no afectables');
 
     return {
@@ -129,9 +128,7 @@ export function buildPolizaImportPreview(params: {
       periodo: resolvedPeriod.periodo,
       tipo: g.tipo,
       concepto: g.concepto,
-      totalCargos: fromCents(totalCargosCents),
-      totalAbonos: fromCents(totalAbonosCents),
-      isBalanced,
+      ...totals,
       isPeriodLocked,
       hasAccountError,
       canImport: errors.length === 0,

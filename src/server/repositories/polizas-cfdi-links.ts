@@ -57,22 +57,4 @@ export function syncPolizaCfdisTx(
   }
 }
 
-export function collectPolizaCfdiUuidsRepo(
-  headerCfdiUuid?: string | null,
-  headerCfdiUuids?: ReadonlyArray<string> | null,
-  movements?: ReadonlyArray<{ cfdiUuid?: string | null }>
-): string[] {
-  const seen = new Set<string>();
-  const add = (val?: string | null) => {
-    const clean = val?.trim().toUpperCase();
-    if (clean) seen.add(clean);
-  };
-  if (headerCfdiUuids) {
-    for (const u of headerCfdiUuids) add(u);
-  }
-  add(headerCfdiUuid);
-  if (movements) {
-    for (const m of movements) add(m.cfdiUuid);
-  }
-  return Array.from(seen);
-}
+export { collectPolizaCfdiUuids as collectPolizaCfdiUuidsRepo } from '../../shared/poliza-movements';

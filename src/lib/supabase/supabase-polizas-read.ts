@@ -1,27 +1,11 @@
 import { readRows } from './validated-rows';
-import { fromCents, sumCents } from '../../shared/engine/invariants-and-math';
+import {
+  collectPolizaCfdiUuids, movementPaymentDetails, optionalMovementNumber, polizaTotals
+} from '../../shared/poliza-movements';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
 import type { Poliza, PolizaType } from '../../shared/types';
 
-export function collectPolizaCfdiUuids(
-  headerCfdiUuid?: string | null,
-  headerCfdiUuids?: ReadonlyArray<string> | null,
-  movements?: ReadonlyArray<{ cfdiUuid?: string | null }>
-): string[] {
-  const seen = new Set<string>();
-  const add = (val?: string | null) => {
-    const clean = val?.trim().toUpperCase();
-    if (clean) seen.add(clean);
-  };
-  if (headerCfdiUuids) {
-    for (const u of headerCfdiUuids) add(u);
-  }
-  add(headerCfdiUuid);
-  if (movements) {
-    for (const m of movements) add(m.cfdiUuid);
-  }
-  return Array.from(seen);
-}
+export { collectPolizaCfdiUuids };
 
 /** Ordena movimientos numéricamente por `line_position` o sufijo legado `_mN` / `_N`. */
 export function sortPolizaMovementRows<
@@ -48,11 +32,6 @@ export function mapSupabasePoliza(
 ): Poliza {
   const movsList = sortPolizaMovementRows(readRows(movementsRaw ?? []));
   const opt = (v: unknown) => (v ? String(v) : null);
-  const optNum = (v: unknown): number | null => {
-    if (v === null || v === undefined || v === '') return null;
-    const n = Number(v);
-    return Number.isFinite(n) ? n : null;
-  };
   const movements = movsList.map((m, idx: number) => ({
     id: String(m.id || `mov_${idx}`),
     polizaId: String(m.poliza_id || row.id),
@@ -63,19 +42,11 @@ export function mapSupabasePoliza(
     concepto: String(m.concepto || ''),
     cargo: Number(m.cargo || 0),
     abono: Number(m.abono || 0),
-    cargoMe: optNum(m.cargo_me ?? m.cargoMe),
-    abonoMe: optNum(m.abono_me ?? m.abonoMe),
-    tipoCambio: optNum(m.tipo_cambio ?? m.tipoCambio),
+    cargoMe: optionalMovementNumber(m.cargo_me ?? m.cargoMe),
+    abonoMe: optionalMovementNumber(m.abono_me ?? m.abonoMe),
+    tipoCambio: optionalMovementNumber(m.tipo_cambio ?? m.tipoCambio),
     cfdiUuid: opt(m.cfdi_uuid),
-    paymentMethodSat: opt(m.payment_method_sat),
-    bankCodeOri: opt(m.bank_code_ori),
-    accountOri: opt(m.account_ori),
-    bankCodeDest: opt(m.bank_code_dest),
-    accountDest: opt(m.account_dest),
-    beneficiaryName: opt(m.beneficiary_name),
-    beneficiaryRfc: opt(m.beneficiary_rfc),
-    chequeNum: opt(m.cheque_num),
-    businessSegmentId: opt(m.business_segment_id)
+    ...movementPaymentDetails(m)
   }));
 
   const rawLinks = readRows(cfdiLinksRaw ?? row.poliza_cfdis ?? []);
@@ -89,11 +60,6 @@ export function mapSupabasePoliza(
     movements
   );
 
-  const totalCargosCents = sumCents(movements.map((m) => m.cargo));
-  const totalAbonosCents = sumCents(movements.map((m) => m.abono));
-  const totalCargos = fromCents(totalCargosCents);
-  const totalAbonos = fromCents(totalAbonosCents);
-  const isBalanced = totalCargosCents === totalAbonosCents && totalCargosCents > 0;
   const fallbackPeriod = getCurrentFiscalPeriod();
 
   return {
@@ -115,9 +81,7 @@ export function mapSupabasePoliza(
     reviewedAt: opt(row.reviewed_at ?? row.reviewedAt),
     approvedBy: opt(row.approved_by ?? row.approvedBy),
     approvedAt: opt(row.approved_at ?? row.approvedAt),
-    totalCargos,
-    totalAbonos,
-    isBalanced,
+    ...polizaTotals(movements),
     createdAt: row.created_at ? String(row.created_at) : new Date().toISOString(),
     movements
   };

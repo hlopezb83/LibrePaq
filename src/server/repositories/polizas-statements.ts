@@ -1,5 +1,6 @@
 import type { SQLQueryBindings } from 'bun:sqlite';
 import { db } from '../connection';
+import { optFxAmount, optFxRate, type PolizaMovementWriteInput } from '../../shared/poliza-movements';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 
 // NASA Power of 10 - Regla 3 (H-14): Sentencias SQL preparadas de forma perezosa
@@ -58,38 +59,7 @@ export const maxFolioQuery = {
   }
 };
 
-export interface PolizaMovementWriteInput {
-  accountId: string;
-  referencia?: string;
-  concepto?: string;
-  cargo: number;
-  abono: number;
-  cargoMe?: number | null;
-  abonoMe?: number | null;
-  tipoCambio?: number | null;
-  cfdiUuid?: string | null;
-  paymentMethodSat?: string | null;
-  bankCodeOri?: string | null;
-  accountOri?: string | null;
-  bankCodeDest?: string | null;
-  accountDest?: string | null;
-  beneficiaryName?: string | null;
-  beneficiaryRfc?: string | null;
-  chequeNum?: string | null;
-  businessSegmentId?: string | null;
-}
-
-const optFxAmount = (v: unknown): number | null => {
-  if (v === null || v === undefined || v === '') return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? fromCents(toCents(n)) : null;
-};
-
-const optFxRate = (v: unknown): number | null => {
-  if (v === null || v === undefined || v === '') return null;
-  const n = Number(v);
-  return Number.isFinite(n) && n > 0 ? Number(n.toFixed(6)) : null;
-};
+export type { PolizaMovementWriteInput };
 
 export function insertMovementRow(
   movId: string,
