@@ -5,18 +5,10 @@ import type { AnnualTaxInputs } from '../../shared/types/annual-tax.types';
 import type { BankN1MatchRecord } from '../../shared/types/bank-n1.types';
 import type { InventoryMethod, InventoryPeriodRecord } from '../../shared/types/cost-of-sales.types';
 import { computePurchasesFromTrialBalance } from './inventory.repo';
-import { sqliteTableExists, type SqliteExtendedBackupBundle } from './backup-restore-helpers.repo';
+import { sqliteTableExists } from './backup-restore-guards';
+import type { ExportedOptionalBackupTables } from '../../shared/backup-tables';
 
-export function exportOptionalSqliteBackupTables(companyId: string): {
-  accountingRules: AccountingRuleRecord[];
-  annualTaxSnapshots: AnnualTaxInputs[];
-  inventoryPeriods: InventoryPeriodRecord[];
-  bankStatementMatches: BankN1MatchRecord[];
-  payrollPeriodSettings: NonNullable<SqliteExtendedBackupBundle['payrollPeriodSettings']>;
-  polizaCfdis: NonNullable<SqliteExtendedBackupBundle['polizaCfdis']>;
-  bankReconciliationClosures: NonNullable<SqliteExtendedBackupBundle['bankReconciliationClosures']>;
-  deliverableBranding: NonNullable<SqliteExtendedBackupBundle['deliverableBranding']>;
-} {
+export function exportOptionalSqliteBackupTables(companyId: string): ExportedOptionalBackupTables {
   const accountingRules: AccountingRuleRecord[] = sqliteTableExists('accounting_rules')
     ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM accounting_rules WHERE company_id = ? ORDER BY priority DESC, id ASC').all(companyId)).map((r) => ({
         id: String(r.id), companyId: String(r.company_id), name: String(r.name ?? ''),

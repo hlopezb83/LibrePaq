@@ -1,21 +1,6 @@
 import { db } from '../connection';
 import type { CompanyBackupBundle } from '../../shared/types';
-import { assertNoCrossTenantRowId, sqliteTableExists } from './backup-restore-helpers.repo';
-export { exportExtraSqliteBackupTables, enrichExtraSqliteExport } from './backup-export-extras';
-
-export function clearExtraSqliteBackupTables(companyId: string): void {
-  const tables = [
-    'poliza_templates',
-    'business_segments',
-    'custom_inpc_entries',
-    'fiscal_loss_carryforwards'
-  ];
-  for (const table of tables) {
-    if (sqliteTableExists(table)) {
-      db.prepare(`DELETE FROM ${table} WHERE company_id = ?`).run(companyId);
-    }
-  }
-}
+import { assertNoCrossTenantRowId, sqliteTableExists } from './backup-restore-guards';
 
 export function restoreExtraSqliteBackupTables(
   companyId: string,

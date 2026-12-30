@@ -7,8 +7,9 @@ import { getCfdiDocuments } from './cfdi.repo';
 import { getPolizas } from './polizas.repo';
 import { syncThirdPartiesFromCfdis } from './third-parties.repo';
 import { getTaxParameters } from './fiscal.repo';
-import { exportOptionalSqliteBackupTables, type SqliteExtendedBackupBundle } from './backup-restore-optional.repo';
-import { enrichExtraSqliteExport, exportExtraSqliteBackupTables } from './backup-restore-extras.repo';
+import type { ExtendedBackupBundle } from '../../shared/backup-tables';
+import { exportOptionalSqliteBackupTables } from './backup-export-optional';
+import { enrichExtraSqliteExport, exportExtraSqliteBackupTables } from './backup-export-extras';
 import { ensureBackupSqliteColumns } from './backup-restore-helpers.repo';
 import { exportSqlitePolizaPedimentos } from './backup-restore-pedimentos.repo';
 
@@ -29,7 +30,7 @@ interface BankStatementDbRow {
 export function exportCompanyBackupBundle(
   companyId: string,
   userId?: string | null
-): SqliteExtendedBackupBundle {
+): ExtendedBackupBundle {
   ensureBackupSqliteColumns();
   const company = getCompanyById(companyId, userId);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');

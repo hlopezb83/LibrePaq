@@ -3,9 +3,12 @@ import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import type { Company, CompanyBackupBundle } from '../../shared/types';
 import { getCompanyById } from './companies.repo';
 import { saveTaxParameters } from './fiscal.repo';
-import { clearOptionalSqliteBackupTables, restoreOptionalSqliteBackupTables, type SqliteExtendedBackupBundle } from './backup-restore-optional.repo';
-import { clearExtraSqliteBackupTables, restoreExtraSqliteBackupTables } from './backup-restore-extras.repo';
-import { assertNoCrossTenantRowId, ensureBackupSqliteColumns, restoreSqliteAccounts, restoreSqliteCfdis, restoreSqlitePolizas, restoreSqliteThirdPartiesAndBank } from './backup-restore-helpers.repo';
+import { OPTIONAL_BACKUP_TABLES, type ExtendedBackupBundle } from '../../shared/backup-tables';
+import { restoreOptionalSqliteBackupTables } from './backup-restore-optional.repo';
+import { restoreExtraSqliteBackupTables } from './backup-restore-extras.repo';
+import { assertNoCrossTenantRowId, sqliteTableExists } from './backup-restore-guards';
+import { restoreSqliteCfdis, restoreSqliteThirdPartiesAndBank } from './backup-restore-documents';
+import { ensureBackupSqliteColumns, restoreSqliteAccounts, restoreSqlitePolizas } from './backup-restore-helpers.repo';
 import { clearSqlitePolizaPedimentos, restoreSqlitePolizaPedimentos } from './backup-restore-pedimentos.repo';
 export { exportCompanyBackupBundle } from './backup-export';
 
@@ -45,8 +48,9 @@ export function restoreCompanyBackupBundle(bundle: CompanyBackupBundle, actorUse
       resolvedUserId
     );
 
-    clearOptionalSqliteBackupTables(comp.id);
-    clearExtraSqliteBackupTables(comp.id);
+    for (const table of OPTIONAL_BACKUP_TABLES) {
+      if (sqliteTableExists(table)) db.prepare(`DELETE FROM ${table} WHERE company_id = ?`).run(comp.id);
+    }
     clearSqlitePolizaPedimentos(comp.id);
     db.prepare('DELETE FROM polizas WHERE company_id = ?').run(comp.id);
     db.prepare('DELETE FROM cfdi_documents WHERE company_id = ?').run(comp.id);
@@ -77,7 +81,7 @@ export function restoreCompanyBackupBundle(bundle: CompanyBackupBundle, actorUse
       restoreSqlitePolizas(comp.id, bundle.polizas);
     }
 
-    restoreSqlitePolizaPedimentos(comp.id, (bundle as SqliteExtendedBackupBundle).polizaPedimentos);
+    restoreSqlitePolizaPedimentos(comp.id, (bundle as ExtendedBackupBundle).polizaPedimentos);
 
     if (Array.isArray(bundle.cfdis) && bundle.cfdis.length > 0) {
       restoreSqliteCfdis(comp.id, bundle.cfdis);
@@ -123,7 +127,7 @@ export function restoreCompanyBackupBundle(bundle: CompanyBackupBundle, actorUse
     }
 
     restoreSqliteThirdPartiesAndBank(comp.id, bundle);
-    restoreOptionalSqliteBackupTables(comp.id, bundle as SqliteExtendedBackupBundle);
+    restoreOptionalSqliteBackupTables(comp.id, bundle);
     restoreExtraSqliteBackupTables(comp.id, bundle);
   });
 

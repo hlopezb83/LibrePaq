@@ -1,33 +1,9 @@
 import { readTemplateMovements } from '../../shared/accounting-json';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BusinessSegment, CompanyBackupBundle, CustomInpcEntry, FiscalLossCarryforward, PolizaTemplate, PolizaType } from '../../shared/types';
-import { fetchOptionalTableRows, isMissingTableError, upsertOptionalChunks } from './supabase-backup-optional-types';
+import type { BackupExtraTables } from '../../shared/backup-tables';
+import { fetchOptionalTableRows, upsertOptionalChunks } from './supabase-backup-tables';
 export { enrichBackupSupabaseCfdi, enrichBackupSupabasePoliza, enrichBackupSupabaseThirdParty, enrichBackupSupabaseFixedAsset } from './supabase-backup-enrichment';
-
-export interface BackupExtraTables {
-  businessSegments: BusinessSegment[];
-  polizaTemplates: PolizaTemplate[];
-  customInpcEntries: CustomInpcEntry[];
-  fiscalLossCarryforwards: FiscalLossCarryforward[];
-}
-
-export async function clearExtraBackupTables(
-  client: SupabaseClient,
-  companyId: string
-): Promise<void> {
-  const tables = [
-    'poliza_templates',
-    'business_segments',
-    'custom_inpc_entries',
-    'fiscal_loss_carryforwards'
-  ];
-  for (const table of tables) {
-    const { error } = await client.from(table).delete().eq('company_id', companyId);
-    if (error && !isMissingTableError(error)) {
-      throw new Error(`[Clear ${table}] ${error.message}`);
-    }
-  }
-}
 
 export async function exportExtraBackupTables(
   client: SupabaseClient,

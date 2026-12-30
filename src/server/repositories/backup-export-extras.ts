@@ -2,14 +2,10 @@ import { thirdPartyPercentage } from '../../shared/third-party-percentage';
 import { readTemplateMovements } from '../../shared/accounting-json';
 import { db } from '../connection';
 import type { BusinessSegment, CfdiDocument, CustomInpcEntry, FiscalLossCarryforward, FixedAssetRecord, Poliza, PolizaTemplate, PolizaType, ThirdPartyRecord } from '../../shared/types';
-import { sqliteTableExists } from './backup-restore-helpers.repo';
+import { sqliteTableExists } from './backup-restore-guards';
+import type { BackupExtraTables } from '../../shared/backup-tables';
 
-export function exportExtraSqliteBackupTables(companyId: string): {
-  businessSegments: BusinessSegment[];
-  polizaTemplates: PolizaTemplate[];
-  customInpcEntries: CustomInpcEntry[];
-  fiscalLossCarryforwards: FiscalLossCarryforward[];
-} {
+export function exportExtraSqliteBackupTables(companyId: string): BackupExtraTables {
   const businessSegments: BusinessSegment[] = sqliteTableExists('business_segments')
     ? (db.query<Record<string, unknown>, [string]>('SELECT * FROM business_segments WHERE company_id = ? ORDER BY code ASC').all(companyId)).map((r) => ({
         id: String(r.id),

@@ -4,7 +4,8 @@ import type { AccountingRuleDirection, AccountingRuleRecord } from '../../shared
 import type { AnnualTaxInputs } from '../../shared/types/annual-tax.types';
 import type { BankN1MatchRecord } from '../../shared/types/bank-n1.types';
 import type { InventoryMethod, InventoryPeriodRecord } from '../../shared/types/cost-of-sales.types';
-import { fetchOptionalTableRows, type BackupBankReconciliationClosure, type BackupDeliverableBranding, type BackupPayrollPeriodSetting, type BackupPolizaCfdi, type ExportedOptionalBackupTables } from './supabase-backup-optional-types';
+import type { ExportedOptionalBackupTables } from '../../shared/backup-tables';
+import { fetchOptionalTableRows } from './supabase-backup-tables';
 
 export async function exportOptionalBackupTables(
   client: SupabaseClient,
@@ -95,7 +96,7 @@ export async function exportOptionalBackupTables(
     createdAt: String(r.created_at ?? new Date().toISOString())
   }));
 
-  const payrollPeriodSettings: BackupPayrollPeriodSetting[] = rawPayroll.map((r) => ({
+  const payrollPeriodSettings = rawPayroll.map((r) => ({
     companyId: String(r.company_id ?? companyId),
     ejercicio: Number(r.ejercicio),
     periodo: Number(r.periodo),
@@ -107,7 +108,7 @@ export async function exportOptionalBackupTables(
     updatedAt: r.updated_at ? String(r.updated_at) : undefined
   }));
 
-  const polizaCfdis: BackupPolizaCfdi[] = rawPolizaCfdis.map((r) => ({
+  const polizaCfdis = rawPolizaCfdis.map((r) => ({
     id: String(r.id),
     companyId: String(r.company_id ?? companyId),
     polizaId: String(r.poliza_id),
@@ -115,7 +116,7 @@ export async function exportOptionalBackupTables(
     createdAt: r.created_at ? String(r.created_at) : undefined
   }));
 
-  const bankReconciliationClosures: BackupBankReconciliationClosure[] = rawClosures.map((r) => ({
+  const bankReconciliationClosures = rawClosures.map((r) => ({
     id: String(r.id),
     companyId: String(r.company_id ?? companyId),
     accountId: String(r.account_id),
@@ -125,7 +126,7 @@ export async function exportOptionalBackupTables(
     updatedAt: r.updated_at ? String(r.updated_at) : undefined
   }));
 
-  const deliverableBranding: BackupDeliverableBranding[] = rawBranding.map((r) => ({
+  const deliverableBranding = rawBranding.map((r) => ({
     id: String(r.id),
     scopeKey: String(r.scope_key ?? `comp_${companyId}`),
     companyId: r.company_id ? String(r.company_id) : companyId,

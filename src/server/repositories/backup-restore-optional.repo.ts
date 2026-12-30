@@ -2,32 +2,13 @@ import { db } from '../connection';
 import { ensureAccountingRulesTable } from './accounting-rules.repo';
 import { ensureAnnualAndInventoryTables } from './annual-tax.repo';
 import { ensureBankN1MatchesTable } from './bank-n1.repo';
-import { assertNoCrossTenantRowId, ensureExtendedSqliteBackupTables, sqliteTableExists, type SqliteExtendedBackupBundle } from './backup-restore-helpers.repo';
-export { exportOptionalSqliteBackupTables } from './backup-export-optional';
-
-export type { SqliteExtendedBackupBundle };
-
-export function clearOptionalSqliteBackupTables(companyId: string): void {
-  const tables = [
-    'bank_statement_matches',
-    'bank_reconciliation_closures',
-    'despacho_deliverable_branding',
-    'poliza_cfdis',
-    'payroll_period_settings',
-    'accounting_rules',
-    'annual_tax_snapshots',
-    'inventory_periods'
-  ];
-  for (const table of tables) {
-    if (sqliteTableExists(table)) {
-      db.prepare(`DELETE FROM ${table} WHERE company_id = ?`).run(companyId);
-    }
-  }
-}
+import type { ExtendedBackupBundle } from '../../shared/backup-tables';
+import { assertNoCrossTenantRowId, sqliteTableExists } from './backup-restore-guards';
+import { ensureBackupSqliteColumns } from './backup-restore-helpers.repo';
 
 export function restoreOptionalSqliteBackupTables(
   companyId: string,
-  bundle: SqliteExtendedBackupBundle
+  bundle: ExtendedBackupBundle
 ): void {
   if (Array.isArray(bundle.accountingRules) && bundle.accountingRules.length > 0) {
     ensureAccountingRulesTable(db);
@@ -130,7 +111,7 @@ export function restoreOptionalSqliteBackupTables(
   }
 
   if (Array.isArray(bundle.bankReconciliationClosures) && bundle.bankReconciliationClosures.length > 0) {
-    ensureExtendedSqliteBackupTables();
+    ensureBackupSqliteColumns();
     const stmt = db.prepare(`
       INSERT OR REPLACE INTO bank_reconciliation_closures (
         id, company_id, account_id, ejercicio, periodo, saldo_banco_cierre, updated_at
@@ -144,7 +125,7 @@ export function restoreOptionalSqliteBackupTables(
   }
 
   if (Array.isArray(bundle.deliverableBranding) && bundle.deliverableBranding.length > 0) {
-    ensureExtendedSqliteBackupTables();
+    ensureBackupSqliteColumns();
     const stmt = db.prepare(`
       INSERT OR REPLACE INTO despacho_deliverable_branding (
         id, scope_key, company_id, organization_id, firm_name, auditor_name, auditor_cedula,

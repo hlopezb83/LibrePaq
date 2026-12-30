@@ -3,7 +3,7 @@ import { periods } from './query-contracts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isCiMockSupabaseMode } from '../supabase';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
-import { isMissingTableError } from './supabase-backup-optional';
+import { isMissingTableError } from './supabase-backup-tables';
 
 /**
  * Resuelve el `organization_id` activo de despacho para una nueva empresa,

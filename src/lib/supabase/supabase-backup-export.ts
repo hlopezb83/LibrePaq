@@ -2,7 +2,8 @@ import { readRows, readPeriodLocks } from './validated-rows';
 import { supabase } from '../supabase';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { fetchAllRows } from './supabase-pagination';
-import { exportOptionalBackupTables, type ExtendedBackupBundle } from './supabase-backup-optional';
+import type { ExtendedBackupBundle } from '../../shared/backup-tables';
+import { exportOptionalBackupTables } from './supabase-backup-export-optional';
 import { enrichBackupSupabaseCfdi, enrichBackupSupabaseFixedAsset, enrichBackupSupabasePoliza, enrichBackupSupabaseThirdParty, exportExtraBackupTables } from './supabase-backup-extras';
 import { exportPolizaPedimentos } from './supabase-backup-pedimentos';
 import type { Account, FixedAssetRecord, PeriodLock, Poliza, TaxParametersRecord } from '../../shared/types';
@@ -93,19 +94,9 @@ export const backupExporter = {
       periodLocks,
       taxParameters,
       bankStatementLines,
-      accountingRules: optionalTables.accountingRules,
-      annualTaxSnapshots: optionalTables.annualTaxSnapshots,
-      inventoryPeriods: optionalTables.inventoryPeriods,
-      bankStatementMatches: optionalTables.bankStatementMatches,
-      payrollPeriodSettings: optionalTables.payrollPeriodSettings,
-      polizaCfdis: optionalTables.polizaCfdis,
-      bankReconciliationClosures: optionalTables.bankReconciliationClosures,
-      deliverableBranding: optionalTables.deliverableBranding,
+      ...optionalTables,
       polizaPedimentos,
-      businessSegments: extraTables.businessSegments,
-      polizaTemplates: extraTables.polizaTemplates,
-      customInpcEntries: extraTables.customInpcEntries,
-      fiscalLossCarryforwards: extraTables.fiscalLossCarryforwards
+      ...extraTables
     };
   },
 };
