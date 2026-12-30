@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+import { setTimeout as sleep } from 'node:timers/promises';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -43,11 +45,8 @@ async function waitForServer(url: string, timeoutMs = 25_000): Promise<void> {
   throw new Error(`Preview server at ${url} did not become ready within ${timeoutMs}ms`);
 }
 
-function buildMinimalCfdiXmlFixture(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const fecha = `${year}-${month}-15T12:00:00`;
+function buildMinimalCfdiXmlFixture(date: string): string {
+  const fecha = date + 'T12:00:00';
   const uuid = '11111111-2222-4333-8444-555555555555';
 
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -123,11 +122,70 @@ async function navigateViaSidebar(page: Page, routePath: string): Promise<void> 
   );
 }
 
+async function reconcilePayment(page: Page, tmpDir: string, date: string, folio: string) {
+  await navigateViaSidebar(page, '/fiscal-bancos');
+  await clickButtonByText(page, 'Conciliación Bancos');
+  await waitForText(page, 'Pago E2E-9001');
+  const csv = path.join(tmpDir, 'estado-e2e.csv');
+  fs.writeFileSync(csv, 'Fecha,Referencia,Descripcion,Cargo,Abono\n' + date + ',E2E-9001,PAGO PRUEBA E2E,1160.00,0.00\n');
+  const input = await page.waitForSelector('input#bank-csv-upload:enabled', { timeout: STEP_TIMEOUT_MS });
+  assert.ok(input);
+  await input.uploadFile(csv);
+  await clickButtonByText(page, 'Importar 1 movimientos');
+  const waitForMatch = (status: string) => page.waitForFunction(expected =>
+    Array.from(document.querySelectorAll('main tr')).some(row =>
+      row.textContent?.includes('Ref. E2E-9001') && row.textContent.includes('$1,160.00') && row.textContent.includes(expected)
+    ), { timeout: STEP_TIMEOUT_MS }, status);
+  await waitForMatch('Sin Conciliar');
+  await clickButtonByText(page, 'Conciliar Automáticamente');
+  await waitForMatch('Conciliado (EGRESO #' + folio + ')');
+  await clickButtonByText(page, 'Actualizar movimientos');
+  await waitForText(page, 'Actualizar movimientos');
+  await waitForMatch('Conciliado (EGRESO #' + folio + ')');
+}
+
+async function verifyDownloadedXml(page: Page, tmpDir: string, date: string, folio: string) {
+  await clickButtonByText(page, 'Pólizas (PL)');
+  await page.type('#anexo24-num-orden', 'ABC1234567/01');
+  await page.waitForFunction(() =>
+    document.querySelector('pre[role=region]')?.textContent?.includes('NumOrden="ABC1234567/01"'),
+    { timeout: STEP_TIMEOUT_MS });
+  const session = await page.createCDPSession();
+  await session.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: tmpDir });
+  await clickButtonByText(page, 'Descargar .XML');
+  const [year, month] = date.split('-');
+  const file = path.join(tmpDir, 'CEJ2106158A0' + year + month + 'PL.xml');
+  const deadline = Date.now() + STEP_TIMEOUT_MS;
+  while (!fs.existsSync(file) && Date.now() < deadline) await sleep(100);
+  const xml = new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(file));
+  const result = await page.evaluate(contents => {
+    const doc = new DOMParser().parseFromString(contents, 'application/xml');
+    const attrs = (el: Element, ...keys: string[]) => keys.map(key => el.getAttribute(key));
+    const entries = Array.from(doc.getElementsByTagNameNS('*', 'Poliza'))
+      .filter(p => p.getAttribute('Concepto')?.includes('E2E-9001'));
+    return {
+      header: attrs(doc.documentElement, 'RFC', 'Anio', 'Mes', 'Version', 'NumOrden'),
+      entries: entries.map(p => attrs(p, 'NumUnIdenPol', 'Fecha')),
+      lines: entries.flatMap(p => Array.from(p.children, line => attrs(line, 'NumCta', 'Debe', 'Haber'))),
+      links: entries.flatMap(p => Array.from(p.getElementsByTagNameNS('*', 'CompNal'),
+        link => attrs(link, 'UUID_CFDI', 'RFC', 'MontoTotal')))
+    };
+  }, xml);
+  assert.deepEqual(result, {
+    header: ['CEJ2106158A0', year, month, '1.3', 'ABC1234567/01'],
+    entries: [['EGRESO-' + folio, date]],
+    lines: [['601-01-003', '1000.00', '0.00'], ['118-01-001', '160.00', '0.00'], ['102-01-001', '0.00', '1160.00']],
+    links: [['11111111-2222-4333-8444-555555555555', 'PRO900101AAA', '1160.00']]
+  });
+}
+
 async function main(): Promise<void> {
   const executablePath = resolveBrowserExecutable();
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'librepaq-e2e-'));
   const cfdiXmlPath = path.join(tmpDir, 'cfdi-e2e-9001.xml');
-  fs.writeFileSync(cfdiXmlPath, buildMinimalCfdiXmlFixture(), 'utf8');
+  const now = new Date();
+  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-15`;
+  fs.writeFileSync(cfdiXmlPath, buildMinimalCfdiXmlFixture(date), 'utf8');
 
   let previewProc: ChildProcess | null = null;
   const runtimeErrors: string[] = [];
@@ -173,14 +231,14 @@ async function main(): Promise<void> {
       });
 
       // 1. Auth / Guest Demo
-      console.log('[E2E] 1/4 Opening landing and activating Guest Demo...');
+      console.log('[E2E] 1/5 Opening landing and activating Guest Demo...');
       await page.goto(BASE_URL, { waitUntil: 'networkidle2', timeout: STEP_TIMEOUT_MS });
       await clickButtonByText(page, 'Explorar Demo en Vivo');
       await page.waitForSelector('#main-content', { timeout: STEP_TIMEOUT_MS });
       await waitForText(page, 'Tablero Fiscal');
 
       // 2. Carga CFDI & Auto-Póliza
-      console.log('[E2E] 2/4 Uploading CFDI 4.0 XML in /add and generating póliza...');
+      console.log('[E2E] 2/5 Uploading CFDI 4.0 XML in /add and generating póliza...');
       await navigateViaSidebar(page, '/add');
       const fileInput = await page.waitForSelector('input[type="file"][accept*=".xml"]', {
         timeout: STEP_TIMEOUT_MS
@@ -210,22 +268,30 @@ async function main(): Promise<void> {
       );
 
       // 3. Pólizas verification
-      console.log('[E2E] 3/4 Verifying generated balanced póliza in /polizas...');
+      console.log('[E2E] 3/5 Verifying generated balanced póliza in /polizas...');
       await navigateViaSidebar(page, '/polizas');
       await waitForText(page, 'PROVEEDOR E2E SA DE CV');
 
-      // 4. Reportes & Anexo 24 verification
-      console.log('[E2E] 4/4 Verifying Reportes & Anexo 24 v1.3 XML in /reportes...');
+      const journal = await page.$eval('main', element => element.innerText.replace(/\s+/g, ' '));
+      const match = journal.match(/EGRESO #(\d+) [^#]*?Gasto CFDI E2E-9001 [^#]*?Borrador Cuadrada [^#]*?Cargos:\s*\$1,160\.00 Abonos:\s*\$1,160\.00/);
+      assert.ok(match?.[1], 'La póliza E2E debe estar en borrador y cuadrar a $1,160.00');
+
+      console.log('[E2E] 4/5 Reconciling the bank withdrawal with the saved journal entry...');
+      await reconcilePayment(page, tmpDir, date, match[1]);
+
+      // 5. Reportes & Anexo 24 verification
+      console.log('[E2E] 5/5 Verifying Reportes & Anexo 24 v1.3 XML in /reportes...');
       await navigateViaSidebar(page, '/reportes');
       await clickButtonByText(page, 'XML SAT Anexo 24');
       await waitForText(page, 'Generador de Contabilidad Electrónica SAT (Anexo 24 v1.3)');
       await waitForText(page, 'Balanza (BN/BC)');
+      await verifyDownloadedXml(page, tmpDir, date, match[1]);
 
       if (runtimeErrors.length > 0) {
         throw new Error(`Runtime errors detected during E2E smoke test:\n${runtimeErrors.join('\n')}`);
       }
 
-      console.log('[E2E] Smoke suite passed: Demo -> CFDI -> Póliza -> Anexo 24');
+      console.log('[E2E] Smoke suite passed: Demo -> CFDI -> Póliza -> Banco -> Anexo 24');
     } finally {
       await browser.close();
     }
