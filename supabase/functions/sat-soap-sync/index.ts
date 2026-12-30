@@ -7,7 +7,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import {
   authenticateActiveUser,
   authorizeCompanyRole,
-  corsHeaders,
+  preparePost,
   isValidCronSecret
 } from '../_shared/admin-edge-auth.ts';
 import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
@@ -25,16 +25,8 @@ import {
 
 Deno.serve(async (req: Request) => {
   const telemetry = createEdgeTelemetry('sat-soap-sync', req);
-  const origin = req.headers.get('Origin');
-  const headers = { ...corsHeaders(origin), 'Content-Type': 'application/json' };
-
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers });
-  }
-  if (req.method !== 'POST') {
-    telemetry.logComplete(405);
-    return jsonResponse({ ok: false, error: 'Método no permitido' }, 405, headers);
-  }
+  const headers = preparePost(req, telemetry);
+  if (headers instanceof Response) return headers;
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';

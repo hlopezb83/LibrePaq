@@ -2,6 +2,7 @@ import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 export {
   ALLOWED_ORIGINS,
   corsHeaders,
+  preparePost,
   isValidCronSecret,
   jsonResponse
 } from './edge-cors.ts';

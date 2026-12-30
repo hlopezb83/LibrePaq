@@ -3,20 +3,15 @@
  * Operaciones privilegiadas del panel SuperAdmin con RBAC granular y auditoría obligatoria.
  */
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { authenticateAdminRequest, corsHeaders, jsonResponse } from '../_shared/admin-edge-auth.ts';
+import { authenticateAdminRequest, preparePost, jsonResponse } from '../_shared/admin-edge-auth.ts';
 import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
 import { ACTION_ALLOWED_ROLES, type AdminOpsAction, type AdminOpsRequestBody } from './mappers.ts';
 import { dispatchAdminOpsAction } from './handlers.ts';
 
 Deno.serve(async (req: Request) => {
   const telemetry = createEdgeTelemetry('admin-ops', req);
-  const headers = { ...corsHeaders(req.headers.get('Origin')), 'Content-Type': 'application/json' };
-
-  if (req.method === 'OPTIONS') return new Response('ok', { headers });
-  if (req.method !== 'POST') {
-    telemetry.logComplete(405);
-    return jsonResponse({ ok: false, error: 'Método no permitido' }, 405, headers);
-  }
+  const headers = preparePost(req, telemetry);
+  if (headers instanceof Response) return headers;
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';

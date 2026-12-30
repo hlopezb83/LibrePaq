@@ -4,7 +4,7 @@
  * Configurada con verify_jwt: false; valida Bearer JWT con supabase.auth.getUser(token).
  */
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { corsHeaders, jsonResponse } from '../_shared/admin-edge-auth.ts';
+import { preparePost, jsonResponse } from '../_shared/admin-edge-auth.ts';
 import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
 import { getCallerContext, type WorkspaceInvitesReqBody } from './helpers.ts';
 import { isReadOnlySupport, MUTATING_ACTIONS } from './member-guards.ts';
@@ -12,12 +12,8 @@ import { dispatchWorkspaceInvitesAction } from './handlers.ts';
 
 Deno.serve(async (req: Request) => {
   const telemetry = createEdgeTelemetry('workspace-invites', req);
-  const headers = { ...corsHeaders(req.headers.get('Origin')), 'Content-Type': 'application/json' };
-  if (req.method === 'OPTIONS') return new Response('ok', { headers });
-  if (req.method !== 'POST') {
-    telemetry.logComplete(405);
-    return jsonResponse({ ok: false, error: 'Método no permitido' }, 405, headers);
-  }
+  const headers = preparePost(req, telemetry);
+  if (headers instanceof Response) return headers;
 
   const url = Deno.env.get('SUPABASE_URL') || '';
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
