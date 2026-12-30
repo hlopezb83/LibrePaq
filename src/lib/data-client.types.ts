@@ -40,7 +40,7 @@ import type {
 
 export type {
   AutoPolizaOptionsPayload, BankNmApplyItem, BatchImportAccountRowPayload, Cloud69BMatch,
-  CreateCompanyPayload, CreatePolizaPayload, DeliverableBrandingConfig, DofRateLookupResult,
+  CreateCompanyPayload, CreatePolizaPayload,
   ExecuteSatSoapDownloadPayload, ExecuteSatSoapDownloadResult, GetCfdisOptions, PayrollPeriodSettingsRecord,
   SatBatchVerifyResultWithErrors, UpdatePolizaPayload, UploadCfdiPayload
 };
