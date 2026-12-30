@@ -17,7 +17,7 @@ import {
 export { localApiClient };
 export type { LibrePaqDataClient } from './data-client.types';
 
-export const DEFAULT_ACCOUNTING_SCOPES = [
+const defaultScopes = [
   'dashboard',
   'accounts',
   'account-ledger',
@@ -50,7 +50,8 @@ export const DEFAULT_ACCOUNTING_SCOPES = [
   'catalog-replace-eligibility'
 ] as const;
 
-export type AccountingQueryScope = (typeof DEFAULT_ACCOUNTING_SCOPES)[number] | 'companies';
+export type AccountingQueryScope = (typeof defaultScopes)[number] | 'companies';
+export const DEFAULT_ACCOUNTING_SCOPES: readonly AccountingQueryScope[] = defaultScopes;
 
 /**
  * H-16 (NASA Power of 10 Regla 6):

@@ -15,10 +15,10 @@ const defaultInvoice = {
   isrRetenido: 0,
   usoCfdi: 'G03',
   uuidRelacionado: null,
-  tipoComprobante: 'I'
-} as const;
+  tipoComprobante: 'I' as const
+};
 
-export const INITIAL_CFDIS_SEED: SeedCfdi[] = [
+export const INITIAL_CFDIS_SEED = [
   {
     ...defaultInvoice,
     id: 'cfdi_01',
@@ -146,7 +146,7 @@ export const INITIAL_CFDIS_SEED: SeedCfdi[] = [
     formaPago: '03',
     polizaId: null
   }
-];
+] satisfies SeedCfdi[];
 
 export function seedCfdisOnDb(
   db: Database,

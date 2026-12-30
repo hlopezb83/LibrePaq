@@ -37,7 +37,7 @@ export async function checkCatalogReplaceEligibilityInSupabase(
 export function buildAtomicReplaceCatalogPayload(
   companyId: string,
   rows: ReadonlyArray<ReplaceCatalogRowInput>
-) {
+): Record<string, unknown>[] {
   const accounts = replacementCatalog(companyId, rows);
   const issues = validateAccountParentGraph(accounts, { requireKnownParent: true });
   if (issues.length > 0) {
