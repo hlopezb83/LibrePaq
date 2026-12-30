@@ -29,54 +29,14 @@ export function usePanelPadron({
   const { isReadOnlyClient, isReadOnlySupportMode } = useCompany();
   const isReadOnly = Boolean(isReadOnlyClientProp) || isReadOnlyClient || isReadOnlySupportMode;
   const {
-    affectableAccounts,
-    thirdParties,
-    filteredThirdParties,
-    searchQuery,
-    setSearchQuery,
-    selectThirdPartyForEdit,
-    resetForm,
-    isEditing,
-    loadingTp,
-    isErrorTp,
-    refetchTp,
-    tpRfc,
-    tpNombre,
-    setTpNombre,
-    tpRol,
-    setTpRol,
-    tpTipoTercero,
-    setTpTipoTercero,
-    tpIdFiscal,
-    setTpIdFiscal,
-    tpPais,
-    setTpPais,
-    tpJurisdiccionFiscal,
-    setTpJurisdiccionFiscal,
-    tpContrapartidaAcc,
-    setTpContrapartidaAcc,
-    tpOperacion,
-    setTpOperacion,
-    tpExpenseAcc,
-    setTpExpenseAcc,
-    tpIvaRate,
-    setTpIvaRate,
-    tpRegionFronteriza,
-    setTpRegionFronteriza,
-    tpDeductiblePct,
-    setTpDeductiblePct,
-    tpArt5Classification,
-    setTpArt5Classification,
-    tpEfos,
-    setTpEfos,
-    is69BModalOpen,
-    setIs69BModalOpen,
-    tpRfcRes,
-    handleRfcChange,
-    handle69BImportComplete,
-    saveThirdPartyMutation,
-    deleteThirdPartyMutation
+    setTpRfc: _setTpRfc, ...padron
   } = usePadronProveedores({ companyId, accounts, isReadOnlyClient: isReadOnly });
+  const {
+    thirdParties, selectThirdPartyForEdit, isEditing, loadingTp, tpRfc, tpNombre, setTpNombre, tpRol,
+    tpTipoTercero, setTpTipoTercero, tpIdFiscal, tpPais, tpJurisdiccionFiscal, tpContrapartidaAcc,
+    tpOperacion, setTpOperacion, tpExpenseAcc, tpIvaRate, tpRegionFronteriza, tpDeductiblePct,
+    tpArt5Classification, tpEfos, handleRfcChange
+  } = padron;
 
   const editingTp = isEditing ? thirdParties.find((tp) => tp.rfc === tpRfc.trim()) : undefined;
   const editingDraft = editingTp ? extractThirdPartyDraft(editingTp, accounts) : null;
@@ -153,16 +113,7 @@ export function usePanelPadron({
   ]);
 
   return {
-    isReadOnly, affectableAccounts, thirdParties, filteredThirdParties, searchQuery,
-    setSearchQuery, selectThirdPartyForEdit, resetForm, isEditing, loadingTp, isErrorTp,
-    refetchTp, tpRfc, tpNombre, setTpNombre, tpRol, setTpRol, tpTipoTercero, setTpTipoTercero,
-    tpIdFiscal, setTpIdFiscal, tpPais, setTpPais, tpJurisdiccionFiscal,
-    setTpJurisdiccionFiscal, tpContrapartidaAcc, setTpContrapartidaAcc, tpOperacion,
-    setTpOperacion, tpExpenseAcc, setTpExpenseAcc, tpIvaRate, setTpIvaRate,
-    tpRegionFronteriza, setTpRegionFronteriza, tpDeductiblePct, setTpDeductiblePct,
-    tpArt5Classification, setTpArt5Classification, tpEfos, setTpEfos, is69BModalOpen,
-    setIs69BModalOpen, tpRfcRes, handleRfcChange, handle69BImportComplete,
-    saveThirdPartyMutation, deleteThirdPartyMutation
+    isReadOnly, ...padron
   };
 }
 

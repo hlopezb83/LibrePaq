@@ -20,12 +20,8 @@ export function useCuotaDespacho({ workspaceId, userId, canEdit, locked = false,
   const storageHintId = `${baseId}-maxStorageMb-hint`;
   const notesId = `${baseId}-notes`;
 
-  const {
-    quotaQuery, editable, planTier, setPlanTier, maxCompaniesInput, setMaxCompaniesInput,
-    maxCfdisInput, setMaxCfdisInput, maxStorageInput, setMaxStorageInput,
-    notes, setNotes, isDirty, companiesValid, cfdisValid, storageValid,
-    validationError, isValid, isSaving, handleSubmit, applyPlanPreset, handleDiscard
-  } = useWorkspaceQuotaForm({ workspaceId, userId, canEdit: canEdit && !locked });
+  const { editable, ...cuota } = useWorkspaceQuotaForm({ workspaceId, userId, canEdit: canEdit && !locked });
+  const { quotaQuery, isDirty, validationError, isValid, isSaving } = cuota;
 
   useLayoutEffect(() => {
     onStateChange?.({ isDirty, isSaving });
@@ -43,12 +39,8 @@ export function useCuotaDespacho({ workspaceId, userId, canEdit, locked = false,
           : undefined;
 
   return {
-    canEdit, locked, headingId, planTierId, maxCompaniesId, maxCfdisId, maxStorageId,
-    storageHintId, notesId, quotaQuery, planTier, setPlanTier, maxCompaniesInput,
-    setMaxCompaniesInput, maxCfdisInput, setMaxCfdisInput, maxStorageInput,
-    setMaxStorageInput, notes, setNotes, isDirty, companiesValid, cfdisValid, storageValid,
-    validationError, isValid, isSaving, handleSubmit, applyPlanPreset, handleDiscard,
-    disabled, saveTitle
+    canEdit, locked, headingId, planTierId, maxCompaniesId, maxCfdisId, maxStorageId, storageHintId,
+    notesId, ...cuota, disabled, saveTitle
   };
 }
 

@@ -82,15 +82,16 @@ export function useContabilizarCfdi({
   });
   const activeSegments = useMemo(() => (businessSegments ?? fetchedSegments).filter((s) => s.isActive !== false), [businessSegments, fetchedSegments]);
   const {
-    matchedRule, companyCfdis, isEfosWarning, isEfosBlocked, efosLevel, canOverrideEfos,
-    efosConfirmed, setEfosConfirmed, allowEfos69B, dropBankCounter, relatedIsPpd,
-    efosSituacionLabel, deductiblePct, hasExplicitDeductibleEdit, setDeductiblePct,
-    rememberRule, setRememberRule, isSavingRule, effectivePreviewMovements, previewError, saveLearnedRuleIfEnabled
+    companyCfdis, relatedIsPpd, isEfosDefinitivoBlocked: _isEfosDefinitivoBlocked,
+    matchedThirdParty: _matchedThirdParty, ...reglas
   } = useCfdiContabilizarRules({
     selectedCfdi, affectableAccounts, operationAccountCode, setOperationAccountCode,
     counterAccountCode, setCounterAccountCode, fallbackPreviewMovements: previewMovements,
     pilot, onRuleApplied: handleRuleApplied
   });
+  const {
+    efosConfirmed, hasExplicitDeductibleEdit, rememberRule, isSavingRule, effectivePreviewMovements
+  } = reglas;
   const effectiveCfdis = allCfdis ?? companyCfdis;
 
   const selectedOpAccountId = useMemo(() => affectableAccounts.find((a) => a.code === operationAccountCode)?.id ?? '', [affectableAccounts, operationAccountCode]);
@@ -145,19 +146,15 @@ export function useContabilizarCfdi({
   };
 
   return {
-    dialogRef, selectedCfdi, setOperationAccountCode, setCounterAccountCode,
-    affectableAccounts, isPending, onConfirm, isWriteBlocked, submitLock, businessSegmentId,
-    setBusinessSegmentId, cancelWarningConfirmed, setCancelWarningConfirmed,
-    allowOverAppliedCredit, setAllowOverAppliedCredit, confirmDiscard, setConfirmDiscard,
-    userEditedOpRef, userEditedCounterRef, activeSegments, matchedRule, isEfosWarning,
-    isEfosBlocked, efosLevel, canOverrideEfos, efosConfirmed, setEfosConfirmed, allowEfos69B,
-    dropBankCounter, efosSituacionLabel, deductiblePct, hasExplicitDeductibleEdit,
-    setDeductiblePct, rememberRule, setRememberRule, isSavingRule, effectivePreviewMovements, previewError,
-    saveLearnedRuleIfEnabled, selectedOpAccountId, counterAccounts, selectedCounterAccountId,
-    totalCargos, totalAbonos, diffCents, isBalanced, isCancelled, isCancelEnProceso,
-    relatedCancelledPpd, overApplied, needsCancelConfirm, isCancelConfirmBlocked,
-    isOverAppliedBlocked, counterpartyRfc, folioDisplay, opLabel, counterLabel, isBusy,
-    isDirty, forceClose, handleRequestClose
+    dialogRef, selectedCfdi, setOperationAccountCode, setCounterAccountCode, affectableAccounts,
+    isPending, onConfirm, isWriteBlocked, submitLock, businessSegmentId, setBusinessSegmentId,
+    cancelWarningConfirmed, setCancelWarningConfirmed, allowOverAppliedCredit,
+    setAllowOverAppliedCredit, confirmDiscard, setConfirmDiscard, userEditedOpRef,
+    userEditedCounterRef, activeSegments, ...reglas, selectedOpAccountId, counterAccounts,
+    selectedCounterAccountId, totalCargos, totalAbonos, diffCents, isBalanced, isCancelled,
+    isCancelEnProceso, relatedCancelledPpd, overApplied, needsCancelConfirm, isCancelConfirmBlocked,
+    isOverAppliedBlocked, counterpartyRfc, folioDisplay, opLabel, counterLabel, isBusy, isDirty,
+    forceClose, handleRequestClose
   };
 }
 

@@ -46,24 +46,7 @@ export function useEdicionDeCuenta(props: AccountEditorModalProps) {
     onClose,
     onSave
   } = actions;
-  const {
-    isCurrencyLocked,
-    currencyLockTitle,
-    selectedParent,
-    computedLevel,
-    parentHasActivity,
-    hasBlockedAffectableParent,
-    trimmedCode,
-    isDuplicateCode,
-    isMaskInvalid,
-    effectiveAffectable,
-    isFinancialFieldsLocked,
-    financialLockBadge,
-    financialLockTitle,
-    isNegativeInitBalBlocked, invalidBalance,
-    submitDisabledTitle,
-    isSubmitDisabled
-  } = computeAccountEditorState({ draftState, context, hasSetCurrency: Boolean(setCurrency) });
+  const edicion = computeAccountEditorState({ draftState, context, hasSetCurrency: Boolean(setCurrency) });
 
   const submitLock = useSubmitLock();
   const prevIsOpenRef = useRef(false);
@@ -99,12 +82,8 @@ export function useEdicionDeCuenta(props: AccountEditorModalProps) {
     satGroupCode, type, nature, currency, initialBalanceRaw, activeCompany, currentYear,
     parentAccounts, accounts, isSaving, setIsAffectable, setParentCode, setCode, setName,
     setSatGroupCode, setType, setNature, setLevel, setCurrency, setInitialBalanceRaw,
-    suggestNextCodeForParent, onClose, onSave, isCurrencyLocked, currencyLockTitle,
-    selectedParent, computedLevel, parentHasActivity, hasBlockedAffectableParent, trimmedCode,
-    isDuplicateCode, isMaskInvalid, effectiveAffectable, isFinancialFieldsLocked,
-    financialLockBadge, financialLockTitle, isNegativeInitBalBlocked, submitDisabledTitle,
-    isSubmitDisabled, submitLock, showDiscardConfirm, setShowDiscardConfirm, isDirty,
-    requestClose, invalidBalance
+    suggestNextCodeForParent, onClose, onSave, ...edicion, submitLock, showDiscardConfirm,
+    setShowDiscardConfirm, isDirty, requestClose
   };
 }
 

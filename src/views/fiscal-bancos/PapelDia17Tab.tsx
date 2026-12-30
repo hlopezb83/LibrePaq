@@ -47,28 +47,8 @@ export function usePanelDia17({
     setShowAllEfos(false);
   }, [companyId, year, period]);
 
-  const {
-    workpaper,
-    loadingWp,
-    isErrorWp,
-    errorWp,
-    refetchWp,
-    draftParams,
-    updateDraftField,
-    normalizeDraftField,
-    hasUnsavedParams,
-    coefError,
-    tcUsdError,
-    hasValidationError,
-    existingProvisionPoliza,
-    existingExchangePoliza,
-    unpostedPaidCfdisCount, lossSync, applySuggestedLosses, resetTaxParams,
-    copiedSatDyp,
-    handleCopySatDyp,
-    saveTaxParamsMutation,
-    genTaxProvisionMutation,
-    genExchangePolizaMutation
-  } = usePapelDia17({ companyId, year, period, isPeriodLocked, isReadOnlyClient: !canEditFiscalParams });
+  const papel = usePapelDia17({ companyId, year, period, isPeriodLocked, isReadOnlyClient: !canEditFiscalParams });
+  const { hasUnsavedParams, saveTaxParamsMutation, genTaxProvisionMutation } = papel;
 
   useEffect(() => {
     onDirtyChange?.(hasUnsavedParams);
@@ -85,13 +65,8 @@ export function usePanelDia17({
 
   return {
     year, period, onOpenDeliverable, isReadOnly, isWriteLocked, lockTitle, unsavedTitle,
-    confirmProvision, setConfirmProvision, showAllEfos, setShowAllEfos, provisionLock,
-    saveLock, workpaper, loadingWp, isErrorWp, errorWp, refetchWp, draftParams,
-    updateDraftField, normalizeDraftField, hasUnsavedParams, coefError, tcUsdError,
-    hasValidationError, existingProvisionPoliza, existingExchangePoliza,
-    unpostedPaidCfdisCount, lossSync, applySuggestedLosses, resetTaxParams, copiedSatDyp,
-    handleCopySatDyp, saveTaxParamsMutation, genTaxProvisionMutation,
-    genExchangePolizaMutation
+    confirmProvision, setConfirmProvision, showAllEfos, setShowAllEfos, provisionLock, saveLock,
+    ...papel
   };
 }
 

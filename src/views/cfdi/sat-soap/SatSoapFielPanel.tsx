@@ -45,42 +45,7 @@ export function usePanelDescargaSat({
   const companyCtx = useOptionalCompany();
   const isRegimen605 = isCompanyRegimen605(companyCtx?.activeCompany);
   const canManageFiscal = canManageFiscalConfigProp ?? (companyCtx ? companyCtx.canManageFiscalConfig : !isReadOnlyClient);
-  const {
-    cerInputRef,
-    keyInputRef,
-    cerFileName,
-    keyFileName,
-    cerBase64,
-    keyBase64,
-    passphrase,
-    setPassphrase,
-    showChangeFiel,
-    setShowChangeFiel,
-    tipoSolicitud,
-    setTipoSolicitud,
-    fechaInicial,
-    setFechaInicial,
-    fechaFinal,
-    setFechaFinal,
-    modoEjecucion,
-    setModoEjecucion,
-    panelFeedback,
-    setPanelFeedback,
-    panelError,
-    setPanelError,
-    generatedTestFiles,
-    fielStatus,
-    hasCredentials,
-    satRequests,
-    verifyPendingMutation,
-    saveFielMutation,
-    generateTestFielMutation,
-    soapDownloadMutation,
-    handleCerSelect,
-    handleKeySelect,
-    handleFilesDrop,
-    handleVerifyPending
-  } = useSatSoapFielManager({
+  const descarga = useSatSoapFielManager({
     companyId,
     companyRfc,
     defaultStartDate,
@@ -90,6 +55,7 @@ export function usePanelDescargaSat({
     isRegimen605,
     onDownloadSuccess
   });
+  const { setShowChangeFiel, panelError, soapDownloadMutation } = descarga;
 
   const needsFielReauth = Boolean(
     panelError && /requiere re-autorizaci[oó]n|FIEL_REAUTH_REQUIRED/i.test(panelError)
@@ -107,15 +73,9 @@ export function usePanelDescargaSat({
   }, [soapDownloadMutation.isPending, onSoapPendingChange]);
 
   return {
-    companyRfc, isDemoCompany, currentYear, currentPeriod, pendingCfdisCount,
-    batchGroupingMode, onBatchAutoPoliza, isBatchAutoPolizaPending, isPeriodLocked,
-    isReadOnlyClient, isRegimen605, canManageFiscal, cerInputRef, keyInputRef, cerFileName, keyFileName,
-    cerBase64, keyBase64, passphrase, setPassphrase, showChangeFiel, setShowChangeFiel,
-    tipoSolicitud, setTipoSolicitud, fechaInicial, setFechaInicial, fechaFinal, setFechaFinal,
-    modoEjecucion, setModoEjecucion, panelFeedback, setPanelFeedback, panelError,
-    setPanelError, generatedTestFiles, fielStatus, hasCredentials, satRequests,
-    verifyPendingMutation, saveFielMutation, generateTestFielMutation, soapDownloadMutation,
-    handleCerSelect, handleKeySelect, handleFilesDrop, handleVerifyPending, needsFielReauth
+    companyRfc, isDemoCompany, currentYear, currentPeriod, pendingCfdisCount, batchGroupingMode,
+    onBatchAutoPoliza, isBatchAutoPolizaPending, isPeriodLocked, isReadOnlyClient, isRegimen605,
+    canManageFiscal, ...descarga, needsFielReauth
   };
 }
 

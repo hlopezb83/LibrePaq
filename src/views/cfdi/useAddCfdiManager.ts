@@ -86,15 +86,12 @@ export function useAddCfdiManager() {
     setConfirmDeleteCfdiId, setSelectedCfdiIds
   });
 
-  const {
-    isDragging, setIsDragging, isUploadingFiles, uploadBatchProgress, isExportingZip,
-    uploadPartialAlert, setUploadPartialAlert, processXmlFiles, handleFileUpload, handleDrop,
-    handleExportCsv, handleExportZipSelected
-  } = useCfdiUploadAndExport({
+  const { uploadPartialAlert, setUploadPartialAlert, ...archivos } = useCfdiUploadAndExport({
     activeCompanyId, companyRfc: activeCompany?.rfc, currentYear, currentPeriod,
     isReadOnlyClient, filteredCfdis, selectedCfdiIds, exportIds: vault.data?.ids,
     uploadSingleXml: (payload) => uploadXmlMutation.mutateAsync(payload)
   });
+  const { isUploadingFiles, isExportingZip } = archivos;
   const openRequest = useRef(0);
   useEffect(() => { openRequest.current += 1; }, [activeCompanyId, currentYear, currentPeriod, isWriteBlocked]);
   const openContabilizarModal = async (cfdi: CfdiDocument) => {
@@ -173,7 +170,7 @@ export function useAddCfdiManager() {
     contabilizarCfdi, setContabilizarCfdi, xmlViewerCfdi, setXmlViewerCfdi, isSimulatorOpen, setIsSimulatorOpen,
     operationAccountCode, setOperationAccountCode, counterAccountCode, setCounterAccountCode,
     selectedCfdiIds, setSelectedCfdiIds, previewInvoiceCfdi, setPreviewInvoiceCfdi,
-    isDragging, setIsDragging, isUploadingFiles, uploadBatchProgress, isExportingZip,
+    ...archivos,
     copiedUuid, confirmDeleteCfdiId, setConfirmDeleteCfdiId,
     showSoapFielPanel, setShowSoapFielPanel,
     cfdis, accounts, affectableAccounts, pendingCfdis, isLoading, isError, error, refetch,
@@ -182,12 +179,12 @@ export function useAddCfdiManager() {
     verifySatMutation, verifySatBatchMutation, satBatchAlert, dismissSatBatchAlert,
     batchPartialAlert: uploadPartialAlert ?? batchPartialAlert,
     dismissBatchPartialAlert: () => { setUploadPartialAlert(null); dismissBatchPartialAlert(); },
-    processXmlFiles, handleFileUpload, handleDrop, openContabilizarModal,
+    openContabilizarModal,
     openXmlViewer: (cfdi: CfdiDocument) => setXmlViewerCfdi(cfdi),
     handleCopyUuid,
     handleDownloadSelectedXml: () => { if (xmlViewerCfdi) void downloadCfdiXmlFile(xmlViewerCfdi, toast); },
     previewMovements, toggleSelectAll, toggleSelectOne,
-    handleExportCsv, handleExportZipSelected, handleSimulateSubmit, onSoapDownloadSuccess, batchProgress,
+    handleSimulateSubmit, onSoapDownloadSuccess, batchProgress,
     batchGroupingMode, setBatchGroupingMode, batchSegmentId, setBatchSegmentId, businessSegments
   };
 }

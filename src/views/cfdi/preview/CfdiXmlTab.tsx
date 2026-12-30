@@ -73,16 +73,12 @@ export function useVistaXml({
       : `<!-- Sin coincidencias para "${xmlSearch.trim()}" -->`;
   }, [xmlPayload, xmlSearch]);
 
-  const {
-    showComprobante, showEmisor, showReceptor,
-    filteredConceptos, showImpuestos, showTimbre, hasAnyMatchingNode
-  } = useMemo(() => filterXmlPreviewNodes(preview, xmlSearch), [preview, xmlSearch]);
+  const nodos = useMemo(() => filterXmlPreviewNodes(preview, xmlSearch), [preview, xmlSearch]);
 
   return {
     copiedText, copyToClipboard, viewMode, setViewMode, xmlSearch, setXmlSearch, preview,
     isReconstructed, loadingNow, effectiveXmlError, handleRetryXml, totalRet, xmlPayload,
-    filteredRawXml, showComprobante, showEmisor, showReceptor, filteredConceptos,
-    showImpuestos, showTimbre, hasAnyMatchingNode
+    filteredRawXml, ...nodos
   };
 }
 

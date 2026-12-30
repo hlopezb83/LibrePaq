@@ -11,57 +11,10 @@ import { VistaFiscal } from './VistaFiscal';
 export function useVistaFiscal() {
   const { openLedger, openDeliverables } = useUIModal();
   const {
-    activeCompanyId,
-    localBank,
-    currentYear,
-    currentPeriod,
-    addBankModalRef,
-    csvInputRef,
-    activeTab,
-    setActiveTab,
-    classifySupplierRequest,
-    setClassifySupplierRequest,
-    setSelectedBankId,
-    copiedBatch,
-    setCopiedBatch,
-    bFecha,
-    setBFecha,
-    bRef,
-    setBRef,
-    bDesc,
-    setBDesc,
-    bTipo,
-    setBTipo,
-    bMonto,
-    setBMonto,
-    accounts,
-    bankAccounts,
-    effectiveBankId,
-    reconData,
-    isLoadingRecon,
-    isErrorRecon,
-    errorRecon,
-    refetchRecon,
-    diotData,
-    isLoadingDiot,
-    isErrorDiot,
-    refetchDiot,
-    isPeriodLocked,
-    isPartnerPortal,
-    isReadOnlyClient,
-    autoMatchMutation,
-    createPolizaFromBankMutation,
-    unmatchBankLineMutation,
-    addBankLineMutation,
-    activeBankLineId,
-    isCsvUploading,
-    handleCsvFile,
-    handleCsvUpload,
-    handleDownloadDiotTxt,
-    handleExportDiotCsv,
-    reconFormula,
-    handleAddBankLineSubmit
+    activeTab, activeCompany: _activeCompany, isReadOnlySupportMode: _isReadOnlySupportMode,
+    selectedBankId: _selectedBankId, toast: _toast, ...fiscal
   } = useDiotBancosManager();
+  const { activeCompanyId, setActiveTab, isPartnerPortal, isReadOnlyClient } = fiscal;
 
   const session = useOptionalCompany();
   const ready = !!session && !session.isLoading && !session.isRoleResolving && session.activeCompany?.id === activeCompanyId;
@@ -99,18 +52,9 @@ export function useVistaFiscal() {
   };
 
   return {
-    openLedger, openDeliverables, activeCompanyId, localBank, currentYear, currentPeriod,
-    addBankModalRef, csvInputRef, setActiveTab, classifySupplierRequest,
-    setClassifySupplierRequest, setSelectedBankId, copiedBatch, setCopiedBatch, bFecha,
-    setBFecha, bRef, setBRef, bDesc, setBDesc, bTipo, setBTipo, bMonto, setBMonto, accounts,
-    bankAccounts, effectiveBankId, reconData, isLoadingRecon, isErrorRecon, errorRecon,
-    refetchRecon, diotData, isLoadingDiot, isErrorDiot, refetchDiot, isPeriodLocked,
-    isPartnerPortal, isReadOnlyClient, autoMatchMutation, createPolizaFromBankMutation,
-    unmatchBankLineMutation, addBankLineMutation, activeBankLineId, isCsvUploading,
-    handleCsvFile, handleCsvUpload, handleDownloadDiotTxt, handleExportDiotCsv, reconFormula,
-    handleAddBankLineSubmit, setIsActiveTabDirty, pendingTab, setPendingTab, safeActiveTab, preview, showBankPreview,
-    verifyMode: checkReviewMode(), permissions, reviewActor: session?.actorId, accessError: access.isError,
-    supportBank, returnToReceipt,
+    openLedger, openDeliverables, ...fiscal, setIsActiveTabDirty, pendingTab, setPendingTab,
+    safeActiveTab, preview, showBankPreview, verifyMode: checkReviewMode(), permissions,
+    reviewActor: session?.actorId, accessError: access.isError, supportBank, returnToReceipt,
     handleSelectTab
   };
 }

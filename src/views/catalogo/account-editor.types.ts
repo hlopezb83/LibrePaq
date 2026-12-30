@@ -52,55 +52,15 @@ interface AccountEditorGroupedProps {
   actions: AccountEditorActions;
 }
 
-interface AccountEditorLegacyProps {
-  dialogRef: React.RefObject<HTMLDialogElement | null>;
-  isOpen: boolean;
-  editingAccountId: string | null;
-  editingIsAffectable?: boolean;
-  isAffectable?: boolean;
-  setIsAffectable?: (val: boolean) => void;
-  isJanLocked?: boolean;
-  isPeriodLocked?: boolean;
-  activeCompany?: Company | null;
-  currentYear?: number;
-  formError: string | null;
-  parentCode: string;
-  setParentCode: (code: string) => void;
-  parentAccounts: AccountWithBalance[];
-  accounts: AccountWithBalance[];
-  code: string;
-  setCode: (code: string) => void;
-  name: string;
-  setName: (name: string) => void;
-  satGroupCode: string;
-  setSatGroupCode: (val: string) => void;
-  type: AccountType;
-  setType: (t: AccountType) => void;
-  nature: 'DEUDORA' | 'ACREEDORA';
-  setNature: (n: 'DEUDORA' | 'ACREEDORA') => void;
-  setLevel: (l: number) => void;
-  currency?: 'MXN' | 'USD';
-  setCurrency?: (c: 'MXN' | 'USD') => void;
-  initialBalanceRaw: string;
-  setInitialBalanceRaw: (val: string) => void;
-  suggestNextCodeForParent: (pCode: string) => string;
-  onClose: () => void;
-  onSave: () => void | Promise<unknown>;
-  isSaving: boolean;
-  isWriteBlocked?: boolean;
-}
+type AccountEditorLegacyProps = Pick<AccountEditorGroupedProps, 'dialogRef' | 'isOpen'>
+  & AccountEditorDraftState & AccountEditorContext & AccountEditorActions;
 
 export type AccountEditorModalProps = AccountEditorGroupedProps | AccountEditorLegacyProps;
 
 export function resolveAccountEditorProps(props: AccountEditorModalProps) {
   if ('draftState' in props) {
-    return {
-      dialogRef: props.dialogRef,
-      isOpen: props.isOpen,
-      draftState: props.draftState,
-      context: props.context,
-      actions: props.actions
-    };
+    const { dialogRef, isOpen, draftState, context, actions } = props;
+    return { dialogRef, isOpen, draftState, context, actions };
   }
   return {
     dialogRef: props.dialogRef,

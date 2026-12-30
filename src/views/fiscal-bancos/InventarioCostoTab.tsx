@@ -43,34 +43,7 @@ export function usePanelInventario({
     else toast.success(msg);
   };
 
-  const {
-    data,
-    isLoading,
-    isError,
-    error,
-    refetch,
-    method,
-    handleMethodChange,
-    initialInput,
-    setInitialInput,
-    purchasesInput,
-    setPurchasesInput,
-    finalInput,
-    setFinalInput,
-    isDirty,
-    setIsDirty,
-    confirmPoliza,
-    setConfirmPoliza,
-    purchasesFromBalance,
-    hasOverride,
-    liveCost,
-    exceedsAvailable,
-    hasAnalyticalAdjustment,
-    polizaPlan,
-    polizaError,
-    saveMutation,
-    createPolizaMutation
-  } = useInventarioCosto({
+  const inventario = useInventarioCosto({
     targetCompanyId,
     targetYear,
     targetPeriod,
@@ -79,6 +52,7 @@ export function usePanelInventario({
     isLocked,
     notify
   });
+  const { isDirty, saveMutation, createPolizaMutation } = inventario;
 
   useEffect(() => {
     if (!saveMutation.isPending) saveLock.release();
@@ -94,11 +68,7 @@ export function usePanelInventario({
   }, [isDirty, onDirtyChange]);
 
   return {
-    isLocked, lockReason, saveLock, polizaLock, periodLabel, data, isLoading, isError, error,
-    refetch, method, handleMethodChange, initialInput, setInitialInput, purchasesInput,
-    setPurchasesInput, finalInput, setFinalInput, isDirty, setIsDirty, confirmPoliza,
-    setConfirmPoliza, purchasesFromBalance, hasOverride, liveCost, exceedsAvailable,
-    hasAnalyticalAdjustment, polizaPlan, polizaError, saveMutation, createPolizaMutation
+    isLocked, lockReason, saveLock, polizaLock, periodLabel, ...inventario
   };
 }
 

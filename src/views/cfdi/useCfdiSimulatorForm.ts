@@ -15,10 +15,7 @@ export function useCfdiSimulatorForm(params: UseCfdiSimulatorFormProps) {
     setFieldErrors, setNumFactExt, setTaxId, setCounterpartyName, setConcepto, setFecha,
     resetForm
   } = datos;
-  const {
-    applyPreset, handleModeChange, handleMonedaChange, applyDofRate, handleDecimalChange,
-    handleDecimalBlur
-  } = useMonedaExtranjera(datos);
+  const acciones = useMonedaExtranjera(datos);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,13 +96,10 @@ export function useCfdiSimulatorForm(params: UseCfdiSimulatorFormProps) {
     ivaDraft !== null ? ivaDraft : ivaTrasladado > 0 ? ivaTrasladado.toFixed(2) : '';
 
   return {
-    requiresReview: pilot2027, mode, handleModeChange, numFactExt, setNumFactExt, taxId, setTaxId,
-    country, setCountry, counterpartyName, setCounterpartyName, concepto, setConcepto,
-    moneda, setMoneda, handleMonedaChange, tipoCambio, setTipoCambio, tipoCambioDisplay,
-    dofRateInfo, applyDofRate,
-    subtotal, subtotalDisplay, ivaTrasladado, ivaDisplay,
-    handleDecimalChange, handleDecimalBlur, deductiblePct, setDeductiblePct,
-    metodoPago, setMetodoPago, fecha, setFecha,
-    fieldErrors, derivedPeriod, isDirty, resetForm, applyPreset, handleSubmit
+    requiresReview: pilot2027, mode, ...acciones, numFactExt, setNumFactExt, taxId, setTaxId,
+    country, setCountry, counterpartyName, setCounterpartyName, concepto, setConcepto, moneda,
+    setMoneda, tipoCambio, setTipoCambio, tipoCambioDisplay, dofRateInfo, subtotal, subtotalDisplay,
+    ivaTrasladado, ivaDisplay, deductiblePct, setDeductiblePct, metodoPago, setMetodoPago, fecha,
+    setFecha, fieldErrors, derivedPeriod, isDirty, resetForm, handleSubmit
   };
 }

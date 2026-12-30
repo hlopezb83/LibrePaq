@@ -63,15 +63,7 @@ export function useFormularioDescargaSat({
   const todayStr = useMemo(() => getTodayLocalIso(), []);
   const isDateRangeInvalid = !fechaInicial || !fechaFinal || fechaInicial > fechaFinal;
 
-  const {
-    periodDownloadedCount,
-    latestCompleted,
-    totalDownloaded,
-    pendingRequests,
-    activePendingInPeriod,
-    existingCompletedInPeriod,
-    relevantError
-  } = summarizeSatRequestsForRange({
+  const resumen = summarizeSatRequestsForRange({
     satRequests,
     fechaInicial,
     fechaFinal,
@@ -79,6 +71,7 @@ export function useFormularioDescargaSat({
     modoEjecucion,
     dismissedErrorId
   });
+  const { activePendingInPeriod } = resumen;
 
   const downloadDisabledReason = getSatDownloadDisabledReason({
     isReadOnlyClient,
@@ -111,10 +104,8 @@ export function useFormularioDescargaSat({
     modoEjecucion, setModoEjecucion, soapDownloadMutation, hasCredentials, satRequests,
     isDemoCompany, onVerifyPending, isVerifyingPending, currentYear, currentPeriod,
     pendingCfdisCount, batchGroupingMode, onBatchAutoPoliza, isBatchAutoPolizaPending,
-    isPeriodLocked, isReadOnlyClient, isRegimen605, setDismissedErrorId, todayStr, isDateRangeInvalid,
-    periodDownloadedCount, latestCompleted, totalDownloaded, pendingRequests,
-    activePendingInPeriod, existingCompletedInPeriod, relevantError, downloadDisabledReason,
-    downloadIcon, downloadLabel
+    isPeriodLocked, isReadOnlyClient, isRegimen605, setDismissedErrorId, todayStr,
+    isDateRangeInvalid, ...resumen, downloadDisabledReason, downloadIcon, downloadLabel
   };
 }
 

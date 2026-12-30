@@ -27,15 +27,10 @@ export function useComprobanteExtranjero({
 }: CfdiSimulatorModalProps) {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const {
-    mode, handleModeChange, numFactExt, setNumFactExt, taxId, setTaxId,
-    country, setCountry, counterpartyName, setCounterpartyName, concepto, setConcepto,
-    moneda, handleMonedaChange, tipoCambio, tipoCambioDisplay,
-    dofRateInfo, applyDofRate,
-    subtotal, subtotalDisplay, ivaTrasladado, ivaDisplay,
-    handleDecimalChange, handleDecimalBlur, deductiblePct, setDeductiblePct,
-    metodoPago, setMetodoPago, fecha, setFecha,
-    fieldErrors, derivedPeriod, isDirty, resetForm, applyPreset, handleSubmit
+    subtotal, ivaTrasladado, resetForm, setMoneda: _setMoneda, setTipoCambio: _setTipoCambio,
+    requiresReview: _requiresReview, ...simulacion
   } = useCfdiSimulatorForm({ requiresReview, activeCompanyId, currentYear, currentPeriod, isOpen, onSubmit });
+  const { mode, moneda, tipoCambio, isDirty } = simulacion;
 
   useEffect(() => {
     if (!isOpen) {
@@ -59,14 +54,9 @@ export function useComprobanteExtranjero({
   const totalMxn = totalOrig * (effectiveTc > 0 ? effectiveTc : 0);
 
   return {
-    requiresReview, dialogRef, isOpen, isPending, confirmDiscard, setConfirmDiscard, mode, handleModeChange,
-    numFactExt, setNumFactExt, taxId, setTaxId, country, setCountry, counterpartyName,
-    setCounterpartyName, concepto, setConcepto, moneda, handleMonedaChange, tipoCambio,
-    tipoCambioDisplay, dofRateInfo, applyDofRate, subtotalDisplay, ivaDisplay,
-    handleDecimalChange, handleDecimalBlur, deductiblePct, setDeductiblePct, metodoPago,
-    setMetodoPago, fecha, setFecha, fieldErrors, derivedPeriod, isDirty, applyPreset,
-    handleSubmit, forceClose, handleRequestClose, isForeign, showDemoPresets,
-    activePeriodLabel, effectiveTc, totalOrig, totalMxn
+    requiresReview, dialogRef, isOpen, isPending, confirmDiscard, setConfirmDiscard, ...simulacion,
+    forceClose, handleRequestClose, isForeign, showDemoPresets, activePeriodLabel, effectiveTc,
+    totalOrig, totalMxn
   };
 }
 

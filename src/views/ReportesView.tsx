@@ -17,34 +17,9 @@ export function useVistaReportes() {
   const { activeCompanyId } = useCompany();
   const { openLedger, openDeliverables } = useUIModal();
   const {
-    activeTab,
-    isReadOnlyClient,
-    setActiveTab,
-    isDossierRequested,
-    consumeDossierParam,
-    satXmlType,
-    setSatXmlType,
-    anexo24Options,
-    setAnexo24Options,
-    data,
-    prevReports,
-    isLoadingPrevReports,
-    isLoading,
-    isError,
-    error,
-    refetch,
-    isPeriodLocked,
-    satXmlData,
-    isLoadingXml,
-    isErrorXml,
-    xmlError,
-    refetchXml,
-    cancelledCfdisWithPoliza,
-    setBalanzaExportOptions,
-    setResultadosExportContext,
-    handleDownloadXml,
-    handleExportBalanzaCsv
+    isDossierRequested, consumeDossierParam, setResultadosExportContext, ...reportes
   } = useReportesManager();
+  const { activeTab, isReadOnlyClient, setActiveTab } = reportes;
 
   const hasAutoOpenedDossierRef = useRef(false);
   useEffect(() => {
@@ -113,11 +88,7 @@ export function useVistaReportes() {
       : 'DOSSIER';
 
   return {
-    openLedger, openDeliverables, activeTab, isReadOnlyClient, setActiveTab, satXmlType,
-    setSatXmlType, anexo24Options, setAnexo24Options, data, prevReports, isLoadingPrevReports,
-    isLoading, isError, error, refetch, isPeriodLocked, satXmlData, isLoadingXml, isErrorXml,
-    xmlError, refetchXml, cancelledCfdisWithPoliza, setBalanzaExportOptions,
-    handleDownloadXml, handleExportBalanzaCsv, setIsAnualDirty, pendingTab, setPendingTab,
+    openLedger, openDeliverables, ...reportes, setIsAnualDirty, pendingTab, setPendingTab,
     resultadosViewMode, safeActiveTab, handleTabChange, handleResultadosExportContextChange,
     deliverableTabForActive
   };

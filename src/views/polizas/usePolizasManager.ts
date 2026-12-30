@@ -83,10 +83,7 @@ export function usePolizasManager() {
     return () => dialog.removeEventListener('close', handleDialogClose);
   }, []);
 
-  const {
-    savePolizaMutation, deletePolizaMutation, closeYearMutation,
-    createPedimentoMutation, reversePolizaMutation, savePolizaTemplateMutation, reviewStatusMutation
-  } = usePolizasMutations({
+  const { savePolizaTemplateMutation, ...mutaciones } = usePolizasMutations({
     activeCompanyId, currentYear, currentPeriod, isPeriodLocked, isPeriod13Locked,
     isReadOnlyClient, periodScope, periodLocksMap, polizas, editingPolizaId, editingPolizaPeriodo, tipo, fecha, concepto,
     cfdiUuid, cfdiUuids, movements, accounts, dialogRef,
@@ -168,8 +165,7 @@ export function usePolizasManager() {
     editorSessionId, initialSnapshot, handleUseActivePeriodDate,
     tipo, setTipo, fecha, setFecha, concepto, setConcepto,
     cfdiUuid, cfdiUuids, setCfdiUuids, pendingCfdiOverwriteUuid, setPendingCfdiOverwriteUuid, formError, setFormError,
-    predictedNextFolio, isDateDifferentPeriod, savePolizaMutation, deletePolizaMutation,
-    closeYearMutation, createPedimentoMutation, reversePolizaMutation, reviewStatusMutation,
+    predictedNextFolio, isDateDifferentPeriod, ...mutaciones,
     isPedimentoModalOpen, setIsPedimentoModalOpen, isTemplatesModalOpen, setIsTemplatesModalOpen,
     isImportModalOpen, setIsImportModalOpen, isAsambleaModalOpen, setIsAsambleaModalOpen,
     ...editorActions, handleSaveAsTemplate, isSavingTemplate: savePolizaTemplateMutation.isPending,

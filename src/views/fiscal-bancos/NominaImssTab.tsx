@@ -93,10 +93,7 @@ export function usePanelNomina({
     setConfirmPoliza(false);
   }, [activeCompanyId, effectiveYear, effectivePeriod]);
   const {
-    stateCode, handleStateChange, isnRateInput, setIsnRateInput,
-    baseInput, setBaseInput, imssInput, setImssInput,
-    rcvInput, setRcvInput, infonavitInput, setInfonavitInput,
-    isDirty, isIsnRateValid, saveSettingsSilently, saveSettingsMutation: rawSaveSettingsMutation
+    saveSettingsSilently, saveSettingsMutation: rawSaveSettingsMutation, ...ajustes
   } = useNominaPayrollSettings({
     companyId: activeCompanyId,
     year: effectiveYear,
@@ -105,6 +102,9 @@ export function usePanelNomina({
     isLocked,
     onNotify: notify
   });
+  const {
+    stateCode, isnRateInput, baseInput, imssInput, rcvInput, infonavitInput, isDirty, isIsnRateValid
+  } = ajustes;
   const saveSettingsMutation = useMemo(
     () => wrapMutationWithLock(rawSaveSettingsMutation, settingsLock),
     [rawSaveSettingsMutation, settingsLock]
@@ -177,13 +177,10 @@ export function usePanelNomina({
   });
 
   return {
-    activeCompanyId, isLocked, lockReason, effectiveYear, effectivePeriod, loadingCfdis,
-    isErrCfdis, refetchCfdis, loadingRep, isErrRep, refetchRep, existingSuaPoliza,
-    isrAccountId, extendedAmarre, summary, confirmPoliza, setConfirmPoliza, stateCode,
-    handleStateChange, isnRateInput, setIsnRateInput, baseInput, setBaseInput, imssInput,
-    setImssInput, rcvInput, setRcvInput, infonavitInput, setInfonavitInput, isDirty,
-    isIsnRateValid, saveSettingsMutation, resolvedBase, selectedState, provision,
-    provisionError, polizaDate, createPolizaMutation
+    activeCompanyId, isLocked, lockReason, effectiveYear, effectivePeriod, loadingCfdis, isErrCfdis,
+    refetchCfdis, loadingRep, isErrRep, refetchRep, existingSuaPoliza, isrAccountId, extendedAmarre,
+    summary, confirmPoliza, setConfirmPoliza, ...ajustes, saveSettingsMutation, resolvedBase,
+    selectedState, provision, provisionError, polizaDate, createPolizaMutation
   };
 }
 

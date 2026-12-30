@@ -30,11 +30,13 @@ export function useNavegacion({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
 
   const {
-    wizardDialogRef, switcherDialogRef, cmdDialogRef, cmdInputRef, shortcutsDialogRef, authDialogRef,
-    cmdQuery, setCmdQuery, globalLedgerAccountId, openLedger, closeLedger, isCommandPaletteOpen,
-    openCompanySwitcherModal, openShortcutsModal, openNewCompanyModal, openAuthModal,
-    closeAllModals, openCommandPaletteModal, closeShortcutsModal, closeCommandPaletteModal, closeCompanySwitcherModal
+    isCommandPaletteOpen, closeShortcutsModal, closeCommandPaletteModal, closeCompanySwitcherModal,
+    ...accesos
   } = useAccesosGlobales(currentPath);
+  const {
+    switcherDialogRef, cmdDialogRef, shortcutsDialogRef, openCompanySwitcherModal,
+    openShortcutsModal, closeAllModals, openCommandPaletteModal
+  } = accesos;
   const reopenDialogRef = useRef<HTMLDialogElement>(null);
   const [isReopenConfirmOpen, setIsReopenConfirmOpen] = useState(false);
 
@@ -64,7 +66,7 @@ export function useNavegacion({ children }: { children: React.ReactNode }) {
 
 
   const isPublicPage = ['/landing', '/privacy', '/terms', '/reset-password'].includes(currentPath) || (!user && currentPath === '/');
-  const { accounts, polizas, periodLock, pendingCfdisCount, unreconciledBankLinesCount, preLockCheck, togglePeriodLockMutation, togglePeriodLock } = useAppShellData({
+  const resumen = useAppShellData({
     activeCompanyId, activeYear, activePeriod, isPublicPage, hasOpenedCmd: isCommandPaletteOpen, toast
   });
   const hasPlatformRole = hasAdminAccess || checkIsSuperAdmin(user);
@@ -146,18 +148,12 @@ export function useNavegacion({ children }: { children: React.ReactNode }) {
 
   return {
     children, workspace, renameWorkspace, companies, activeCompany, activeCompanyId,
-    setActiveCompanyId, updatePeriod, companiesLoading, isReadOnlySupportMode,
-    isReadOnlyClient, effectiveCompanyRole, currentPath, wizardDialogRef, switcherDialogRef,
-    cmdDialogRef, cmdInputRef, shortcutsDialogRef, authDialogRef, reopenDialogRef,
-    isReopenConfirmOpen, setIsReopenConfirmOpen, user, supportSession, toast,
-    lastSwitchedCompany, setLastSwitchedCompany, mobileMenuOpen, setMobileMenuOpen,
-    isSigningOut, sidebarCollapsed, setSidebarCollapsed, cmdQuery, setCmdQuery,
-    globalLedgerAccountId, openLedger, closeLedger, closeAllModals, currentTheme,
-    openCompanySwitcherModal, openShortcutsModal, openNewCompanyModal, openAuthModal,
-    openCommandPaletteModal, isPublicPage, accounts, polizas, periodLock, pendingCfdisCount,
-    unreconciledBankLinesCount, preLockCheck, togglePeriodLockMutation, togglePeriodLock, isOwner, navItems,
-    isWorkspaceEmpty, canTogglePeriodLock, isExitingSupport, handleExitSupportMode,
-    navigateTarget, stepPeriod, handleSignOut
+    setActiveCompanyId, updatePeriod, companiesLoading, isReadOnlySupportMode, isReadOnlyClient,
+    effectiveCompanyRole, currentPath, ...accesos, reopenDialogRef, isReopenConfirmOpen,
+    setIsReopenConfirmOpen, user, supportSession, toast, lastSwitchedCompany, setLastSwitchedCompany,
+    mobileMenuOpen, setMobileMenuOpen, isSigningOut, sidebarCollapsed, setSidebarCollapsed,
+    currentTheme, isPublicPage, ...resumen, isOwner, navItems, isWorkspaceEmpty, canTogglePeriodLock,
+    isExitingSupport, handleExitSupportMode, navigateTarget, stepPeriod, handleSignOut
   };
 }
 
