@@ -11,7 +11,7 @@ const positive = (v: unknown): v is number =>
 const bank = "/fiscal-bancos?tab=CONCILIACION";
 const inbox = "/integraciones/librecarga";
 
-function journalUrl(base: string, row: Data, company?: unknown) {
+export function journalUrl(base: string, row: Data, company?: unknown) {
   if (!id(row.journalId)) return {};
   const url = new URL("/polizas", base);
   url.searchParams.set("polizaId", row.journalId);
@@ -23,7 +23,7 @@ function journalUrl(base: string, row: Data, company?: unknown) {
   return { url: url.href };
 }
 
-function vaultUrl(base: string, company: unknown, row: Data) {
+export function vaultUrl(base: string, company: unknown, row: Data) {
   if (!id(company) || !guid(row.uuid)) return {};
   const url = new URL("/add", base);
   url.searchParams.set("companyId", company);
@@ -46,7 +46,7 @@ function verified(row: Data) {
   return source + " · " + when;
 }
 
-function bankLine(base: string, company: unknown, statement: Data, row: Data) {
+export function bankLine(base: string, company: unknown, statement: Data, row: Data) {
   const { accountId: account, statementId: id_, version, bankId: originBank } =
     statement;
   const { lineId: line, movementId: movement, date } = row;

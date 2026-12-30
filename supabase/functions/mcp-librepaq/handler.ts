@@ -1,4 +1,7 @@
+import { failure, safeError } from "./errors.ts";
 import { listTools, toolCall, withLinks } from "./tools.ts";
+import { isInvestigation } from "./investigation.ts";
+import { project } from "./read.ts";
 import type { OAuthAccess } from "./oauth.ts";
 
 type Data = Record<string, unknown>;
@@ -14,7 +17,7 @@ type OAuthSession = OAuthAccess & {
 const modern = "2026-07-28";
 const legacy = "2025-11-25";
 const versions = [modern, legacy, "2025-06-18", "2025-03-26"];
-const serverInfo = { name: "librepaq", version: "1.1.0" };
+const serverInfo = { name: "librepaq", version: "1.2.0" };
 const capabilities = { tools: {} };
 const MAX_BYTES = 16_384;
 
@@ -98,39 +101,13 @@ async function hash(token: string) {
   ).join("");
 }
 
-function safeError(code?: string, pagedBankReading = false) {
-  switch (code) {
-    case "MCP_REVIEW":
-      return "Hay antecedentes o una solicitud pendiente. Revisa el registro en LibrePaq antes de preparar otra propuesta.";
-    case "MCP_NARROW":
-      return "El expediente es demasiado amplio. Consulta por UUID o por póliza.";
-    case "MCP_PERIOD":
-      return "El periodo está cerrado.";
-    case "MCP_LINE":
-      return "La partida bancaria cambió o ya está conciliada.";
-    case "MCP_CURRENCY":
-      return "La moneda de la partida contable es incompatible con la del estado bancario. Revisa la cuenta de origen.";
-    case "MCP_ACCOUNT":
-      return "Comprueba la cuenta bancaria y el código de la contracuenta.";
-    case "MCP_EVIDENCE":
-      return "Comprueba el estado verificado y el PDF en LibrePaq.";
-    case "MCP_VERSION":
-      return pagedBankReading
-        ? "La página quedó obsoleta. Vuelve a consultar la cobertura bancaria para identificar la versión vigente. Solicita la primera página de esa versión sin cursor."
-        : "La versión cambió o venció. Actualiza el estado o recupera la solicitud original.";
-    case "MCP_LIMIT":
-      return "Alcanzaste el límite de solicitudes pendientes. Revisa las existentes.";
-    default:
-      return "No se completó la solicitud. Verifica el acceso y los datos en LibrePaq.";
-  }
-}
-
 /** HTTP sin sesiones ni SSE. El Bearer sólo sirve para este recurso. */
 export async function mcp(
   req: Request,
   invoke: Invoke,
   base = "https://librepaq.com",
   oauth?: OAuthSession,
+  accounting = true,
 ) {
   const origin = req.headers.get("Origin");
   if (origin !== null && origin !== base) {
@@ -248,7 +225,7 @@ export async function mcp(
     case "ping":
       return result({});
     case "tools/list": {
-      const tools = listTools(write);
+      const tools = listTools(write, accounting);
       return result({ tools: oauth?.tools(tools) ?? tools });
     }
     case "tools/call": {
@@ -264,11 +241,19 @@ export async function mcp(
           content: [{ type: "text", text: JSON.stringify(profile) }],
         });
       }
-      const call = toolCall(params.name, params.arguments, write);
+      const call = toolCall(params.name, params.arguments, write, accounting);
       if (!call) {
         return fail(-32602, "Herramienta o argumentos no permitidos", 200);
       }
       const response = await invoke(digest, call.action, call.data);
+      const investigation = isInvestigation(call.action);
+      if (investigation && !response.error && response.data && !response.data.error) {
+        try {
+          response.data = await project(call.action, call.data, response.data, base);
+        } catch (e) {
+          response.error = e instanceof Error ? e.message : "MCP_EVIDENCE";
+        }
+      }
       const code = response.error ?? response.data?.error;
       if (code || !response.data) {
         const pagedBankReading = call.action === "conciliacion_libro" &&
@@ -284,6 +269,7 @@ export async function mcp(
             text: safeError(
               typeof code === "string" ? code : undefined,
               pagedBankReading,
+              investigation,
             ),
           }],
         });
@@ -298,7 +284,7 @@ export async function mcp(
           ...reportRows([data], ["referencia", "vence"])[0],
           uuids: call.data.uuids,
         }
-        : withLinks(data, base);
+        : investigation ? data : withLinks(data, base);
       return result({
         structuredContent: output,
         content: [{ type: "text", text: JSON.stringify(output) }],
@@ -307,35 +293,4 @@ export async function mcp(
     default:
       return fail(-32601, "Método no admitido", 200);
   }
-}
-
-function failure(code: unknown) {
-  const known = [
-    "MCP_INPUT",
-    "MCP_PERIOD",
-    "MCP_LINE",
-    "MCP_CURRENCY",
-    "MCP_ACCOUNT",
-    "MCP_EVIDENCE",
-    "MCP_VERSION",
-    "MCP_LIMIT",
-    "MCP_ACCESS",
-    "MCP_OAUTH_ACCESS",
-    "MCP_NARROW",
-    "MCP_REVIEW",
-  ];
-  const error = typeof code === "string" && known.includes(code)
-    ? code
-    : "MCP_ERROR";
-  return {
-    error,
-    retryable: error === "MCP_LIMIT",
-    nextAction: error === "MCP_VERSION"
-      ? "refresh"
-      : error === "MCP_LIMIT"
-      ? "wait"
-      : error === "MCP_NARROW"
-      ? "narrow"
-      : "review_in_erp",
-  };
 }

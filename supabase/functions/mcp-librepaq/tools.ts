@@ -7,6 +7,7 @@ import {
   valid,
   year,
 } from "./schema.ts";
+import { investigations, isInvestigation, paging, validWindow } from "./investigation.ts";
 export { withLinks } from "./links.ts";
 
 const rebuildStatement = {
@@ -34,6 +35,7 @@ const concept = {
   pattern: "^[^\\u0000-\\u001f\\u007f]{1,240}$",
 } as const;
 const tools = [
+  ...investigations,
   {
     name: "lp_autorizar_reps_librecarga",
     description:
@@ -215,7 +217,7 @@ const tools = [
     description:
       "Consulta hasta 100 contracuentas afectables en MXN, por inicio del código del catálogo. Incluye su agrupadora parentCode y código SAT satGroupCode.",
     schema: schema(
-      { prefix: { type: "string", pattern: "^[0-9.-]{0,32}$" } },
+      { ...paging, prefix: { type: "string", pattern: "^[0-9.-]{0,32}$" } },
       [],
     ),
     action: "consultar_cuentas",
@@ -254,7 +256,7 @@ const tools = [
     description:
       "Busca partidas originales aprobadas y soportes vigentes del expediente para el libro reconstruido y la versión del estado seleccionados. Los candidatos requieren cotejo.",
     schema: schema(
-      { ...rebuildStatement, fromMonth: month, toMonth: month },
+      { ...rebuildStatement, ...paging, fromMonth: month, toMonth: month },
       rebuildRequired,
     ),
     action: "candidatos_reconstruccion",
@@ -295,8 +297,8 @@ const writes = new Set([
   "preparar_cruce_reconstruido",
 ]);
 
-export function listTools(write: boolean) {
-  return tools.filter((t) => write || !writes.has(t.action)).map(
+export function listTools(write: boolean, accounting = true) {
+  return tools.filter((t) => (accounting || !isInvestigation(t.action)) && (write || !writes.has(t.action))).map(
     (t) => ({
       name: t.name,
       description: t.description,
@@ -310,13 +312,14 @@ export function listTools(write: boolean) {
     }),
   );
 }
-export function toolCall(name: unknown, args: unknown, write: boolean) {
+export function toolCall(name: unknown, args: unknown, write: boolean, accounting = true) {
   const tool = tools.find((t) =>
-    t.name === name && (write || !writes.has(t.action))
+    t.name === name && (accounting || !isInvestigation(t.action)) && (write || !writes.has(t.action))
   );
   if (!tool) return null;
   const data = args ?? {};
   if (!valid(data, tool.schema)) return null;
+  if (isInvestigation(tool.action) && !validWindow(data)) return null;
   if (tool.action === "autorizar_reps_librecarga") {
     if (!Array.isArray(data.uuids)) return null;
     const uuids = data.uuids.map((id: string) => id.toUpperCase());
