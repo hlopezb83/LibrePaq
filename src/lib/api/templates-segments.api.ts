@@ -1,10 +1,5 @@
-import type {
-  BusinessSegment,
-  FinancialStatementsResponse,
-  PolizaTemplate,
-  PolizaTemplateMovement,
-  PolizaType
-} from '../../shared/types';
+import type { PolizaTemplateInput, BusinessSegmentInput } from '../../shared/types/segments-templates.types';
+import type { BusinessSegment, FinancialStatementsResponse, PolizaTemplate } from '../../shared/types';
 import { fetchWithTimeout, getAuthHeaders, handleResponse } from './api-helpers';
 
 const jsonHeaders = () => ({ 'Content-Type': 'application/json', ...getAuthHeaders() });
@@ -17,13 +12,7 @@ export const templatesSegmentsApi = {
     }).then((r) => handleResponse<PolizaTemplate[]>(r));
   },
 
-  createPolizaTemplate: (payload: {
-    companyId: string;
-    name: string;
-    tipo: PolizaType;
-    conceptoDefault: string;
-    movementsJson: PolizaTemplateMovement[];
-  }): Promise<PolizaTemplate> =>
+  createPolizaTemplate: (payload: PolizaTemplateInput): Promise<PolizaTemplate> =>
     fetchWithTimeout('/api/poliza-templates', {
       method: 'POST',
       headers: jsonHeaders(),
@@ -32,13 +21,7 @@ export const templatesSegmentsApi = {
 
   updatePolizaTemplate: (
     id: string,
-    payload: {
-      companyId: string;
-      name: string;
-      tipo: PolizaType;
-      conceptoDefault: string;
-      movementsJson: PolizaTemplateMovement[];
-    }
+    payload: PolizaTemplateInput
   ): Promise<PolizaTemplate> =>
     fetchWithTimeout(`/api/poliza-templates/${encodeURIComponent(id)}`, {
       method: 'PUT',
@@ -59,13 +42,7 @@ export const templatesSegmentsApi = {
     }).then((r) => handleResponse<BusinessSegment[]>(r));
   },
 
-  createBusinessSegment: (payload: {
-    companyId: string;
-    code: string;
-    name: string;
-    parentId?: string | null;
-    isActive?: boolean;
-  }): Promise<BusinessSegment> =>
+  createBusinessSegment: (payload: BusinessSegmentInput): Promise<BusinessSegment> =>
     fetchWithTimeout('/api/business-segments', {
       method: 'POST',
       headers: jsonHeaders(),
@@ -74,13 +51,7 @@ export const templatesSegmentsApi = {
 
   updateBusinessSegment: (
     id: string,
-    payload: {
-      companyId: string;
-      code: string;
-      name: string;
-      parentId?: string | null;
-      isActive?: boolean;
-    }
+    payload: BusinessSegmentInput
   ): Promise<BusinessSegment> =>
     fetchWithTimeout(`/api/business-segments/${encodeURIComponent(id)}`, {
       method: 'PUT',

@@ -1,7 +1,8 @@
+import type { RetireFixedAssetInput } from '../../shared/types/period-assets.types';
 import { assertAssetDates } from '../../shared/asset-dates';
 import { db, mapFixedAssetRow, type FixedAssetDbRow } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
-import { buildFixedAssetDisposalPolizaPlan, type BajaIvaRatePct } from '../../shared/engine/fixed-assets.engine';
+import { buildFixedAssetDisposalPolizaPlan } from '../../shared/engine/fixed-assets.engine';
 import { parseCalendarDate } from '../../shared/date-utils';
 import type { FixedAssetsResponse, Poliza } from '../../shared/types';
 import { getAccounts } from './accounts.repo';
@@ -13,7 +14,7 @@ import { getFixedAssetsResponse } from './fixed-assets-queries';
 
 export function retireFixedAssetRecord(
   assetId: string,
-  input: { fechaBaja: string; precioVenta: number; generatePoliza?: boolean; cuentaCobroCode?: string; ivaRatePct?: BajaIvaRatePct }
+  input: RetireFixedAssetInput
 ): { assets: FixedAssetsResponse; poliza: Poliza | null } | null {
   const row = db.query('SELECT * FROM fixed_assets WHERE id = ?').get(assetId) as FixedAssetDbRow | null;
   if (!row) return null;

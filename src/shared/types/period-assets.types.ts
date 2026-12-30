@@ -1,3 +1,4 @@
+import type { BajaIvaRatePct } from '../engine/fixed-assets.engine';
 import type { VehicleCapType } from './fiscal-annual.types';
 
 export type FixedAssetCategory =
@@ -51,3 +52,45 @@ export interface FixedAssetsResponse {
     totalValorNetoEnLibros: number;
   };
 }
+
+export type CreateFixedAssetInput = {
+  companyId: string;
+  codigo: string;
+  nombre: string;
+  categoria: FixedAssetCategory;
+  fechaAdquisicion: string;
+  cfdiUuid?: string | null;
+  montoOriginalInversion: number;
+  tasaAnualPct: number;
+  mesesDepreciadosPrevios?: number;
+  inpcAdquisicion?: number;
+  inpcMedioPeriodo?: number;
+  cuentaActivoCode?: string;
+  cuentaDepAcumCode?: string;
+  cuentaGastoDepCode?: string;
+  vehicleCapType?: VehicleCapType | null;
+};
+
+export type UpdateFixedAssetPayload = {
+  codigo?: string;
+  nombre?: string;
+  categoria?: FixedAssetCategory;
+  fechaAdquisicion?: string;
+  montoOriginalInversion?: number;
+  tasaAnualPct?: number;
+  mesesDepreciadosPrevios?: number;
+  inpcAdquisicion?: number;
+  inpcMedioPeriodo?: number;
+  estatus?: FixedAssetRecord['estatus'];
+  vehicleCapType?: VehicleCapType | null;
+};
+
+export type FixedAssetChanges = UpdateFixedAssetPayload & Pick<FixedAssetRecord, 'fechaBaja' | 'precioVenta' | 'bajaPolizaId'>;
+
+export type RetireFixedAssetInput = {
+  fechaBaja: string;
+  precioVenta: number;
+  generatePoliza?: boolean;
+  cuentaCobroCode?: string;
+  ivaRatePct?: BajaIvaRatePct;
+};

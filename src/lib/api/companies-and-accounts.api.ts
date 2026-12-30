@@ -1,3 +1,4 @@
+import type { UpdateAccountPayload, CreateAccountPayload } from '../data-client-payloads.types';
 import type {
   AccountLedgerResponse,
   AccountWithBalance,
@@ -74,19 +75,7 @@ export const companiesAndAccountsApi = {
       )}${periodTo ? `&periodTo=${encodeURIComponent(periodTo)}` : ''}`
     ).then((r) => handleResponse<AccountLedgerResponse>(r)),
 
-  createAccount: (payload: {
-    companyId: string;
-    code: string;
-    name: string;
-    parentCode: string | null;
-    type: string;
-    nature: string;
-    level: number;
-    isAffectable: boolean;
-    satGroupCode: string;
-    currency?: 'MXN' | 'USD';
-    initialBalance: number;
-  }) =>
+  createAccount: (payload: CreateAccountPayload) =>
     fetchWithTimeout('/api/accounts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
@@ -95,14 +84,7 @@ export const companiesAndAccountsApi = {
 
   updateAccount: (
     accountId: string,
-    payload: {
-      name: string;
-      satGroupCode: string;
-      type: string;
-      nature: string;
-      currency?: 'MXN' | 'USD';
-      initialBalance: number;
-    }
+    payload: UpdateAccountPayload
   ) =>
     fetchWithTimeout(`/api/accounts/${encodeURIComponent(accountId)}`, {
       method: 'PUT',

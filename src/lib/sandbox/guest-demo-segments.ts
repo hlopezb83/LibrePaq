@@ -1,3 +1,4 @@
+import type { BusinessSegmentInput } from '../../shared/types/segments-templates.types';
 import { buildRelatedCfdiOverridesFromRows, type RelatedCfdiDbRowLike } from '../../shared/engine/auto-poliza-related';
 import type { AutoPolizaOverrides } from '../../shared/engine/auto-poliza-types';
 import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
@@ -41,13 +42,7 @@ export function listDemoBusinessSegments(companyId: string): BusinessSegment[] {
     .sort((a, b) => a.code.localeCompare(b.code));
 }
 
-export function createDemoBusinessSegment(payload: {
-  companyId: string;
-  code: string;
-  name: string;
-  parentId?: string | null;
-  isActive?: boolean;
-}): BusinessSegment {
+export function createDemoBusinessSegment(payload: BusinessSegmentInput): BusinessSegment {
   const s = getGuestDemoState();
   const cleanCode = payload.code.trim().toUpperCase();
   const cleanName = payload.name.trim();
@@ -73,7 +68,7 @@ export function createDemoBusinessSegment(payload: {
 
 export function updateDemoBusinessSegment(
   id: string,
-  payload: { companyId: string; code: string; name: string; parentId?: string | null; isActive?: boolean }
+  payload: BusinessSegmentInput
 ): BusinessSegment {
   const s = getGuestDemoState();
   const seg = s.businessSegments.find((item) => item.id === id && item.companyId === payload.companyId);

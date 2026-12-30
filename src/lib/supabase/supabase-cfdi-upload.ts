@@ -1,6 +1,6 @@
+import type { UploadCfdiPayload } from '../data-client-documentos.types';
 import { supabase, getRequiredSupabase } from '../supabase';
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
-import type { ForeignNoCfdiPayload } from '../../shared/cfdi-xml-foreign';
 import { getTodayLocalIso } from '../../shared/date-utils';
 import { isCfdiBelongingToCompany } from '../../shared/xml-utils';
 import type { CfdiDocument } from '../../shared/types';
@@ -24,14 +24,7 @@ export async function readCompanyForCfdi(companyId: string, requireRfc: boolean)
 
 export const cfdiUpload = {
   async uploadCfdi(
-    payload:
-      | {
-          companyId: string; xmlRaw?: string; tipoComprobante?: 'I' | 'E' | 'P' | 'N'; direction?: 'EMITIDO' | 'RECIBIDO';
-          counterpartyRfc?: string; counterpartyName?: string; conceptoPrincipal?: string; subtotal?: number;
-          isrRetenido?: number; ivaRetenido?: number; metodoPago?: 'PUE' | 'PPD'; uuidRelacionado?: string | null;
-          fecha?: string; isForeignNoCfdi?: false;
-        }
-      | ForeignNoCfdiPayload
+    payload: UploadCfdiPayload
   ): Promise<CfdiDocument> {
     if (!supabase) throw new Error('Supabase no disponible');
     const xmlString = 'xmlRaw' in payload ? payload.xmlRaw || '' : '';

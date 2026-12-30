@@ -1,3 +1,4 @@
+import type { VerifyPendingSatResult } from '../../shared/types/sat-fiel.types';
 import type {
   FielCredentialStatus,
   SatBatchVerifyResult,
@@ -63,16 +64,7 @@ export const satFielApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ companyId })
     }).then((r) =>
-      handleResponse<{
-        ok: boolean;
-        updatedCount: number;
-        downloadedCount: number;
-        rejectedCount?: number;
-        partialCount?: number;
-        pendingCount?: number;
-        message: string;
-        details?: string;
-      }>(r)
+      handleResponse<VerifyPendingSatResult>(r)
     ),
 
   verifyCfdisSatBatch: (companyId: string, cfdiIds: string[]) =>

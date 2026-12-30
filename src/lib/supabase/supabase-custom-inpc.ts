@@ -1,3 +1,4 @@
+import type { CustomInpcInput } from '../../shared/types/fiscal-annual.types';
 import { fiscalLocalOpsApi } from '../api/fiscal-local-ops.api';
 import { guestDemoFiscalAssets } from '../sandbox/guest-demo-fiscal-assets';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
@@ -35,13 +36,7 @@ const rawCustomInpcClient = {
     return fiscalLocalOpsApi.listCustomInpcEntries(companyId);
   },
 
-  async upsertCustomInpcEntry(payload: {
-    companyId: string;
-    year: number;
-    month: number;
-    inpcValue: number;
-    source?: string;
-  }): Promise<CustomInpcEntry> {
+  async upsertCustomInpcEntry(payload: CustomInpcInput): Promise<CustomInpcEntry> {
     if (isGuestDemoMode()) {
       return guestDemoFiscalAssets.upsertCustomInpcEntry(payload);
     }
@@ -110,13 +105,7 @@ export const customInpcClient: typeof rawCustomInpcClient = createReadOnlyGuarde
 export const listCustomInpcEntries = (companyId: string) =>
   customInpcClient.listCustomInpcEntries(companyId);
 
-export const upsertCustomInpcEntry = (payload: {
-  companyId: string;
-  year: number;
-  month: number;
-  inpcValue: number;
-  source?: string;
-}) => customInpcClient.upsertCustomInpcEntry(payload);
+export const upsertCustomInpcEntry = (payload: CustomInpcInput) => customInpcClient.upsertCustomInpcEntry(payload);
 
 export const deleteCustomInpcEntry = (companyId: string, year: number, month: number) =>
   customInpcClient.deleteCustomInpcEntry(companyId, year, month);

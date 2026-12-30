@@ -1,21 +1,10 @@
+import type { BatchImportAccountRowPayload } from '../data-client-payloads.types';
 import { readRows, readRowId } from './validated-rows';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeParentCode } from '../../shared/catalogs/account-classification';
 import { chunkArray, fetchAllRows } from './supabase-pagination';
 
-export type BatchImportAccountRow = {
-  id?: string;
-  code: string;
-  name: string;
-  parentCode?: string | null;
-  type?: string;
-  nature?: string;
-  level?: number;
-  satGroupCode?: string;
-  isAffectable?: boolean;
-  currency?: 'MXN' | 'USD';
-  initialBalance?: number;
-};
+export type BatchImportAccountRow = BatchImportAccountRowPayload;
 
 export async function loadImportAccountContext(client: SupabaseClient, companyId: string, rows: BatchImportAccountRow[]) {
   const [existingRows, compRes] = await Promise.all([

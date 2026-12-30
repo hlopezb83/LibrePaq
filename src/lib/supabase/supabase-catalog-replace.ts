@@ -1,3 +1,4 @@
+import type { BatchImportAccountRowPayload } from '../data-client-payloads.types';
 import { periods } from './query-contracts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeAccountInitialBalance } from '../../shared/accounting-engine';
@@ -10,19 +11,7 @@ import {
 import { MESES_SAT, SAFETY_BOUNDS } from '../../shared/sat-constants';
 import type { AccountNature, AccountType } from '../../shared/types';
 
-export interface ReplaceCatalogRowInput {
-  id?: string;
-  code: string;
-  name: string;
-  parentCode?: string | null;
-  type?: string;
-  nature?: string;
-  level?: number;
-  satGroupCode?: string;
-  isAffectable?: boolean;
-  currency?: 'MXN' | 'USD';
-  initialBalance?: number;
-}
+export type ReplaceCatalogRowInput = BatchImportAccountRowPayload;
 
 export async function checkCatalogReplaceEligibilityInSupabase(
   client: SupabaseClient,

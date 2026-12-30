@@ -34,3 +34,7 @@ export interface PolizaTemplate {
   createdAt?: string;
   updatedAt?: string;
 }
+
+export type PolizaTemplateInput = Pick<PolizaTemplate, 'companyId' | 'name' | 'tipo' | 'conceptoDefault' | 'movementsJson'>;
+
+export type BusinessSegmentInput = Pick<BusinessSegment, 'companyId' | 'code' | 'name' | 'parentId'> & { isActive?: boolean };

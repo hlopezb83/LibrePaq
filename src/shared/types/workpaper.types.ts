@@ -128,3 +128,20 @@ export interface FiscalWorkpaperResponse {
   };
   retencionesDesglose?: RetencionDesgloseItem[];
 }
+
+export type SaveTaxParametersPayload = {
+  companyId: string;
+  ejercicio: number;
+  periodo?: number;
+  coeficienteUtilidad?: number;
+  perdidasFiscalesPendientes?: number;
+  pagosProvisionalesAnteriores?: number;
+  saldoFavorIvaAnterior?: number;
+  tipoCambioDofCierre?: number;
+  ptuPagadaEjercicio?: number;
+  overridePagosAnteriores?: boolean;
+  overrideSaldoFavorIva?: boolean;
+  overridePerdidasFiscales?: boolean;
+  ivaRetenidoEnteradoMesAnterior?: number;
+  overrideIvaRetenidoEnterado?: boolean;
+};

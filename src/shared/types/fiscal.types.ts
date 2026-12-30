@@ -146,3 +146,5 @@ export type * from './fiscal-annual.types';
 export type * from './sat-fiel.types';
 
 export type * from './segments-templates.types';
+
+export type PeriodLockInput = Pick<PeriodLock, 'companyId' | 'ejercicio' | 'periodo' | 'isLocked'> & { notes?: string };

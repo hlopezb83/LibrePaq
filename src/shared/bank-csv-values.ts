@@ -1,3 +1,4 @@
+import type { IncomingBankCsvLine } from './engine/bank-statement-import';
 const MONTH_MAP: Readonly<Record<string, number>> = {
   ene: 1, jan: 1,
   feb: 2,
@@ -57,13 +58,7 @@ export function decodeBankCsvBytes(bytes: Uint8Array): string {
   }
 }
 
-export interface ParsedBankStatementRow {
-  fecha: string;
-  referencia: string;
-  descripcion: string;
-  cargoBanco: number;
-  abonoBanco: number;
-}
+export type ParsedBankStatementRow = IncomingBankCsvLine;
 
 export function isBankSummaryRow(value?: string): boolean {
   return /^(?:total(?:es)?|saldo(?: final| inicial)?|subtotal)\b/i.test(value?.trim() ?? '');

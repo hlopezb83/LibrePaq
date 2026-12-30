@@ -1,16 +1,10 @@
+import type { ReclassifyAccountInput } from '../../shared/types/chart.types';
 import { supabase } from '../supabase';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import { logCompanyAuditEvent } from './audit-logger';
 import { isMissingPolizaRpc } from './supabase-polizas';
 
-export interface CloudReclassifyAccountInput {
-  companyId: string;
-  fromAccountId: string;
-  toAccountId: string;
-  ejercicio: number;
-  periodFrom?: number;
-  periodTo?: number;
-}
+export type CloudReclassifyAccountInput = ReclassifyAccountInput;
 
 export interface CloudReclassifyAccountResult {
   updatedMovementsCount: number;

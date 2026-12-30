@@ -1,18 +1,7 @@
-import type { FixedAssetCategory, FixedAssetRecord, FixedAssetsResponse, Poliza, VehicleCapType } from '../../shared/types';
+import type { CreateFixedAssetInput, UpdateFixedAssetPayload } from '../../shared/types/period-assets.types';
+import type { FixedAssetsResponse, Poliza } from '../../shared/types';
 import { buildPeriodQuery, fetchWithTimeout, getAuthHeaders, handleResponse } from './api-helpers';
-export interface UpdateFixedAssetApiPayload {
-  codigo?: string;
-  nombre?: string;
-  categoria?: FixedAssetCategory;
-  fechaAdquisicion?: string;
-  montoOriginalInversion?: number;
-  tasaAnualPct?: number;
-  mesesDepreciadosPrevios?: number;
-  inpcAdquisicion?: number;
-  inpcMedioPeriodo?: number;
-  estatus?: FixedAssetRecord['estatus'];
-  vehicleCapType?: VehicleCapType | null;
-}
+export type UpdateFixedAssetApiPayload = UpdateFixedAssetPayload;
 
 export const fixedAssetsApi = {
   getFixedAssets: (companyId: string, year?: number, period?: number) =>
@@ -20,23 +9,7 @@ export const fixedAssetsApi = {
       handleResponse<FixedAssetsResponse>(r)
     ),
 
-  createFixedAsset: (payload: {
-    companyId: string;
-    codigo: string;
-    nombre: string;
-    categoria: FixedAssetCategory;
-    fechaAdquisicion: string;
-    cfdiUuid?: string | null;
-    montoOriginalInversion: number;
-    tasaAnualPct: number;
-    mesesDepreciadosPrevios?: number;
-    inpcAdquisicion?: number;
-    inpcMedioPeriodo?: number;
-    cuentaActivoCode?: string;
-    cuentaDepAcumCode?: string;
-    cuentaGastoDepCode?: string;
-    vehicleCapType?: VehicleCapType | null;
-  }) =>
+  createFixedAsset: (payload: CreateFixedAssetInput) =>
     fetchWithTimeout('/api/fixed-assets', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

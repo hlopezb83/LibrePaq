@@ -1,3 +1,4 @@
+import type { UpdateUserProfileWorkspacePayload } from '../data-client-payloads.types';
 import { broadcastMessage, readStoredValue } from '../storage-contracts';
 import { handleResponse, getAuthHeaders, fetchWithTimeout } from './api-helpers';
 import type { AdminBroadcastMessage, AdminCompanyDetail, AdminSatHealthResponse, AdminUserStatusPayload, PlatformRole } from '../../shared/admin-types';
@@ -119,15 +120,7 @@ export const adminApi = {
     }
   },
 
-  async updateUserProfileWorkspace(_payload: {
-    userId: string;
-    workspaceId: string;
-    workspaceName: string;
-    acquisitionSource?: string;
-    gclid?: string | null;
-    utmCampaign?: string | null;
-    utmTerm?: string | null;
-  }): Promise<void> {
+  async updateUserProfileWorkspace(_payload: UpdateUserProfileWorkspacePayload): Promise<void> {
     // Local offline stub
   }
 };

@@ -39,3 +39,14 @@ export interface SatDownloadRequestRecord {
   soapResponseXml: string;
   createdAt: string;
 }
+
+export type VerifyPendingSatResult = {
+  ok: boolean;
+  updatedCount: number;
+  downloadedCount: number;
+  rejectedCount?: number;
+  partialCount?: number;
+  pendingCount?: number;
+  message: string;
+  details?: string;
+};

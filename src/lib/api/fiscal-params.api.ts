@@ -1,3 +1,5 @@
+import type { SaveTaxParametersPayload } from '../../shared/types/workpaper.types';
+import type { PeriodLockInput } from '../../shared/types/fiscal.types';
 import type { CxcCxpAgingResponse, DiotReportResponse, Efos69BStatus, FiscalWorkpaperResponse, PeriodLock, Poliza, TaxParametersRecord, ThirdPartyRecord } from '../../shared/types';
 import { buildPeriodQuery, fetchWithTimeout, getAuthHeaders, handleResponse } from './api-helpers';
 import { fixedAssetsApi } from './activos.api';
@@ -24,13 +26,7 @@ export const fiscalParamsApi = {
       )
     ),
 
-  setPeriodLock: (payload: {
-    companyId: string;
-    ejercicio: number;
-    periodo: number;
-    isLocked: boolean;
-    notes?: string;
-  }) =>
+  setPeriodLock: (payload: PeriodLockInput) =>
     fetchWithTimeout('/api/period-locks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -80,22 +76,7 @@ export const fiscalParamsApi = {
       }${period !== undefined ? `&period=${period}` : ''}`
     ).then((r) => handleResponse<TaxParametersRecord>(r)),
 
-  saveTaxParameters: (payload: {
-    companyId: string;
-    ejercicio: number;
-    periodo?: number;
-    coeficienteUtilidad?: number;
-    perdidasFiscalesPendientes?: number;
-    pagosProvisionalesAnteriores?: number;
-    saldoFavorIvaAnterior?: number;
-    tipoCambioDofCierre?: number;
-    ptuPagadaEjercicio?: number;
-    overridePagosAnteriores?: boolean;
-    overrideSaldoFavorIva?: boolean;
-    overridePerdidasFiscales?: boolean;
-    ivaRetenidoEnteradoMesAnterior?: number;
-    overrideIvaRetenidoEnterado?: boolean;
-  }) =>
+  saveTaxParameters: (payload: SaveTaxParametersPayload) =>
     fetchWithTimeout('/api/fiscal-workpaper/parameters', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },

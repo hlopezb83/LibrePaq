@@ -1,27 +1,13 @@
+import type { FixedAssetChanges } from '../../shared/types/period-assets.types';
 import { assertAssetDates } from '../../shared/asset-dates';
 import { getRequiredSupabase } from '../supabase';
 import { toCents } from '../../shared/accounting-engine';
 import { parseCalendarDate } from '../../shared/date-utils';
-import type { FixedAssetCategory, FixedAssetRecord, VehicleCapType } from '../../shared/types';
+import type { FixedAssetRecord } from '../../shared/types';
 import { logCompanyAuditEvent } from './audit-logger';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
 
-export interface UpdateFixedAssetPayload {
-  codigo?: string;
-  nombre?: string;
-  categoria?: FixedAssetCategory;
-  fechaAdquisicion?: string;
-  montoOriginalInversion?: number;
-  tasaAnualPct?: number;
-  mesesDepreciadosPrevios?: number;
-  inpcAdquisicion?: number;
-  inpcMedioPeriodo?: number;
-  estatus?: FixedAssetRecord['estatus'];
-  fechaBaja?: string | null;
-  precioVenta?: number | null;
-  bajaPolizaId?: string | null;
-  vehicleCapType?: VehicleCapType | null;
-}
+export type UpdateFixedAssetPayload = FixedAssetChanges;
 
 export async function executeSupabaseFixedAssetUpdate(
   assetId: string,

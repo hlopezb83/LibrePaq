@@ -1,7 +1,8 @@
+import type { RetireFixedAssetInput } from '../../shared/types/period-assets.types';
 import { assertAssetDates } from '../../shared/asset-dates';
 import { getRequiredSupabase } from '../supabase';
 import { parseCalendarDate } from '../../shared/date-utils';
-import { buildFixedAssetDisposalPolizaPlan, type BajaIvaRatePct } from '../../shared/engine/fixed-assets.engine';
+import { buildFixedAssetDisposalPolizaPlan } from '../../shared/engine/fixed-assets.engine';
 import type { Poliza } from '../../shared/types';
 import { logCompanyAuditEvent } from './audit-logger';
 import { assertSupabasePeriodOpen, supabasePolizas } from './supabase-polizas';
@@ -16,7 +17,7 @@ export { fetchSupabaseDepreciationHistoryMap };
 
 export async function executeSupabaseFixedAssetBaja(
   assetId: string,
-  payload: { fechaBaja: string; precioVenta: number; generatePoliza?: boolean; cuentaCobroCode?: string; ivaRatePct?: BajaIvaRatePct }
+  payload: RetireFixedAssetInput
 ): Promise<{ companyId: string; effYear: number; effPeriod: number; poliza: Poliza | null }> {
   const sb = getRequiredSupabase();
   const { data: existing, error: fetchErr } = await sb.from('fixed_assets').select('*').eq('id', assetId).maybeSingle();

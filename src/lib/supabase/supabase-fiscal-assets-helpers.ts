@@ -1,3 +1,4 @@
+import type { PeriodLockInput } from '../../shared/types/fiscal.types';
 import { thirdPartyPercentage } from '../../shared/third-party-percentage';
 import { assertOperationalExercise } from '../rebuild-protection';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -143,13 +144,7 @@ export async function fetchPeriodLockRecord(
   };
 }
 
-export async function upsertPeriodLockRecord(payload: {
-  companyId: string;
-  ejercicio: number;
-  periodo: number;
-  isLocked: boolean;
-  notes?: string;
-}): Promise<PeriodLock> {
+export async function upsertPeriodLockRecord(payload: PeriodLockInput): Promise<PeriodLock> {
   if (!supabase) throw new Error('Supabase no disponible');
   await assertOperationalExercise(payload.companyId,payload.ejercicio);
   if (payload.isLocked) {

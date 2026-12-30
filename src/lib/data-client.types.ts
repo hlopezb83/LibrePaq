@@ -1,3 +1,10 @@
+import type { PolizaTemplateInput, BusinessSegmentInput } from '../shared/types/segments-templates.types';
+import type { ReclassifyAccountInput } from '../shared/types/chart.types';
+import type { CreateFixedAssetInput, RetireFixedAssetInput } from '../shared/types/period-assets.types';
+import type { SaveTaxParametersPayload } from '../shared/types/workpaper.types';
+import type { IncomingBankCsvLine } from '../shared/engine/bank-statement-import';
+import type { PeriodLockInput } from '../shared/types/fiscal.types';
+import type { VerifyPendingSatResult } from '../shared/types/sat-fiel.types';
 import type {
   AdminAuditLogEntry, AdminAuditLogsPageQuery, AdminBroadcastMessage, AdminCompaniesPageQuery,
   AdminCompanyDetail, AdminCompanySummary, AdminPaginatedResponse, AdminPlatformAlert,
@@ -5,17 +12,14 @@ import type {
   AdminUserSummary, PlatformAlertStatus, PlatformRole, WorkspaceQuota, WorkspaceQuotaPayload
 } from '../shared/admin-types';
 import type { BankCounterLineInput } from '../shared/engine/bank-poliza-plan.engine';
-import type { BajaIvaRatePct } from '../shared/engine/fixed-assets.engine';
 import type { Sat69BRecord } from '../shared/sat-69b';
 import type { SatAnexo24Options, SatXmlType } from '../shared/sat-anexo24';
 import type {
-  AccountLedgerResponse, AccountWithBalance, BankReconciliationResponse, BusinessSegment,
-  CfdiDocument, Company, CompanyBackupBundle, CustomInpcEntry, CxcCxpAgingResponse,
-  DashboardSummary, DiotReportResponse, FielCredentialStatus, FinancialStatementsResponse,
-  FiscalWorkpaperResponse, FixedAssetCategory, FixedAssetsResponse, PeriodLock, Poliza,
-  PolizaTemplate, PolizaTemplateMovement, PolizaType, SatAutoSyncFrequency,
-  SatCfdiStatusCheckResult, SatDownloadRequestRecord, TaxParametersRecord, ThirdPartyRecord,
-  VehicleCapType
+  AccountLedgerResponse, AccountWithBalance, BankReconciliationResponse, BusinessSegment, CfdiDocument,
+  Company, CompanyBackupBundle, CustomInpcEntry, CxcCxpAgingResponse, DashboardSummary,
+  DiotReportResponse, FielCredentialStatus, FinancialStatementsResponse, FiscalWorkpaperResponse,
+  FixedAssetsResponse, PeriodLock, Poliza, PolizaTemplate, SatAutoSyncFrequency,
+  SatCfdiStatusCheckResult, SatDownloadRequestRecord, TaxParametersRecord, ThirdPartyRecord
 } from '../shared/types';
 import type { AccountingRuleRecord, UpsertAccountingRulePayload } from '../shared/types/accounting-rules.types';
 import type { AnnualTaxSummaryResponse, SaveAnnualTaxInputsPayload } from '../shared/types/annual-tax.types';
@@ -23,13 +27,15 @@ import type {
   BankN1ApplyItem, BankN1ApplyResponse, BankN1MatchProposal, BankN1ProposeResponse, ExtractBankPdfResponse
 } from '../shared/types/bank-n1.types';
 import type { InventoryPeriodRecord, SaveInventoryPeriodPayload } from '../shared/types/cost-of-sales.types';
-import type { FiscalLossCarryforward } from '../shared/types/fiscal-annual.types';
+import type { FiscalLossCarryforward, CustomInpcInput } from '../shared/types/fiscal-annual.types';
 import type {
   AutoPolizaOptionsPayload, BankNmApplyItem, BatchImportAccountRowPayload, CloseYearPolizaOptions,
   Cloud69BMatch, CreateCompanyPayload, CreatePolizaPayload, DeliverableBrandingConfig,
-  DespachoClientHealthRow, DofRateLookupResult, ExecuteSatSoapDownloadPayload, ExecuteSatSoapDownloadResult,
-  GetCfdisOptions, ImportBankPdfLineInput, PayrollPeriodSettingsRecord, SatBatchVerifyResultWithErrors,
-  UpdateFixedAssetPayload, UpdatePolizaPayload, UpdateUserProfileWorkspacePayload, UploadCfdiPayload
+  DespachoClientHealthRow, DofRateLookupResult, ExecuteSatSoapDownloadPayload,
+  ExecuteSatSoapDownloadResult, GetCfdisOptions, ImportBankPdfLineInput, PayrollPeriodSettingsRecord,
+  SatBatchVerifyResultWithErrors, UpdateFixedAssetPayload, UpdatePolizaPayload,
+  UpdateUserProfileWorkspacePayload, UploadCfdiPayload, UpdateAccountPayload, CreateAccountPayload,
+  SaveBrandingOptions
 } from './data-client-payloads.types';
 
 export type {
@@ -52,8 +58,8 @@ export interface LibrePaqDataClient extends VaultReader, JournalReader, CountRea
   getDashboard: (companyId: string, year?: number, period?: number) => Promise<DashboardSummary>;
   getAccounts: (companyId: string, year?: number, period?: number) => Promise<AccountWithBalance[]>;
   getAccountLedger: (companyId: string, accountId: string, year?: number, period?: number, periodTo?: number) => Promise<AccountLedgerResponse | null>;
-  createAccount: (payload: { companyId: string; code: string; name: string; parentCode: string | null; type: string; nature: string; level: number; isAffectable: boolean; satGroupCode: string; currency?: 'MXN' | 'USD'; initialBalance: number }) => Promise<{ id: string; code: string; name: string }>;
-  updateAccount: (accountId: string, payload: { name: string; satGroupCode: string; type: string; nature: string; currency?: 'MXN' | 'USD'; initialBalance: number }) => Promise<{ updated: boolean }>;
+  createAccount: (payload: CreateAccountPayload) => Promise<{ id: string; code: string; name: string }>;
+  updateAccount: (accountId: string, payload: UpdateAccountPayload) => Promise<{ updated: boolean }>;
   deleteAccount: (accountId: string) => Promise<{ deleted: boolean; hasMovements?: boolean }>;
   batchImportAccounts: (companyId: string, rows: BatchImportAccountRowPayload[]) => Promise<{ importedCount: number; updatedCount: number }>;
   replaceCompanyCatalog: (companyId: string, rows: BatchImportAccountRowPayload[]) => Promise<{ importedCount: number; updatedCount: number }>;
@@ -67,7 +73,7 @@ export interface LibrePaqDataClient extends VaultReader, JournalReader, CountRea
   deletePoliza: (polizaId: string, opts?: { skipAssetRevert?: boolean; actorRole?: string | null }) => Promise<{ deleted: boolean }>;
   transitionPolizaReviewStatus: (companyId: string, polizaId: string, reviewStatus: 'BORRADOR' | 'REVISADA' | 'APROBADA') => Promise<{ id: string; companyId: string; reviewStatus: string }>;
   closeYearPoliza: (companyId: string, optionsOrYear?: number | boolean | CloseYearPolizaOptions, explicitYear?: number) => Promise<{ closed: boolean; polizaId: string; utilidadTraspasada: number }>;
-  reclassifyAccountMovements: (payload: { companyId: string; fromAccountId: string; toAccountId: string; ejercicio: number; periodFrom?: number; periodTo?: number }) => Promise<{ updatedMovementsCount: number; affectedPolizasCount: number }>;
+  reclassifyAccountMovements: (payload: ReclassifyAccountInput) => Promise<{ updatedMovementsCount: number; affectedPolizasCount: number }>;
 
   getCfdis: (companyId: string, opts?: GetCfdisOptions) => Promise<CfdiDocument[]>;
   uploadCfdi: (payload: UploadCfdiPayload) => Promise<CfdiDocument>;
@@ -90,7 +96,7 @@ export interface LibrePaqDataClient extends VaultReader, JournalReader, CountRea
   getCxcCxpAging: (companyId: string, asOfIso?: string) => Promise<CxcCxpAgingResponse>;
 
   getBankReconciliation: (companyId: string, accountId: string, year?: number, period?: number) => Promise<BankReconciliationResponse>;
-  addBankStatementLines: (payload: { companyId: string; accountId: string; lines: Array<{ fecha: string; referencia: string; descripcion: string; cargoBanco: number; abonoBanco: number }> }) => Promise<BankReconciliationResponse>;
+  addBankStatementLines: (payload: { companyId: string; accountId: string; lines: IncomingBankCsvLine[] }) => Promise<BankReconciliationResponse>;
   autoMatchBankReconciliation: (companyId: string, accountId: string, year?: number, period?: number) => Promise<{ matchedCount: number; reconciliation: BankReconciliationResponse }>;
   manualMatchBankLine: (lineId: string, movementId: string) => Promise<{ matched: boolean; reconciliation: BankReconciliationResponse }>;
   deleteBankStatementLine: (lineId: string) => Promise<{ deleted: boolean; reconciliation: BankReconciliationResponse }>;
@@ -110,30 +116,30 @@ export interface LibrePaqDataClient extends VaultReader, JournalReader, CountRea
   generateTestFiel: (companyId: string, passphrase: string) => Promise<{ status: FielCredentialStatus; generatedFiles: { cerBase64: string; keyBase64: string; passphrase: string } }>;
   getSatDownloadRequests: (companyId: string) => Promise<SatDownloadRequestRecord[]>;
   executeSatSoapDownload: (payload: ExecuteSatSoapDownloadPayload) => Promise<ExecuteSatSoapDownloadResult>;
-  verifyPendingSatRequests: (companyId: string) => Promise<{ ok: boolean; updatedCount: number; downloadedCount: number; rejectedCount?: number; partialCount?: number; pendingCount?: number; message: string; details?: string }>;
+  verifyPendingSatRequests: (companyId: string) => Promise<VerifyPendingSatResult>;
 
   getPeriodLock: (companyId: string, year?: number, period?: number) => Promise<PeriodLock>;
   getPeriodLocksByYear: (companyId: string, ejercicio: number) => Promise<PeriodLock[]>;
-  setPeriodLock: (payload: { companyId: string; ejercicio: number; periodo: number; isLocked: boolean; notes?: string }) => Promise<PeriodLock>;
+  setPeriodLock: (payload: PeriodLockInput) => Promise<PeriodLock>;
 
   getThirdParties: (companyId: string) => Promise<ThirdPartyRecord[]>;
   saveThirdParty: (payload: Omit<ThirdPartyRecord, 'id' | 'updatedAt'> & { id?: string | null }) => Promise<ThirdPartyRecord>;
   deleteThirdParty: (companyId: string, thirdPartyId: string) => Promise<{ deleted: boolean }>;
 
   getFixedAssets: (companyId: string, year?: number, period?: number) => Promise<FixedAssetsResponse>;
-  createFixedAsset: (payload: { companyId: string; codigo: string; nombre: string; categoria: FixedAssetCategory; fechaAdquisicion: string; cfdiUuid?: string | null; montoOriginalInversion: number; tasaAnualPct: number; mesesDepreciadosPrevios?: number; inpcAdquisicion?: number; inpcMedioPeriodo?: number; cuentaActivoCode?: string; cuentaDepAcumCode?: string; cuentaGastoDepCode?: string; vehicleCapType?: VehicleCapType | null }) => Promise<FixedAssetsResponse>;
+  createFixedAsset: (payload: CreateFixedAssetInput) => Promise<FixedAssetsResponse>;
   updateFixedAsset: (assetId: string, payload: UpdateFixedAssetPayload, targetYear?: number, targetPeriod?: number) => Promise<FixedAssetsResponse>;
-  retireFixedAsset: (assetId: string, payload: { fechaBaja: string; precioVenta: number; generatePoliza?: boolean; cuentaCobroCode?: string; ivaRatePct?: BajaIvaRatePct }) => Promise<{ assets: FixedAssetsResponse; poliza: Poliza | null }>;
+  retireFixedAsset: (assetId: string, payload: RetireFixedAssetInput) => Promise<{ assets: FixedAssetsResponse; poliza: Poliza | null }>;
   deleteFixedAsset: (assetId: string) => Promise<{ deleted: boolean }>;
   generateDepreciationPoliza: (companyId: string, year?: number, period?: number) => Promise<Poliza>;
 
   getFiscalWorkpaper: (companyId: string, year?: number, period?: number) => Promise<FiscalWorkpaperResponse>;
   getTaxParameters: (companyId: string, year?: number, period?: number) => Promise<TaxParametersRecord>;
-  saveTaxParameters: (payload: { companyId: string; ejercicio: number; periodo?: number; coeficienteUtilidad?: number; perdidasFiscalesPendientes?: number; pagosProvisionalesAnteriores?: number; saldoFavorIvaAnterior?: number; tipoCambioDofCierre?: number; ptuPagadaEjercicio?: number; overridePagosAnteriores?: boolean; overrideSaldoFavorIva?: boolean; overridePerdidasFiscales?: boolean; ivaRetenidoEnteradoMesAnterior?: number; overrideIvaRetenidoEnterado?: boolean }) => Promise<TaxParametersRecord>;
+  saveTaxParameters: (payload: SaveTaxParametersPayload) => Promise<TaxParametersRecord>;
   generateTaxProvisionPoliza: (companyId: string, year?: number, period?: number) => Promise<Poliza>;
   generateExchangePoliza: (companyId: string, year?: number, period?: number) => Promise<Poliza>;
   listCustomInpcEntries: (companyId: string) => Promise<CustomInpcEntry[]>;
-  upsertCustomInpcEntry: (payload: { companyId: string; year: number; month: number; inpcValue: number; source?: string }) => Promise<CustomInpcEntry>;
+  upsertCustomInpcEntry: (payload: CustomInpcInput) => Promise<CustomInpcEntry>;
   deleteCustomInpcEntry: (companyId: string, year: number, month: number) => Promise<void>;
   fetchDofUsdRateForDate: (isoDate: string) => Promise<DofRateLookupResult>;
 
@@ -150,18 +156,18 @@ export interface LibrePaqDataClient extends VaultReader, JournalReader, CountRea
   deleteAccountingRule: (companyId: string, ruleId: string) => Promise<{ deleted: boolean }>;
 
   listPolizaTemplates: (companyId: string) => Promise<PolizaTemplate[]>;
-  createPolizaTemplate: (payload: { companyId: string; name: string; tipo: PolizaType; conceptoDefault: string; movementsJson: PolizaTemplateMovement[] }) => Promise<PolizaTemplate>;
-  updatePolizaTemplate: (id: string, payload: { companyId: string; name: string; tipo: PolizaType; conceptoDefault: string; movementsJson: PolizaTemplateMovement[] }) => Promise<PolizaTemplate>;
+  createPolizaTemplate: (payload: PolizaTemplateInput) => Promise<PolizaTemplate>;
+  updatePolizaTemplate: (id: string, payload: PolizaTemplateInput) => Promise<PolizaTemplate>;
   deletePolizaTemplate: (id: string, companyId: string) => Promise<{ deleted: boolean }>;
   listBusinessSegments: (companyId: string) => Promise<BusinessSegment[]>;
-  createBusinessSegment: (payload: { companyId: string; code: string; name: string; parentId?: string | null; isActive?: boolean }) => Promise<BusinessSegment>;
-  updateBusinessSegment: (id: string, payload: { companyId: string; code: string; name: string; parentId?: string | null; isActive?: boolean }) => Promise<BusinessSegment>;
+  createBusinessSegment: (payload: BusinessSegmentInput) => Promise<BusinessSegment>;
+  updateBusinessSegment: (id: string, payload: BusinessSegmentInput) => Promise<BusinessSegment>;
   deleteBusinessSegment: (id: string, companyId: string) => Promise<{ deleted: boolean }>;
 
   getPayrollPeriodSettings: (companyId: string, ejercicio: number, periodo: number) => Promise<PayrollPeriodSettingsRecord>;
   savePayrollPeriodSettings: (payload: PayrollPeriodSettingsRecord) => Promise<PayrollPeriodSettingsRecord>;
   loadDeliverableBranding: (companyId: string, options?: { organizationId?: string | null; year?: number; period?: number }) => Promise<DeliverableBrandingConfig>;
-  saveDeliverableBranding: (companyId: string, config: DeliverableBrandingConfig, options?: { isReadOnly?: boolean; organizationId?: string | null; saveAtOrgLevel?: boolean; year?: number; period?: number }) => Promise<{ savedToCloud: boolean }>;
+  saveDeliverableBranding: (companyId: string, config: DeliverableBrandingConfig, options?: SaveBrandingOptions) => Promise<{ savedToCloud: boolean }>;
   fetchDespachoMonitorRows: (companies: readonly Company[]) => Promise<DespachoClientHealthRow[]>;
 
   getAdminMetrics: () => Promise<AdminPlatformMetrics>;

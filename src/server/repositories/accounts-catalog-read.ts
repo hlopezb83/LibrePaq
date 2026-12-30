@@ -1,7 +1,8 @@
+import type { CatalogImportRow } from '../../shared/types/chart.types';
 import { db, mapAccountRow, type AccountDbRow } from '../connection';
 import { seedAccountsForCompanyOnDb } from '../seed-data';
 import { assertPeriodOpen } from './period-locks.repo';
-import type { Account, AccountNature, AccountType } from '../../shared/types';
+import type { Account } from '../../shared/types';
 import { batchImportAccountsCatalogHelper } from './accounts-catalog-replace';
 
 export function seedAccountsForCompany(companyId: string, scale = 1): Map<string, string> {
@@ -31,18 +32,7 @@ export function getAccounts(companyId: string): Account[] {
 
 export function batchImportAccountsCatalog(
   companyId: string,
-  rows: ReadonlyArray<{
-    code: string;
-    name: string;
-    parentCode?: string | null;
-    type?: AccountType;
-    nature?: AccountNature;
-    level?: number;
-    satGroupCode?: string;
-    isAffectable?: boolean;
-    currency?: 'MXN' | 'USD';
-    initialBalance?: number;
-  }>
+  rows: ReadonlyArray<CatalogImportRow>
 ): { importedCount: number; updatedCount: number } {
   return batchImportAccountsCatalogHelper(companyId, getAccounts(companyId), rows);
 }

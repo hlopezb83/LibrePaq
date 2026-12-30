@@ -55,3 +55,25 @@ export interface AccountWithBalance extends Account {
   periodCredits: number;
   finalBalance: number;
 }
+
+export type CatalogImportRow = {
+  code: string;
+  name: string;
+  parentCode?: string | null;
+  satGroupCode?: string;
+  type?: AccountType;
+  nature?: AccountNature;
+  level?: number;
+  isAffectable?: boolean;
+  initialBalance?: number;
+  currency?: 'MXN' | 'USD';
+};
+
+export type ReclassifyAccountInput = {
+  companyId: string;
+  fromAccountId: string;
+  toAccountId: string;
+  ejercicio: number;
+  periodFrom?: number;
+  periodTo?: number;
+};

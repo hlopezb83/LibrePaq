@@ -1,6 +1,7 @@
+import type { SaveBrandingOptions } from '../data-client-payloads.types';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { CustomInpcEntry } from '../../shared/types';
-import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
+import type { FiscalLossCarryforward, CustomInpcInput } from '../../shared/types/fiscal-annual.types';
 import type { DeliverableBrandingConfig, DofRateLookupResult, PayrollPeriodSettingsRecord } from '../data-client.types';
 import { readLocalDeliverableBranding, writeLocalDeliverableBranding } from '../deliverable-branding';
 import { resolveDofMonthlyFallback } from '../dof-rates';
@@ -11,13 +12,7 @@ export const guestDemoFiscalSettings = {
     return getGuestDemoState().customInpcEntries.filter((e) => e.companyId === companyId);
   },
 
-  async upsertCustomInpcEntry(payload: {
-    companyId: string;
-    year: number;
-    month: number;
-    inpcValue: number;
-    source?: string;
-  }): Promise<CustomInpcEntry> {
+  async upsertCustomInpcEntry(payload: CustomInpcInput): Promise<CustomInpcEntry> {
     if (!Number.isFinite(payload.inpcValue) || payload.inpcValue <= 0) {
       throw new Error('El INPC debe ser un número mayor a cero.');
     }
@@ -139,13 +134,7 @@ export const guestDemoFiscalSettings = {
   async saveDeliverableBranding(
     companyId: string,
     config: DeliverableBrandingConfig,
-    options?: {
-      isReadOnly?: boolean;
-      organizationId?: string | null;
-      saveAtOrgLevel?: boolean;
-      year?: number;
-      period?: number;
-    }
+    options?: SaveBrandingOptions
   ): Promise<{ savedToCloud: boolean }> {
     if (!companyId || options?.isReadOnly) return { savedToCloud: false };
     writeLocalDeliverableBranding(companyId, config, options);

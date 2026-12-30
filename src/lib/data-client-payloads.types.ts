@@ -1,10 +1,5 @@
-import type {
-  FixedAssetCategory,
-  FixedAssetRecord,
-  SatDownloadRequestRecord,
-  CfdiDocument,
-  VehicleCapType
-} from '../shared/types';
+import type { UpdateFixedAssetPayload } from '../shared/types/period-assets.types';
+import type { SatDownloadRequestRecord, CfdiDocument } from '../shared/types';
 import type { CloseYearPolizaOptions } from './close-year-args';
 import type { DeliverableBrandingConfig } from './deliverable-branding';
 import type { DespachoClientHealthRow } from './despacho-monitor.types';
@@ -65,19 +60,7 @@ export interface BatchImportAccountRowPayload {
   initialBalance?: number;
 }
 
-export interface UpdateFixedAssetPayload {
-  codigo?: string;
-  nombre?: string;
-  categoria?: FixedAssetCategory;
-  fechaAdquisicion?: string;
-  montoOriginalInversion?: number;
-  tasaAnualPct?: number;
-  mesesDepreciadosPrevios?: number;
-  inpcAdquisicion?: number;
-  inpcMedioPeriodo?: number;
-  estatus?: FixedAssetRecord['estatus'];
-  vehicleCapType?: VehicleCapType | null;
-}
+export type { UpdateFixedAssetPayload };
 
 export interface ImportBankPdfLineInput {
   fecha: string;
@@ -119,3 +102,28 @@ export interface UpdateUserProfileWorkspacePayload {
   utmCampaign?: string | null;
   utmTerm?: string | null;
 }
+
+export type UpdateAccountPayload = {
+  name: string;
+  satGroupCode: string;
+  type: string;
+  nature: string;
+  currency?: 'MXN' | 'USD';
+  initialBalance: number;
+};
+
+export type CreateAccountPayload = UpdateAccountPayload & {
+  companyId: string;
+  code: string;
+  parentCode: string | null;
+  level: number;
+  isAffectable: boolean;
+};
+
+export type SaveBrandingOptions = {
+  isReadOnly?: boolean;
+  organizationId?: string | null;
+  saveAtOrgLevel?: boolean;
+  year?: number;
+  period?: number;
+};

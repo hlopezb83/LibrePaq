@@ -1,3 +1,4 @@
+import type { UpdateAccountPayload, CreateAccountPayload } from '../data-client-payloads.types';
 import { loadBankEligibility } from '../bank-registry';
 import { deleteAccount } from './supabase-delete-account';
 import { getRequiredSupabase, supabase } from '../supabase';
@@ -45,11 +46,7 @@ export const supabaseCompaniesAndAccounts = {
     return loadBankEligibility(companyId, data.map(mapSupabaseAccount));
   },
 
-  async createAccount(payload: {
-    companyId: string; code: string; name: string; parentCode: string | null;
-    type: string; nature: string; level: number; isAffectable: boolean;
-    satGroupCode: string; currency?: 'MXN' | 'USD'; initialBalance: number;
-  }): Promise<{ id: string; code: string; name: string }> {
+  async createAccount(payload: CreateAccountPayload): Promise<{ id: string; code: string; name: string }> {
     if (!supabase) throw new Error('Supabase no disponible');
     const cleanCode = payload.code.trim();
     const cleanParent = payload.parentCode?.trim() || null;
@@ -115,10 +112,7 @@ export const supabaseCompaniesAndAccounts = {
 
   async updateAccount(
     accountId: string,
-    payload: {
-      name: string; satGroupCode: string; type: string;
-      nature: string; currency?: 'MXN' | 'USD'; initialBalance: number;
-    }
+    payload: UpdateAccountPayload
   ): Promise<{ updated: boolean }> {
     if (!supabase) return { updated: false };
     const { data: ex, error: readError } = await supabase

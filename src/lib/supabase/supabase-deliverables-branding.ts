@@ -1,3 +1,4 @@
+import type { SaveBrandingOptions } from '../data-client-payloads.types';
 import { supabase } from '../supabase';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { getReadOnlyWriteErrorMessage, isReadOnlyWriteBlocked } from '../support-impersonation';
@@ -72,7 +73,7 @@ export async function loadDeliverableBranding(
 export async function saveDeliverableBranding(
   companyId: string,
   config: DeliverableBrandingConfig,
-  options?: { isReadOnly?: boolean; organizationId?: string | null; saveAtOrgLevel?: boolean; year?: number; period?: number }
+  options?: SaveBrandingOptions
 ): Promise<{ savedToCloud: boolean }> {
   if (isReadOnlyWriteBlocked()) {
     throw new Error(getReadOnlyWriteErrorMessage());

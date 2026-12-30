@@ -1,7 +1,7 @@
-import type { BajaIvaRatePct } from '../../shared/engine/fixed-assets.engine';
+import type { RetireFixedAssetInput } from '../../shared/types/period-assets.types';
 import type { Sat69BRecord } from '../../shared/sat-69b';
 import type { CustomInpcEntry, FixedAssetsResponse, Poliza } from '../../shared/types';
-import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
+import type { FiscalLossCarryforward, CustomInpcInput } from '../../shared/types/fiscal-annual.types';
 import type { Cloud69BMatch } from '../data-client.types';
 import { fetchWithTimeout, getAuthHeaders, handleResponse } from './api-helpers';
 import { upsert69BBatchToLocalServer } from './sat-69b.api';
@@ -18,13 +18,7 @@ export const fiscalLocalOpsApi = {
 
   retireFixedAsset: (
     assetId: string,
-    payload: {
-      fechaBaja: string;
-      precioVenta: number;
-      generatePoliza?: boolean;
-      cuentaCobroCode?: string;
-      ivaRatePct?: BajaIvaRatePct;
-    }
+    payload: RetireFixedAssetInput
   ) =>
     fetchWithTimeout(`/api/fixed-assets/${encodeURIComponent(assetId)}/baja`, {
       method: 'POST',
@@ -39,13 +33,7 @@ export const fiscalLocalOpsApi = {
     }).then((r) => handleResponse<CustomInpcEntry[]>(r));
   },
 
-  upsertCustomInpcEntry: (payload: {
-    companyId: string;
-    year: number;
-    month: number;
-    inpcValue: number;
-    source?: string;
-  }): Promise<CustomInpcEntry> => {
+  upsertCustomInpcEntry: (payload: CustomInpcInput): Promise<CustomInpcEntry> => {
     if (!Number.isFinite(payload.inpcValue) || payload.inpcValue <= 0) {
       return Promise.reject(new Error('El valor INPC debe ser mayor a cero.'));
     }

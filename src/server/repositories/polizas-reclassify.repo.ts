@@ -1,17 +1,11 @@
+import type { ReclassifyAccountInput } from '../../shared/types/chart.types';
 import { db } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import { getAccounts } from './accounts.repo';
 import { ensureBankN1MatchesTable } from './bank-n1.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 
-export interface ReclassifyAccountInput {
-  companyId: string;
-  fromAccountId: string;
-  toAccountId: string;
-  ejercicio: number;
-  periodFrom?: number;
-  periodTo?: number;
-}
+export type { ReclassifyAccountInput };
 
 export interface ReclassifyAccountResult {
   updatedMovementsCount: number;

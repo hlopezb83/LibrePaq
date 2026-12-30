@@ -1,8 +1,9 @@
+import type { CreateFixedAssetInput, FixedAssetChanges } from '../../shared/types/period-assets.types';
 import { assertAssetDates } from '../../shared/asset-dates';
 import { db, type FixedAssetDbRow } from '../connection';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import { parseCalendarDate } from '../../shared/date-utils';
-import type { FixedAssetCategory, FixedAssetRecord, FixedAssetsResponse, VehicleCapType } from '../../shared/types';
+import type { FixedAssetRecord, FixedAssetsResponse } from '../../shared/types';
 import { getCompanyById } from './companies.repo';
 import { deleteCustomInpcEntrySqlite, listCustomInpcEntriesSqlite, upsertCustomInpcEntrySqlite } from './fixed-assets-inpc.repo';
 import { generateMonthlyDepreciationPoliza, revertDepreciationForPolizaRepo } from './fixed-assets-history.repo';
@@ -19,41 +20,11 @@ export {
   upsertCustomInpcEntrySqlite
 };
 
-export interface UpdateFixedAssetInput {
-  codigo?: string;
-  nombre?: string;
-  categoria?: FixedAssetCategory;
-  fechaAdquisicion?: string;
-  montoOriginalInversion?: number;
-  tasaAnualPct?: number;
-  mesesDepreciadosPrevios?: number;
-  inpcAdquisicion?: number;
-  inpcMedioPeriodo?: number;
-  estatus?: FixedAssetRecord['estatus'];
-  fechaBaja?: string | null;
-  precioVenta?: number | null;
-  bajaPolizaId?: string | null;
-  vehicleCapType?: VehicleCapType | null;
-}
+export type UpdateFixedAssetInput = FixedAssetChanges;
 
 export function createFixedAssetRecord(
   companyId: string,
-  input: {
-    codigo: string;
-    nombre: string;
-    categoria: FixedAssetCategory;
-    fechaAdquisicion: string;
-    cfdiUuid?: string | null;
-    montoOriginalInversion: number;
-    tasaAnualPct: number;
-    mesesDepreciadosPrevios?: number;
-    inpcAdquisicion?: number;
-    inpcMedioPeriodo?: number;
-    cuentaActivoCode?: string;
-    cuentaDepAcumCode?: string;
-    cuentaGastoDepCode?: string;
-    vehicleCapType?: VehicleCapType | null;
-  },
+  input: Omit<CreateFixedAssetInput, 'companyId'>,
   actor?: { userId?: string | null; userEmail?: string | null }
 ): FixedAssetsResponse {
   const company = getCompanyById(companyId, actor?.userId, actor?.userEmail);

@@ -1,3 +1,4 @@
+import type { ReclassifyAccountInput } from '../../shared/types/chart.types';
 import type { Poliza } from '../../shared/types';
 import { resolveCloseYearPolizaArgs, type CloseYearPolizaOptions } from '../close-year-args';
 import type { CreatePolizaPayload, UpdatePolizaPayload } from '../data-client.types';
@@ -61,14 +62,7 @@ export const polizasApi = {
     );
   },
 
-  reclassifyAccountMovements: (payload: {
-    companyId: string;
-    fromAccountId: string;
-    toAccountId: string;
-    ejercicio: number;
-    periodFrom?: number;
-    periodTo?: number;
-  }) =>
+  reclassifyAccountMovements: (payload: ReclassifyAccountInput) =>
     fetchWithTimeout('/api/polizas/reclassify-account', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

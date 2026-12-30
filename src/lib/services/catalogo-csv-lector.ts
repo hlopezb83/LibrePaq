@@ -1,19 +1,9 @@
+import type { CatalogImportRow } from '../../shared/types/chart.types';
 import { splitCsvLine } from '../../shared/csv-bank-parser';
 import type { AccountNature, AccountType } from '../../shared/types';
 import { inferLevelFromCode, inferParentCodeFromSet, isValidMigrationAccountCode, normalizeMigrationAccountCode, type BalanzaValidationSummary, type CatalogoFileFormat } from './catalogo-migration-parsers';
 
-export interface ParsedCatalogoCsvRow {
-  code: string;
-  name: string;
-  parentCode?: string | null;
-  satGroupCode?: string;
-  type?: AccountType;
-  nature?: AccountNature;
-  level?: number;
-  isAffectable?: boolean;
-  initialBalance?: number;
-  currency?: 'MXN' | 'USD';
-}
+export type ParsedCatalogoCsvRow = CatalogImportRow;
 
 export interface CatalogoCsvSkippedRow {
   lineNumber: number;

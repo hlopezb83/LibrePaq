@@ -1,3 +1,4 @@
+import type { PeriodLockInput } from '../../shared/types/fiscal.types';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { fetchAllRows } from './supabase-pagination';
 import { supabasePolizas } from './supabase-polizas';
@@ -12,13 +13,7 @@ export const periodLocks = {
   getPeriodLock: (companyId: string, year?: number, period?: number): Promise<PeriodLock> =>
     fetchPeriodLockRecord(companyId, year, period),
 
-  setPeriodLock: (payload: {
-    companyId: string;
-    ejercicio: number;
-    periodo: number;
-    isLocked: boolean;
-    notes?: string;
-  }): Promise<PeriodLock> => upsertPeriodLockRecord(payload),
+  setPeriodLock: (payload: PeriodLockInput): Promise<PeriodLock> => upsertPeriodLockRecord(payload),
 };
 
 export const assetQueries = {

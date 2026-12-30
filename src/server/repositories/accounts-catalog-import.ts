@@ -1,3 +1,4 @@
+import type { CatalogImportRow } from '../../shared/types/chart.types';
 import { db } from '../connection';
 import { assertAccountingInvariant, fromCents, normalizeAccountInitialBalance, toCents } from '../../shared/accounting-engine';
 import { inferAccountNatureFromCode, inferAccountTypeFromCode, normalizeParentCode, validateAccountParentGraph } from '../../shared/catalogs/account-classification';
@@ -19,11 +20,7 @@ export function assertNoLockedPeriodsOnSqlite(companyId: string): void {
 export function batchImportAccountsCatalogHelper(
   companyId: string,
   existingAccounts: Account[],
-  rows: ReadonlyArray<{
-    code: string; name: string; parentCode?: string | null; type?: AccountType;
-    nature?: AccountNature; level?: number; satGroupCode?: string;
-    isAffectable?: boolean; currency?: 'MXN' | 'USD'; initialBalance?: number;
-  }>
+  rows: ReadonlyArray<CatalogImportRow>
 ): { importedCount: number; updatedCount: number } {
   const bound = Math.min(rows.length, SAFETY_BOUNDS.MAX_CSV_ROWS);
   let importedCount = 0;

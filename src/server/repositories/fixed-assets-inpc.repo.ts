@@ -1,3 +1,4 @@
+import type { CustomInpcInput } from '../../shared/types/fiscal-annual.types';
 import { db } from '../connection';
 import type { CustomInpcEntry } from '../../shared/types';
 
@@ -15,13 +16,7 @@ export function listCustomInpcEntriesSqlite(companyId: string): CustomInpcEntry[
   }));
 }
 
-export function upsertCustomInpcEntrySqlite(input: {
-  companyId: string;
-  year: number;
-  month: number;
-  inpcValue: number;
-  source?: string;
-}): CustomInpcEntry {
+export function upsertCustomInpcEntrySqlite(input: CustomInpcInput): CustomInpcEntry {
   const now = new Date().toISOString();
   db.prepare(`
     INSERT INTO custom_inpc_entries (company_id, year, month, inpc_value, source, updated_at)

@@ -1,3 +1,4 @@
+import type { ReclassifyAccountInput } from '../../shared/types/chart.types';
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
 import { parseCalendarDate } from '../../shared/date-utils';
 import type { CfdiDocument, Poliza } from '../../shared/types';
@@ -18,14 +19,7 @@ export const guestDemoPolizasCfdi = {
     ));
   },
 
-  async reclassifyAccountMovements(payload: {
-    companyId: string;
-    fromAccountId: string;
-    toAccountId: string;
-    ejercicio: number;
-    periodFrom?: number;
-    periodTo?: number;
-  }): Promise<{ updatedMovementsCount: number; affectedPolizasCount: number }> {
+  async reclassifyAccountMovements(payload: ReclassifyAccountInput): Promise<{ updatedMovementsCount: number; affectedPolizasCount: number }> {
     const s = getGuestDemoState();
     const toAcc = s.accounts.find((a) => a.companyId === payload.companyId && a.id === payload.toAccountId);
     const fromAcc = s.accounts.find((a) => a.companyId === payload.companyId && a.id === payload.fromAccountId);

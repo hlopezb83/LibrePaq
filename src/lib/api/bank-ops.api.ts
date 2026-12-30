@@ -1,3 +1,4 @@
+import type { IncomingBankCsvLine } from '../../shared/engine/bank-statement-import';
 import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
 import type { BankReconciliationResponse } from '../../shared/types';
 import { buildPeriodQuery, fetchWithTimeout, getAuthHeaders, handleResponse } from './api-helpers';
@@ -20,13 +21,7 @@ export const bankOpsApi = {
   addBankStatementLines: (payload: {
     companyId: string;
     accountId: string;
-    lines: Array<{
-      fecha: string;
-      referencia: string;
-      descripcion: string;
-      cargoBanco: number;
-      abonoBanco: number;
-    }>;
+    lines: IncomingBankCsvLine[];
   }) =>
     fetchWithTimeout('/api/bank-reconciliation/lines', {
       method: 'POST',

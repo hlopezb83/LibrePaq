@@ -1,3 +1,4 @@
+import type { BusinessSegmentInput } from '../../shared/types/segments-templates.types';
 import { db, mapAccountRow, type AccountDbRow } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
@@ -60,13 +61,7 @@ export function listBusinessSegmentsRepo(companyId: string): BusinessSegment[] {
   return rows.map(mapSegmentRow);
 }
 
-export function createBusinessSegmentRepo(input: {
-  companyId: string;
-  code: string;
-  name: string;
-  parentId?: string | null;
-  isActive?: boolean;
-}): BusinessSegment {
+export function createBusinessSegmentRepo(input: BusinessSegmentInput): BusinessSegment {
   const code = (input.code || '').trim().toUpperCase();
   const name = (input.name || '').trim();
   assertAccountingInvariant(Boolean(code && name), 'INVALID_SEGMENT', 'Código y nombre del segmento son obligatorios.');
@@ -83,12 +78,7 @@ export function createBusinessSegmentRepo(input: {
 export function updateBusinessSegmentRepo(
   id: string,
   companyId: string,
-  input: {
-    code: string;
-    name: string;
-    parentId?: string | null;
-    isActive?: boolean;
-  }
+  input: Omit<BusinessSegmentInput, 'companyId'>
 ): BusinessSegment | null {
   const code = (input.code || '').trim().toUpperCase();
   const name = (input.name || '').trim();

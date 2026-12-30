@@ -1,3 +1,4 @@
+import type { IncomingBankCsvLine } from '../../shared/engine/bank-statement-import';
 import { isBankAccount } from '../../shared/bank-registry';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { fromCents, sumCents } from '../../shared/engine/invariants-and-math';
@@ -86,13 +87,7 @@ export const bankStatement = {
   async addBankStatementLines(payload: {
     companyId: string;
     accountId: string;
-    lines: Array<{
-      fecha: string;
-      referencia: string;
-      descripcion: string;
-      cargoBanco: number;
-      abonoBanco: number;
-    }>;
+    lines: IncomingBankCsvLine[];
   }): Promise<BankReconciliationResponse> {
     if (!supabase) throw new Error('Supabase no disponible');
     const periodPairs = new Set<string>(

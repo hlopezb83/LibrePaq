@@ -1,3 +1,4 @@
+import type { CatalogImportRow } from '../../shared/types/chart.types';
 import { db } from '../connection';
 import { assertAccountingInvariant, normalizeAccountInitialBalance } from '../../shared/accounting-engine';
 import { inferAccountNatureFromCode, inferAccountTypeFromCode, normalizeParentCode, validateAccountParentGraph } from '../../shared/catalogs/account-classification';
@@ -29,11 +30,7 @@ export function checkCatalogReplaceEligibilitySqlite(companyId: string): {
 
 export function replaceCompanyCatalogAtomic(
   companyId: string,
-  rows: ReadonlyArray<{
-    code: string; name: string; parentCode?: string | null; type?: AccountType;
-    nature?: AccountNature; level?: number; satGroupCode?: string;
-    isAffectable?: boolean; currency?: 'MXN' | 'USD'; initialBalance?: number;
-  }>
+  rows: ReadonlyArray<CatalogImportRow>
 ): { importedCount: number; updatedCount: number } {
   const parentSet = new Set<string>();
   for (const r of rows) {
