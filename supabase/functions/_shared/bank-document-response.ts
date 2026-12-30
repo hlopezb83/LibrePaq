@@ -1,4 +1,4 @@
-import { decodeRecord, isJsonRecord } from './json-record';
+import { decodeRecord, isJsonRecord } from './json-record.ts';
 export interface ExtractedBankMovement {
   fecha: string;
   referencia: string;

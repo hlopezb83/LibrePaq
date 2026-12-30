@@ -8,7 +8,7 @@ import { LandingFaqSection } from '../src/views/landing/LandingFaqSection';
 import { files } from './cfdi-consulta-datos';
 import { readTestCer } from '../src/shared/embedded-test-cer';
 import { parseSatCertificate } from '../src/shared/sat-certificate-parser';
-import { parseGeminiBankJson } from '../src/shared/bank-document-response';
+import { parseGeminiBankJson } from '../src/shared/gemini-bank-extractor';
 import { parseGeminiCsfResponseText } from '../src/shared/csf-response';
 
 test('El selector del despacho y el de ajustes rechazan un respaldo incompleto sin restaurarlo', async () => {
