@@ -100,3 +100,13 @@ test('El informe NIF distingue la provisión, referencias del SAT, importes nega
   expect(empty).toContain('Sin movimientos de inversión en el periodo.');
   expect(empty).toContain('Sin movimientos de financiamiento en el periodo.');
 });
+
+test('La balanza impresa señala la mayor diferencia entre saldos iniciales, movimientos y saldos finales', () => {
+  const totals = { initialDeudor: 15, initialAcreedor: 15.01, totalCargos: 12, totalAbonos: 10,
+    finalDeudor: 77.24, finalAcreedor: 80.39 };
+  const html = render(<DeliverableBalanzaDoc {...info} period={13} trialBalance={current.trialBalance} totals={totals}/>);
+  expect(html).toContain('DOC-BAL-2026-13');
+  expect(html).toContain('Diferencia: $3.15');
+  expect(html).not.toContain('Sumas Iguales (3/3)');
+  expect(html).toContain('Sumas Iguales (Afectables):');
+});
