@@ -8,6 +8,8 @@ export interface CfdiTaxBreakdown {
   baseNoObjeto?: number;
   ieps: number;
   objetoImp?: string;
+  localRetenido?: number;
+  localTrasladado?: number;
   /** REP sin impuestos explícitos: base0 fabricada = monto pagado; la DIOT hereda la tasa del PPD original. */
   isSyntheticFallback?: boolean;
 }
@@ -24,6 +26,33 @@ export interface RelatedPayment {
   saldoInsolutoInconsistente?: boolean;
   pagoMoneda?: string;
   pagoTipoCambio?: number;
+}
+
+export interface CfdiFields {
+  uuid: string;
+  fecha: string;
+  fechaPago?: string | null;
+  serie: string;
+  folio: string;
+  emisorRfc: string;
+  emisorNombre: string;
+  receptorRfc: string;
+  receptorNombre: string;
+  conceptoPrincipal: string;
+  claveProdServ: string;
+  moneda: string;
+  tipoCambio: number;
+  tipoCambioInvalido?: boolean;
+  subtotal: number;
+  descuento: number;
+  ivaTrasladado: number;
+  isrRetenido: number;
+  ivaRetenido: number;
+  total: number;
+  formaPago: string;
+  usoCfdi: string;
+  uuidsRelacionados?: string[];
+  otrosPagosNomina?: number;
 }
 
 export interface ExplicitTaxAccum {

@@ -668,6 +668,8 @@ describe('R29 Ola 3 — CR-03, AL-08, AL-09, AL-10, ME-01/02/03/05', () => {
       'src/server/repositories/cfdi-unlink.repo.ts',
       'src/lib/services/cfdi-reversal.service.ts',
       'src/shared/cfdi-xml.ts',
+      'supabase/functions/_shared/cfdi-parser.ts',
+      'supabase/functions/_shared/cfdi-relaciones.ts',
       'supabase/functions/_shared/cfdi-pago20.ts',
       'supabase/functions/_shared/cfdi-pago-impuestos.ts',
       'supabase/functions/_shared/cfdi-pago-documentos.ts',

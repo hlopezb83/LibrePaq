@@ -2,9 +2,8 @@ import { XMLParser } from 'fast-xml-parser';
 import { SAFETY_BOUNDS } from './sat-constants';
 import { getTodayLocalIso } from './date-utils';
 import { stripXmlAddenda } from './xml-utils';
-import type { CfdiCartaPorte, CfdiExportacion, CfdiInformacionGlobal, CfdiTipo } from './types';
+import type { CfdiTipo } from './types';
 import { findNode, findNodes, getAttr, type XmlNode } from './cfdi-xml-nodes';
-import { round2 } from './cfdi-xml-nodes';
 
 let cachedXmlParser: XMLParser | null = null;
 
@@ -21,6 +20,7 @@ function getXmlParser(): XMLParser {
   }
   return cachedXmlParser;
 }
+
 export function leerEncabezadoCfdi(xmlRaw: string, opts?: { requireStamp?: boolean }) {
   if (typeof xmlRaw !== 'string' || xmlRaw.trim().length === 0) {
     throw new Error('CFDI_XML_EMPTY: El contenido XML está vacío.');
@@ -57,34 +57,4 @@ export function leerEncabezadoCfdi(xmlRaw: string, opts?: { requireStamp?: boole
   }
   const uuid = timbreUuid || crypto.randomUUID().toUpperCase();
   return { comprobante, emisor, receptor, conceptos, fecha, tipoComprobante, uuid };
-}
-
-export function leerDatosTransporteYExportacion(comprobante: XmlNode) {
-  const rawExp = getAttr(comprobante, 'Exportacion').trim();
-  const exportacion: CfdiExportacion = (['01', '02', '03', '04'].includes(rawExp) ? rawExp : '01') as CfdiExportacion;
-  const igNode = findNode(comprobante, 'InformacionGlobal');
-  const informacionGlobal: CfdiInformacionGlobal | null = igNode
-    ? {
-        periodicidad: getAttr(igNode, 'Periodicidad'),
-        meses: getAttr(igNode, 'Meses'),
-        anio: getAttr(igNode, 'Año') || getAttr(igNode, 'Anio')
-      }
-    : null;
-  const cpNode = findNode(comprobante, 'CartaPorte');
-  const cpDistRaw = cpNode ? getAttr(cpNode, 'TotalDistRec') : '';
-  const cpDist = cpDistRaw ? Number.parseFloat(cpDistRaw) : Number.NaN;
-  const cpId = cpNode ? getAttr(cpNode, 'IdCCP') : '';
-  const cpVersion = cpNode ? getAttr(cpNode, 'Version') || '3.1' : '';
-  const ID_CCP_RE =
-    /^CCC[0-9A-Fa-f]{5}-[0-9A-Fa-f]{4}-4[0-9A-Fa-f]{3}-[89ABab][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}$/;
-  const cartaPorte: CfdiCartaPorte | null = cpNode
-    ? {
-        version: cpVersion,
-        idCcp: cpId,
-        idCcpValid: (cpVersion === '3.1' || cpVersion === '3.0') && ID_CCP_RE.test(cpId),
-        transpInternac: getAttr(cpNode, 'TranspInternac') || 'No',
-        ...(Number.isFinite(cpDist) ? { totalDistRec: round2(cpDist) } : {})
-      }
-    : null;
-  return { exportacion, informacionGlobal, cartaPorte };
 }

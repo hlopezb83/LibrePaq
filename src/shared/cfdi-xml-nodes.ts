@@ -94,5 +94,5 @@ export const xmlReader: PagoReader<XmlNode> = {
   // En la app el primer atributo presente prevalece incluso si contiene "0".
   taxNumber: (node, name) =>
     parseFloat(getAttr(node, name + 'P') || getAttr(node, name + 'DR') || getAttr(node, name)) || 0,
-  includePaymentTaxes: true
+  mode: 'app'
 };

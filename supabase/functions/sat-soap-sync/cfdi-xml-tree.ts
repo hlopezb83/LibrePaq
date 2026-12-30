@@ -1,46 +1,19 @@
 import type { PagoReader } from '../_shared/cfdi-pago-impuestos.ts';
-import type { CfdiTaxBreakdown as Breakdown, RelatedPayment } from '../_shared/cfdi-types.ts';
+import type { CfdiFields, CfdiTaxBreakdown, RelatedPayment } from '../_shared/cfdi-types.ts';
 import { decodeXmlEntities } from '../_shared/xml-entities.ts';
 
 export { decodeXmlEntities };
 
-export interface CfdiTaxBreakdown extends Breakdown {
-  localRetenido?: number;
-  localTrasladado?: number;
-}
+export type { CfdiTaxBreakdown };
 
 export interface CfdiRelatedDoc extends RelatedPayment {
   fechaPago?: string;
 }
 
-export interface ParsedCfdiFull {
-  uuid: string;
-  fecha: string;
-  fechaPago?: string | null;
+export interface ParsedCfdiFull extends CfdiFields {
   tipoComprobante: string;
-  serie: string;
-  folio: string;
-  emisorRfc: string;
-  emisorNombre: string;
-  receptorRfc: string;
-  receptorNombre: string;
-  conceptoPrincipal: string;
-  claveProdServ: string;
-  moneda: string;
-  tipoCambio: number;
-  tipoCambioInvalido?: boolean;
-  subtotal: number;
-  descuento: number;
-  ivaTrasladado: number;
-  isrRetenido: number;
-  ivaRetenido: number;
-  total: number;
   metodoPago: string;
-  formaPago: string;
-  usoCfdi: string;
   uuidRelacionado: string | null;
-  uuidsRelacionados?: string[];
-  otrosPagosNomina?: number;
   taxBreakdown: CfdiTaxBreakdown | null;
   relatedDocs: CfdiRelatedDoc[] | null;
   exportacion?: '01' | '02' | '03' | '04';
@@ -167,5 +140,5 @@ export const xmlReader: PagoReader<XmlElementNode> = {
   getAttr: attr, numAttr, findNodes: findAll, findNode: findFirst, round2,
   // Edge elige el primer importe distinto de cero y entrega impuestos solo en el encabezado.
   taxNumber: (node, name) => numAttr(node, name + 'P') || numAttr(node, name + 'DR') || numAttr(node, name),
-  includePaymentTaxes: false
+  mode: 'edge'
 };

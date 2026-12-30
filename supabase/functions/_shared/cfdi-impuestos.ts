@@ -172,7 +172,7 @@ export function calcularImpuestos<Node>(
     isrRetenido = totalRetenidos;
   }
 
-  const taxBreakdown: CfdiTaxBreakdown & { localRetenido?: number; localTrasladado?: number } = {
+  const taxBreakdown: CfdiTaxBreakdown = {
     base16: round2(base16),
     iva16: round2(iva16),
     base8: round2(base8),

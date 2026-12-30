@@ -10,7 +10,7 @@ export interface PagoGroup<Node> {
 
 export interface PagoReader<Node> extends XmlReader<Node> {
   taxNumber(node: Node, name: string): number;
-  includePaymentTaxes: boolean;
+  mode: 'app' | 'edge';
 }
 
 export function collectExplicitNodeTaxes<Node>(

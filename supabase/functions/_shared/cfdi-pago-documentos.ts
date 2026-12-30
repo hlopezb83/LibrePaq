@@ -72,7 +72,7 @@ export function leerDocumentosDePago<Node>(
       });
     }
     const first = relatedDocs[start];
-    if (reader.includePaymentTaxes && first && pagoGroups.length > 1) {
+    if (reader.mode === 'app' && first && pagoGroups.length > 1) {
       const taxes = collectExplicitNodeTaxes(reader, [g], moneda);
       if (taxes.hasExplicit || taxes.isrRet || taxes.ivaRet) first.impuestosPago = taxes;
     }
