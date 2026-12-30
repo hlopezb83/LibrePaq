@@ -23,7 +23,8 @@ export async function readRepBody(req: Request) {
   }));
   try {
     const bytes = await new Response(bounded).arrayBuffer();
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
+    const body: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    return record(body) ? body : null;
   } catch {
     return null;
   }
