@@ -3,39 +3,9 @@ import { getEffectiveCompanyRoleRepo, listCompanyAuditLogsRepo, recordCompanyAud
 import { errorStatus } from './route-helpers';
 import { readActor } from './workspace-actor';
 
-const EMAIL_RE = /([a-zA-Z0-9._%+-])([a-zA-Z0-9._%+-]*)@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g;
+import { maskEmailValue, maskEmailsInMetadata } from '../../../supabase/functions/_shared/audit-email';
 
-export function maskEmailValue(email: string): string {
-  const trimmed = email.trim();
-  const atIdx = trimmed.indexOf('@');
-  if (atIdx <= 0) return '***';
-  const local = trimmed.slice(0, atIdx);
-  const domain = trimmed.slice(atIdx + 1);
-  const dotIdx = domain.indexOf('.');
-  const maskedDomain = dotIdx > 0 ? `${domain[0]}***${domain.slice(dotIdx)}` : '***';
-  return `${local[0]}***@${maskedDomain}`;
-}
-
-export function maskEmailsInMetadata(value: unknown): unknown {
-  if (typeof value === 'string') {
-    return value.replace(EMAIL_RE, (match) => maskEmailValue(match));
-  }
-  if (Array.isArray(value)) {
-    return value.map(maskEmailsInMetadata);
-  }
-  if (value && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (typeof v === 'string' && /email|correo/i.test(k) && v.includes('@')) {
-        out[k] = maskEmailValue(v);
-      } else {
-        out[k] = maskEmailsInMetadata(v);
-      }
-    }
-    return out;
-  }
-  return value;
-}
+export { maskEmailValue, maskEmailsInMetadata };
 
 export function registrarBitacoraEmpresas(workspaceMembersRoutes: Hono) {
   workspaceMembersRoutes.get('/companies/:companyId/audit-logs', (c) => {
