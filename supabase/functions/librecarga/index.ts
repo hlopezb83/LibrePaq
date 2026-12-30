@@ -4,6 +4,7 @@ import { archivePdf, AttachmentError, readMultipart } from "./attachment.ts";
 import { connectionReceipt, validStatus } from "./status.ts";
 import { validMonthly } from "./monthly.ts";
 import { receiveBankStatement, validCatalog } from "./bank.ts";
+import { readRepBody, repInput } from "./rep-xml.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -93,8 +94,9 @@ async function handle(req: Request) {
   const multipart = path === "/v1/events" && req.method === "POST" &&
     /^multipart\/form-data;/i.test(req.headers.get("content-type") ?? "");
   const bank = path === "/v1/bank-statements" && req.method === "POST";
-  const parseJson = !multipart && !bank && req.method === "POST";
-  if (parseJson && Number(req.headers.get("content-length")) > 7_000_000) return invalid("LC_SIZE", 413);
+  const rep = path === "/v1/rep-xml" && req.method === "POST";
+  const parseJson = !multipart && !bank && !rep && req.method === "POST";
+  if ((parseJson || rep) && Number(req.headers.get("content-length")) > 7_000_000) return invalid("LC_SIZE", 413);
   const body = parseJson ? await req.json().catch(() => null) : null;
   if (parseJson && !body) return invalid("LC_BODY");
   if (path === "/v1/connections" && req.method === "POST") {
@@ -122,6 +124,13 @@ async function handle(req: Request) {
     return result.error ? failed(result.error) : json({ revoked: true });
   }
   if (record?.rfc?.trim().toUpperCase() !== link.rfc) return invalid("LC_RFC_CHANGED", 403);
+  if (rep) {
+    if (link.receive_suspended) return invalid("LC_SUSPENDED", 409);
+    const input = repInput(await readRepBody(req), link.org_id, link.rfc);
+    if (!input) return invalid("LC_REP_INPUT", 422);
+    const result = await db.rpc("erp27_receive_reps", { p_hash: hash, ...input });
+    return result.error ? failed(result.error) : json(result.data);
+  }
   if (path === "/v1/xml-original" && req.method === "POST") {
     if (body.org !== link.org_id || !uuid.test(body.referencia) || !uuid.test(body.uuid) ||
         typeof body.receptor !== "string" || !/^[A-ZÑ&]{3,4}\d{6}[0-9A-Z]{3}$/.test(body.receptor)) {

@@ -35,6 +35,16 @@ const concept = {
 } as const;
 const tools = [
   {
+    name: "lp_autorizar_reps_librecarga",
+    description:
+      "Autoriza durante cinco minutos un envío documental de 1 a 10 REP emitidos desde la organización vinculada en LibreCarga. Confirma la lista exacta con el usuario antes de usar confirmar=true. Entrega la referencia a LibreCarga. Archivar sólo en Bóveda funciona en pausa, sin generar pólizas ni propuestas.",
+    schema: schema({
+      uuids: { type: "array", minItems: 1, maxItems: 10, items: fiscalUuid },
+      confirmar: { type: "boolean", const: true },
+    }, ["uuids", "confirmar"]),
+    action: "autorizar_reps_librecarga",
+  },
+  {
     name: "lp_preparar_xml_librecarga",
     description:
       "Prepara una referencia de un uso durante cinco minutos para archivar en LibreCarga un CFDI de ingreso del ERP anterior. Usa el UUID de la Bóveda. Requiere el canal de la empresa vinculada. No devuelve XML ni acredita vigencia SAT.",
@@ -275,6 +285,7 @@ const tools = [
 ] as const;
 
 const writes = new Set([
+  "autorizar_reps_librecarga",
   "preparar_xml_librecarga",
   "preparar_cuenta",
   "preparar_poliza_manual",
@@ -306,6 +317,13 @@ export function toolCall(name: unknown, args: unknown, write: boolean) {
   if (!tool) return null;
   const data = args ?? {};
   if (!valid(data, tool.schema)) return null;
+  if (tool.action === "autorizar_reps_librecarga") {
+    if (!Array.isArray(data.uuids)) return null;
+    const uuids = data.uuids.map((id: string) => id.toUpperCase());
+    if (new Set(uuids).size !== uuids.length) return null;
+    const normalized: Record<string, unknown> = { ...data, uuids };
+    return { action: tool.action, data: normalized };
+  }
   if (tool.action === "expediente_poliza" && Object.keys(data).length !== 1) {
     return null;
   }
