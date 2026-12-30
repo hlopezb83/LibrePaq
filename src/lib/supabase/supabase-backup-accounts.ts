@@ -1,8 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeAccountInitialBalance, toCents } from '../../shared/accounting-engine';
-import { inferAccountNatureFromCode, inferAccountTypeFromCode, normalizeParentCode, validateAccountParentGraph } from '../../shared/catalogs/account-classification';
-import { SAFETY_BOUNDS } from '../../shared/sat-constants';
-import type { AccountNature, AccountType } from '../../shared/types';
+import { normalizeParentCode, validateAccountParentGraph } from '../../shared/catalogs/account-classification';
+import { catalogLevel, classifyCatalogRow } from '../../shared/catalogs/catalog-import';
 import { assertNoLockedPeriodsInSupabase } from './supabase-accounts-guards';
 import { chunkArray } from './supabase-pagination';
 import { type BatchImportAccountRow, loadImportAccountContext } from './supabase-backup-account-context';
@@ -29,27 +28,9 @@ export async function batchImportAccountsWithClient(
 
   for (const r of rows) {
     if (!r || !r.code || !r.name) continue;
-    const code = r.code.trim();
-    const rawSat = r.satGroupCode?.trim() || undefined;
-    const dType: AccountType = (r.type as AccountType) || inferAccountTypeFromCode(code, undefined, rawSat);
-    const nature: AccountNature = inferAccountNatureFromCode(dType, r.nature, code, rawSat);
+    const { code, type: dType, nature, satGroupCode } = classifyCatalogRow(r);
     const initialBalance = normalizeAccountInitialBalance(Number(r.initialBalance || 0), dType);
-    const inferredLevel = code.includes('-')
-      ? Math.max(
-          1,
-          Math.min(
-            SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL,
-            code.split('-').filter((seg) => !/^0+$/.test(seg)).length
-          )
-        )
-      : 3;
-    const level =
-      r.level !== undefined &&
-      Number.isInteger(Number(r.level)) &&
-      Number(r.level) >= 1 &&
-      Number(r.level) <= SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL
-        ? Number(r.level)
-        : inferredLevel;
+    const level = catalogLevel(code, Number(r.level), 3);
 
     const prev = existingByCode.get(code);
     const hasMovements = prev ? accountsWithMovements.has(prev.id) : false;
@@ -106,9 +87,9 @@ export async function batchImportAccountsWithClient(
       name: r.name.trim(),
       parent_code: resolvedParentCode,
       level,
-      type: (r.type as AccountType) || dType,
+      type: dType,
       nature,
-      sat_group_code: rawSat || code.slice(0, 3),
+      sat_group_code: satGroupCode,
       is_affectable: isAffectable,
       currency: resolvedCurrency,
       initial_balance: initialBalance

@@ -524,7 +524,7 @@ describe('Ronda 24 / Ola 1 — Migración SQL, Integridad Contable BD/SQLite y S
     // 8d. Verificar límites <= 350L y triggers SQL inventory_periods
     expect(SQL_R24).toContain('trg_cleanup_poliza_inventory_periods');
     expect(readText('src/lib/supabase/supabase-polizas.ts')).toContain("from('inventory_periods')");
-    expect(readText('src/lib/supabase/supabase-backup-accounts.ts')).toContain('SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL');
+    expect(readText('src/shared/catalogs/catalog-import.ts')).toContain('SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL');
     expect(readText('src/lib/supabase/supabase-backup-accounts.ts')).toContain('assertNoLockedPeriodsInSupabase');
   });
 });

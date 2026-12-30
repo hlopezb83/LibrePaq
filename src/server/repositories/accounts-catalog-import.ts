@@ -1,9 +1,10 @@
 import type { CatalogImportRow } from '../../shared/types/chart.types';
 import { db } from '../connection';
 import { assertAccountingInvariant, fromCents, normalizeAccountInitialBalance, toCents } from '../../shared/accounting-engine';
-import { inferAccountNatureFromCode, inferAccountTypeFromCode, normalizeParentCode, validateAccountParentGraph } from '../../shared/catalogs/account-classification';
+import { catalogLevel, classifyCatalogRow } from '../../shared/catalogs/catalog-import';
+import { normalizeParentCode, validateAccountParentGraph } from '../../shared/catalogs/account-classification';
 import { SAFETY_BOUNDS } from '../../shared/sat-constants';
-import type { Account, AccountNature, AccountType } from '../../shared/types';
+import type { Account } from '../../shared/types';
 import { assertPeriodOpen } from './period-locks.repo';
 
 export function assertNoLockedPeriodsOnSqlite(companyId: string): void {
@@ -57,26 +58,8 @@ export function batchImportAccountsCatalogHelper(
     for (let i = 0; i < bound; i += 1) {
       const r = rows[i];
       if (!r || !r.code || !r.name) continue;
-      const code = r.code.trim();
-      const rawSat = r.satGroupCode?.trim() || undefined;
-      const inferredType: AccountType = r.type || inferAccountTypeFromCode(code, undefined, rawSat);
-      const inferredNature: AccountNature = inferAccountNatureFromCode(inferredType, r.nature, code, rawSat);
-      const segments = code.split('-');
-      const inferredLevel =
-        segments.length <= 1
-          ? 1
-          : Math.max(
-              1,
-              Math.min(
-                SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL,
-                segments.filter((seg) => !/^0+$/.test(seg)).length
-              )
-            );
-      const level =
-        r.level !== undefined && Number.isInteger(r.level) && r.level >= 1 && r.level <= SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL
-          ? r.level
-          : inferredLevel;
-      const satGroupCode = rawSat || code.slice(0, 3);
+      const { code, type: inferredType, nature: inferredNature, satGroupCode } = classifyCatalogRow(r);
+      const level = catalogLevel(code, r.level);
       const normalizedInitBal = normalizeAccountInitialBalance(Number(r.initialBalance ?? 0), inferredType);
       const nextBalCents = toCents(normalizedInitBal);
 

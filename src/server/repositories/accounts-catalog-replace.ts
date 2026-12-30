@@ -1,10 +1,9 @@
 import type { CatalogImportRow } from '../../shared/types/chart.types';
 import { db } from '../connection';
-import { assertAccountingInvariant, normalizeAccountInitialBalance } from '../../shared/accounting-engine';
-import { inferAccountNatureFromCode, inferAccountTypeFromCode, normalizeParentCode, validateAccountParentGraph } from '../../shared/catalogs/account-classification';
-import { SAFETY_BOUNDS } from '../../shared/sat-constants';
+import { assertAccountingInvariant } from '../../shared/accounting-engine';
+import { replacementCatalog } from '../../shared/catalogs/catalog-import';
+import { validateAccountParentGraph } from '../../shared/catalogs/account-classification';
 import { ensureAccountingRulesTable, deactivateOrphanAccountingRules } from './accounting-rules.repo';
-import type { AccountNature, AccountType } from '../../shared/types';
 import { assertNoLockedPeriodsOnSqlite } from './accounts-catalog-import';
 export { batchImportAccountsCatalogHelper } from './accounts-catalog-import';
 
@@ -32,56 +31,8 @@ export function replaceCompanyCatalogAtomic(
   companyId: string,
   rows: ReadonlyArray<CatalogImportRow>
 ): { importedCount: number; updatedCount: number } {
-  const parentSet = new Set<string>();
-  for (const r of rows) {
-    const p = normalizeParentCode(r?.code?.trim() ?? '', r?.parentCode);
-    if (p) parentSet.add(p);
-  }
-
-  const deduped = new Map<
-    string,
-    {
-      code: string; name: string; parentCode: string | null; type: AccountType;
-      nature: AccountNature; level: number; isAffectable: boolean;
-      satGroupCode: string; currency: 'MXN' | 'USD'; initialBalance: number;
-    }
-  >();
-
-  for (const r of rows.slice(0, SAFETY_BOUNDS.MAX_CSV_ROWS)) {
-    if (!r || !r.code || !r.name) continue;
-    const code = r.code.trim();
-    const rawSat = r.satGroupCode?.trim() || undefined;
-    const type: AccountType = r.type || inferAccountTypeFromCode(code, undefined, rawSat);
-    const nature: AccountNature = inferAccountNatureFromCode(type, r.nature, code, rawSat);
-    const segments = code.split('-');
-    const inferredLevel =
-      segments.length <= 1
-        ? 1
-        : Math.max(
-            1,
-            Math.min(
-              SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL,
-              segments.filter((seg) => !/^0+$/.test(seg)).length
-            )
-          );
-    const level =
-      r.level !== undefined && Number.isInteger(r.level) && r.level >= 1 && r.level <= SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL
-        ? r.level
-        : inferredLevel;
-    const isAffectable = parentSet.has(code)
-      ? false
-      : r.isAffectable !== undefined
-        ? r.isAffectable
-        : level >= 3;
-    deduped.set(code, {
-      code, name: r.name.trim(), parentCode: normalizeParentCode(code, r.parentCode),
-      type, nature, level, isAffectable, satGroupCode: rawSat || code.slice(0, 3),
-      currency: r.currency === 'USD' ? 'USD' : 'MXN',
-      initialBalance: normalizeAccountInitialBalance(Number(r.initialBalance ?? 0), type)
-    });
-  }
-
-  const graphIssues = validateAccountParentGraph([...deduped.values()], { requireKnownParent: true });
+  const accounts = replacementCatalog(companyId, rows);
+  const graphIssues = validateAccountParentGraph(accounts, { requireKnownParent: true });
   assertAccountingInvariant(
     graphIssues.length === 0,
     'INVALID_ACCOUNT_HIERARCHY',
@@ -111,7 +62,7 @@ export function replaceCompanyCatalogAtomic(
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
-    for (const item of deduped.values()) {
+    for (const item of accounts) {
       ins.run(
         `${companyId}_${item.code}`, companyId, item.code, item.name, item.parentCode,
         item.type, item.nature, item.level, item.isAffectable ? 1 : 0, item.satGroupCode,

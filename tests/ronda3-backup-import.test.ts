@@ -480,6 +480,14 @@ describe('Ronda 3 — BUG-06 Backup/Restore SQLite & Supabase Mappers', () => {
     expect(updatedRow?.sat_group_code).toBe('102');
     expect(insertedRow?.sat_group_code).toBe('601');
 
+    await batchImportAccountsWithClient(mockClient, companyId, [
+      { code: '601-01-020', name: 'Límite explícito', level: 5 },
+      { code: '601-01-021', name: 'Nivel inválido, inferir', level: 6 },
+      { code: '602', name: 'Sin separadores' },
+      { code: '603-01-02-03-04-05', name: 'Limitar nivel inferido' }
+    ]);
+    expect(upsertCalls[1]?.rows.map(row => row.level)).toEqual([5, 3, 3, 5]);
+
     // Also blocks when period 1 is locked and new account has non-zero balance
     await expect(
       batchImportAccountsWithClient(

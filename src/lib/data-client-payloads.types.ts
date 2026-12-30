@@ -46,19 +46,7 @@ export interface CreateCompanyPayload {
   organizationId?: string | null;
 }
 
-export interface BatchImportAccountRowPayload {
-  id?: string;
-  code: string;
-  name: string;
-  parentCode?: string | null;
-  type?: string;
-  nature?: string;
-  level?: number;
-  satGroupCode?: string;
-  isAffectable?: boolean;
-  currency?: 'MXN' | 'USD';
-  initialBalance?: number;
-}
+export type { CatalogRow as BatchImportAccountRowPayload } from '../shared/catalogs/catalog-import';
 
 export type { UpdateFixedAssetPayload };
 

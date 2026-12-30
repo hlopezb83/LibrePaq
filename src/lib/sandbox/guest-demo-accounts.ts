@@ -1,5 +1,6 @@
 import { normalizeAccountInitialBalance, validateAccountHierarchy } from '../../shared/accounting-engine';
-import { inferAccountNatureFromCode, inferAccountTypeFromCode, normalizeParentCode, validateAccountParentGraph } from '../../shared/catalogs/account-classification';
+import { normalizeParentCode, validateAccountParentGraph } from '../../shared/catalogs/account-classification';
+import { catalogParents, classifyCatalogRow } from '../../shared/catalogs/catalog-import';
 import { SAFETY_BOUNDS } from '../../shared/sat-constants';
 import type { Account, AccountNature, AccountType } from '../../shared/types';
 import type { BatchImportAccountRowPayload } from '../data-client.types';
@@ -18,18 +19,11 @@ export async function replaceGuestDemoCatalog(
   if (s.polizas.some((p) => p.companyId === companyId) || s.bankLines.some((b) => b.companyId === companyId)) {
     throw new Error('No es posible reemplazar el catálogo: la empresa ya tiene pólizas o líneas bancarias.');
   }
-  const parentSet = new Set<string>();
-  for (const r of rows) {
-    const p = normalizeParentCode(r?.code?.trim() ?? '', r?.parentCode);
-    if (p) parentSet.add(p);
-  }
+  const parentSet = catalogParents(rows);
   const nextAccounts: Account[] = [];
   for (const r of rows.slice(0, SAFETY_BOUNDS.MAX_CSV_ROWS)) {
     if (!r?.code || !r?.name) continue;
-    const code = r.code.trim();
-    const rawSat = r.satGroupCode?.trim() || undefined;
-    const type: AccountType = (r.type as AccountType) || inferAccountTypeFromCode(code, undefined, rawSat);
-    const nature: AccountNature = inferAccountNatureFromCode(type, r.nature, code, rawSat);
+    const { code, type, nature, satGroupCode } = classifyCatalogRow(r);
     const level = r.level ?? 3;
     nextAccounts.push({
       id: r.id || `${companyId}_${code}`,
@@ -41,7 +35,7 @@ export async function replaceGuestDemoCatalog(
       nature,
       level,
       isAffectable: parentSet.has(code) ? false : (r.isAffectable ?? level >= 3),
-      satGroupCode: rawSat || code.slice(0, 3),
+      satGroupCode,
       currency: r.currency === 'USD' ? 'USD' : 'MXN',
       initialBalance: normalizeAccountInitialBalance(Number(r.initialBalance ?? 0), type)
     });
