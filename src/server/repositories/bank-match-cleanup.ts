@@ -1,5 +1,4 @@
 import type { Database } from 'bun:sqlite';
-import { fromCents, toCents } from '../../shared/accounting-engine';
 import { assertPeriodOpen } from './period-locks.repo';
 
 /** Alcance de lectura compartido por la vista previa y la limpieza transaccional. */
@@ -63,24 +62,4 @@ export function clearBankMatchesForPolizaTx(database: Database, polizaId: string
   }
   if (lArr.length > 0) database.prepare(`UPDATE bank_statement_lines SET matched_movement_id = NULL WHERE id IN (${ph(lArr.length)})`).run(...lArr);
   if (mArr.length > 0) database.prepare(`UPDATE bank_statement_lines SET matched_movement_id = NULL WHERE matched_movement_id IN (${ph(mArr.length)})`).run(...mArr);
-}
-
-export function validateBankLineAmounts(
-  rawCargo: unknown,
-  rawAbono: unknown
-): { cargo: number; abono: number } {
-  const c = Number(rawCargo ?? 0);
-  const a = Number(rawAbono ?? 0);
-  if (!Number.isFinite(c) || !Number.isFinite(a) || c < 0 || a < 0) {
-    throw new Error('Los importes bancarios de cargo y abono deben ser mayores o iguales a cero.');
-  }
-  const cargoCents = toCents(c);
-  const abonoCents = toCents(a);
-  if (cargoCents === 0 && abonoCents === 0) {
-    throw new Error('Cada movimiento bancario debe tener un importe mayor a cero.');
-  }
-  if (cargoCents > 0 && abonoCents > 0) {
-    throw new Error('Un movimiento bancario no puede tener cargo y abono simultáneos.');
-  }
-  return { cargo: fromCents(cargoCents), abono: fromCents(abonoCents) };
 }
