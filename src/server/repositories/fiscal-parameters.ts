@@ -1,6 +1,6 @@
 import { db, mapFixedAssetRow, type FixedAssetDbRow } from '../connection';
 import { computeFiscalWorkpaperFromTrialBalance } from '../../shared/accounting-engine';
-import { applyInpcFiscalLossesIfUnset, buildPersistableTaxParams, resolveDynamicTaxParametersSync } from '../../shared/engine/fiscal-params-carryforward.helper';
+import { applyInpcFiscalLossesIfUnset, buildPersistableTaxParams, carryforwardCutoff, mapTaxParamRow, resolveDynamicTaxParameters } from '../../shared/engine/fiscal-params-carryforward.helper';
 import type { TaxParametersRecord } from '../../shared/types';
 import { getCompanyById } from './companies.repo';
 import { getCfdiDocuments } from './cfdi.repo';
@@ -29,29 +29,6 @@ type TaxParamRow = {
   override_iva_retenido_enterado?: number | boolean | null;
 };
 
-function mapTaxParamRow(companyId: string, ejercicio: number, periodo: number, row?: TaxParamRow | null): TaxParametersRecord {
-  const perdidas = Number(row?.perdidas_fiscales_pendientes ?? 0);
-  const hasOverridePerdidasCol = Boolean(row && 'override_perdidas_fiscales' in row);
-  return {
-    companyId,
-    ejercicio,
-    periodo,
-    coeficienteUtilidad: Number(row?.coeficiente_utilidad ?? 0),
-    perdidasFiscalesPendientes: perdidas,
-    pagosProvisionalesAnteriores: Number(row?.pagos_provisionales_anteriores ?? 0),
-    saldoFavorIvaAnterior: Number(row?.saldo_favor_iva_anterior ?? 0),
-    tipoCambioDofCierre: Number(row?.tipo_cambio_dof_cierre ?? 0),
-    ptuPagadaEjercicio: Number(row?.ptu_pagada_ejercicio ?? 0),
-    overridePagosAnteriores: Boolean(row?.override_pagos_anteriores),
-    overrideSaldoFavorIva: Boolean(row?.override_saldo_favor_iva),
-    overridePerdidasFiscales: hasOverridePerdidasCol
-      ? Boolean(row?.override_perdidas_fiscales)
-      : Math.round(perdidas * 100) > 0,
-    ivaRetenidoEnteradoMesAnterior: Number(row?.iva_retenido_enterado_mes_anterior ?? 0),
-    overrideIvaRetenidoEnterado: Boolean(row?.override_iva_retenido_enterado)
-  };
-}
-
 function loadTaxParamMap(companyId: string, ejercicio: number, periodo: number): Map<number, TaxParametersRecord> {
   const rows = db
     .query<TaxParamRow, [string, number, number]>('SELECT * FROM tax_parameters WHERE company_id = ? AND ejercicio = ? AND periodo <= ? ORDER BY periodo ASC')
@@ -59,7 +36,12 @@ function loadTaxParamMap(companyId: string, ejercicio: number, periodo: number):
   const byPeriod = new Map<number, TaxParametersRecord>();
   for (const r of rows) {
     const p = Number(r.periodo ?? 0);
-    byPeriod.set(p, mapTaxParamRow(companyId, ejercicio, p, r));
+    const mapped = mapTaxParamRow(companyId, ejercicio, p, r);
+    // SQLite anterior a la columna de override deducía la selección a partir del importe.
+    if (!('override_perdidas_fiscales' in r)) {
+      mapped.overridePerdidasFiscales = Math.round(mapped.perdidasFiscalesPendientes * 100) > 0;
+    }
+    byPeriod.set(p, mapped);
   }
   const verifiedIva: TaxParametersRecord['verifiedIva'] = {};
   const entries = db.query<{target: number; payload: string}, [string, number, number]>(
@@ -82,40 +64,41 @@ function resolveTaxParamsFromMap(
   userEmail?: string | null
 ): TaxParametersRecord {
   const fallback0 = byPeriod.get(0) ?? mapTaxParamRow(companyId, ejercicio, 0, null);
-  if (periodo <= 1) return resolveDynamicTaxParametersSync({ periodo, byPeriod, fallback0, hasActivity: false, computeMonthWp: () => { throw new Error('unused'); } });
-  const cutoff = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo - 1));
+  const base = { periodo, byPeriod, fallback0 };
+  if (periodo <= 1) return resolveDynamicTaxParameters(base);
   const company = getCompanyById(companyId, userId, userEmail);
-  const cfdis = company ? getCfdiDocuments(company.id) : [];
-  const hasPols = Boolean(company && db.query('SELECT 1 as found FROM polizas WHERE company_id = ? AND ejercicio = ? AND periodo >= 1 AND periodo <= ? LIMIT 1').get(company.id, ejercicio, cutoff));
-  const hasActivity = Boolean(company && (cfdis.length > 0 || hasPols));
-  const rules = hasActivity ? listAccountingRulesRepo(company!.id) : [];
-  const thirdParties = hasActivity ? getThirdPartiesByCompany(company!.id) : [];
-  const fixedAssets = hasActivity
-    ? (db.query<FixedAssetDbRow, [string]>('SELECT * FROM fixed_assets WHERE company_id = ?').all(company!.id)).map(mapFixedAssetRow)
-    : [];
-  const customInpcEntries = hasActivity ? listCustomInpcEntriesSqlite(company!.id) : [];
-  const losses = hasActivity ? getFiscalLossesForWorkpaper(company!.id) : [];
-  return resolveDynamicTaxParametersSync({
-    periodo,
-    byPeriod,
-    fallback0,
-    hasActivity,
+  if (!company) return resolveDynamicTaxParameters(base);
+  const cfdis = getCfdiDocuments(company.id);
+  const hasPols = db.query(
+    'SELECT 1 as found FROM polizas WHERE company_id = ? AND ejercicio = ? AND periodo >= 1 AND periodo <= ? LIMIT 1'
+  ).get(company.id, ejercicio, carryforwardCutoff(periodo));
+  if (!cfdis.length && !hasPols) return resolveDynamicTaxParameters(base);
+
+  const rules = listAccountingRulesRepo(company.id);
+  const thirdParties = getThirdPartiesByCompany(company.id);
+  const fixedAssets = db.query<FixedAssetDbRow, [string]>(
+    'SELECT * FROM fixed_assets WHERE company_id = ?'
+  ).all(company.id).map(mapFixedAssetRow);
+  const customInpcEntries = listCustomInpcEntriesSqlite(company.id);
+  const losses = getFiscalLossesForWorkpaper(company.id);
+  return resolveDynamicTaxParameters({
+    ...base,
     computeMonthWp: (m, monthParams) =>
       computeFiscalWorkpaperFromTrialBalance({
-        company: company!,
+        company,
         ejercicio,
         periodo: m,
         parameters: applyInpcFiscalLossesIfUnset(monthParams, losses, ejercicio, m, customInpcEntries),
-        trialBalance: computeTrialBalance(company!.id, ejercicio, m),
+        trialBalance: computeTrialBalance(company.id, ejercicio, m),
         cfdis,
         rules,
         thirdParties,
         fixedAssets,
         customInpcEntries,
-        ytdIsrRetenidoCharges: getYtd113IsrCharges(company!.id, ejercicio, m),
-        ytdBankIsrRetenidoCharges: getYtdBank113IsrCharges(company!.id, ejercicio, m),
-        ytdSuaIsnPaidCharges: getYtdSuaIsnPaidCharges(company!.id, ejercicio, m),
-        periodPolizas: getPolizas(company!.id, ejercicio, m)
+        ytdIsrRetenidoCharges: getYtd113IsrCharges(company.id, ejercicio, m),
+        ytdBankIsrRetenidoCharges: getYtdBank113IsrCharges(company.id, ejercicio, m),
+        ytdSuaIsnPaidCharges: getYtdSuaIsnPaidCharges(company.id, ejercicio, m),
+        periodPolizas: getPolizas(company.id, ejercicio, m)
       })
   });
 }
