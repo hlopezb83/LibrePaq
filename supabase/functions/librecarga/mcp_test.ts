@@ -107,7 +107,7 @@ test("MCP 2026 incluye caché privada sin vigencia sólo en descubrimiento y lis
 
 test("Las herramientas nunca aprueban, resuelven dictámenes ni aceptan datos de otra empresa", async () => {
   let list = await mcp(request("tools/list"), invoke);
-  assert.equal((await list.json()).result.tools.length, 16);
+  assert.equal((await list.json()).result.tools.length, 17);
   const read: Invoke = () => Promise.resolve({ data: { scope: "read" } });
   list = await mcp(request("tools/list"), read);
   assert.equal((await list.json()).result.tools.length, 9);

@@ -21,6 +21,7 @@ El panel incluye instrucciones para configurar una conexión HTTP nueva en Codex
 
 | Herramienta | Tarea y límite |
 |---|---|
+| `lp_autorizar_reps_librecarga` | Con permiso de preparación y confirmación expresa, autoriza una lista de hasta 10 UUID por cinco minutos. Usa la referencia en `lc_transferir_reps_librepaq` para [archivar los REP en la Bóveda](api-librecarga-v1.md#archivo-de-rep-en-la-bóveda). Se conserva la pausa y no se generan pólizas. |
 | `lp_consultar_estados` | Indica `year`, `fromMonth` y `toMonth` del mismo año. Obtienes totales por cuenta, mes y moneda y hasta 100 renglones. Continúa con `offset`. El enlace abre Bancos, donde debes seleccionar el cliente, auxiliar y mes indicados y comprobar el original y la página. |
 | `lp_consultar_cuentas` | Devuelve hasta 100 contracuentas afectables en MXN, su agrupadora `parentCode` y su clave `satGroupCode`. Acota con `prefix`. Excluye los grupos 101 y 102. |
 | `lp_preparar_cuenta` | Propone un auxiliar contable en MXN con saldo inicial cero bajo una agrupadora existente. |

@@ -6,13 +6,14 @@ type ObjectField = {
 };
 type Field =
   | ObjectField
+  | { type: "boolean"; const: true }
   | { type: "string"; pattern: string; description?: string }
   | { type: "integer"; minimum: number; maximum: number }
   | {
     type: "array";
     minItems: number;
     maxItems: number;
-    items: ReturnType<typeof schema>;
+    items: ObjectField | typeof fiscalUuid;
   };
 export const uuid = {
   type: "string",
@@ -56,13 +57,20 @@ export function valid(
     switch (field.type) {
       case "object":
         return valid(value, field);
+      case "boolean":
+        return value === field.const;
       case "integer":
         return typeof value === "number" && Number.isSafeInteger(value) &&
           value >= field.minimum && value <= field.maximum;
       case "array":
         return Array.isArray(value) && value.length >= field.minItems &&
           value.length <= field.maxItems &&
-          value.every((item) => valid(item, field.items));
+          value.every((item) =>
+            field.items.type === "string"
+              ? typeof item === "string" &&
+                new RegExp(field.items.pattern).test(item)
+              : valid(item, field.items)
+          );
       case "string":
         return typeof value === "string" &&
           new RegExp(field.pattern).test(value);

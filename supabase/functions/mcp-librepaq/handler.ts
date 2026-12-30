@@ -14,7 +14,7 @@ type OAuthSession = OAuthAccess & {
 const modern = "2026-07-28";
 const legacy = "2025-11-25";
 const versions = [modern, legacy, "2025-06-18", "2025-03-26"];
-const serverInfo = { name: "librepaq", version: "1.0.0" };
+const serverInfo = { name: "librepaq", version: "1.1.0" };
 const capabilities = { tools: {} };
 const MAX_BYTES = 16_384;
 
@@ -293,6 +293,11 @@ export async function mcp(
         : response.data;
       const output = call.action === "preparar_xml_librecarga"
         ? reportRows([data], ["referencia", "uuid", "folio", "vence"])[0]
+        : call.action === "autorizar_reps_librecarga"
+        ? {
+          ...reportRows([data], ["referencia", "vence"])[0],
+          uuids: call.data.uuids,
+        }
         : withLinks(data, base);
       return result({
         structuredContent: output,

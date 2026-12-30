@@ -94,6 +94,7 @@ Ruta base `https://<proyecto-librepaq>.supabase.co/functions/v1/librecarga`. Req
 | POST `/v1/connections` | Cuerpo con `org`, `code`, `rfc`, `cutoff`. Devuelve `company`. |
 | POST `/v1/status` | Recibe `org`, `paused`, `suspended`, `queued`, `failed` y `lastSuccessAt` (ISO o nulo). Devuelve `suspended`, `pending`, `blocked` y `rejected`. El estado de suspensión corresponde al ERP que lo envía. La consulta también funciona en pausa. |
 | GET `/v1/catalogs` | Devuelve `accounts`, `parties`, `segments` y `mappings` de la empresa vinculada. La función lee las páginas de PostgREST en orden. |
+| POST `/v1/rep-xml` | Recibe un lote autorizado de REP emitidos y devuelve un acuse por UUID. Funciona con la integración contable pausada. |
 | POST `/v1/events` | Cuerpo `BridgeEvent`. Devuelve `id`, `status`, `reason` y `poliza_id`. Un estado bloqueado es una recepción exitosa que requiere atención. HTTP 409 con `LC_SUSPENDED` conserva el evento y su presupuesto de reintentos hasta reanudar. |
 | GET `/v1/events/{id}` | Recupera el acuse actual por UUID del evento, dentro de la empresa. |
 | GET `/v1/changes?since=0` | Hasta 250 cambios en orden ascendente con `seq`, `event_id`, `status`, `reason`, `poliza_id`. El siguiente cursor es el último `seq` persistido por origen. Los cambios administrativos pueden carecer de evento. |
@@ -101,6 +102,16 @@ Ruta base `https://<proyecto-librepaq>.supabase.co/functions/v1/librecarga`. Req
 | DELETE `/v1/connections/{id}` | Usar el identificador de empresa codificado para URL. Invalida el acceso y devuelve `revoked`. |
 
 El servicio responde 400 por cuerpo o cursor inválido, 401/403 por autenticación o vinculación, 404 por un recurso ausente, 409 por conflicto de identidad o de vínculo, 413 por exceso de tamaño, 422 por evento inválido y 503 si una dependencia falla. El cuerpo de error contiene la clave `error`. Para una entrega incierta se repiten la identidad, versión e instantánea originales.
+
+## Archivo de REP en la Bóveda
+
+1. El usuario confirma de 1 a 10 UUID distintos de REP emitidos. En el perfil de escritura de LibrePaq, ejecutar `lp_autorizar_reps_librecarga` con `{"uuids":["<uuid>"],"confirmar":true}`. Sólo devuelve `referencia`, `uuids` y `vence`. La autorización dura hasta cinco minutos o hasta el vencimiento de la clave. Repetir la solicitud antes de usarla devuelve la misma referencia.
+2. LibreCarga envía por el enlace autenticado `{"org":"<org>","referencia":"<referencia>","documentos":[{"uuid":"<uuid>","xml":"<original>"}]}`. El XML viaja directamente entre servidores. Los límites son 1 MiB por documento, 5 MiB de XML por lote y 7 000 000 bytes de JSON.
+3. LibrePaq devuelve `{"resultados":[{"uuid":"<UUID>","estado":"archivado"}]}` en el orden recibido. El estado `existente` indica que ya había una copia compatible en esa empresa. Si se pierde la respuesta, repetir el mismo lote con la misma referencia, en el mismo orden y con los mismos XML. La referencia consumida sólo permite recuperar ese acuse mientras el vínculo, la clave y el acceso del actor sigan vigentes.
+
+El receptor vuelve a verificar actor, empresa y vínculo en la transacción. Una suspensión o revocación impide el archivo. La pausa permanece intacta. Se admiten CFDI de pago 4.0 con Pagos 2.0 y timbre 1.1. Se verifica la identidad del XML y su coherencia con el desglose del parser del SAT. El archivo no comprueba en línea la vigencia ni certifica la firma.
+
+Un error revierte todo el lote. Revisar `LC_REP_INPUT` para un XML o una lista inválidos, `LC_XML_CHANGED` por contenido distinto, `LC_XML_EXPIRED` para una autorización vencida sin consumir, `LC_REP_PERIOD` por cierre del periodo del pago y `LC_REP_QUOTA` por falta de cupo. Sólo las altas usan cupo. La descarga SAT y este canal comparten la clave de empresa y UUID. Nunca se sobrescribe el original, su estado ni sus vínculos. La operación no propone ni genera pólizas, no registra ingresos y no requiere reanudar envíos.
 
 ## Originales de proveedores extranjeros
 
