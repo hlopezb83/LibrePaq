@@ -3,6 +3,8 @@ import { act } from 'react';
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
 import { localApiClient } from '../src/lib/api-client';
 import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
+import { DEFAULT_DELIVERABLE_CONFIG } from '../src/lib/deliverable-branding';
+import { useFlujosCapital } from '../src/views/reportes/FlujosCapitalTab';
 import { useBalanza } from '../src/views/reportes/BalanzaTab';
 import { useBalanceGeneral } from '../src/views/reportes/BalanceGeneralTab';
 import { useResultadosComparativos } from '../src/views/reportes/EstadoResultadosTab';
@@ -64,3 +66,38 @@ for (const [title, useReport] of Object.entries(views)) {
     }))
   );
 }
+
+test('Balance, resultados y flujos comparten membrete por empresa y periodo y respetan una firma explícita', () =>
+  operador(async () => conPantalla(async p => {
+    const loaded = { ...DEFAULT_DELIVERABLE_CONFIG, firmName: 'Despacho Norte', auditorName: 'López' };
+    const load = mock<typeof localApiClient.loadDeliverableBranding>().mockResolvedValue(loaded);
+    const spies = [localApiClient, supabaseCloudApi].flatMap(api => [
+      spyOn(api, 'loadDeliverableBranding').mockImplementation(load),
+      spyOn(api, 'listBusinessSegments').mockResolvedValue([])
+    ]);
+    let signatures: typeof loaded[] = [];
+    function Observe({ periodo, branding }: { periodo: number; branding?: { auditorName: string } }) {
+      const props = { ...common, periodo, branding };
+      const balance = useBalanceGeneral({ ...props, balanceSheet: current.balanceSheet });
+      const resultados = useResultadosComparativos({ ...props, incomeStatement: current.incomeStatement });
+      useFlujosCapital({ ...props, trialBalance: current.trialBalance });
+      signatures = [balance.sig, resultados.sig];
+      return null;
+    }
+    try {
+      await p.render(<Observe periodo={10} />);
+      await p.esperar(() => signatures.every(s => s.auditorName === 'López'));
+      expect(signatures).toEqual([loaded, loaded]);
+      const manual = { auditorName: 'García' };
+      await p.render(<Observe periodo={10} branding={manual} />);
+      for (const sig of signatures) expect(sig).toEqual({ ...loaded, ...manual });
+      await p.render(<Observe periodo={11} branding={manual} />);
+      for (const sig of signatures) expect(sig).toEqual({ ...DEFAULT_DELIVERABLE_CONFIG, ...manual });
+      expect(load.mock.calls).toEqual([[common.company.id, {
+        organizationId: common.company.organizationId, year: 2026, period: 10
+      }]]);
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+  }))
+);
