@@ -1,3 +1,4 @@
+import { acumularIva, nuevosTraslados } from './cfdi-impuestos.ts';
 import type { ExplicitTaxAccum, XmlReader } from './cfdi-types.ts';
 
 export interface PagoGroup<Node> {
@@ -18,18 +19,7 @@ export function collectExplicitNodeTaxes<Node>(
   pagoGroups: readonly PagoGroup<Node>[],
   headerMoneda: string
 ): ExplicitTaxAccum {
-  const acc: ExplicitTaxAccum = {
-    hasExplicit: false,
-    base16: 0,
-    iva16: 0,
-    base8: 0,
-    iva8: 0,
-    base0: 0,
-    baseExento: 0,
-    ieps: 0,
-    isrRet: 0,
-    ivaRet: 0
-  };
+  const acc: ExplicitTaxAccum = { hasExplicit: false, ...nuevosTraslados(), isrRet: 0, ivaRet: 0 };
   const accumTraslados = (nodes: Node[], factorMult: number) => {
     for (const t of nodes) {
       acc.hasExplicit = true;
@@ -42,21 +32,7 @@ export function collectExplicitNodeTaxes<Node>(
         if (importe > 0) acc.ieps += importe;
         continue;
       }
-      if (imp !== '002' && imp !== '') continue;
-      if (factor === 'Exento') {
-        acc.baseExento += base;
-      } else if (Math.abs(tasa - 0.16) < 0.005) {
-        acc.iva16 += importe;
-        acc.base16 += base > 0 ? base : importe / 0.16;
-      } else if (Math.abs(tasa - 0.08) < 0.005) {
-        acc.iva8 += importe;
-        acc.base8 += base > 0 ? base : importe / 0.08;
-      } else if (factor === 'Tasa' && tasa === 0) {
-        acc.base0 += base;
-      } else if (importe > 0) {
-        acc.iva16 += importe;
-        acc.base16 += base > 0 ? base : importe / 0.16;
-      }
+      if (imp === '002' || !imp) acumularIva(acc, factor, tasa, base, importe);
     }
   };
   const accumRetenciones = (nodes: Node[], factorMult: number) => {

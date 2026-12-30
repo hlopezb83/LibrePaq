@@ -1,35 +1,31 @@
-import type { CfdiTaxBreakdown, XmlReader } from './cfdi-types.ts';
+import type { CfdiTaxBreakdown, Traslados, XmlReader } from './cfdi-types.ts';
 
-export function calcularNomina<Node>(
-  reader: XmlReader<Node>, nominas: Node[], baseSubtotal: number, baseDescuento: number, round = reader.round2
-) {
-  const { getAttr, numAttr, findNode } = reader;
-  const fechaPago = nominas.map(n => getAttr(n, 'FechaPago')).find(Boolean)?.slice(0, 10) || null;
-  let hasPercepciones = false;
-  let percepciones = 0;
-  let otrosPagos = 0;
-  let deducciones = 0;
-  let retenciones = 0;
-  let otrasDeducciones = 0;
-  for (const nomina of nominas) {
-    const ded = findNode(nomina, 'Deducciones');
-    const raw = getAttr(nomina, 'TotalPercepciones');
-    if (raw !== '') {
-      hasPercepciones = true;
-      percepciones += parseFloat(raw) || 0;
-    }
-    otrosPagos += numAttr(nomina, 'TotalOtrosPagos');
-    deducciones += numAttr(nomina, 'TotalDeducciones');
-    retenciones += numAttr(ded, 'TotalImpuestosRetenidos');
-    otrasDeducciones += numAttr(ded, 'TotalOtrasDeducciones');
+export function nuevosTraslados(): Traslados {
+  return { base16: 0, iva16: 0, base8: 0, iva8: 0, base0: 0, baseExento: 0, ieps: 0 };
+}
+
+/** Acumula las bases por tasa y devuelve el IVA clasificado de este traslado. */
+export function acumularIva(acc: Traslados, factor: string, tasa: number, base: number, importe: number): number {
+  if (factor === 'Exento') {
+    acc.baseExento += base;
+    return 0;
   }
-
-  const subtotal = round(hasPercepciones ? percepciones + otrosPagos : baseSubtotal);
-  const isrRetenido = round(retenciones);
-  const descuento = round(otrasDeducciones > 0 ? otrasDeducciones :
-    deducciones > 0 ? Math.max(0, deducciones - isrRetenido) : baseDescuento);
-  const total = round(subtotal - isrRetenido - descuento);
-  return { fechaPago, subtotal, isrRetenido, descuento, total, otrosPagosNomina: round(otrosPagos) };
+  if (Math.abs(tasa - 0.08) < 0.005) {
+    acc.iva8 += importe;
+    acc.base8 += base > 0 ? base : importe / 0.08;
+    return importe;
+  }
+  if (factor === 'Tasa' && tasa === 0) {
+    acc.base0 += base;
+    return 0;
+  }
+  // La tasa no clasificada con IVA positivo conserva la imputación histórica al 16%.
+  if (Math.abs(tasa - 0.16) < 0.005 || importe > 0) {
+    acc.iva16 += importe;
+    acc.base16 += base > 0 ? base : importe / 0.16;
+    return importe;
+  }
+  return 0;
 }
 
 interface NodosFiscales<Node> {
@@ -48,14 +44,8 @@ export function calcularImpuestos<Node>(
   const traslados = rootTraslados.length ? rootTraslados : impuestosConceptos.flatMap(n => findAll(n, 'Traslado'));
   let ivaTotal = 0;
   let ivaTrasladado = 0;
-  let base16 = 0;
-  let iva16 = 0;
-  let base8 = 0;
-  let iva8 = 0;
-  let base0 = 0;
-  let baseExento = 0;
+  const bases = nuevosTraslados();
   let baseNoObjeto = 0;
-  let ieps = 0;
 
   for (const t of traslados) {
     const imp = attr(t, 'Impuesto');
@@ -65,29 +55,14 @@ export function calcularImpuestos<Node>(
     const importe = numAttr(t, 'Importe');
 
     if (imp === '003') {
-      ieps += importe;
+      bases.ieps += importe;
     } else if (imp === '002' || !imp) {
       ivaTotal += importe;
-      if (factor === 'Exento') {
-        baseExento += base;
-      } else if (Math.abs(tasa - 0.16) < 0.005) {
-        ivaTrasladado += importe;
-        iva16 += importe;
-        base16 += base > 0 ? base : importe / 0.16;
-      } else if (Math.abs(tasa - 0.08) < 0.005) {
-        ivaTrasladado += importe;
-        iva8 += importe;
-        base8 += base > 0 ? base : importe / 0.08;
-      } else if (factor === 'Tasa' && tasa === 0) {
-        base0 += base;
-      } else if (importe > 0) {
-        ivaTrasladado += importe;
-        iva16 += importe;
-        base16 += base > 0 ? base : importe / 0.16;
-      }
+      ivaTrasladado += acumularIva(bases, factor, tasa, base, importe);
     }
   }
 
+  let { base16, iva16, base8, iva8, base0, baseExento } = bases;
   // La app suma todo el IVA del documento. Edge solo toma los traslados clasificados.
   if (iva === 'todos') ivaTrasladado = ivaTotal;
   if (!traslados.length && globalImp) ivaTrasladado = numAttr(globalImp, 'TotalImpuestosTrasladados');
@@ -180,7 +155,7 @@ export function calcularImpuestos<Node>(
     base0: round2(base0),
     baseExento: round2(baseExento),
     ...(baseNoObjeto > 0 ? { baseNoObjeto: round2(baseNoObjeto) } : {}),
-    ieps: round2(ieps),
+    ieps: round2(bases.ieps),
     ...(firstObjetoImp ? { objetoImp: firstObjetoImp } : {}),
     ...(localRetenido > 0 ? { localRetenido: round2(localRetenido) } : {}),
     ...(localTrasladado > 0 ? { localTrasladado: round2(localTrasladado) } : {})

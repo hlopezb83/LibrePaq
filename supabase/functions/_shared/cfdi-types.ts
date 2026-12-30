@@ -1,12 +1,15 @@
-export interface CfdiTaxBreakdown {
+export interface Traslados {
   base16: number;
   iva16: number;
   base8: number;
   iva8: number;
   base0: number;
   baseExento: number;
-  baseNoObjeto?: number;
   ieps: number;
+}
+
+export interface CfdiTaxBreakdown extends Traslados {
+  baseNoObjeto?: number;
   objetoImp?: string;
   localRetenido?: number;
   localTrasladado?: number;
@@ -55,15 +58,8 @@ export interface CfdiFields {
   otrosPagosNomina?: number;
 }
 
-export interface ExplicitTaxAccum {
+export interface ExplicitTaxAccum extends Traslados {
   hasExplicit: boolean;
-  base16: number;
-  iva16: number;
-  base8: number;
-  iva8: number;
-  base0: number;
-  baseExento: number;
-  ieps: number;
   isrRet: number;
   ivaRet: number;
 }

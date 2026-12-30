@@ -1,7 +1,39 @@
 import { leerRelacionesCfdi, leerDatosTransporteYExportacion } from './cfdi-relaciones.ts';
 import { leerPagos } from './cfdi-pago20.ts';
-import { calcularNomina, type calcularImpuestos } from './cfdi-impuestos.ts';
+import type { calcularImpuestos } from './cfdi-impuestos.ts';
 import type { PagoReader } from './cfdi-pago-impuestos.ts';
+
+function calcularNomina<Node>(
+  reader: PagoReader<Node>, nominas: Node[], baseSubtotal: number, baseDescuento: number, round: (n: number) => number
+) {
+  const { getAttr, numAttr, findNode } = reader;
+  const fechaPago = nominas.map(n => getAttr(n, 'FechaPago')).find(Boolean)?.slice(0, 10) || null;
+  let hasPercepciones = false;
+  let percepciones = 0;
+  let otrosPagos = 0;
+  let deducciones = 0;
+  let retenciones = 0;
+  let otrasDeducciones = 0;
+  for (const nomina of nominas) {
+    const ded = findNode(nomina, 'Deducciones');
+    const raw = getAttr(nomina, 'TotalPercepciones');
+    if (raw !== '') {
+      hasPercepciones = true;
+      percepciones += parseFloat(raw) || 0;
+    }
+    otrosPagos += numAttr(nomina, 'TotalOtrosPagos');
+    deducciones += numAttr(nomina, 'TotalDeducciones');
+    retenciones += numAttr(ded, 'TotalImpuestosRetenidos');
+    otrasDeducciones += numAttr(ded, 'TotalOtrasDeducciones');
+  }
+
+  const subtotal = round(hasPercepciones ? percepciones + otrosPagos : baseSubtotal);
+  const isrRetenido = round(retenciones);
+  const descuento = round(otrasDeducciones > 0 ? otrasDeducciones :
+    deducciones > 0 ? Math.max(0, deducciones - isrRetenido) : baseDescuento);
+  const total = round(subtotal - isrRetenido - descuento);
+  return { fechaPago, subtotal, isrRetenido, descuento, total, otrosPagosNomina: round(otrosPagos) };
+}
 
 interface Encabezado<Node, Tipo> {
   comprobante: Node;
@@ -60,10 +92,6 @@ export function interpretarCfdi<Node, Tipo extends string>(
     rawMetodo = 'PUE';
   } else if (tipoComprobante === 'N') {
     const nominas = findNodes(comprobante, 'Nomina');
-    if (local && !nominas.length) {
-      const first = findNode(comprobante, 'Nomina');
-      if (first) nominas.push(first);
-    }
     ({ fechaPago, subtotal, isrRetenido, descuento, total, otrosPagosNomina } =
       calcularNomina(reader, nominas, subtotal, descuento, redondear));
     rawMetodo = 'PUE';
