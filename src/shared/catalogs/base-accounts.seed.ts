@@ -1,11 +1,11 @@
-import type { Account } from '../types';
+import type { SeedAccount } from './seed-account';
 import { BASE_ACCOUNTS_ACTIVO } from './base-accounts-activo.seed';
 import { BASE_ACCOUNTS_PASIVO_CAPITAL } from './base-accounts-pasivo-capital.seed';
 import { BASE_ACCOUNTS_RESULTADOS } from './base-accounts-resultados.seed';
 
 export type CatalogPreset = 'SAT_STANDARD' | 'RESICO_SIMPLIFIED' | 'CUSTOM';
 
-export const BASE_COMPANY_ACCOUNTS: ReadonlyArray<Omit<Account, 'id' | 'companyId'>> = [
+export const BASE_COMPANY_ACCOUNTS: ReadonlyArray<SeedAccount> = [
   ...BASE_ACCOUNTS_ACTIVO,
   ...BASE_ACCOUNTS_PASIVO_CAPITAL,
   ...BASE_ACCOUNTS_RESULTADOS
@@ -13,7 +13,7 @@ export const BASE_COMPANY_ACCOUNTS: ReadonlyArray<Omit<Account, 'id' | 'companyI
 
 export function getSeedAccountsForPreset(
   preset: CatalogPreset = 'SAT_STANDARD'
-): ReadonlyArray<Omit<Account, 'id' | 'companyId'>> {
+): ReadonlyArray<SeedAccount> {
   if (preset === 'RESICO_SIMPLIFIED') {
     return [
       ...BASE_COMPANY_ACCOUNTS.filter(
