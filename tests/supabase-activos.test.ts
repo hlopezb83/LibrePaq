@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { withLocalQueries } from './supabase-lecturas-locales';
 import { supabaseFiscalAndAssets as fiscal } from '../src/lib/supabase/supabase-fiscal-assets';
-import { applySupabaseAssetPostDepreciationUpdates, executeSupabaseFixedAssetUpdate, revertSupabaseDepreciationForPoliza }
+import { applySupabaseAssetPostDepreciationUpdates, executeSupabaseFixedAssetUpdate }
   from '../src/lib/supabase/supabase-fiscal-assets-dep';
 import type { FixedAssetRecord } from '../src/shared/types';
 
@@ -65,7 +65,7 @@ test('una reversión reactiva exclusivamente los activos incluidos en la póliza
     return Response.json([{ ...row, meses_depreciados_previos: 48, estatus: 'TOTALMENTE_DEPRECIADO' },
       { ...row, id:'otra', codigo:'U2' }]);
   }, async () => {
-    await revertSupabaseDepreciationForPoliza(companyId, { id:'p', concepto:'Depreciación mensual activos fijos',
+    await fiscal.revertDepreciationForPoliza(companyId, { id:'p', concepto:'Depreciación mensual activos fijos',
       origin:'MANUAL', movements:[{ id:'m', polizaId:'p', accountId:'a',accountCode:'101', accountName:'Activo',
         referencia:'DEP-U1', cfdiUuid:null, concepto:'Gasto', cargo:10, abono:0 }] });
     expect(updates).toEqual([{ meses_depreciados_previos:47, estatus:'ACTIVO' }]);

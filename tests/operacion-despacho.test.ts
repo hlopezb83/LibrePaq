@@ -3,6 +3,7 @@ import {adminApi as admin} from '../src/lib/api/admin.api';
 import {supabaseCloudApi as cloud} from '../src/lib/supabase/supabase-client-facade';
 import {companiesAndAccountsApi as main} from '../src/lib/api/companies-and-accounts.api';
 import {workspaceMembersApi as members} from '../src/lib/api/workspace-members.api';
+import {guestDemoRbac as demo, resetGuestDemoRbacState} from '../src/lib/sandbox/guest-demo-rbac';
 import {localHttp} from './operacion-http';
 import {replace} from './recorrido-archivos';
 
@@ -151,4 +152,33 @@ test('Avisos locales descarta anuncios caducados, inactivos o dañados y notific
     expect(storage.size).toBe(0);
     expect(notify).toHaveBeenCalledTimes(6);
   }finally{restoreWindow();restoreStorage();}
+});
+
+test('La demo reemplaza accesos, limita la bitácora y permite volver a invitar tras revocar', async () => {
+  const invite = {workspaceId, email:' Cliente@EXAMPLE.invalid ', role:'CLIENTE_LECTURA' as const, companyIds:[companyId]};
+  try {
+    const created = await demo.inviteWorkspaceMember(invite);
+    expect(created).toMatchObject({status:'INVITADO', email:'cliente@example.invalid', role:invite.role});
+    expect(created.companyAccess?.map(a => [a.companyId, a.memberId])).toEqual([[companyId, created.id]]);
+    await expect(demo.inviteWorkspaceMember({...invite, email:created.email})).rejects.toThrow('ya está registrado');
+    expect(await demo.acceptPendingInvites()).toEqual({acceptedCount:0});
+    await expect(demo.updateWorkspaceMemberRole('otro', created.id, 'SOCIO')).rejects.toThrow('Miembro no encontrado');
+    await demo.updateWorkspaceMemberRole(workspaceId, created.id, 'CONTADOR');
+    const access = await demo.assignCompanyAccess({
+      workspaceId, memberId:created.id, companyIds:['c2','c3'], roleOverride:'AUXILIAR'
+    });
+    expect(access.map(a => [a.companyId, a.roleOverride])).toEqual([['c2','AUXILIAR'],['c3','AUXILIAR']]);
+    const current = (await demo.listWorkspaceMembers(workspaceId)).find(m => m.id === created.id);
+    expect(current).toMatchObject({role:'CONTADOR', companyAccess:access});
+    expect((await demo.revokeWorkspaceMember(workspaceId, created.id)).status).toBe('REVOCADO');
+    expect((await demo.inviteWorkspaceMember(invite)).id).not.toBe(created.id);
+
+    const event = await demo.recordCompanyAuditLog({companyId, action:'CAMBIO', entityType:'member', entityId:created.id});
+    expect(event).toMatchObject({companyId, action:'CAMBIO', entityId:created.id, actorUserId:'usr_guest_demo'});
+    expect(await demo.listCompanyAuditLogs(companyId, 1)).toEqual([event]);
+    expect((await demo.listCompanyAuditLogs('c2')).some(row => row.id === event.id)).toBe(false);
+    expect(await demo.getEffectiveCompanyRole(companyId)).toMatchObject({role:'OWNER', canWrite:true});
+  } finally {
+    resetGuestDemoRbacState();
+  }
 });

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
-import { parseCfdiFull } from '../supabase/functions/sat-soap-sync/cfdi-full-parser';
+import { decodeXmlEntities as localDecode, parseCfdiXmlString } from '../src/shared/cfdi-xml';
+import { decodeXmlEntities as edgeDecode, parseCfdiFull } from '../supabase/functions/sat-soap-sync/cfdi-full-parser';
 import { normalizeBankDate, parseGeminiBankJson } from '../src/shared/gemini-bank-extractor';
 import { sanitizeSentryValue } from '../src/lib/sentry-sanitizer';
 import { sanitizeTelemetryValue } from '../supabase/functions/_shared/edge-telemetry';
@@ -60,4 +60,31 @@ test('La telemetría limita arreglos y profundidad y conserva el tratamiento de 
   const label = Symbol('demo@example.invalid');
   expect(sanitizeSentryValue(label)).toBe('Symbol(demo@example.invalid)');
   expect(sanitizeTelemetryValue(label)).toBe('Symbol([REDACTED_EMAIL])');
+});
+
+test('En facturas sin desglose se infiere 8% o 16% y la retención global se atribuye al ISR', () => {
+  for (const iva of [8,16,12]) {
+    const detalle = iva === 12
+      ? '<Traslados><Traslado Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.12" Importe="12" Base="100"/></Traslados>'
+      : '';
+    const xml = `<Comprobante Version="4.0" Fecha="2026-02-01T10:30:00" TipoDeComprobante="I"
+      Moneda="MXN" SubTotal="105" Descuento="5" Total="${100+iva-2}">
+      <Emisor Rfc="AAA010101AAA"/><Receptor Rfc="BBB010101BBB"/>
+      <Conceptos><Concepto ClaveProdServ="01010101" Descripcion="Muestra" Importe="105" Descuento="5" ObjetoImp="02"/></Conceptos>
+      <Impuestos TotalImpuestosTrasladados="${iva}" TotalImpuestosRetenidos="2">${detalle}</Impuestos>
+      <Complemento><TimbreFiscalDigital UUID="A923BE3D-998B-4EED-8173-123456789ABC"/></Complemento>
+    </Comprobante>`;
+    for (const result of [parseCfdiXmlString(xml),parseCfdiFull(xml)]) {
+      expect(result).toMatchObject({ivaTrasladado:iva, isrRetenido:2, ivaRetenido:0, total:100+iva-2});
+      expect(result?.taxBreakdown).toMatchObject(iva === 8
+        ? {base8:100, iva8:8, base16:0, iva16:0}
+        : {base8:0, iva8:0, base16:100, iva16:iva});
+    }
+  }
+});
+
+test('Los dos lectores dejan intactas las entidades fuera de rango', () => {
+  for (const decode of [localDecode, edgeDecode]) {
+    expect(decode('&#0; &#1114112; &#x0; &#x110000; &amp;')).toBe('&#0; &#1114112; &#x0; &#x110000; &');
+  }
 });
