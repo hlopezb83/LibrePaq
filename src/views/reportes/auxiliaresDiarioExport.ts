@@ -1,16 +1,10 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
-import { sanitizeSpreadsheetText } from '../../shared/date-utils';
+import { sheetText as sCell } from '../../lib/excel-celdas';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import type { Company, Poliza } from '../../shared/types';
 import { buildAuxiliarAccountBlocks, formatAuxiliarDateRangeSuffix, type AuxiliarAccountBlock } from './auxiliaresRangeBuilder';
 
 export { buildAuxiliarAccountBlocks, type AuxiliarAccountBlock };
-
-const sCell = (val: string, bold = false) => ({
-  type: String as typeof String,
-  value: sanitizeSpreadsheetText(val),
-  ...(bold ? { fontWeight: 'bold' as const } : {})
-});
 
 export async function exportDiarioGeneralXlsx(params: {
   company: Company;

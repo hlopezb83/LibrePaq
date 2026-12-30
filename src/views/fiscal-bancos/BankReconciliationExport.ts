@@ -1,6 +1,6 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
 import { formatCurrency } from '../../lib/formatters';
-import { sanitizeSpreadsheetText } from '../../shared/date-utils';
+import { sheetLabel as sCell } from '../../lib/excel-celdas';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { BankReconciliationResponse, ReconciliationFormulaData } from '../../shared/types';
 
@@ -53,10 +53,6 @@ export function computeBankReconciliationProof(
   };
 }
 
-const sCell = (val: string | number | null | undefined) => ({
-  type: String,
-  value: sanitizeSpreadsheetText(String(val ?? ''))
-});
 const nCell = (val: number) => ({ type: Number, value: Number(val.toFixed(2)), format: '#,##0.00' });
 
 export async function exportBankReconciliationXlsx(params: {

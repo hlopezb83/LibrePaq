@@ -2,7 +2,7 @@ import type { SheetData } from 'write-excel-file/browser';
 import { formatBalanceCutoffLabel } from '../shared/date-utils';
 import { fromCents, toCents } from '../shared/engine/invariants-and-math';
 import type { Company, CxcCxpAgingResponse, CxcCxpDocumentRow } from '../shared/types';
-import { buildSignatureFooterRows, xNum, xStr } from './excel-deliverable-sheets';
+import { buildSignatureFooterRows, xNum, xStr } from './excel-celdas';
 import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
 
 export interface TopCounterpartyAgingRow {

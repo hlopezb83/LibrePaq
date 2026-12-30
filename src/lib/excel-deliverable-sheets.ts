@@ -1,40 +1,10 @@
 import type { SheetData } from 'write-excel-file/browser';
 import { formatBalanceCutoffLabel } from '../shared/date-utils';
-import { sumGroupBySatPrefix } from '../shared/engine/dashboard.engine';
-import { getLeafIds } from '../shared/engine/financial-reports-helpers';
-import { fromCents } from '../shared/engine/invariants-and-math';
+import { isNonZeroAccountRow, signedBal } from '../shared/engine/deliverables-financial-statements';
 import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../shared/types';
 import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
-import { xStr, xNum, buildSignatureFooterRows, signedBal } from './excel-celdas';
-export { xStr, xNum, buildSignatureFooterRows } from './excel-celdas';
+import { xStr, xNum, buildSignatureFooterRows } from './excel-celdas';
 export { buildEstadoResultadosSheetData } from './excel-resultados';
-
-export { buildDia17SheetData } from './excel-dia17-sheet';
-
-export function sumSatPrefixesFromTrialBalance(
-  trialBalance: readonly AccountWithBalance[],
-  prefixes: readonly string[],
-  expectedNature: 'DEUDORA' | 'ACREEDORA' = 'DEUDORA'
-): number {
-  const baseLeaves = getLeafIds(trialBalance);
-  const leafIds = new Set(
-    trialBalance.filter((a) => a.isAffectable && baseLeaves.has(a.id)).map((a) => a.id)
-  );
-  const totalCents = prefixes.reduce(
-    (sum, prefix) => sum + sumGroupBySatPrefix(trialBalance, leafIds, prefix, expectedNature),
-    0
-  );
-  return fromCents(totalCents);
-}
-
-export const sumCashAndBanks101To103 = (trialBalance: readonly AccountWithBalance[]): number =>
-  sumSatPrefixesFromTrialBalance(trialBalance, ['101', '102', '103'], 'DEUDORA');
-
-const isNonZeroRow = (a: AccountWithBalance) =>
-  Math.abs(a.initialBalanceComputed) >= 0.01 ||
-  Math.abs(a.periodCharges) >= 0.01 ||
-  Math.abs(a.periodCredits) >= 0.01 ||
-  Math.abs(a.finalBalance) >= 0.01;
 
 export function buildBalanzaSheetData(
   reportsData: FinancialStatementsResponse,
@@ -46,7 +16,7 @@ export function buildBalanzaSheetData(
   branding?: Partial<DeliverableBrandingConfig> | null
 ): SheetData {
   const rowsSource = hideZeroAccounts
-    ? reportsData.trialBalance.filter(isNonZeroRow)
+    ? reportsData.trialBalance.filter(isNonZeroAccountRow)
     : reportsData.trialBalance;
   const t = reportsData.totals;
   const cutoff = formatBalanceCutoffLabel(year, period, mesLabel);

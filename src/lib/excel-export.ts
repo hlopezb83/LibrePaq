@@ -3,7 +3,9 @@ import { type ExecutiveFinancialRatios } from '../shared/engine/financial-ratios
 import type { BankReconciliationResponse, Company, CxcCxpAgingResponse, FinancialStatementsResponse, FiscalWorkpaperResponse } from '../shared/types';
 import type { ExtendedFinancialStatementsResponse } from '../shared/types/extended-statements.types';
 import { buildAgingCxcCxpSheetData, buildConciliacionBancariaSheetData } from './excel-bancarios-cxc-sheets';
-import { buildBalanceGeneralSheetData, buildBalanzaSheetData, buildDia17SheetData, buildEstadoResultadosSheetData, xStr } from './excel-deliverable-sheets';
+import { buildBalanceGeneralSheetData, buildBalanzaSheetData, buildEstadoResultadosSheetData } from './excel-deliverable-sheets';
+import { buildDia17SheetData } from './excel-dia17-sheet';
+import { xStr } from './excel-celdas';
 import { buildCashFlowSheetData, buildComparativeSheetData, buildEquityChangesSheetData, exportExtendedStatementsXlsx } from './excel-extended-sheets';
 import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
 export { type AccountLedgerData, exportAccountLedgerXlsx } from './excel-auxiliar';

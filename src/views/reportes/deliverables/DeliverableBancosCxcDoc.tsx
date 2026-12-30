@@ -1,5 +1,5 @@
 import { buildTopCounterpartyAging } from '../../../lib/excel-bancarios-cxc-sheets';
-import { sumSatPrefixesFromTrialBalance } from '../../../lib/excel-deliverable-sheets';
+import { sumSatPrefixesFromTrialBalance } from '../../../shared/engine/deliverables-financial-statements';
 import { formatBalanceCutoffLabel } from '../../../shared/date-utils';
 import { fromCents, toCents } from '../../../shared/engine/invariants-and-math';
 import type { AccountWithBalance, BankReconciliationResponse, Company, CxcCxpAgingResponse } from '../../../shared/types';

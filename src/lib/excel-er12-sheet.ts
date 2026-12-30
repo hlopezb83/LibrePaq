@@ -5,7 +5,7 @@ import type {
   IncomeStatement12ColSummaryLine
 } from '../shared/engine/income-statement-12m.engine';
 import type { Company } from '../shared/types';
-import { buildSignatureFooterRows, xNum, xStr } from './excel-deliverable-sheets';
+import { buildSignatureFooterRows, xNum, xStr } from './excel-celdas';
 import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
 
 function mapAccountRow(row: IncomeStatement12ColAccountRow): SheetData[number] {

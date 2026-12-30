@@ -1,25 +1,11 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
-import { sanitizeSpreadsheetText } from '../shared/date-utils';
 import type { CashFlowLineItem, ExtendedFinancialStatementsResponse } from '../shared/types/extended-statements.types';
-import { buildSignatureFooterRows } from './excel-deliverable-sheets';
+import { buildSignatureFooterRows, xStr as sCell, xNum as mxnCell } from './excel-celdas';
 import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
-
-const sCell = (val: string | null | undefined, bold = false) => ({
-  type: String,
-  value: sanitizeSpreadsheetText(val ?? ''),
-  fontWeight: bold ? ('bold' as const) : undefined
-});
 
 const labelCell = (value: string, bold = false) => ({
   type: String,
   value,
-  fontWeight: bold ? ('bold' as const) : undefined
-});
-
-const mxnCell = (value: number, bold = false) => ({
-  type: Number,
-  value,
-  format: '$#,##0.00',
   fontWeight: bold ? ('bold' as const) : undefined
 });
 

@@ -1,18 +1,40 @@
 import type { AccountWithBalance, FinancialStatementsResponse } from '../types';
+import { sumGroupBySatPrefix } from './dashboard.engine';
+import { getLeafIds } from './financial-reports-helpers';
+import { fromCents } from './invariants-and-math';
+
+export function sumSatPrefixesFromTrialBalance(
+  trialBalance: readonly AccountWithBalance[],
+  prefixes: readonly string[],
+  expectedNature: 'DEUDORA' | 'ACREEDORA' = 'DEUDORA'
+): number {
+  const baseLeaves = getLeafIds(trialBalance);
+  const leafIds = new Set(
+    trialBalance.filter((a) => a.isAffectable && baseLeaves.has(a.id)).map((a) => a.id)
+  );
+  const totalCents = prefixes.reduce(
+    (sum, prefix) => sum + sumGroupBySatPrefix(trialBalance, leafIds, prefix, expectedNature),
+    0
+  );
+  return fromCents(totalCents);
+}
+
+export const sumCashAndBanks101To103 = (trialBalance: readonly AccountWithBalance[]): number =>
+  sumSatPrefixesFromTrialBalance(trialBalance, ['101', '102', '103'], 'DEUDORA');
 
 export const formatDeliverableVerticalPct = (amount: number, base: number): string =>
   !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
 
-const isNonZeroAccountRow = (a: AccountWithBalance): boolean =>
+export const isNonZeroAccountRow = (a: AccountWithBalance): boolean =>
   Math.abs(a.initialBalanceComputed) >= 0.01 ||
   Math.abs(a.periodCharges) >= 0.01 ||
   Math.abs(a.periodCredits) >= 0.01 ||
   Math.abs(a.finalBalance) >= 0.01;
 
-const signedBal = (a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA'): number =>
+export const signedBal = (a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA'): number =>
   a.nature === expected ? a.finalBalance : -a.finalBalance;
 
-const signedMes = (a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA'): number =>
+export const signedMes = (a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA'): number =>
   expected === 'ACREEDORA'
     ? a.periodCredits - a.periodCharges
     : a.periodCharges - a.periodCredits;

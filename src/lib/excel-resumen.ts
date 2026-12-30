@@ -2,7 +2,8 @@ import { type SheetData } from 'write-excel-file/browser';
 import { formatBalanceCutoffLabel } from '../shared/date-utils';
 import { computeExecutiveFinancialRatios, type ExecutiveFinancialRatios } from '../shared/engine/financial-ratios.engine';
 import type { Company, FinancialStatementsResponse, FiscalWorkpaperResponse } from '../shared/types';
-import { buildSignatureFooterRows, sumCashAndBanks101To103, xNum, xStr } from './excel-deliverable-sheets';
+import { buildSignatureFooterRows, xNum, xStr } from './excel-celdas';
+import { sumCashAndBanks101To103 } from '../shared/engine/deliverables-financial-statements';
 import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
 
 export interface ExecutiveDeliverableKpis {

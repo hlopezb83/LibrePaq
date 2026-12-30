@@ -2,7 +2,8 @@ import type { SheetData } from 'write-excel-file/browser';
 import { formatIncomePeriodLabel } from '../shared/date-utils';
 import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../shared/types';
 import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
-import { xStr, xNum, buildSignatureFooterRows, signedBal, signedMes } from './excel-celdas';
+import { xStr, xNum, buildSignatureFooterRows } from './excel-celdas';
+import { signedBal, signedMes } from '../shared/engine/deliverables-financial-statements';
 
 export function buildEstadoResultadosSheetData(
   reportsData: FinancialStatementsResponse,

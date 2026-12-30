@@ -1,13 +1,7 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
-import { sanitizeSpreadsheetText } from '../../shared/date-utils';
+import { sheetText as sCell } from '../../lib/excel-celdas';
 import type { Sueldos605AnnualSummary } from '../../shared/engine/sueldos-605.engine';
 import type { Company } from '../../shared/types';
-
-const sCell = (val: string, bold = false) => ({
-  type: String as typeof String,
-  value: sanitizeSpreadsheetText(val),
-  ...(bold ? { fontWeight: 'bold' as const } : {})
-});
 
 const nCell = (val: number, bold = false) => ({
   type: Number as typeof Number,
