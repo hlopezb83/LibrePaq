@@ -1,7 +1,7 @@
 import type { FiscalWorkpaperResponse, TaxParametersRecord } from '../types';
 import { advanceCarryforwardTaxParameters } from './fiscal.engine';
 export { type FiscalLossUpdateInput, type CustomInpcLossInput, computeUpdatedFiscalLossesCents, applyInpcFiscalLossesIfUnset } from './fiscal-loss-indexation';
-import { mergeSavedTaxParamsOntoCarryforward } from './fiscal-parameter-snapshot';
+import { baseTaxParameters, mergeSavedTaxParamsOntoCarryforward } from './fiscal-parameter-snapshot';
 export { mergeSavedTaxParamsOntoCarryforward, buildPersistableTaxParams } from './fiscal-parameter-snapshot';
 
 export function mapTaxParamRow(
@@ -11,13 +11,7 @@ export function mapTaxParamRow(
   row?: Record<string, unknown> | null
 ): TaxParametersRecord {
   return {
-    companyId, ejercicio, periodo,
-    coeficienteUtilidad: Number(row?.coeficiente_utilidad ?? 0),
-    perdidasFiscalesPendientes: Number(row?.perdidas_fiscales_pendientes ?? 0),
-    pagosProvisionalesAnteriores: Number(row?.pagos_provisionales_anteriores ?? 0),
-    saldoFavorIvaAnterior: Number(row?.saldo_favor_iva_anterior ?? 0),
-    tipoCambioDofCierre: Number(row?.tipo_cambio_dof_cierre ?? 0),
-    ptuPagadaEjercicio: Number(row?.ptu_pagada_ejercicio ?? 0),
+    ...baseTaxParameters(companyId, ejercicio, periodo, row),
     overridePagosAnteriores: Boolean(row?.override_pagos_anteriores),
     overrideSaldoFavorIva: Boolean(row?.override_saldo_favor_iva),
     overridePerdidasFiscales: Boolean(row?.override_perdidas_fiscales),

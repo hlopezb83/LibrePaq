@@ -2,6 +2,7 @@ import { readRows, readPeriodLocks } from './validated-rows';
 import { supabase } from '../supabase';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { fetchAllRows } from './supabase-pagination';
+import { mapTaxSnapshot } from '../../shared/engine/fiscal-parameter-snapshot';
 import type { ExtendedBackupBundle } from '../../shared/backup-tables';
 import { exportOptionalBackupTables } from './supabase-backup-export-optional';
 import { enrichBackupSupabaseCfdi, enrichBackupSupabaseFixedAsset, enrichBackupSupabasePoliza, enrichBackupSupabaseThirdParty, exportExtraBackupTables } from './supabase-backup-extras';
@@ -61,17 +62,7 @@ export const backupExporter = {
       readPeriodLocks([r], companyId, Number(r.ejercicio))
     );
 
-    const taxParameters: TaxParametersRecord[] = readRows(rawTaxParams, companyId).map((r) => ({
-      companyId: String(r.company_id),
-      ejercicio: Number(r.ejercicio),
-      periodo: Number(r.periodo ?? 0),
-      coeficienteUtilidad: Number(r.coeficiente_utilidad ?? 0),
-      perdidasFiscalesPendientes: Number(r.perdidas_fiscales_pendientes ?? 0),
-      pagosProvisionalesAnteriores: Number(r.pagos_provisionales_anteriores ?? 0),
-      saldoFavorIvaAnterior: Number(r.saldo_favor_iva_anterior ?? 0),
-      tipoCambioDofCierre: Number(r.tipo_cambio_dof_cierre ?? 0),
-      ptuPagadaEjercicio: Number(r.ptu_pagada_ejercicio ?? 0)
-    }));
+    const taxParameters: TaxParametersRecord[] = readRows(rawTaxParams, companyId).map(mapTaxSnapshot);
 
     const bankStatementLines = readRows(rawBankLines, companyId).map((b) => ({
       id: String(b.id), companyId: String(b.company_id), accountId: String(b.account_id),

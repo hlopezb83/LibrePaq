@@ -1,6 +1,25 @@
 import type { TaxParametersRecord } from '../types';
 import { fromCents, toCents } from './invariants-and-math';
 
+export function baseTaxParameters(
+  companyId: string, ejercicio: number, periodo: number, row?: Record<string, unknown> | null
+): TaxParametersRecord {
+  return {
+    companyId, ejercicio, periodo,
+    coeficienteUtilidad: Number(row?.coeficiente_utilidad ?? 0),
+    perdidasFiscalesPendientes: Number(row?.perdidas_fiscales_pendientes ?? 0),
+    pagosProvisionalesAnteriores: Number(row?.pagos_provisionales_anteriores ?? 0),
+    saldoFavorIvaAnterior: Number(row?.saldo_favor_iva_anterior ?? 0),
+    tipoCambioDofCierre: Number(row?.tipo_cambio_dof_cierre ?? 0),
+    ptuPagadaEjercicio: Number(row?.ptu_pagada_ejercicio ?? 0)
+  };
+}
+
+// El monitor y los respaldos sólo incluyen los importes, sin las marcas de captura manual.
+export function mapTaxSnapshot(row: Record<string, unknown>): TaxParametersRecord {
+  return baseTaxParameters(String(row.company_id), Number(row.ejercicio), Number(row.periodo ?? 0), row);
+}
+
 /**
  * Fusiona los parámetros guardados de un periodo sobre el arrastre automático:
  * - Para `periodo <= 1`, respeta directamente los valores guardados.

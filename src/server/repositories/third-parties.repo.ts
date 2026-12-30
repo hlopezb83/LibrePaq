@@ -4,13 +4,20 @@ import { assertAccountingInvariant, inferExpenseAccountForCfdi, resolveFiscalAcc
 import type { CfdiDocument, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
 import { getAccounts } from './accounts.repo';
 import { getCompanyById } from './companies.repo';
-import { type ThirdPartyFullRow, mapThirdPartyFullRow } from './third-parties-queries';
+import { type ThirdPartyFullRow, mapThirdPartyFullRow, thirdPartyRows } from './third-parties-queries';
 export { getThirdPartiesByCompany, getThirdPartyByRfc } from './third-parties-queries';
 
 export function syncThirdPartiesFromCfdis(
   companyId: string,
   actor?: { userId?: string | null; userEmail?: string | null }
 ): ThirdPartyRecord[] {
+  return syncThirdPartyRows(companyId, actor).map(mapThirdPartyFullRow);
+}
+
+export function syncThirdPartyRows(
+  companyId: string,
+  actor?: { userId?: string | null; userEmail?: string | null }
+): ThirdPartyFullRow[] {
   const company = getCompanyById(companyId, actor?.userId, actor?.userEmail);
   if (!company) return [];
 
@@ -94,11 +101,7 @@ export function syncThirdPartiesFromCfdis(
     }
   });
   tx();
-
-  const rows = db
-    .query<ThirdPartyFullRow, [string]>('SELECT * FROM third_parties WHERE company_id = ? ORDER BY rol DESC, nombre ASC')
-    .all(company.id);
-  return rows.map(mapThirdPartyFullRow);
+  return thirdPartyRows(company.id);
 }
 
 export function upsertThirdPartyRecord(
