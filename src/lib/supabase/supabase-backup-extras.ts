@@ -1,6 +1,6 @@
-import { readTemplateMovements } from '../../shared/accounting-json';
+import { backupLoss, backupSegment, backupTemplate, mapCustomInpcRow } from '../../shared/accounting-rows';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { BusinessSegment, CompanyBackupBundle, CustomInpcEntry, FiscalLossCarryforward, PolizaTemplate, PolizaType } from '../../shared/types';
+import type { CompanyBackupBundle } from '../../shared/types';
 import type { BackupExtraTables } from '../../shared/backup-tables';
 import { fetchOptionalTableRows, upsertOptionalChunks } from './supabase-backup-tables';
 export { enrichBackupSupabaseCfdi, enrichBackupSupabasePoliza, enrichBackupSupabaseThirdParty, enrichBackupSupabaseFixedAsset } from './supabase-backup-enrichment';
@@ -16,51 +16,14 @@ export async function exportExtraBackupTables(
     fetchOptionalTableRows(client, 'fiscal_loss_carryforwards', companyId, ['loss_year'])
   ]);
 
-  const businessSegments: BusinessSegment[] = rawSegments.map((r) => ({
-    id: String(r.id),
-    companyId: String(r.company_id ?? companyId),
-    code: String(r.code ?? ''),
-    name: String(r.name ?? ''),
-    parentId: r.parent_id ? String(r.parent_id) : null,
-    isActive: r.is_active !== false,
-    createdAt: r.created_at ? String(r.created_at) : undefined,
-    updatedAt: r.updated_at ? String(r.updated_at) : undefined
+  const businessSegments = rawSegments.map(r => backupSegment(r, companyId, r.is_active !== false));
+  const polizaTemplates = rawTemplates.map(r => backupTemplate(r, companyId, r.is_active !== false));
+
+  const customInpcEntries = rawInpc.map(r => mapCustomInpcRow({
+    ...r, company_id: r.company_id ?? companyId, inpc_value: r.inpc_value ?? 0
   }));
 
-  const polizaTemplates: PolizaTemplate[] = rawTemplates.map((r) => ({
-    id: String(r.id),
-    companyId: String(r.company_id ?? companyId),
-    name: String(r.name ?? ''),
-    tipo: (r.tipo === 'INGRESO' || r.tipo === 'EGRESO' ? r.tipo : 'DIARIO') as PolizaType,
-    conceptoDefault: String(r.concepto_default ?? ''),
-    movementsJson: readTemplateMovements(r.movements_json),
-    isActive: r.is_active !== false,
-    createdAt: r.created_at ? String(r.created_at) : undefined,
-    updatedAt: r.updated_at ? String(r.updated_at) : undefined
-  }));
-
-  const customInpcEntries: CustomInpcEntry[] = rawInpc.map((r) => ({
-    companyId: String(r.company_id ?? companyId),
-    year: Number(r.year),
-    month: Number(r.month),
-    inpcValue: Number(r.inpc_value ?? 0),
-    source: r.source ? String(r.source) : 'MANUAL',
-    updatedAt: r.updated_at ? String(r.updated_at) : undefined
-  }));
-
-  const fiscalLossCarryforwards: FiscalLossCarryforward[] = rawLosses.map((r) => ({
-    id: String(r.id),
-    companyId: String(r.company_id ?? companyId),
-    lossYear: Number(r.loss_year),
-    originalAmount: Number(r.original_amount ?? 0),
-    appliedAmount: Number(r.applied_amount ?? 0),
-    remainingAmount: Number(r.remaining_amount ?? 0),
-    inpcFirstUpdateMonth:
-      r.inpc_first_update_month != null ? Number(r.inpc_first_update_month) : null,
-    inpcLastApplied: r.inpc_last_applied != null ? Number(r.inpc_last_applied) : null,
-    notes: r.notes ? String(r.notes) : '',
-    updatedAt: r.updated_at ? String(r.updated_at) : undefined
-  }));
+  const fiscalLossCarryforwards = rawLosses.map(r => backupLoss(r, companyId));
 
   return { businessSegments, polizaTemplates, customInpcEntries, fiscalLossCarryforwards };
 }

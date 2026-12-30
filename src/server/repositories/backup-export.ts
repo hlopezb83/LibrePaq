@@ -9,7 +9,7 @@ import { syncThirdPartiesFromCfdis } from './third-parties.repo';
 import { getTaxParameters } from './fiscal.repo';
 import type { ExtendedBackupBundle } from '../../shared/backup-tables';
 import { exportOptionalSqliteBackupTables } from './backup-export-optional';
-import { enrichExtraSqliteExport, exportExtraSqliteBackupTables } from './backup-export-extras';
+import { enrichExtraSqliteExport } from './backup-export-extras';
 import { ensureBackupSqliteColumns } from './backup-restore-helpers.repo';
 import { exportSqlitePolizaPedimentos } from './backup-restore-pedimentos.repo';
 
@@ -107,7 +107,6 @@ export function exportCompanyBackupBundle(
   }));
 
   const optionalTables = exportOptionalSqliteBackupTables(company.id);
-  const extraTables = exportExtraSqliteBackupTables(company.id);
   const enriched = enrichExtraSqliteExport(company.id, cfdis, polizas, thirdParties, fixedAssets);
 
   return {
@@ -123,7 +122,6 @@ export function exportCompanyBackupBundle(
     taxParameters,
     bankStatementLines,
     polizaPedimentos: exportSqlitePolizaPedimentos(company.id),
-    ...optionalTables,
-    ...extraTables
+    ...optionalTables
   };
 }

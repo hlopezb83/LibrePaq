@@ -1,9 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { computeCostOfSales } from '../../shared/engine/cost-of-sales.engine';
-import type { AccountingRuleDirection, AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
-import type { AnnualTaxInputs } from '../../shared/types/annual-tax.types';
+import {
+  backupAnnualTax, backupBranding, backupClosure, backupInventory, backupPayroll, backupPolizaCfdi
+} from '../../shared/accounting-rows';
+import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
 import type { BankN1MatchRecord } from '../../shared/types/bank-n1.types';
-import type { InventoryMethod, InventoryPeriodRecord } from '../../shared/types/cost-of-sales.types';
 import type { ExportedOptionalBackupTables } from '../../shared/backup-tables';
 import { fetchOptionalTableRows } from './supabase-backup-tables';
 
@@ -30,7 +30,7 @@ export async function exportOptionalBackupTables(
     matchRfc: r.match_rfc ? String(r.match_rfc) : null,
     matchClaveProdServ: r.match_clave_prod_serv ? String(r.match_clave_prod_serv) : null,
     matchUsoCfdi: r.match_uso_cfdi ? String(r.match_uso_cfdi) : null,
-    direction: r.direction === 'ANY' ? 'ANY' : (r.direction === 'EMITIDO' ? 'EMITIDO' : 'RECIBIDO') as AccountingRuleDirection,
+    direction: r.direction === 'ANY' ? 'ANY' : r.direction === 'EMITIDO' ? 'EMITIDO' : 'RECIBIDO',
     isActive: r.is_active !== false,
     matchKeyword: r.match_keyword ? String(r.match_keyword) : null,
     operationAccountCode: String(r.operation_account_code ?? ''),
@@ -42,48 +42,8 @@ export async function exportOptionalBackupTables(
     updatedAt: String(r.updated_at ?? new Date().toISOString())
   }));
 
-  const annualTaxSnapshots: AnnualTaxInputs[] = rawSnapshots.map((r) => ({
-    companyId: String(r.company_id ?? companyId),
-    ejercicio: Number(r.ejercicio),
-    inpcCierreAnterior: Number(r.inpc_cierre_anterior ?? 139.38),
-    inpcCierreActual: Number(r.inpc_cierre_actual ?? 145.4),
-    cucaInicial: Number(r.cuca_inicial ?? 0),
-    aportacionesCapital: Number(r.aportaciones_capital ?? 0),
-    reduccionesCapital: Number(r.reducciones_capital ?? 0),
-    cufinInicial: Number(r.cufin_inicial ?? 0),
-    dividendosPagados: Number(r.dividendos_pagados ?? 0),
-    ptuPagadaAnterior: Number(r.ptu_pagada_anterior ?? 0),
-    noDeduciblesManual: Number(r.no_deducibles_manual ?? 0),
-    deduccionesPersonales: Number(r.deducciones_personales ?? 0),
-    updatedAt: r.updated_at ? String(r.updated_at) : undefined
-  }));
-
-  const inventoryPeriods: InventoryPeriodRecord[] = rawInventory.map((r) => {
-    const initialInventory = Number(r.initial_inventory ?? 0);
-    const purchasesOverride =
-      r.purchases_override !== null && r.purchases_override !== undefined
-        ? Number(r.purchases_override)
-        : null;
-    const finalInventory = Number(r.final_inventory ?? 0);
-    const effectivePurchases = purchasesOverride ?? 0;
-    const computed = computeCostOfSales({ initialInventory, purchasesPeriod: effectivePurchases, finalInventory });
-    const method: InventoryMethod = r.method === 'PERPETUO' ? 'PERPETUO' : 'ANALITICO';
-    return {
-      id: String(r.id),
-      companyId: String(r.company_id ?? companyId),
-      ejercicio: Number(r.ejercicio),
-      periodo: Number(r.periodo),
-      initialInventory: computed.initialInventory,
-      purchasesFromBalance: 0,
-      purchasesOverride,
-      effectivePurchases: computed.purchasesPeriod,
-      finalInventory: computed.finalInventory,
-      costOfSales: computed.costOfSales,
-      method,
-      polizaId: r.poliza_id ? String(r.poliza_id) : null,
-      updatedAt: r.updated_at ? String(r.updated_at) : undefined
-    };
-  });
+  const annualTaxSnapshots = rawSnapshots.map(r => backupAnnualTax(r, companyId));
+  const inventoryPeriods = rawInventory.map(r => backupInventory(r, companyId, 0));
 
   const bankStatementMatches: BankN1MatchRecord[] = rawMatches.map((r) => ({
     id: String(r.id),
@@ -95,53 +55,10 @@ export async function exportOptionalBackupTables(
     matchedAmount: Number(r.matched_amount ?? 0),
     createdAt: String(r.created_at ?? new Date().toISOString())
   }));
-
-  const payrollPeriodSettings = rawPayroll.map((r) => ({
-    companyId: String(r.company_id ?? companyId),
-    ejercicio: Number(r.ejercicio),
-    periodo: Number(r.periodo),
-    stateCode: String(r.state_code ?? 'CMX'),
-    isnRate: Number(r.isn_rate ?? 4.0),
-    imssPatronal: Number(r.imss_patronal ?? 0),
-    rcv: Number(r.rcv ?? 0),
-    infonavit: Number(r.infonavit ?? 0),
-    updatedAt: r.updated_at ? String(r.updated_at) : undefined
-  }));
-
-  const polizaCfdis = rawPolizaCfdis.map((r) => ({
-    id: String(r.id),
-    companyId: String(r.company_id ?? companyId),
-    polizaId: String(r.poliza_id),
-    cfdiUuid: String(r.cfdi_uuid),
-    createdAt: r.created_at ? String(r.created_at) : undefined
-  }));
-
-  const bankReconciliationClosures = rawClosures.map((r) => ({
-    id: String(r.id),
-    companyId: String(r.company_id ?? companyId),
-    accountId: String(r.account_id),
-    ejercicio: Number(r.ejercicio),
-    periodo: Number(r.periodo),
-    saldoBancoCierre: Number(r.saldo_banco_cierre ?? 0),
-    updatedAt: r.updated_at ? String(r.updated_at) : undefined
-  }));
-
-  const deliverableBranding = rawBranding.map((r) => ({
-    id: String(r.id),
-    scopeKey: String(r.scope_key ?? `comp_${companyId}`),
-    companyId: r.company_id ? String(r.company_id) : companyId,
-    organizationId: r.organization_id ? String(r.organization_id) : null,
-    firmName: String(r.firm_name ?? ''),
-    preparerName: String(r.preparer_name ?? 'Auxiliar Contable'),
-    auditorName: String(r.auditor_name ?? ''),
-    auditorCedula: String(r.auditor_cedula ?? ''),
-    legalRepName: String(r.legal_rep_name ?? ''),
-    legalRepTitle: String(r.legal_rep_title ?? 'Representante Legal'),
-    issuanceCity: String(r.issuance_city ?? 'Ciudad de México'),
-    logoDataUrl: r.logo_data_url ? String(r.logo_data_url) : null,
-    notesText: String(r.notes_text ?? ''),
-    updatedAt: r.updated_at ? String(r.updated_at) : undefined
-  }));
+  const payrollPeriodSettings = rawPayroll.map(r => backupPayroll(r, companyId));
+  const polizaCfdis = rawPolizaCfdis.map(r => backupPolizaCfdi(r, companyId));
+  const bankReconciliationClosures = rawClosures.map(r => backupClosure(r, companyId));
+  const deliverableBranding = rawBranding.map(r => backupBranding(r, companyId));
 
   return {
     accountingRules,
