@@ -100,3 +100,14 @@ test('Una nómina sin importes de complemento toma el subtotal y descuento del c
     }
   }
 });
+
+test('Un traslado sin tasa reconocida y con importe negativo conserva la diferencia histórica de IVA', () => {
+  const xml = `<Comprobante TipoDeComprobante="I" Fecha="2026-03-12" SubTotal="100" Total="88">
+    <Impuestos><Traslados>
+      <Traslado Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.12" Base="100" Importe="-12"/>
+    </Traslados></Impuestos>
+    <Complemento><TimbreFiscalDigital UUID="A923BE3D-998B-4EED-8173-123456789ABC"/></Complemento>
+  </Comprobante>`;
+  expect(parseCfdiXmlString(xml).ivaTrasladado).toBe(-12);
+  expect(parseCfdiFull(xml)?.ivaTrasladado).toBe(0);
+});
