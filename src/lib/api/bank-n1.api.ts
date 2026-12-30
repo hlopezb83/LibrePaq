@@ -7,12 +7,8 @@ import type {
   BankN1ProposeResponse,
   ExtractBankPdfResponse
 } from '../../shared/types/bank-n1.types';
-import {
-  buildPeriodQuery,
-  fetchWithTimeout,
-  getAuthHeaders,
-  handleResponse
-} from './api-helpers';
+import { buildPeriodQuery, fetchWithTimeout, getAuthHeaders } from './api-helpers';
+import { jsonBody, request } from './api-request';
 
 export type { ImportBankPdfLineInput };
 
@@ -25,14 +21,14 @@ export const bankN1Api = {
     maxGroupSize = 5,
     toleranceCents = 5
   ) =>
-    fetchWithTimeout(
+    request<BankN1ProposeResponse>(
       `/api/companies/${encodeURIComponent(companyId)}/bank-reconciliation/n-to-1?${buildPeriodQuery(
         companyId,
         year,
         period
       )}&accountId=${encodeURIComponent(accountId)}&maxGroupSize=${maxGroupSize}&toleranceCents=${toleranceCents}`,
       { headers: getAuthHeaders() }
-    ).then((r) => handleResponse<BankN1ProposeResponse>(r)),
+    ),
 
   applyBankN1Matches: (
     companyId: string,
@@ -41,14 +37,10 @@ export const bankN1Api = {
     year?: number,
     period?: number
   ) =>
-    fetchWithTimeout(
+    request<BankN1ApplyResponse>(
       `/api/companies/${encodeURIComponent(companyId)}/bank-reconciliation/n-to-1`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ accountId, proposals, year, period })
-      }
-    ).then((r) => handleResponse<BankN1ApplyResponse>(r)),
+      jsonBody('POST', { accountId, proposals, year, period }, getAuthHeaders())
+    ),
 
   applyBankNmMatches: (
     companyId: string,
@@ -57,28 +49,20 @@ export const bankN1Api = {
     year?: number,
     period?: number
   ) =>
-    fetchWithTimeout(
+    request<BankN1ApplyResponse>(
       `/api/companies/${encodeURIComponent(companyId)}/bank-reconciliation/n-to-m`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ accountId, items, year, period })
-      }
-    ).then((r) => handleResponse<BankN1ApplyResponse>(r)),
+      jsonBody('POST', { accountId, items, year, period }, getAuthHeaders())
+    ),
 
   importBankPdfLines: (
     companyId: string,
     accountId: string,
     lines: ReadonlyArray<ImportBankPdfLineInput>
   ) =>
-    fetchWithTimeout(
+    request<BankReconciliationResponse>(
       `/api/companies/${encodeURIComponent(companyId)}/bank-reconciliation/import-pdf-lines`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ accountId, lines })
-      }
-    ).then((r) => handleResponse<BankReconciliationResponse>(r)),
+      jsonBody('POST', { accountId, lines }, getAuthHeaders())
+    ),
 
   extractBankPdfStatement: async (
     companyId: string,

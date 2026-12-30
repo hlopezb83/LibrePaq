@@ -3,7 +3,8 @@ import type { Sat69BRecord } from '../../shared/sat-69b';
 import type { CustomInpcEntry, FixedAssetsResponse, Poliza } from '../../shared/types';
 import type { FiscalLossCarryforward, CustomInpcInput } from '../../shared/types/fiscal-annual.types';
 import type { Cloud69BMatch } from '../data-client.types';
-import { fetchWithTimeout, getAuthHeaders, handleResponse } from './api-helpers';
+import { getAuthHeaders } from './api-helpers';
+import { jsonBody, request } from './api-request';
 import { upsert69BBatchToLocalServer } from './sat-69b.api';
 
 /**
@@ -11,45 +12,37 @@ import { upsert69BBatchToLocalServer } from './sat-69b.api';
  */
 export const fiscalLocalOpsApi = {
   deleteThirdParty: (_companyId: string, thirdPartyId: string) =>
-    fetchWithTimeout(`/api/third-parties/${encodeURIComponent(thirdPartyId)}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders()
-    }).then((r) => handleResponse<{ deleted: boolean }>(r)),
+    request<{ deleted: boolean }>(
+      `/api/third-parties/${encodeURIComponent(thirdPartyId)}`,
+      { method: 'DELETE', headers: getAuthHeaders() }
+    ),
 
   retireFixedAsset: (
     assetId: string,
     payload: RetireFixedAssetInput
   ) =>
-    fetchWithTimeout(`/api/fixed-assets/${encodeURIComponent(assetId)}/baja`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(payload)
-    }).then((r) => handleResponse<{ assets: FixedAssetsResponse; poliza: Poliza | null }>(r)),
+    request<{ assets: FixedAssetsResponse; poliza: Poliza | null }>(
+      `/api/fixed-assets/${encodeURIComponent(assetId)}/baja`,
+      jsonBody('POST', payload, getAuthHeaders())
+    ),
 
   listCustomInpcEntries: (companyId: string): Promise<CustomInpcEntry[]> => {
     if (!companyId) return Promise.resolve([]);
-    return fetchWithTimeout(`/api/custom-inpc?companyId=${encodeURIComponent(companyId)}`, {
-      headers: getAuthHeaders()
-    }).then((r) => handleResponse<CustomInpcEntry[]>(r));
+    return request(`/api/custom-inpc?companyId=${encodeURIComponent(companyId)}`, { headers: getAuthHeaders() });
   },
 
   upsertCustomInpcEntry: (payload: CustomInpcInput): Promise<CustomInpcEntry> => {
     if (!Number.isFinite(payload.inpcValue) || payload.inpcValue <= 0) {
       return Promise.reject(new Error('El valor INPC debe ser mayor a cero.'));
     }
-    return fetchWithTimeout('/api/custom-inpc', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(payload)
-    }).then((r) => handleResponse<CustomInpcEntry>(r));
+    return request<CustomInpcEntry>('/api/custom-inpc', jsonBody('PUT', payload, getAuthHeaders()));
   },
 
   deleteCustomInpcEntry: async (companyId: string, year: number, month: number): Promise<void> => {
-    const res = await fetchWithTimeout(
+    await request(
       `/api/custom-inpc?companyId=${encodeURIComponent(companyId)}&year=${year}&month=${month}`,
       { method: 'DELETE', headers: getAuthHeaders() }
     );
-    await handleResponse<{ deleted: boolean }>(res);
   },
 
   checkRfcsAgainstCloud69B: async (
@@ -67,9 +60,7 @@ export const fiscalLocalOpsApi = {
     upsert69BBatchToLocalServer(records, opts?.onProgress),
 
   listFiscalLosses: (companyId: string): Promise<FiscalLossCarryforward[]> =>
-    fetchWithTimeout(`/api/companies/${encodeURIComponent(companyId)}/annual-tax/losses`, {
-      headers: getAuthHeaders()
-    }).then((r) => handleResponse<FiscalLossCarryforward[]>(r)),
+    request(`/api/companies/${encodeURIComponent(companyId)}/annual-tax/losses`, { headers: getAuthHeaders() }),
 
   upsertFiscalLoss: (
     companyId: string,
@@ -78,11 +69,10 @@ export const fiscalLocalOpsApi = {
       ejercicio?: number;
     }
   ): Promise<FiscalLossCarryforward[]> =>
-    fetchWithTimeout(`/api/companies/${encodeURIComponent(companyId)}/annual-tax/losses`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(payload)
-    }).then((r) => handleResponse<FiscalLossCarryforward[]>(r)),
+    request(
+      `/api/companies/${encodeURIComponent(companyId)}/annual-tax/losses`,
+      jsonBody('POST', payload, getAuthHeaders())
+    ),
 
   deleteFiscalLoss: (
     companyId: string,
@@ -90,9 +80,9 @@ export const fiscalLocalOpsApi = {
     ejercicio?: number
   ): Promise<FiscalLossCarryforward[]> => {
     const q = ejercicio ? `?year=${encodeURIComponent(String(ejercicio))}` : '';
-    return fetchWithTimeout(
+    return request<FiscalLossCarryforward[]>(
       `/api/companies/${encodeURIComponent(companyId)}/annual-tax/losses/${encodeURIComponent(lossId)}${q}`,
       { method: 'DELETE', headers: getAuthHeaders() }
-    ).then((r) => handleResponse<FiscalLossCarryforward[]>(r));
+    );
   }
 };

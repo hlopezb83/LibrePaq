@@ -1,8 +1,8 @@
 import type { UpdateUserProfileWorkspacePayload } from '../data-client-payloads.types';
 import { broadcastMessage, readStoredValue } from '../storage-contracts';
-import { handleResponse, getAuthHeaders, fetchWithTimeout } from './api-helpers';
+import { fetchWithTimeout, getAuthHeaders } from './api-helpers';
+import { jsonBody, request } from './api-request';
 import type { AdminBroadcastMessage, AdminCompanyDetail, AdminSatHealthResponse, AdminUserStatusPayload, PlatformRole } from '../../shared/admin-types';
-import { jsonHeaders } from './admin-http';
 import { adminDirectoryApi } from './admin-directorio.api';
 import { adminOperationsApi } from './admin-operaciones.api';
 
@@ -28,64 +28,46 @@ export const adminApi = {
     type: 'info' | 'warning' | 'success';
     expiresAt?: string | null;
   }): Promise<AdminBroadcastMessage> {
-    const res = await fetchWithTimeout('/api/admin/broadcast', {
-      method: 'POST',
-      headers: jsonHeaders(),
-      body: JSON.stringify(payload)
-    });
-    return handleResponse<AdminBroadcastMessage>(res);
+    return request('/api/admin/broadcast', jsonBody('POST', payload, getAuthHeaders()));
   },
 
   async clearBroadcast(): Promise<void> {
-    const res = await fetchWithTimeout('/api/admin/broadcast', {
-      method: 'DELETE',
-      headers: getAuthHeaders()
-    });
-    await handleResponse<{ ok?: boolean }>(res);
+    await request('/api/admin/broadcast', { method: 'DELETE', headers: getAuthHeaders() });
   },
 
   async getAdminSatHealth(): Promise<AdminSatHealthResponse> {
-    const res = await fetchWithTimeout('/api/admin/sat-health', { headers: getAuthHeaders() });
-    return handleResponse<AdminSatHealthResponse>(res);
+    return request('/api/admin/sat-health', { headers: getAuthHeaders() });
   },
 
   async getAdminCompanyDetail(companyId: string): Promise<AdminCompanyDetail> {
-    const res = await fetchWithTimeout(`/api/admin/companies/${encodeURIComponent(companyId)}/detail`, {
-      headers: getAuthHeaders()
-    });
-    return handleResponse<AdminCompanyDetail>(res);
+    return request(`/api/admin/companies/${encodeURIComponent(companyId)}/detail`, { headers: getAuthHeaders() });
   },
 
   async setAdminUserStatus(
     userId: string,
     payload: AdminUserStatusPayload
   ): Promise<{ userId: string; status: 'ACTIVO' | 'SUSPENDIDO' }> {
-    const res = await fetchWithTimeout(`/api/admin/users/${encodeURIComponent(userId)}/status`, {
-      method: 'PATCH',
-      headers: jsonHeaders(),
-      body: JSON.stringify(payload)
-    });
-    return handleResponse<{ userId: string; status: 'ACTIVO' | 'SUSPENDIDO' }>(res);
+    return request(
+      `/api/admin/users/${encodeURIComponent(userId)}/status`,
+      jsonBody('PATCH', payload, getAuthHeaders())
+    );
   },
 
   async setAdminUserRole(
     userId: string,
     platformRole: PlatformRole
   ): Promise<{ userId: string; platformRole: PlatformRole }> {
-    const res = await fetchWithTimeout(`/api/admin/users/${encodeURIComponent(userId)}/role`, {
-      method: 'PATCH',
-      headers: jsonHeaders(),
-      body: JSON.stringify({ platformRole })
-    });
-    return handleResponse<{ userId: string; platformRole: PlatformRole }>(res);
+    return request(
+      `/api/admin/users/${encodeURIComponent(userId)}/role`,
+      jsonBody('PATCH', { platformRole }, getAuthHeaders())
+    );
   },
 
   async deleteAdminCompany(companyId: string): Promise<{ deleted: boolean; companyId: string }> {
-    const res = await fetchWithTimeout(`/api/admin/companies/${encodeURIComponent(companyId)}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders()
-    });
-    return handleResponse<{ deleted: boolean; companyId: string }>(res);
+    return request(
+      `/api/admin/companies/${encodeURIComponent(companyId)}`,
+      { method: 'DELETE', headers: getAuthHeaders() }
+    );
   },
 
   ...adminOperationsApi,

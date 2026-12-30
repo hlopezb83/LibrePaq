@@ -1,16 +1,14 @@
-import { handleResponse, getAuthHeaders, fetchWithTimeout } from './api-helpers';
+import { getAuthHeaders, toQueryString } from './api-helpers';
+import { request } from './api-request';
 import type { AdminCompaniesPageQuery, AdminCompanySummary, AdminPaginatedResponse, AdminPlatformMetrics, AdminUsersPageQuery, AdminUserSummary } from '../../shared/admin-types';
-import { toQueryString } from './admin-http';
 
 export const adminDirectoryApi = {
   async getAdminMetrics(): Promise<AdminPlatformMetrics> {
-    const res = await fetchWithTimeout('/api/admin/metrics', { headers: getAuthHeaders() });
-    return handleResponse<AdminPlatformMetrics>(res);
+    return request('/api/admin/metrics', { headers: getAuthHeaders() });
   },
 
   async getAdminCompanies(): Promise<AdminCompanySummary[]> {
-    const res = await fetchWithTimeout('/api/admin/companies', { headers: getAuthHeaders() });
-    return handleResponse<AdminCompanySummary[]>(res);
+    return request('/api/admin/companies', { headers: getAuthHeaders() });
   },
 
   async getAdminCompaniesPaginated(
@@ -25,13 +23,11 @@ export const adminDirectoryApi = {
       sortBy: query?.sortBy,
       sortDir: query?.sortDir
     });
-    const res = await fetchWithTimeout(`/api/admin/companies/paginated${qs}`, { headers: getAuthHeaders() });
-    return handleResponse<AdminPaginatedResponse<AdminCompanySummary>>(res);
+    return request(`/api/admin/companies/paginated${qs}`, { headers: getAuthHeaders() });
   },
 
   async getAdminUsers(): Promise<AdminUserSummary[]> {
-    const res = await fetchWithTimeout('/api/admin/users', { headers: getAuthHeaders() });
-    return handleResponse<AdminUserSummary[]>(res);
+    return request('/api/admin/users', { headers: getAuthHeaders() });
   },
 
   async getAdminUsersPaginated(
@@ -44,8 +40,6 @@ export const adminDirectoryApi = {
       status: query?.status,
       role: query?.role
     });
-    const res = await fetchWithTimeout(`/api/admin/users/paginated${qs}`, { headers: getAuthHeaders() });
-    return handleResponse<AdminPaginatedResponse<AdminUserSummary>>(res);
-  },
-
+    return request(`/api/admin/users/paginated${qs}`, { headers: getAuthHeaders() });
+  }
 };

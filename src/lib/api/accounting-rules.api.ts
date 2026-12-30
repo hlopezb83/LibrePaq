@@ -2,30 +2,25 @@ import type {
   AccountingRuleRecord,
   UpsertAccountingRulePayload
 } from '../../shared/types/accounting-rules.types';
-import { fetchWithTimeout, getAuthHeaders, handleResponse } from './api-helpers';
+import { getAuthHeaders } from './api-helpers';
+import { jsonBody, request } from './api-request';
 
 export const accountingRulesApi = {
   listAccountingRules: (companyId: string) =>
-    fetchWithTimeout(`/api/companies/${encodeURIComponent(companyId)}/accounting-rules`, {
-      headers: getAuthHeaders()
-    }).then((r) => handleResponse<AccountingRuleRecord[]>(r)),
+    request<AccountingRuleRecord[]>(
+      `/api/companies/${encodeURIComponent(companyId)}/accounting-rules`,
+      { headers: getAuthHeaders() }
+    ),
 
   upsertAccountingRule: (payload: UpsertAccountingRulePayload) =>
-    fetchWithTimeout(
+    request<AccountingRuleRecord>(
       `/api/companies/${encodeURIComponent(payload.companyId)}/accounting-rules`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify(payload)
-      }
-    ).then((r) => handleResponse<AccountingRuleRecord>(r)),
+      jsonBody('POST', payload, getAuthHeaders())
+    ),
 
   deleteAccountingRule: (companyId: string, ruleId: string) =>
-    fetchWithTimeout(
+    request<{ deleted: boolean }>(
       `/api/companies/${encodeURIComponent(companyId)}/accounting-rules/${encodeURIComponent(ruleId)}`,
-      {
-        method: 'DELETE',
-        headers: getAuthHeaders()
-      }
-    ).then((r) => handleResponse<{ deleted: boolean }>(r))
+      { method: 'DELETE', headers: getAuthHeaders() }
+    )
 };

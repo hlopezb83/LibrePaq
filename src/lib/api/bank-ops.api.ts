@@ -1,7 +1,8 @@
 import type { IncomingBankCsvLine } from '../../shared/engine/bank-statement-import';
 import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
 import type { BankReconciliationResponse } from '../../shared/types';
-import { buildPeriodQuery, fetchWithTimeout, getAuthHeaders, handleResponse } from './api-helpers';
+import { buildPeriodQuery, getAuthHeaders } from './api-helpers';
+import { jsonBody, request } from './api-request';
 
 export const bankOpsApi = {
   getBankReconciliation: (
@@ -10,24 +11,16 @@ export const bankOpsApi = {
     year?: number,
     period?: number
   ) =>
-    fetchWithTimeout(
-      `/api/bank-reconciliation?${buildPeriodQuery(
-        companyId,
-        year,
-        period
-      )}&accountId=${encodeURIComponent(accountId)}`
-    ).then((r) => handleResponse<BankReconciliationResponse>(r)),
+    request<BankReconciliationResponse>(
+      `/api/bank-reconciliation?${buildPeriodQuery( companyId, year, period )}&accountId=${encodeURIComponent(accountId)}`
+    ),
 
   addBankStatementLines: (payload: {
     companyId: string;
     accountId: string;
     lines: IncomingBankCsvLine[];
   }) =>
-    fetchWithTimeout('/api/bank-reconciliation/lines', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then((r) => handleResponse<BankReconciliationResponse>(r)),
+    request<BankReconciliationResponse>('/api/bank-reconciliation/lines', jsonBody('POST', payload)),
 
   autoMatchBankReconciliation: (
     companyId: string,
@@ -35,12 +28,9 @@ export const bankOpsApi = {
     year?: number,
     period?: number
   ) =>
-    fetchWithTimeout('/api/bank-reconciliation/auto-match', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ companyId, accountId, year, period })
-    }).then((r) =>
-      handleResponse<{ matchedCount: number; reconciliation: BankReconciliationResponse }>(r)
+    request<{ matchedCount: number; reconciliation: BankReconciliationResponse }>(
+      '/api/bank-reconciliation/auto-match',
+      jsonBody('POST', { companyId, accountId, year, period })
     ),
 
   createPolizaFromBankLine: (
@@ -51,36 +41,27 @@ export const bankOpsApi = {
       counterLines?: ReadonlyArray<BankCounterLineInput>;
     }
   ) =>
-    fetchWithTimeout(`/api/bank-reconciliation/${encodeURIComponent(lineId)}/create-poliza`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(options || {})
-    }).then((r) =>
-      handleResponse<{ createdPolizaId: string; reconciliation: BankReconciliationResponse }>(r)
+    request<{ createdPolizaId: string; reconciliation: BankReconciliationResponse }>(
+      `/api/bank-reconciliation/${encodeURIComponent(lineId)}/create-poliza`,
+      jsonBody('POST', options || {})
     ),
 
   unmatchBankLine: (lineId: string) =>
-    fetchWithTimeout(`/api/bank-reconciliation/${encodeURIComponent(lineId)}/unmatch`, {
-      method: 'POST'
-    }).then((r) =>
-      handleResponse<{ unmatched: boolean; reconciliation: BankReconciliationResponse }>(r)
+    request<{ unmatched: boolean; reconciliation: BankReconciliationResponse }>(
+      `/api/bank-reconciliation/${encodeURIComponent(lineId)}/unmatch`,
+      { method: 'POST' }
     ),
 
   manualMatchBankLine: (lineId: string, movementId: string) =>
-    fetchWithTimeout(`/api/bank-reconciliation/${encodeURIComponent(lineId)}/manual-match`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify({ movementId })
-    }).then((r) =>
-      handleResponse<{ matched: boolean; reconciliation: BankReconciliationResponse }>(r)
+    request<{ matched: boolean; reconciliation: BankReconciliationResponse }>(
+      `/api/bank-reconciliation/${encodeURIComponent(lineId)}/manual-match`,
+      jsonBody('POST', { movementId }, getAuthHeaders())
     ),
 
   deleteBankStatementLine: (lineId: string) =>
-    fetchWithTimeout(`/api/bank-reconciliation/${encodeURIComponent(lineId)}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders()
-    }).then((r) =>
-      handleResponse<{ deleted: boolean; reconciliation: BankReconciliationResponse }>(r)
+    request<{ deleted: boolean; reconciliation: BankReconciliationResponse }>(
+      `/api/bank-reconciliation/${encodeURIComponent(lineId)}`,
+      { method: 'DELETE', headers: getAuthHeaders() }
     ),
 
   saveBankClosureBalance: (
@@ -90,11 +71,10 @@ export const bankOpsApi = {
     periodo: number,
     saldoBancoCierre: number
   ) =>
-    fetchWithTimeout('/api/bank-reconciliation/closure-balance', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify({ companyId, accountId, ejercicio, periodo, saldoBancoCierre })
-    }).then((r) => handleResponse<void>(r)),
+    request<void>(
+      '/api/bank-reconciliation/closure-balance',
+      jsonBody('PUT', { companyId, accountId, ejercicio, periodo, saldoBancoCierre }, getAuthHeaders())
+    ),
 
   deleteBankClosureBalance: (
     companyId: string,
@@ -102,9 +82,8 @@ export const bankOpsApi = {
     ejercicio: number,
     periodo: number
   ) =>
-    fetchWithTimeout('/api/bank-reconciliation/closure-balance', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify({ companyId, accountId, ejercicio, periodo, saldoBancoCierre: null })
-    }).then((r) => handleResponse<void>(r))
+    request<void>(
+      '/api/bank-reconciliation/closure-balance',
+      jsonBody('PUT', { companyId, accountId, ejercicio, periodo, saldoBancoCierre: null }, getAuthHeaders())
+    )
 };

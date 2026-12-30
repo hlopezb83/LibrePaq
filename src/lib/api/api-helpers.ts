@@ -39,6 +39,15 @@ export async function fetchWithTimeout(
   });
 }
 
+export function toQueryString(params: Record<string, string | number | undefined>): string {
+  const sp = new URLSearchParams();
+  for (const [key, val] of Object.entries(params)) {
+    if (val !== undefined && val !== '') sp.set(key, String(val));
+  }
+  const qs = sp.toString();
+  return qs ? `?${qs}` : '';
+}
+
 export function buildPeriodQuery(companyId: string, year?: number, period?: number): string {
   const params = new URLSearchParams({ companyId });
   if (year) params.set('year', String(year));
