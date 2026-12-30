@@ -1,7 +1,7 @@
 import { getTodayLocalIso } from './date-utils';
 import { clampDeductiblePct } from './engine/auto-poliza-deductible';
 import { AccountingInvariantError, fromCents, toCents } from './engine/invariants-and-math';
-import type { CfdiTaxBreakdown } from './types';
+import type { CfdiHeader, CfdiTaxBreakdown } from './types/cfdi.types';
 
 export type ForeignNoCfdiMode = 'EXTRANJERO' | 'GASTO_SIN_CFDI';
 
@@ -32,30 +32,9 @@ export interface ForeignNoCfdiPayload {
   exento?: boolean;
 }
 
-export interface NormalizedForeignNoCfdiRecord {
-  uuid: string;
-  fecha: string;
+export interface NormalizedForeignNoCfdiRecord extends CfdiHeader {
   tipoComprobante: 'I';
   direction: 'EMITIDO' | 'RECIBIDO';
-  serie: string;
-  folio: string;
-  emisorRfc: string;
-  emisorNombre: string;
-  receptorRfc: string;
-  receptorNombre: string;
-  conceptoPrincipal: string;
-  claveProdServ: string;
-  moneda: string;
-  tipoCambio: number;
-  subtotal: number;
-  descuento: number;
-  ivaTrasladado: number;
-  isrRetenido: number;
-  ivaRetenido: number;
-  total: number;
-  metodoPago: 'PUE' | 'PPD';
-  formaPago: string;
-  usoCfdi: string;
   deductiblePct: number;
   isForeignNoCfdi: true;
   mode: ForeignNoCfdiMode;

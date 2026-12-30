@@ -4,32 +4,17 @@ import type {
   BusinessSegment,
   CfdiDocument,
   Company,
+  PolizaMovementWriteInput,
   PolizaTemplate,
   PolizaType
 } from '../../shared/types';
 import type { PolizaEditorSnapshot } from './polizaDirtyCheck';
 
-export interface DraftMovement {
+export interface DraftMovement extends PolizaMovementWriteInput {
   _rowId?: string;
   _ivaBaseRowId?: string;
-  accountId: string;
   referencia: string;
   concepto: string;
-  cargo: number;
-  abono: number;
-  cargoMe?: number | null;
-  abonoMe?: number | null;
-  tipoCambio?: number | null;
-  cfdiUuid?: string | null;
-  paymentMethodSat?: string | null;
-  bankCodeOri?: string | null;
-  accountOri?: string | null;
-  bankCodeDest?: string | null;
-  accountDest?: string | null;
-  beneficiaryName?: string | null;
-  beneficiaryRfc?: string | null;
-  chequeNum?: string | null;
-  businessSegmentId?: string | null;
 }
 
 export interface PolizaEditorDraftState {

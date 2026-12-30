@@ -1,25 +1,6 @@
 import { fromCents, sumCents, toCents } from './engine/invariants-and-math';
 
-export interface PolizaMovementWriteInput {
-  accountId: string;
-  referencia?: string;
-  concepto?: string;
-  cargo: number;
-  abono: number;
-  cargoMe?: number | null;
-  abonoMe?: number | null;
-  tipoCambio?: number | null;
-  cfdiUuid?: string | null;
-  paymentMethodSat?: string | null;
-  bankCodeOri?: string | null;
-  accountOri?: string | null;
-  bankCodeDest?: string | null;
-  accountDest?: string | null;
-  beneficiaryName?: string | null;
-  beneficiaryRfc?: string | null;
-  chequeNum?: string | null;
-  businessSegmentId?: string | null;
-}
+export type { PolizaMovementWriteInput } from './types/core.types';
 
 export function collectPolizaCfdiUuids(
   headerCfdiUuid?: string | null,

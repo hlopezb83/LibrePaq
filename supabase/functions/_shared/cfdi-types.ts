@@ -31,10 +31,9 @@ export interface RelatedPayment {
   pagoTipoCambio?: number;
 }
 
-export interface CfdiFields {
+export interface CfdiBase {
   uuid: string;
   fecha: string;
-  fechaPago?: string | null;
   serie: string;
   folio: string;
   emisorRfc: string;
@@ -45,7 +44,6 @@ export interface CfdiFields {
   claveProdServ: string;
   moneda: string;
   tipoCambio: number;
-  tipoCambioInvalido?: boolean;
   subtotal: number;
   descuento: number;
   ivaTrasladado: number;
@@ -54,6 +52,11 @@ export interface CfdiFields {
   total: number;
   formaPago: string;
   usoCfdi: string;
+}
+
+export interface CfdiFields extends CfdiBase {
+  fechaPago?: string | null;
+  tipoCambioInvalido?: boolean;
   uuidsRelacionados?: string[];
   otrosPagosNomina?: number;
 }

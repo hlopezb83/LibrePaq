@@ -19,7 +19,7 @@ import type {
   Company, CompanyBackupBundle, CustomInpcEntry, CxcCxpAgingResponse, DashboardSummary,
   DiotReportResponse, FielCredentialStatus, FinancialStatementsResponse, FiscalWorkpaperResponse,
   FixedAssetsResponse, PeriodLock, Poliza, PolizaTemplate, SatAutoSyncFrequency,
-  SatCfdiStatusCheckResult, SatDownloadRequestRecord, TaxParametersRecord, ThirdPartyRecord
+  SatCfdiStatusCheckResult, SatDownloadRequestRecord, TaxParametersRecord, ThirdPartyInput, ThirdPartyRecord
 } from '../shared/types';
 import type { AccountingRuleRecord, UpsertAccountingRulePayload } from '../shared/types/accounting-rules.types';
 import type { AnnualTaxSummaryResponse, SaveAnnualTaxInputsPayload } from '../shared/types/annual-tax.types';
@@ -123,7 +123,7 @@ export interface LibrePaqDataClient extends VaultReader, JournalReader, CountRea
   setPeriodLock: (payload: PeriodLockInput) => Promise<PeriodLock>;
 
   getThirdParties: (companyId: string) => Promise<ThirdPartyRecord[]>;
-  saveThirdParty: (payload: Omit<ThirdPartyRecord, 'id' | 'updatedAt'> & { id?: string | null }) => Promise<ThirdPartyRecord>;
+  saveThirdParty: (payload: ThirdPartyInput) => Promise<ThirdPartyRecord>;
   deleteThirdParty: (companyId: string, thirdPartyId: string) => Promise<{ deleted: boolean }>;
 
   getFixedAssets: (companyId: string, year?: number, period?: number) => Promise<FixedAssetsResponse>;

@@ -1,6 +1,6 @@
 import type { SaveTaxParametersPayload } from '../../shared/types/workpaper.types';
 import type { PeriodLockInput } from '../../shared/types/fiscal.types';
-import type { CxcCxpAgingResponse, DiotReportResponse, Efos69BStatus, FiscalWorkpaperResponse, PeriodLock, Poliza, TaxParametersRecord, ThirdPartyRecord } from '../../shared/types';
+import type { CxcCxpAgingResponse, DiotReportResponse, ThirdPartyInput, FiscalWorkpaperResponse, PeriodLock, Poliza, TaxParametersRecord, ThirdPartyRecord } from '../../shared/types';
 import { buildPeriodQuery, getAuthHeaders } from './api-helpers';
 import { jsonBody, request } from './api-request';
 import { fixedAssetsApi } from './activos.api';
@@ -30,25 +30,7 @@ export const fiscalParamsApi = {
   getThirdParties: (companyId: string) =>
     request<ThirdPartyRecord[]>(`/api/third-parties?companyId=${encodeURIComponent(companyId)}`),
 
-  saveThirdParty: (payload: {
-    id?: string | null;
-    companyId: string;
-    rfc: string;
-    nombre: string;
-    rol: 'PROVEEDOR' | 'CLIENTE' | 'AMBOS';
-    cuentaOperacionCode: string;
-    cuentaContrapartidaCode: string;
-    tipoTerceroDiot: '04' | '05' | '15';
-    tipoOperacionDiot: '02' | '03' | '06' | '07' | '08' | '85' | '87';
-    tasaIvaDefault: 16 | 8 | 0;
-    estatus69B: Efos69BStatus;
-    idFiscal?: string | null;
-    pais?: string | null;
-    jurisdiccionFiscal?: string | null;
-    regionFronteriza?: 'NORTE' | 'SUR';
-    deductiblePct?: number;
-    art5IvaClassification?: 'GRAVADO' | 'EXENTO' | 'MIXTO' | null;
-  }) =>
+  saveThirdParty: (payload: ThirdPartyInput) =>
     request<ThirdPartyRecord>('/api/third-parties', jsonBody('POST', payload)),
 
   ...fixedAssetsApi,

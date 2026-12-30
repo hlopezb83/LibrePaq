@@ -5,7 +5,7 @@ import { supabasePolizas } from './supabase-polizas';
 import { computeFixedAssetWithDepreciation } from '../../shared/accounting-engine';
 import { extractDepreciatedAssetCodes, hasExistingDepreciationPoliza } from '../../shared/engine/fixed-assets.engine';
 import { fetchSupabaseDepreciationHistoryMap } from './supabase-fiscal-assets-dep';
-import type { FixedAssetsResponse, PeriodLock, ThirdPartyRecord } from '../../shared/types';
+import type { FixedAssetsResponse, PeriodLock, ThirdPartyInput, ThirdPartyRecord } from '../../shared/types';
 import { computeFixedAssetsTotals } from '../../shared/engine/fixed-assets-totals';
 import { fetchPeriodLockRecord, fetchSupabaseCustomInpcEntries, mapSupabaseFixedAsset, mapSupabaseThirdParty, saveThirdPartyWithClient, upsertPeriodLockRecord } from './supabase-fiscal-assets-helpers';
 
@@ -31,7 +31,7 @@ export const assetQueries = {
     return data.map((t: Record<string, unknown>) => mapSupabaseThirdParty(t));
   },
 
-  async saveThirdParty(payload: Omit<ThirdPartyRecord, 'id' | 'updatedAt'> & { id?: string | null }): Promise<ThirdPartyRecord> {
+  async saveThirdParty(payload: ThirdPartyInput): Promise<ThirdPartyRecord> {
     if (!supabase) throw new Error('Supabase no disponible');
     return saveThirdPartyWithClient(supabase, payload);
   },

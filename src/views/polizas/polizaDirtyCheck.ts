@@ -1,4 +1,4 @@
-import type { Account, Poliza, PolizaType } from '../../shared/types';
+import type { Account, Poliza, PolizaMovementWriteInput, PolizaType } from '../../shared/types';
 import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 import type { DraftMovement } from './poliza-editor.types';
 
@@ -7,26 +7,7 @@ export interface PolizaEditorSnapshot {
   fecha: string;
   concepto: string;
   cfdiUuids: string[];
-  movements: Array<{
-    accountId: string;
-    referencia: string;
-    concepto: string;
-    cargo: number;
-    abono: number;
-    cargoMe: number | null;
-    abonoMe: number | null;
-    tipoCambio: number | null;
-    cfdiUuid: string | null;
-    paymentMethodSat: string | null;
-    bankCodeOri: string | null;
-    accountOri: string | null;
-    bankCodeDest: string | null;
-    accountDest: string | null;
-    beneficiaryName: string | null;
-    beneficiaryRfc: string | null;
-    chequeNum: string | null;
-    businessSegmentId: string | null;
-  }>;
+  movements: Required<PolizaMovementWriteInput>[];
 }
 
 const normStr = (v?: string | null): string | null => {

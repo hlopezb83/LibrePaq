@@ -1,4 +1,5 @@
 import { assertAccountingInvariant } from '../shared/accounting-engine';
+import type { AccountFields } from '../shared/types/chart.types';
 import type { AccountNature, AccountType, Company, PolizaType } from '../shared/types';
 import { CompanyPayloadSchema, PeriodPayloadSchema, AccountCreatePayloadSchema, AccountUpdatePayloadSchema, PolizaPayloadSchema } from './payload-schemas';
 export { CompanyPayloadSchema, PolizaMovementSchema } from './payload-schemas';
@@ -46,19 +47,7 @@ export function validatePeriodPayload(raw: unknown): { currentYear: number; curr
   return result.data;
 }
 
-export function validateAccountCreatePayload(raw: unknown): {
-  companyId: string;
-  code: string;
-  name: string;
-  parentCode: string | null;
-  type: AccountType;
-  nature: AccountNature;
-  level: number;
-  isAffectable: boolean;
-  satGroupCode: string;
-  currency: 'MXN' | 'USD';
-  initialBalance: number;
-} {
+export function validateAccountCreatePayload(raw: unknown): AccountFields {
   const result = AccountCreatePayloadSchema.safeParse(raw);
   assertAccountingInvariant(
     result.success,

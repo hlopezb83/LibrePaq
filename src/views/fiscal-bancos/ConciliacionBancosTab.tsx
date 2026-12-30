@@ -11,8 +11,9 @@ import { useBankCsvMapperState } from './BankCsvMapperModal';
 import { useConciliacionSearch } from './useConciliacionFilters';
 import { useConciliacionTabActions } from './useConciliacionTabActions';
 import { ConciliacionContenido } from './ConciliacionContenido';
+import type { BankLineFormProps } from './AddBankStatementLineModal';
 
-export interface ConciliacionBancosTabProps {
+export interface ConciliacionBancosTabProps extends BankLineFormProps {
   actor?: string;
   statementScope?: BankPeriod;
   effectiveBankId: string;
@@ -40,18 +41,6 @@ export interface ConciliacionBancosTabProps {
   onUnmatchBankLine: (lineId: string, options?: { onSettled?: () => void }) => void;
   isUnmatchPending: boolean;
   activeBankLineId?: string | null;
-  bFecha: string;
-  setBFecha: (d: string) => void;
-  bRef: string;
-  setBRef: (r: string) => void;
-  bDesc: string;
-  setBDesc: (d: string) => void;
-  bTipo: 'CARGO' | 'ABONO';
-  setBTipo: (t: 'CARGO' | 'ABONO') => void;
-  bMonto: number;
-  setBMonto: (m: number) => void;
-  onAddBankLineSubmit: (e: React.FormEvent) => void;
-  isAddBankLinePending: boolean;
 }
 
 export function usePanelConciliacion(props: ConciliacionBancosTabProps) {

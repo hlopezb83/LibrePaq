@@ -1,29 +1,14 @@
 import { normalizeAccountInitialBalance } from '../../shared/accounting-engine';
-import type { AccountNature, AccountType } from '../../shared/types';
+import type { AccountFields } from '../../shared/types/chart.types';
 
-export interface SaveCatalogoAccountInput {
+export interface SaveCatalogoAccountInput extends AccountFields {
   editingAccountId: string | null;
-  companyId: string;
-  code: string;
-  name: string;
   parentCode: string;
-  type: AccountType;
-  nature: AccountNature;
-  level: number;
-  isAffectable: boolean;
-  satGroupCode: string;
-  currency: 'MXN' | 'USD';
-  initialBalance: number;
 }
 
-export function buildUpdateCatalogoAccountPayload(input: SaveCatalogoAccountInput): {
-  name: string;
-  satGroupCode: string;
-  type: AccountType;
-  nature: AccountNature;
-  currency: 'MXN' | 'USD';
-  initialBalance: number;
-} {
+export function buildUpdateCatalogoAccountPayload(input: SaveCatalogoAccountInput): Pick<
+  AccountFields, 'name' | 'satGroupCode' | 'type' | 'nature' | 'currency' | 'initialBalance'
+> {
   return {
     name: input.name,
     satGroupCode: input.satGroupCode,
@@ -34,19 +19,7 @@ export function buildUpdateCatalogoAccountPayload(input: SaveCatalogoAccountInpu
   };
 }
 
-export function buildCreateCatalogoAccountPayload(input: SaveCatalogoAccountInput): {
-  companyId: string;
-  code: string;
-  name: string;
-  parentCode: string | null;
-  type: AccountType;
-  nature: AccountNature;
-  level: number;
-  isAffectable: boolean;
-  satGroupCode: string;
-  currency: 'MXN' | 'USD';
-  initialBalance: number;
-} {
+export function buildCreateCatalogoAccountPayload(input: SaveCatalogoAccountInput): AccountFields {
   return {
     companyId: input.companyId,
     code: input.code,

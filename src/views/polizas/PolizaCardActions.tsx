@@ -1,11 +1,8 @@
 import type { Poliza, PolizaReviewStatus } from '../../shared/types';
 import { AccionesPoliza } from './AccionesPoliza';
 
-interface PolizaCardActionsProps {
-  grouped?: boolean;
+export interface PolizaCardControls {
   pol: Poliza;
-  isWriteBlocked: boolean;
-  isReadOnlyClient: boolean;
   effectiveCompanyRole?: string | null;
   isPeriodLocked: boolean;
   isCurrentPeriodLocked?: boolean;
@@ -28,6 +25,12 @@ interface PolizaCardActionsProps {
   onCancelDelete: () => void;
   onRequestDelete: (id: string) => void;
   onTransitionReviewStatus?: (pol: Poliza, reviewStatus: PolizaReviewStatus) => void;
+}
+
+interface PolizaCardActionsProps extends PolizaCardControls {
+  grouped?: boolean;
+  isWriteBlocked: boolean;
+  isReadOnlyClient: boolean;
 }
 
 export function prepararAccionesPoliza({

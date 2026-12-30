@@ -1,4 +1,4 @@
-import type { CfdiTaxBreakdown, ExplicitTaxAccum, RelatedPayment } from '../../../supabase/functions/_shared/cfdi-types';
+import type { CfdiBase, CfdiTaxBreakdown, ExplicitTaxAccum, RelatedPayment } from '../../../supabase/functions/_shared/cfdi-types';
 
 export type CfdiTipo = 'I' | 'E' | 'P' | 'N' | 'T';
 
@@ -45,36 +45,19 @@ export interface CfdiRelatedDocMeta {
   deductiblePct?: number;
 }
 
-export interface CfdiDocument {
+export interface CfdiHeader extends CfdiBase {
+  tipoComprobante: CfdiTipo;
+  metodoPago: 'PUE' | 'PPD';
+}
+
+export interface CfdiDocument extends CfdiHeader {
   /** Exclusivo del respaldo. El motor sigue consultando taxBreakdown. */
   fiscalColumns?: Record<string, unknown>;
   id: string;
   companyId: string;
-  uuid: string;
-  fecha: string;
   fechaPago?: string | null;
-  tipoComprobante: CfdiTipo;
   direction: 'EMITIDO' | 'RECIBIDO';
-  serie: string;
-  folio: string;
-  emisorRfc: string;
-  emisorNombre: string;
-  receptorRfc: string;
-  receptorNombre: string;
-  conceptoPrincipal: string;
-  claveProdServ: string;
-  moneda: string;
-  tipoCambio: number;
   tipoCambioInvalido?: boolean;
-  subtotal: number;
-  descuento: number;
-  ivaTrasladado: number;
-  isrRetenido: number;
-  ivaRetenido: number;
-  total: number;
-  metodoPago: 'PUE' | 'PPD';
-  formaPago: string;
-  usoCfdi: string;
   uuidRelacionado?: string | null;
   statusSat: 'VIGENTE' | 'CANCELADO';
   sinEstadoSat?: boolean;

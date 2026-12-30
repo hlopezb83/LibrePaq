@@ -26,8 +26,7 @@ export interface Company {
   organizationId?: string | null;
 }
 
-export interface Account {
-  id: string;
+export interface AccountFields {
   companyId: string;
   code: string;
   name: string;
@@ -39,6 +38,10 @@ export interface Account {
   satGroupCode: string;
   currency: 'MXN' | 'USD';
   initialBalance: number;
+}
+
+export interface Account extends AccountFields {
+  id: string;
   /** Present only when this company enforces its bank registry. */
   bankEligibility?: 'verified' | 'unverified' | 'suspended';
   bankValidFrom?: string;

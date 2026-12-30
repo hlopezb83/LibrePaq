@@ -1,4 +1,4 @@
-import type { Poliza, PolizaType } from '../types';
+import type { Poliza, PolizaMovementWriteInput, PolizaType } from '../types';
 import { fromCents, sumCents, toCents } from './invariants-and-math';
 
 export interface InversePolizaDraft {
@@ -10,27 +10,12 @@ export interface InversePolizaDraft {
   cfdiUuid: null;
   cfdiUuids: [];
   origin: 'MANUAL';
-  movements: Array<{
-    accountId: string;
+  movements: Array<PolizaMovementWriteInput & {
     accountCode: string;
     accountName: string;
     referencia: string;
     concepto: string;
-    cargo: number;
-    abono: number;
-    cargoMe?: number | null;
-    abonoMe?: number | null;
-    tipoCambio?: number | null;
     cfdiUuid: null;
-    paymentMethodSat?: string | null;
-    bankCodeOri?: string | null;
-    accountOri?: string | null;
-    bankCodeDest?: string | null;
-    accountDest?: string | null;
-    beneficiaryName?: string | null;
-    beneficiaryRfc?: string | null;
-    chequeNum?: string | null;
-    businessSegmentId?: string | null;
   }>;
   totalCargos: number;
   totalAbonos: number;
