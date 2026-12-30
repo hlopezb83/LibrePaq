@@ -1,18 +1,17 @@
-import type { CfdiRelatedDoc } from './types';
-import { getAttr, round2, type XmlNode } from './cfdi-xml-nodes';
-import { collectExplicitNodeTaxes, hasExentoTrasladoDr } from './cfdi-xml-pago-helpers';
+import type { ExplicitTaxAccum, RelatedPayment } from './cfdi-types.ts';
+import { collectExplicitNodeTaxes, type PagoGroup, type PagoReader } from './cfdi-pago-impuestos.ts';
 
-type GrupoPago = {
-  pNode: XmlNode | null;
-  pagoMoneda: string;
-  pagoTipoCambio: number;
-  fechaPago: string | null;
-  drNodes: XmlNode[];
-};
+interface PaymentDetail extends RelatedPayment {
+  fechaPago?: string;
+  impuestosPago?: ExplicitTaxAccum;
+}
 
-export function leerDocumentosDePago(pagoGroups: readonly GrupoPago[], moneda: string, baseExento: number) {
+export function leerDocumentosDePago<Node>(
+  reader: PagoReader<Node>, pagoGroups: readonly PagoGroup<Node>[], moneda: string, baseExento: number
+) {
+  const { getAttr, numAttr, round2, findNodes } = reader;
   let hasInvalidPagoTc = false;
-  const relatedDocs: CfdiRelatedDoc[] = [];
+  const relatedDocs: PaymentDetail[] = [];
   let exentoDrFallback = 0;
   let noObjetoDrFallback = 0;
   let drImpPagadoSum = 0;
@@ -22,9 +21,9 @@ export function leerDocumentosDePago(pagoGroups: readonly GrupoPago[], moneda: s
       const idDocumento = getAttr(dr, 'IdDocumento').toUpperCase();
       if (!idDocumento) continue;
       const numParcialidad = Number.parseInt(getAttr(dr, 'NumParcialidad') || '1', 10) || 1;
-      const impSaldoAnt = round2(parseFloat(getAttr(dr, 'ImpSaldoAnt') || '0') || 0);
-      const impPagado = round2(parseFloat(getAttr(dr, 'ImpPagado') || '0') || 0);
-      const impSaldoInsoluto = round2(parseFloat(getAttr(dr, 'ImpSaldoInsoluto') || '0') || 0);
+      const impSaldoAnt = round2(numAttr(dr, 'ImpSaldoAnt'));
+      const impPagado = round2(numAttr(dr, 'ImpPagado'));
+      const impSaldoInsoluto = round2(numAttr(dr, 'ImpSaldoInsoluto'));
       const saldoInsolutoInconsistente =
         Math.abs((impSaldoAnt - impPagado) - impSaldoInsoluto) > 0.01;
       const monedaDr = getAttr(dr, 'MonedaDR').toUpperCase() || undefined;
@@ -41,31 +40,20 @@ export function leerDocumentosDePago(pagoGroups: readonly GrupoPago[], moneda: s
           isInvalidMxnEq
       );
       if (equivalenciaDrInvalida) hasInvalidPagoTc = true;
-      const hasValidDrEq =
-        equivalenciaDr !== undefined &&
-        !(monedaDr === 'MXN' && g.pagoMoneda !== 'MXN' && Math.abs(equivalenciaDr - 1) < 1e-6);
-      const impInHeaderCur =
-        moneda === 'MXN'
-          ? monedaDr === 'MXN'
-            ? g.pagoMoneda !== 'MXN' && hasValidDrEq
-              ? (impPagado / equivalenciaDr!) * g.pagoTipoCambio
-              : impPagado
-            : (monedaDr || g.pagoMoneda) !== 'MXN'
-              ? monedaDr === g.pagoMoneda || !monedaDr
-                ? impPagado * g.pagoTipoCambio
-                : hasValidDrEq
-                  ? (impPagado / equivalenciaDr!) * g.pagoTipoCambio
-                  : impPagado * g.pagoTipoCambio
-              : impPagado
-          : monedaDr && monedaDr !== g.pagoMoneda && hasValidDrEq
-            ? impPagado / equivalenciaDr!
-            : impPagado;
+      // Se divide en moneda del documento antes de convertir a MXN. Si el DR ya
+      // está en pesos y falta una equivalencia útil, se conserva el importe.
+      const convert = monedaDr && monedaDr !== g.pagoMoneda && equivalenciaDr !== undefined && !isInvalidMxnEq;
+      const paid = convert ? impPagado / equivalenciaDr : impPagado;
+      const impInHeaderCur = moneda === 'MXN' && !isInvalidMxnEq ? paid * g.pagoTipoCambio : paid;
       drImpPagadoSum += impInHeaderCur;
       const objetoImpDr = getAttr(dr, 'ObjetoImpDR');
       if (objetoImpDr === '01') {
         noObjetoDrFallback += impInHeaderCur;
-      } else if ((objetoImpDr === '03' || objetoImpDr === '04') && baseExento <= 0 && !hasExentoTrasladoDr(dr)) {
-        exentoDrFallback += impInHeaderCur;
+      } else if ((objetoImpDr === '03' || objetoImpDr === '04') && baseExento <= 0) {
+        const exento = findNodes(dr, 'TrasladoDR').some(
+          t => (getAttr(t, 'TipoFactorDR') || getAttr(t, 'TipoFactor')) === 'Exento'
+        );
+        if (!exento) exentoDrFallback += impInHeaderCur;
       }
       relatedDocs.push({
         idDocumento,
@@ -84,8 +72,8 @@ export function leerDocumentosDePago(pagoGroups: readonly GrupoPago[], moneda: s
       });
     }
     const first = relatedDocs[start];
-    if (first && pagoGroups.length > 1) {
-      const taxes = collectExplicitNodeTaxes([g], moneda);
+    if (reader.includePaymentTaxes && first && pagoGroups.length > 1) {
+      const taxes = collectExplicitNodeTaxes(reader, [g], moneda);
       if (taxes.hasExplicit || taxes.isrRet || taxes.ivaRet) first.impuestosPago = taxes;
     }
   }

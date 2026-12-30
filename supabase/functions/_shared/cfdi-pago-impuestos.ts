@@ -1,31 +1,21 @@
-import { findNodes, getAttr, type XmlNode } from './cfdi-xml-nodes';
+import type { ExplicitTaxAccum, XmlReader } from './cfdi-types.ts';
 
-export interface ExplicitTaxAccum {
-  hasExplicit: boolean;
-  base16: number;
-  iva16: number;
-  base8: number;
-  iva8: number;
-  base0: number;
-  baseExento: number;
-  ieps: number;
-  isrRet: number;
-  ivaRet: number;
+export interface PagoGroup<Node> {
+  pNode: Node | null;
+  pagoMoneda: string;
+  pagoTipoCambio: number;
+  fechaPago: string | null;
+  drNodes: Node[];
 }
 
-export function hasExentoTrasladoDr(dr: XmlNode): boolean {
-  return findNodes(dr, 'TrasladoDR').some(
-    (t) => (getAttr(t, 'TipoFactorDR') || getAttr(t, 'TipoFactor')) === 'Exento'
-  );
+export interface PagoReader<Node> extends XmlReader<Node> {
+  taxNumber(node: Node, name: string): number;
+  includePaymentTaxes: boolean;
 }
 
-export function collectExplicitNodeTaxes(
-  pagoGroups: Array<{
-    pNode: XmlNode | null;
-    pagoMoneda: string;
-    pagoTipoCambio: number;
-    drNodes: XmlNode[];
-  }>,
+export function collectExplicitNodeTaxes<Node>(
+  { findNodes, getAttr, taxNumber }: PagoReader<Node>,
+  pagoGroups: readonly PagoGroup<Node>[],
   headerMoneda: string
 ): ExplicitTaxAccum {
   const acc: ExplicitTaxAccum = {
@@ -40,14 +30,14 @@ export function collectExplicitNodeTaxes(
     isrRet: 0,
     ivaRet: 0
   };
-  const accumTraslados = (nodes: XmlNode[], factorMult: number) => {
+  const accumTraslados = (nodes: Node[], factorMult: number) => {
     for (const t of nodes) {
       acc.hasExplicit = true;
       const imp = getAttr(t, 'ImpuestoP') || getAttr(t, 'ImpuestoDR') || getAttr(t, 'Impuesto');
       const factor = getAttr(t, 'TipoFactorP') || getAttr(t, 'TipoFactorDR') || getAttr(t, 'TipoFactor');
-      const tasa = parseFloat(getAttr(t, 'TasaOCuotaP') || getAttr(t, 'TasaOCuotaDR') || getAttr(t, 'TasaOCuota') || '0') || 0;
-      const base = (parseFloat(getAttr(t, 'BaseP') || getAttr(t, 'BaseDR') || getAttr(t, 'Base') || '0') || 0) * factorMult;
-      const importe = (parseFloat(getAttr(t, 'ImporteP') || getAttr(t, 'ImporteDR') || getAttr(t, 'Importe') || '0') || 0) * factorMult;
+      const tasa = taxNumber(t, 'TasaOCuota');
+      const base = taxNumber(t, 'Base') * factorMult;
+      const importe = taxNumber(t, 'Importe') * factorMult;
       if (imp === '003') {
         if (importe > 0) acc.ieps += importe;
         continue;
@@ -69,15 +59,15 @@ export function collectExplicitNodeTaxes(
       }
     }
   };
-  const accumRetenciones = (nodes: XmlNode[], factorMult: number) => {
+  const accumRetenciones = (nodes: Node[], factorMult: number) => {
     for (const r of nodes) {
       const imp = getAttr(r, 'ImpuestoP') || getAttr(r, 'ImpuestoDR') || getAttr(r, 'Impuesto');
-      const importe = (parseFloat(getAttr(r, 'ImporteP') || getAttr(r, 'ImporteDR') || getAttr(r, 'Importe') || '0') || 0) * factorMult;
+      const importe = taxNumber(r, 'Importe') * factorMult;
       if (imp === '001') acc.isrRet += importe;
       else if (imp === '002') acc.ivaRet += importe;
     }
   };
-  const resolveDrMult = (dr: XmlNode, pagoMoneda: string, pagoMult: number) => {
+  const resolveDrMult = (dr: Node, pagoMoneda: string, pagoMult: number) => {
     const monedaDr = (getAttr(dr, 'MonedaDR') || pagoMoneda).toUpperCase();
     const rawEq = getAttr(dr, 'EquivalenciaDR') || getAttr(dr, 'TipoCambioDR');
     const eqDr = rawEq ? parseFloat(rawEq) : NaN;
