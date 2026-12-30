@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { formatCurrency } from '../../lib/formatters';
-import { apiClient } from '../../lib/api-client';
-import { DEFAULT_DELIVERABLE_CONFIG, type DeliverableBrandingConfig } from '../../lib/deliverable-branding';
+import type { DeliverableBrandingConfig } from '../../lib/deliverable-branding';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../../shared/types';
-import { ContenidoBalanceGeneral } from './ContenidoBalanceGeneral';
 import { c160 } from '../../components/ui/cls';
+import { useReportSegment } from './useReportSegment';
+import { fmtPct, signedYtd } from './estadoResultadosHelpers';
+import { useReportBranding } from './useReportBranding';
+import { ContenidoBalanceGeneral } from './ContenidoBalanceGeneral';
 
 interface BalanceGeneralTabProps {
   company: Company;
@@ -19,9 +20,6 @@ interface BalanceGeneralTabProps {
   branding?: Partial<DeliverableBrandingConfig> | null;
 }
 
-const fmtPct = (amount: number, base: number) =>
-  !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
-
 export function useBalanceGeneral({
   company, ejercicio, periodo, mesNombre, balanceSheet, onSelectAccount, onViewIncomeStatement, branding
 }: BalanceGeneralTabProps) {
@@ -32,28 +30,10 @@ export function useBalanceGeneral({
 
   const effectivePeriod = periodo ?? company.currentPeriod ?? 10;
 
-  const { data: loadedBranding } = useQuery({
-    queryKey: ['deliverable-branding', company.id, company.organizationId ?? null, ejercicio, effectivePeriod],
-    queryFn: () => apiClient.loadDeliverableBranding(company.id, { organizationId: company.organizationId, year: ejercicio, period: effectivePeriod }),
-    enabled: Boolean(company.id) && !branding
-  });
-  const { data: segments = [] } = useQuery({
-    queryKey: ['business-segments', company.id],
-    queryFn: () => apiClient.listBusinessSegments(company.id),
-    enabled: Boolean(company.id)
-  });
-  const {
-    data: segmentReports,
-    isLoading: isLoadingSegment,
-    isError: isSegmentError,
-    error: segmentError
-  } = useQuery({
-    queryKey: ['reports', company.id, ejercicio, effectivePeriod, selectedSegmentId],
-    queryFn: () => apiClient.getSegmentFinancialStatements(company.id, ejercicio, effectivePeriod, selectedSegmentId),
-    enabled: Boolean(company.id && selectedSegmentId)
-  });
+  const sig = useReportBranding(company, ejercicio, effectivePeriod, branding);
+  const { segments, segmentReports, isLoadingSegment, isSegmentError, segmentError } =
+    useReportSegment(company, ejercicio, effectivePeriod, selectedSegmentId);
 
-  const sig = { ...DEFAULT_DELIVERABLE_CONFIG, ...(loadedBranding ?? {}), ...(branding ?? {}) };
   const bs = selectedSegmentId && segmentReports ? segmentReports.balanceSheet : balanceSheet;
   const activeSeg = segments.find((s) => s.id === selectedSegmentId);
   const cutoffLabel = formatBalanceCutoffLabel(ejercicio, effectivePeriod, mesNombre);
@@ -72,7 +52,7 @@ export function useBalanceGeneral({
 
   const renderRows = (items: AccountWithBalance[], expectedNature: 'DEUDORA' | 'ACREEDORA', markPending305 = false) =>
     items.map((acc) => {
-      const displayBal = acc.nature !== expectedNature ? -acc.finalBalance : acc.finalBalance;
+      const displayBal = signedYtd(acc, expectedNature);
       const displayName =
         markPending305 && acc.code.startsWith('305-')
           ? `${acc.name} (Pendiente traspaso de Asamblea — ejercicio anterior)`

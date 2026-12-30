@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import { formatBalanceCutoffLabel } from '../../shared/date-utils';
 import { exportExtendedStatementsXlsx } from '../../lib/excel-export';
-import { apiClient } from '../../lib/api-client';
-import { DEFAULT_DELIVERABLE_CONFIG, type DeliverableBrandingConfig } from '../../lib/deliverable-branding';
+import type { DeliverableBrandingConfig } from '../../lib/deliverable-branding';
 import { computeExtendedFinancialStatements } from '../../shared/engine/extended-statements.engine';
 import type { AccountWithBalance, ClosingMovementsRecord, Company } from '../../shared/types';
+import { useReportBranding } from './useReportBranding';
 import { ContenidoFlujosCapital } from './ContenidoFlujosCapital';
 
 export type SubTabId = 'FLUJOS' | 'CAPITAL' | 'COMPARATIVO';
@@ -34,12 +33,7 @@ export function useFlujosCapital({
   const [hideZeroRows, setHideZeroRows] = useState(true);
 
   const effectivePeriodo = periodo ?? company.currentPeriod ?? 12;
-  const { data: loadedBranding } = useQuery({
-    queryKey: ['deliverable-branding', company.id, company.organizationId ?? null, ejercicio, effectivePeriodo],
-    queryFn: () => apiClient.loadDeliverableBranding(company.id, { organizationId: company.organizationId, year: ejercicio, period: effectivePeriodo }),
-    enabled: Boolean(company.id) && !branding
-  });
-  const sig = { ...DEFAULT_DELIVERABLE_CONFIG, ...(loadedBranding ?? {}), ...(branding ?? {}) };
+  const sig = useReportBranding(company, ejercicio, effectivePeriodo, branding);
   const data = useMemo(
     () => computeExtendedFinancialStatements({ company, ejercicio, periodo: effectivePeriodo, currentTrialBalance: trialBalance, previousTrialBalance, currentClosingMovements: closingMovementsByAccountId, previousClosingMovements: previousClosingMovementsByAccountId }),
     [company, ejercicio, effectivePeriodo, trialBalance, previousTrialBalance, closingMovementsByAccountId, previousClosingMovementsByAccountId]

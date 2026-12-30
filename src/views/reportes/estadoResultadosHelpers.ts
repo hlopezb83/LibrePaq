@@ -43,6 +43,38 @@ export function buildPrevAccMap(
   return map;
 }
 
+export function incomeComparison(
+  er: FinancialStatementsResponse['incomeStatement'],
+  prevEr: FinancialStatementsResponse['incomeStatement'] | null
+) {
+  const p = er.periodTotals;
+  const pm = prevEr?.periodTotals;
+  const mesSales = p?.totalIngresos ?? 0;
+
+  const utilidadOperativa = er.utilidadOperativa ?? er.utilidadBruta - er.totalGastos;
+  const pUtilidadOperativa = p?.utilidadOperativa ?? (p ? p.utilidadBruta - p.totalGastos : 0);
+  const pmUtilOp = pm?.utilidadOperativa ?? (pm ? pm.utilidadBruta - pm.totalGastos : 0);
+  const rifProductos = er.rifProductos ?? [];
+  const rifGastos = er.rifGastos ?? [];
+  const rifNeto = er.rifNeto ?? 0;
+  const pRifNeto = p?.rifNeto ?? 0;
+  const pmRifNeto = pm?.rifNeto ?? 0;
+  const uai = er.utilidadAntesImpuestos ?? utilidadOperativa + rifNeto;
+  const pUai = p?.utilidadAntesImpuestos ?? pUtilidadOperativa + pRifNeto;
+  const pmUai = pm?.utilidadAntesImpuestos ?? pmUtilOp + pmRifNeto;
+  const totalIsr = er.totalIsr ?? 0;
+  const pIsr = p?.totalIsr ?? 0;
+  const pmIsr = pm?.totalIsr ?? 0;
+  const isLoss = er.utilidadNeta < 0;
+
+  const prevAccMap = buildPrevAccMap(prevEr);
+
+  return {
+    p, pm, mesSales, utilidadOperativa, pUtilidadOperativa, pmUtilOp, rifProductos, rifGastos,
+    rifNeto, pRifNeto, pmRifNeto, uai, pUai, pmUai, totalIsr, pIsr, pmIsr, isLoss, prevAccMap
+  };
+}
+
 export function buildFallbackReportResponse(
   company: Company,
   ejercicio: number,

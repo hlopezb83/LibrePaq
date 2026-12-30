@@ -1,13 +1,6 @@
 import { formatCurrency } from '../../../lib/formatters';
 import type { AccountWithBalance, FinancialStatementsResponse } from '../../../shared/types';
-
-export const fmtPct = (amount: number, base: number) =>
-  !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
-
-export const fmtVarPct = (cur: number, prev: number, period?: number) => {
-  if (period === 13) return '—';
-  return Math.abs(prev) < 0.01 ? 'N/A' : `${cur >= prev ? '+' : ''}${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
-};
+import { fmtPct, fmtVarPct, signedMes, signedYtd } from '../estadoResultadosHelpers';
 
 export function getMomVarianceColorClass(
   mesVal: number,
@@ -21,12 +14,6 @@ export function getMomVarianceColorClass(
   const isFavorable = inverse ? delta < 0 : delta > 0;
   return isFavorable ? 'text-emerald-800' : 'text-red-700';
 }
-
-const signedYtd = (acc: AccountWithBalance, expected: 'ACREEDORA' | 'DEUDORA') =>
-  acc.nature === expected ? acc.finalBalance : -acc.finalBalance;
-
-const signedMes = (acc: AccountWithBalance, expected: 'ACREEDORA' | 'DEUDORA') =>
-  expected === 'ACREEDORA' ? acc.periodCredits - acc.periodCharges : acc.periodCharges - acc.periodCredits;
 
 export function crearFilasResultados({
   period, hideZeroAccounts, incomeStatement, mesSales, prevAccMap

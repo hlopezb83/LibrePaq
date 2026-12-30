@@ -1,10 +1,11 @@
 import { formatIncomePeriodLabel } from '../../../shared/date-utils';
-import type { AccountWithBalance, FinancialStatementsResponse } from '../../../shared/types';
+import type { FinancialStatementsResponse } from '../../../shared/types';
 export { getMomVarianceColorClass } from './filasResultados';
 import { formatCurrency } from '../../../lib/formatters';
 import { TableShell } from '../../../components/ui';
 import { DeliverableHeader, DeliverableSignaturesBlock, type DeliverableInfo } from './DeliverableLayout';
-import { crearFilasResultados, fmtPct, fmtVarPct } from './filasResultados';
+import { fmtPct, fmtVarPct, incomeComparison } from '../estadoResultadosHelpers';
+import { crearFilasResultados } from './filasResultados';
 import { c12, c32, c64 } from '../../../components/ui/cls';
 
 interface DeliverableResultadosDocProps extends DeliverableInfo {
@@ -16,35 +17,10 @@ interface DeliverableResultadosDocProps extends DeliverableInfo {
 export function DeliverableResultadosDoc(props: DeliverableResultadosDocProps) {
   const { company, year, period, mesNombre, hideZeroAccounts = false, incomeStatement, prevMonthIncomeStatement } = props;
   const periodLabel = formatIncomePeriodLabel(year, period, mesNombre);
-  const p = incomeStatement.periodTotals;
-  const pm = prevMonthIncomeStatement?.periodTotals;
-  const mesSales = p?.totalIngresos ?? 0;
-  const utilOp = incomeStatement.utilidadOperativa ?? incomeStatement.utilidadBruta - incomeStatement.totalGastos;
-  const pUtilOp = p?.utilidadOperativa ?? (p ? p.utilidadBruta - p.totalGastos : 0);
-  const pmUtilOp = pm?.utilidadOperativa ?? (pm ? pm.utilidadBruta - pm.totalGastos : 0);
-  const rifProductos = incomeStatement.rifProductos ?? [];
-  const rifGastos = incomeStatement.rifGastos ?? [];
-  const rifNeto = incomeStatement.rifNeto ?? 0;
-  const pRifNeto = p?.rifNeto ?? 0;
-  const pmRifNeto = pm?.rifNeto ?? 0;
-  const uai = incomeStatement.utilidadAntesImpuestos ?? utilOp + rifNeto;
-  const pUai = p?.utilidadAntesImpuestos ?? pUtilOp + pRifNeto;
-  const pmUai = pm?.utilidadAntesImpuestos ?? pmUtilOp + pmRifNeto;
-  const totalIsr = incomeStatement.totalIsr ?? 0;
-  const pIsr = p?.totalIsr ?? 0;
-  const pmIsr = pm?.totalIsr ?? 0;
-  const isLoss = incomeStatement.utilidadNeta < 0;
-
-  const prevAccMap = new Map<string, AccountWithBalance>();
-  if (prevMonthIncomeStatement) {
-    for (const grp of [
-      prevMonthIncomeStatement.ingresos, prevMonthIncomeStatement.costos,
-      prevMonthIncomeStatement.gastos, prevMonthIncomeStatement.rifProductos ?? [],
-      prevMonthIncomeStatement.rifGastos ?? [], prevMonthIncomeStatement.isrEjercicio ?? []
-    ]) {
-      for (const a of grp) prevAccMap.set(a.code, a);
-    }
-  }
+  const {
+    p, pm, mesSales, utilidadOperativa, pUtilidadOperativa, pmUtilOp, rifProductos, rifGastos,
+    rifNeto, pRifNeto, pmRifNeto, uai, pUai, pmUai, totalIsr, pIsr, pmIsr, isLoss, prevAccMap
+  } = incomeComparison(incomeStatement, prevMonthIncomeStatement ?? null);
 
   const { renderSectionHeader, renderRows, renderSubtotal } = crearFilasResultados({
     period, hideZeroAccounts, incomeStatement, mesSales, prevAccMap
@@ -87,7 +63,7 @@ export function DeliverableResultadosDoc(props: DeliverableResultadosDocProps) {
             {renderSectionHeader('(-) Gastos Generales de Operación y Administración')}
             {renderRows(incomeStatement.gastos, 'DEUDORA')}
             {renderSubtotal('Total de Gastos de Operación', p?.totalGastos ?? 0, pm?.totalGastos ?? 0, incomeStatement.totalGastos, false, true)}
-            {renderSubtotal(utilOp < 0 ? '(=) Pérdida de Operación' : '(=) Utilidad de Operación', pUtilOp, pmUtilOp, utilOp, true)}
+            {renderSubtotal(utilidadOperativa < 0 ? '(=) Pérdida de Operación' : '(=) Utilidad de Operación', pUtilidadOperativa, pmUtilOp, utilidadOperativa, true)}
 
             {(rifProductos.length > 0 || rifGastos.length > 0 || Math.abs(rifNeto) >= 0.01) && (
               <>
