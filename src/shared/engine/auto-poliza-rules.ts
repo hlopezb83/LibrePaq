@@ -2,20 +2,18 @@ import type { Account, CfdiDocument, PolizaType } from '../types';
 import type { AutoPolizaMovementDraft, AutoPolizaOverrides } from './auto-poliza-types';
 import { inferExpenseAccountForCfdi, resolveFiscalAccount } from './auto-poliza-account-resolver';
 import { appendDeferredIvaRetenidoMovements, appendRecibidoDeductibleMovements } from './auto-poliza-deductible';
-import { buildPayrollNominaMovements } from './auto-poliza-nomina';
+import { extractCfdiRuleContext, resolveLocalTaxLiabilityAccount } from './auto-poliza-helpers';
+import { makeDraft } from './auto-poliza-movement';
 import {
-  buildPaymentRepMovements,
-  extractCfdiRuleContext,
-  makeDraft,
-  resolveLocalTaxLiabilityAccount,
   resolvePendingIsrRetentionAccount,
   resolvePendingIvaRetentionAccount,
   resolveRecibidoIsrRetentionAccount
-} from './auto-poliza-helpers';
+} from './rep-accounting-lines';
 export { buildCreditNoteEgresoMovements } from './credit-note-movements';
 import { appendSplitIncomeMovements, appendSplitEmitidaIvaMovements } from './split-income-tax-lines';
 
-export { buildPaymentRepMovements, buildPayrollNominaMovements };
+export { buildPaymentRepMovements } from './auto-poliza-rep-helpers';
+export { buildPayrollNominaMovements } from './auto-poliza-nomina';
 
 export function buildStandardIngresoMovements(
   cfdi: CfdiDocument,

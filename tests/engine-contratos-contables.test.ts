@@ -9,7 +9,7 @@ import { computeAnnualTaxSummary } from '../src/shared/engine/annual-tax.engine'
 import { analyzeAsambleaTraspaso } from '../src/shared/engine/asamblea-traspaso.engine';
 import { resolveMatchingAccountingRule } from '../src/shared/engine/auto-poliza-account-resolver';
 import { computeRepDocBreakdown, resolveDrMxnAmounts, type ComputedRepBreakdown, type ComputedRepDocEntry } from '../src/shared/engine/auto-poliza-related';
-import { toMxnCents } from '../src/shared/engine/auto-poliza-rep-helpers';
+import { toMxnCents } from '../src/shared/engine/auto-poliza-movement';
 import { buildCreditNoteEgresoMovements } from '../src/shared/engine/auto-poliza-rules';
 import { validateBankLineAmounts } from '../src/shared/engine/bank-reconciliation-validation.engine';
 import { extractNominaSubsidioCents, computeNominaDeductibleCents, resolveRecibidoDeductiblePct } from '../src/shared/engine/cash-basis-fiscal.helper';

@@ -3,17 +3,8 @@ import { resolveFiscalAccount } from './auto-poliza-account-resolver';
 import { computeRepDocBreakdown } from './auto-poliza-related';
 import type { AutoPolizaMovementDraft, AutoPolizaOverrides } from './auto-poliza-types';
 import { toCents } from './invariants-and-math';
-import { makeDraft, toMxnCents } from './rep-accounting-lines';
-export {
-  makeDraft,
-  toMxnCents,
-  resolveRecibidoIsrRetentionAccount,
-  resolvePendingIsrRetentionAccount,
-  resolvePendingIvaRetentionAccount
-} from './rep-accounting-lines';
+import { makeDraft, toMxnCents } from './auto-poliza-movement';
 import { appendRepRetentions } from './rep-retentions';
-
-export { extractNominaPayrollSplits } from './auto-poliza-nomina-splits';
 
 export function buildPaymentRepMovements(
   cfdi: CfdiDocument,

@@ -1,25 +1,7 @@
 import type { Account } from '../types';
 import { resolveNonDeductibleAccount } from './auto-poliza-account-resolver';
 import type { AutoPolizaMovementDraft } from './auto-poliza-types';
-import { fromCents } from './invariants-and-math';
-
-function createDraft(
-  acc: Account,
-  referencia: string,
-  cargoCents: number,
-  abonoCents: number,
-  concepto: string
-): AutoPolizaMovementDraft {
-  return {
-    accountId: acc.id,
-    accountCode: acc.code,
-    accountName: acc.name,
-    referencia,
-    cargo: fromCents(cargoCents),
-    abono: fromCents(abonoCents),
-    concepto
-  };
-}
+import { makeDraft } from './auto-poliza-movement';
 
 export function clampDeductiblePct(pct?: number): number {
   if (pct === undefined || pct === null || !Number.isFinite(pct)) return 100;
@@ -60,8 +42,8 @@ export function appendRecibidoDeductibleMovements(params: {
     if (cents <= 0) return;
     movements.push(
       isCreditNoteReversal
-        ? createDraft(acc, ref, 0, cents, concepto)
-        : createDraft(acc, ref, cents, 0, concepto)
+        ? makeDraft(acc, ref, 0, cents, concepto)
+        : makeDraft(acc, ref, cents, 0, concepto)
     );
   };
 
@@ -108,7 +90,7 @@ export function appendDeferredIvaRetenidoMovements(params: {
   if (ivaRetPendCents <= 0) return;
   const pct = clampDeductiblePct(params.deductiblePct);
   if (pct >= 100) {
-    movements.push(createDraft(accIvaRetPend, ref, ivaRetPendCents, 0, `IVA Retenido Pendiente de Entero (Art. 5-IV LIVA) ${ref}`));
+    movements.push(makeDraft(accIvaRetPend, ref, ivaRetPendCents, 0, `IVA Retenido Pendiente de Entero (Art. 5-IV LIVA) ${ref}`));
     return;
   }
   const accNoDeducible = resolveNonDeductibleAccount(accounts);
@@ -116,6 +98,6 @@ export function appendDeferredIvaRetenidoMovements(params: {
   const dedCents = Math.round(params.ivaGrossCents * pct / 100)
     - Math.round((params.ivaGrossCents - ivaRetPendCents) * pct / 100);
   const nonDedCents = ivaRetPendCents - dedCents;
-  if (dedCents > 0) movements.push(createDraft(accIvaRetPend, ref, dedCents, 0, `IVA Retenido Pendiente de Entero (${pct}%) ${ref}`));
-  if (nonDedCents > 0) movements.push(createDraft(accNoDeducible, ref, nonDedCents, 0, `IVA Retenido No Acreditable (${Number((100 - pct).toFixed(2))}%) ${ref}`));
+  if (dedCents > 0) movements.push(makeDraft(accIvaRetPend, ref, dedCents, 0, `IVA Retenido Pendiente de Entero (${pct}%) ${ref}`));
+  if (nonDedCents > 0) movements.push(makeDraft(accNoDeducible, ref, nonDedCents, 0, `IVA Retenido No Acreditable (${Number((100 - pct).toFixed(2))}%) ${ref}`));
 }

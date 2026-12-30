@@ -3,7 +3,13 @@ import type { AutoPolizaMovementDraft, AutoPolizaOverrides } from './auto-poliza
 import { inferExpenseAccountForCfdi, resolveFiscalAccount } from './auto-poliza-account-resolver';
 import { appendDeferredIvaRetenidoMovements, appendRecibidoDeductibleMovements } from './auto-poliza-deductible';
 import { appendCreditNoteFxDifference, creditNoteHistoricBridgeCents, creditNoteHistoricCounterCents, isCashOrBankAccountRef, resolveCreditNoteHistoricTc } from './auto-poliza-credit-note-fx';
-import { extractCfdiRuleContext, makeDraft, resolveLocalTaxLiabilityAccount, resolvePendingIsrRetentionAccount, resolvePendingIvaRetentionAccount, resolveRecibidoIsrRetentionAccount } from './auto-poliza-helpers';
+import { extractCfdiRuleContext, resolveLocalTaxLiabilityAccount } from './auto-poliza-helpers';
+import { makeDraft } from './auto-poliza-movement';
+import {
+  resolvePendingIsrRetentionAccount,
+  resolvePendingIvaRetentionAccount,
+  resolveRecibidoIsrRetentionAccount
+} from './rep-accounting-lines';
 
 export function buildCreditNoteEgresoMovements(
   cfdi: CfdiDocument,

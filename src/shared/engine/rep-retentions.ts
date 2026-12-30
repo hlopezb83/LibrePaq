@@ -5,7 +5,8 @@ import { computeRepDocBreakdown } from './auto-poliza-related';
 import type { AutoPolizaMovementDraft, AutoPolizaOverrides } from './auto-poliza-types';
 import { clampDeductiblePct } from './auto-poliza-deductible';
 import { toCents } from './invariants-and-math';
-import { makeDraft, toMxnCents, resolveRecibidoIsrRetentionAccount, resolvePendingIvaRetentionAccount, findPendingRetentionAccount } from './rep-accounting-lines';
+import { makeDraft, toMxnCents } from './auto-poliza-movement';
+import { resolveRecibidoIsrRetentionAccount, resolvePendingIvaRetentionAccount, findPendingRetentionAccount } from './rep-accounting-lines';
 
 export function appendRepRetentions(
   cfdi: CfdiDocument,

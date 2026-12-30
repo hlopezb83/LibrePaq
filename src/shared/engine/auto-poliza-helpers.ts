@@ -1,18 +1,8 @@
 import type { Account, CfdiDocument } from '../types';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
 import type { AutoPolizaOverrides } from './auto-poliza-types';
-import { toMxnCents } from './auto-poliza-rep-helpers';
+import { toMxnCents } from './auto-poliza-movement';
 import { toCents } from './invariants-and-math';
-
-export {
-  buildPaymentRepMovements,
-  extractNominaPayrollSplits,
-  makeDraft,
-  resolvePendingIsrRetentionAccount,
-  resolvePendingIvaRetentionAccount,
-  resolveRecibidoIsrRetentionAccount,
-  toMxnCents
-} from './auto-poliza-rep-helpers';
 
 const CREDIT_NOTE_NON_CASH_FORMAS = new Set(['15', '17', '30', '99']);
 
