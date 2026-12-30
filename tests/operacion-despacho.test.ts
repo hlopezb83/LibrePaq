@@ -1,5 +1,6 @@
 import {expect,mock,test} from 'bun:test';
 import {adminApi as admin} from '../src/lib/api/admin.api';
+import {supabaseCloudApi as cloud} from '../src/lib/supabase/supabase-client-facade';
 import {companiesAndAccountsApi as main} from '../src/lib/api/companies-and-accounts.api';
 import {workspaceMembersApi as members} from '../src/lib/api/workspace-members.api';
 import {localHttp} from './operacion-http';
@@ -141,5 +142,13 @@ test('Avisos locales descarta anuncios caducados, inactivos o dañados y notific
     admin.setBroadcastMessage(null);
     expect(storage.size).toBe(0);
     expect(notify).toHaveBeenCalledTimes(4);
+
+    cloud.setBroadcastMessage(alert);
+    expect(cloud.getBroadcastMessage()).toEqual(alert);
+    expect(admin.getBroadcastMessage()).toEqual(alert);
+    cloud.setBroadcastMessage(null);
+    expect(admin.getBroadcastMessage()).toBeNull();
+    expect(storage.size).toBe(0);
+    expect(notify).toHaveBeenCalledTimes(6);
   }finally{restoreWindow();restoreStorage();}
 });

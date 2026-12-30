@@ -14,6 +14,7 @@ import {
   insertParsedCfdiRecord,
   setPeriodLock
 } from '../src/server/db';
+import { db } from '../src/server/connection';
 import { verifyCfdisSatBatchRepo } from '../src/server/repositories/fiscal.repo';
 import { getThirdPartiesByCompany } from '../src/server/repositories/third-parties.repo';
 import { fiscalRoutes } from '../src/server/routes/fiscal.routes';
@@ -421,6 +422,19 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
     // Supabase fallback graceful cuando override_perdidas_fiscales aún no existe en BD
     const legacyRow = mapSupabaseTaxParamRow('comp_r28_o1', 2026, 7, { coeficiente_utilidad: 0.2 });
     expect(legacyRow.overridePerdidasFiscales).toBe(false);
+    expect(mapSupabaseTaxParamRow('legacy', 2026, 1, { perdidas_fiscales_pendientes: 50 })
+      .overridePerdidasFiscales).toBe(false);
+
+    // En bases SQLite sin la columna, un saldo positivo al centavo sí indica captura manual.
+    db.exec(`CREATE TEMP VIEW tax_parameters AS
+      SELECT 'legacy' company_id, 2026 ejercicio, 1 periodo, 50 perdidas_fiscales_pendientes
+      UNION ALL SELECT 'fraction', 2026, 1, 0.004`);
+    try {
+      expect(getTaxParameters('legacy', 2026, 1).overridePerdidasFiscales).toBe(true);
+      expect(getTaxParameters('fraction', 2026, 1).overridePerdidasFiscales).toBe(false);
+    } finally {
+      db.exec('DROP VIEW temp.tax_parameters');
+    }
 
     if (supabase) {
       const upsertPayloads: Array<Record<string, unknown>> = [];
