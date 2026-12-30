@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { db } from '../src/server/connection';
 import { getSqliteDepreciationHistoryMap, type DepreciationHistoryLookup }
   from '../src/server/repositories/fixed-assets-history.repo';
 import { getInventoryPeriodRepo } from '../src/server/repositories/inventory.repo';
@@ -77,6 +78,24 @@ test('Edición y reversión de depreciación actualizan sólo el activo correspo
     expect(getFixedAssetsResponse(company.id).assets[0]?.mesesDepreciadosPrevios).toBe(0);
   });
 });
+
+test('El respaldo distingue cero de un porcentaje vacío y conserva bajas de activos sin importe de venta', () => {
+  withBooks(({ id }) => {
+    db.prepare(`INSERT INTO third_parties (id, company_id, rfc, nombre, cuenta_operacion_code,
+      cuenta_contrapartida_code, region_fronteriza, deductible_pct, updated_at)
+      VALUES ('tercero-' || ?, ?, 'FIR151222RF5', 'Empresa', '601', '201', 'sur', 0, '2026-10-01')`).run(id, id);
+    db.prepare(`INSERT INTO fixed_assets (id, company_id, codigo, nombre, categoria, fecha_adquisicion,
+      monto_original_inversion, tasa_anual_pct, created_at, fecha_baja, precio_venta, baja_poliza_id, vehicle_cap_type)
+      VALUES ('activo-' || ?, ?, 'A1', 'Equipo', 'COMPUTO_30', '2025-01-01', 300, 30, '2025-01-01', '2026-10-01', 0, '', '')`).run(id, id);
+    const exportar = () => exportCompanyBackupBundle(id);
+    const data = exportar();
+    expect(data.thirdParties[0]).toMatchObject({ deductiblePct: 0, regionFronteriza: 'SUR' });
+    expect(data.fixedAssets[0]).toMatchObject({ fechaBaja: '2026-10-01', precioVenta: 0, bajaPolizaId: null, vehicleCapType: null });
+    db.prepare("UPDATE third_parties SET deductible_pct = '' WHERE company_id = ?").run(id);
+    expect(exportar).toThrow('Falta el porcentaje deducible del tercero.');
+  });
+});
+
 test('El inventario usa el periodo de la empresa cuando no hay un periodo de consulta', () => {
   withBooks(company => {
     expect(getInventoryPeriodRepo(company.id)).toMatchObject({ ejercicio: 2026, periodo: 10 });
