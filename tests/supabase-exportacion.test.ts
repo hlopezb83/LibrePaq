@@ -20,6 +20,15 @@ test('el respaldo conserva asignaciones, cancelaciones, datos bancarios y fecha 
     const table = url.pathname.split('/').at(-1);
     if (table === 'companies') return Response.json([firm]);
     if (table === 'poliza_pedimentos') return Response.json([{ ...row, poliza_id: row.id }]);
+    if (table === 'inventory_periods') return Response.json([
+      { ...row, initial_inventory: 89, final_inventory: 35 },
+      { ...row, periodo: 11, initial_inventory: 50, purchases_override: 15.88, final_inventory: 12.22 }
+    ]);
+    if (table === 'annual_tax_snapshots') return Response.json([{ ...row, cuca_inicial: 10.77, inpc_cierre_actual: 0 }]);
+    if (table === 'tax_parameters') return Response.json([{ ...row, saldo_favor_iva_anterior: '42.17' }]);
+    if (table === 'payroll_period_settings') return Response.json([{ ...row, state_code: 'JAL', isn_rate: 0 }]);
+    if (table === 'accounting_rules') return Response.json([{ ...row, direction: 'ANY', is_active: false }]);
+    if (table === 'bank_statement_matches') return Response.json([{ ...row, match_type: 'AUTO', matched_amount: 23.09 }]);
     if (table === 'period_locks') return Response.json([{ ...row, is_locked: true }]);
     if (table === 'polizas' || table === 'cfdi_documents') filters.push(url.searchParams.get('company_id') ?? '');
     return Response.json([row]);
@@ -35,7 +44,17 @@ test('el respaldo conserva asignaciones, cancelaciones, datos bancarios y fecha 
     expect(backup.polizas[0]?.movements[0]?.businessSegmentId).toBe('mar');
     expect(backup.periodLocks[0]?.isLocked).toBe(true);
     expect(backup.polizaPedimentos?.[0]?.poliza_id).toBe(row.id);
-    expect(backup.inventoryPeriods?.[0]?.periodo).toBe(12);
+    expect(backup.inventoryPeriods).toMatchObject([
+      { periodo: 12, purchasesOverride: null, purchasesFromBalance: 0, costOfSales: 54 },
+      { periodo: 11, purchasesOverride: 15.88, purchasesFromBalance: 0, costOfSales: 53.66 }
+    ]);
+    expect(backup.annualTaxSnapshots?.[0]).toMatchObject({ cucaInicial: 10.77, inpcCierreActual: 0, inpcCierreAnterior: 139.38 });
+    expect(backup.taxParameters[0]?.saldoFavorIvaAnterior).toBe(42.17);
+    expect(backup.payrollPeriodSettings?.[0]).toMatchObject({ stateCode: 'JAL', isnRate: 0, infonavit: 0 });
+    expect(backup.polizaCfdis?.[0]).toMatchObject({ polizaId: 'p', createdAt: row.created_at });
+    expect(backup.deliverableBranding?.[0]).toMatchObject({ scopeKey: 'comp_co', legalRepTitle: 'Representante Legal' });
+    expect(backup.accountingRules?.[0]).toMatchObject({ direction: 'ANY', isActive: false });
+    expect(backup.bankStatementMatches?.[0]).toMatchObject({ matchType: 'AUTO', matchedAmount: 23.09 });
     expect(backup.bankReconciliationClosures?.[0]?.ejercicio).toBe(2026);
     expect(backup.accountingRules?.[0]?.companyId).toBe('co');
     expect(filters).toEqual(['eq.co', 'eq.co']);
