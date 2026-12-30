@@ -97,3 +97,23 @@ test('Reclasificación demo conserva el importe y valida todos los periodos ante
   expect(debits()[0]).toMatchObject({ accountId: to!.id, accountName: to!.name, accountCode: to!.code, cargo: 11.25 });
   expect(debits()[1]?.accountId).toBe(from!.id);
 });
+
+test('La demo separa los segmentos y resuelve el tipo de cambio sin publicar avisos', async () => {
+  const [a, b] = getGuestDemoState().companies;
+  const companyId = a!.id;
+  const payload = { companyId, code: 'Z-DOS', name: 'Zona dos' };
+  const second = await demo.createBusinessSegment(payload);
+  const first = await demo.createBusinessSegment({ ...payload, code: 'A-UNO' });
+  const ids = [first.id, second.id];
+  const selected = async (id: string) =>
+    (await demo.listBusinessSegments(id)).map(seg => seg.id).filter(id => ids.includes(id));
+  expect(await selected(companyId)).toEqual(ids);
+  expect(await selected(b!.id)).toEqual([]);
+  expect(await demo.fetchDofUsdRateForDate('2024-12-30')).toEqual({
+    rate: 20.354, source: 'DOF_MENSUAL', referenceLabel: 'Ref. DOF P12/2024'
+  });
+  expect(demo.setBroadcastMessage()).toBeUndefined();
+  expect(demo.getBroadcastMessage()).toBeNull();
+  expect(await demo.getActiveBroadcast()).toBeNull();
+  expect(await demo.recordAdminAuditLog()).toBeUndefined();
+});

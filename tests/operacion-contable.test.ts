@@ -3,7 +3,7 @@ import {bankOpsApi as bank} from '../src/lib/api/bank-ops.api';
 import {bankN1Api as grouped} from '../src/lib/api/bank-n1.api';
 import {polizasAndCfdiApi as docs} from '../src/lib/api/polizas-and-cfdi.api';
 import {satFielApi as sat} from '../src/lib/api/sat-fiel.api';
-import {upsert69BBatchToLocalServer} from '../src/lib/api/sat-69b.api';
+import {localApiClient} from '../src/lib/api/local-client-facade';
 import {makeCfdi} from './cfdi-escenarios';
 import {localHttp} from './operacion-http';
 
@@ -121,18 +121,18 @@ test('e.firma y solicitudes del SAT transportan archivos y valores sensibles só
 }));
 
 test('El padrón 69-B registra avance sólo por lotes aceptados y corta en el primer rechazo',async()=>{
-  const entries=Array.from({length:1001},(_,i)=>({nombre:'Prueba '+i,rfc:'AAA010101'+i,situacion:'PRESUNTO'}));
+  const entries=Array.from({length:1001},(_,i)=>({nombre:'Prueba '+i,rfc:'AAA010101'+i,situacion:'PRESUNTO' as const,status:'PRESUNTO_EFOS' as const}));
   const progress=mock((_done:number,_total:number)=>{});
   await localHttp(async log=>{
-    const result=await upsert69BBatchToLocalServer(entries,progress);
+    const result=await localApiClient.upsert69BBatchToCloud(entries,{onProgress:progress});
     expect(log).toHaveLength(2);
-    expect(log[1]!.body).toEqual({records:[{...entries[1000],publicacionDof:null}]});
+    expect(log[1]!.body).toEqual({records:[{rfc:'AAA0101011000',nombre:'Prueba 1000',situacion:'PRESUNTO',publicacionDof:null}]});
     expect(progress.mock.calls).toEqual([[1000,1001],[1001,1001]]);
     expect(result.upsertedCount).toBe(1000);
   },(_r,i)=>Response.json(i===0?{upsertedCount:999}:{ok:true}));
   progress.mockClear();
   await localHttp(async log=>{
-    await expect(upsert69BBatchToLocalServer(entries,progress)).rejects.toThrow('No autorizado');
+    await expect(localApiClient.upsert69BBatchToCloud(entries,{onProgress:progress})).rejects.toThrow('No autorizado');
     expect(log).toHaveLength(1);
     expect(progress).not.toHaveBeenCalled();
   },()=>Response.json({ok:false,error:'No autorizado'},{status:403}));

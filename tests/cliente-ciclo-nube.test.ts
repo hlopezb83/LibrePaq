@@ -127,3 +127,22 @@ test('Un rechazo administrativo o del proveedor detiene la escritura sin intenta
   });
   expect(requests).toEqual(['POST /functions/v1/admin-ops', 'POST /functions/v1/admin-ops', 'GET /rest/v1/third_parties']);
 });
+
+test('La lectura fiscal y el intento de borrar un CFDI ligado no escriben en nube', async () => {
+  const calls: string[] = [];
+  await withLocalQueries((url, init) => {
+    const table = url.pathname.split('/').pop()!;
+    calls.push(init?.method + ' ' + table);
+    if (table === 'cfdi_documents') return Response.json([{ poliza_id: 'vigente' }]);
+    if (table === 'tax_parameters') {
+      expect(url.searchParams.get('company_id')).toBe('eq.' + companyId);
+      expect(url.searchParams.get('ejercicio')).toBe('eq.2026');
+      expect(url.searchParams.get('periodo')).toBe('lte.10');
+    }
+    return Response.json([]);
+  }, async () => {
+    await expect(cloud.deleteCfdi('ligado')).rejects.toThrow('póliza contable activa');
+    expect(await cloud.getTaxParameters(companyId, 2026, 10)).toMatchObject({ companyId, ejercicio: 2026, periodo: 10 });
+  });
+  expect(calls).toEqual(['GET cfdi_documents', 'GET tax_parameters', 'POST fiscal_iva_projection', 'GET companies']);
+});

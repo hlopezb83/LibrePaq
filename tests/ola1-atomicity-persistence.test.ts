@@ -20,7 +20,6 @@ import { executeSupabaseFixedAssetBaja } from '../src/lib/supabase/supabase-fisc
 import { supabaseInventory } from '../src/lib/supabase/supabase-inventory';
 import { supabasePolizas } from '../src/lib/supabase/supabase-polizas';
 import { supabaseReportsAndDashboard } from '../src/lib/supabase/supabase-reports-dashboard';
-import { supabaseSoapDownload } from '../src/lib/supabase/supabase-soap-download';
 import type { CompanyBackupBundle } from '../src/shared/types';
 
 function makeEmptyQuery(data: unknown = null) {
@@ -229,7 +228,7 @@ describe('Ola 1 Critico 3: Client Atomicity, Lock Safety & Fiscal Persistence', 
     overriddenFunctions = true;
 
     await expect(
-      supabaseSoapDownload.executeSatSoapDownload({
+      supabaseFielAndSoap.executeSatSoapDownload({
         companyId: 'comp_prod_1',
         tipoSolicitud: 'RECIBIDOS',
         fechaInicial: '2026-10-01',
@@ -254,7 +253,7 @@ describe('Ola 1 Critico 3: Client Atomicity, Lock Safety & Fiscal Persistence', 
     });
 
     await expect(
-      supabaseSoapDownload.executeSatSoapDownload({
+      supabaseFielAndSoap.executeSatSoapDownload({
         companyId: 'comp_prod_1',
         tipoSolicitud: 'EMITIDOS',
         fechaInicial: '2026-10-01',
