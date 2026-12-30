@@ -35,6 +35,13 @@ const concept = {
 } as const;
 const tools = [
   {
+    name: "lp_preparar_xml_librecarga",
+    description:
+      "Prepara una referencia de un uso durante cinco minutos para archivar en LibreCarga un CFDI de ingreso del ERP anterior. Usa el UUID de la Bóveda. Requiere el canal de la empresa vinculada. No devuelve XML ni acredita vigencia SAT.",
+    schema: schema({ uuid: fiscalUuid }, ["uuid"]),
+    action: "preparar_xml_librecarga",
+  },
+  {
     name: "lp_preparar_cuenta",
     description:
       "Propone un auxiliar afectable MXN con saldo inicial cero bajo una agrupadora no bancaria. Hereda tipo y naturaleza. Consulta parentCode y el grupo SAT en lp_consultar_cuentas. Usa un UUID por intento. Requiere aprobación en LibrePaq.",
@@ -268,6 +275,7 @@ const tools = [
 ] as const;
 
 const writes = new Set([
+  "preparar_xml_librecarga",
   "preparar_cuenta",
   "preparar_poliza_manual",
   "preparar_incorporacion",

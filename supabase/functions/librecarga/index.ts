@@ -122,6 +122,16 @@ async function handle(req: Request) {
     return result.error ? failed(result.error) : json({ revoked: true });
   }
   if (record?.rfc?.trim().toUpperCase() !== link.rfc) return invalid("LC_RFC_CHANGED", 403);
+  if (path === "/v1/xml-original" && req.method === "POST") {
+    if (body.org !== link.org_id || !uuid.test(body.referencia) || !uuid.test(body.uuid) ||
+        typeof body.receptor !== "string" || !/^[A-ZÑ&]{3,4}\d{6}[0-9A-Z]{3}$/.test(body.receptor)) {
+      return invalid("LC_XML_INPUT", 422);
+    }
+    const result = await db.rpc("erp27_redeem_xml", {
+      p_hash: hash, p_org: link.org_id, p_ref: body.referencia, p_invoice: body.uuid, p_receiver: body.receptor,
+    });
+    return result.error ? failed(result.error) : json(result.data);
+  }
   if (path === "/v1/document-capabilities" && req.method === "GET") {
     const result = await db.rpc("erp27_document_capabilities", { p_hash: hash, p_org: link.org_id });
     if (result.error) return failed(result.error);
