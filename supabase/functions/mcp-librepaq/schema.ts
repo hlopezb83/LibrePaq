@@ -13,7 +13,7 @@ type Field =
     type: "array";
     minItems: number;
     maxItems: number;
-    items: ObjectField | typeof fiscalUuid;
+    items: ObjectField | { type: "string"; pattern: string };
   };
 export const uuid = {
   type: "string",

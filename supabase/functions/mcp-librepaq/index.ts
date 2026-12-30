@@ -3,6 +3,7 @@ import { mcp } from "./handler.ts";
 import { loadMcpOAuth } from "./oauth.ts";
 
 const oauth = loadMcpOAuth("lp");
+const accounting = Deno.env.get("LP_MCP_ACCOUNTING_DISABLED") !== "true";
 
 // Sólo se remite la huella a la RPC sin facultad para aprobar o emitir credenciales.
 Deno.serve(async (req) => {
@@ -37,7 +38,7 @@ Deno.serve(async (req) => {
           mcp(req, (_digest, action, args) => invoke(action, args), base, {
             ...grant,
             tools: oauth.toolDescriptors,
-          }),
+          }, accounting),
       );
     }
     if (path.includes("/oauth/")) return new Response(null, { status: 404 });
@@ -48,7 +49,7 @@ Deno.serve(async (req) => {
         p_args: args,
       });
       return { data, error: error?.message };
-    }, base);
+    }, base, undefined, accounting);
   } catch {
     return new Response(null, {
       status: 503,

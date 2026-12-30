@@ -135,6 +135,7 @@ jobs:
         run: |
           set +e
           set -u
+          bun scripts/ci/mcp-engine.mjs || exit 1
           bun run typecheck > /tmp/typecheck.log 2>&1 &
           pid_tc=$!
 
