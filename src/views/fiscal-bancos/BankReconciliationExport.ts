@@ -1,5 +1,5 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
-import { formatCurrency } from '../../lib/formatters';
+import { escapeHtmlText as escapeHtml, formatCurrency } from '../../lib/formatters';
 import { sheetLabel as sCell } from '../../lib/excel-celdas';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { BankReconciliationResponse, ReconciliationFormulaData } from '../../shared/types';
@@ -111,14 +111,6 @@ export async function exportBankReconciliationXlsx(params: {
       { sheet: 'Detalle Banco', data: detailSheet }
     ]
   ).toFile(`Conciliacion_${reconData.account.code}_${companyRfc}_${periodLabel.replace('/', '-')}.xlsx`);
-}
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 export function printBankReconciliationPdf(params: {

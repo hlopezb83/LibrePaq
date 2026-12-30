@@ -1,7 +1,8 @@
 import { SAFETY_BOUNDS } from './sat-constants';
 import { buildHeaderColumnMap, netCargoAbono, type BankCsvColumnMap } from './csv-bank-columns';
 import { isBankSummaryRow, parseBankCsvDate, type ParsedBankStatementRow, parseCleanMoney, parseCargoAbonoFlag, buildIndicatorOrSignedRow, buildSignedAmountRow } from './bank-csv-values';
-export { parseBankCsvDate, decodeBankCsvBytes, type ParsedBankStatementRow } from './bank-csv-values';
+export { decodeCsvBytes as decodeBankCsvBytes } from './csv';
+export { parseBankCsvDate, type ParsedBankStatementRow } from './bank-csv-values';
 
 export type BankCsvDelimiter = ',' | ';' | '\t' | '|';
 

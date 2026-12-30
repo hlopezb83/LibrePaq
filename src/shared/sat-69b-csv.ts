@@ -1,15 +1,3 @@
-/**
- * Decodifica bytes del CSV oficial del SAT Art. 69-B preservando caracteres Ñ/acentos
- * cuando el archivo viene codificado en Windows-1252 / ISO-8859-1.
- */
-export function decodeSat69BCsvBytes(bytes: Uint8Array): string {
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    return new TextDecoder('windows-1252').decode(bytes);
-  }
-}
-
 function detectCsvDelimiter(content: string): ';' | ',' {
   let inQuotes = false;
   let semiCount = 0;

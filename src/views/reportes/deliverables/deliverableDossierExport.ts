@@ -11,7 +11,7 @@ import type {
   FiscalWorkpaperResponse
 } from '../../../shared/types';
 import { buildPapelFiscalCsvRows } from './deliverableCsvExport';
-import { buildCsvContent } from './deliverableCsvNifHelpers';
+import { buildCsvContent } from '../../../shared/csv';
 
 export interface DossierClosingZipParams {
   company: Company;

@@ -9,6 +9,7 @@ import {
   buildPapelFiscalCsvRows,
   buildResumenEjecutivoCsvRows
 } from '../../../shared/engine/deliverables-summary.helper';
+import { buildCsvContent, type CsvRow } from '../../../shared/csv';
 import type { ExecutiveFinancialRatios } from '../../../shared/engine/financial-ratios.engine';
 import type {
   BankReconciliationResponse,
@@ -23,7 +24,6 @@ import {
   buildAgingTopContrapartesCsv,
   buildCambiosCapitalNifB4Csv,
   buildComparativoAnualCsv,
-  buildCsvContent, type CsvRow,
   buildFlujosNifB2Csv
 } from './deliverableCsvNifHelpers';
 

@@ -47,17 +47,6 @@ export function parseBankCsvDate(raw: string | undefined, fallbackDate: string):
   return fallbackDate;
 }
 
-/**
- * Decodifica bytes de archivos bancarios (.csv / .txt) en UTF-8 con respaldo Windows-1252.
- */
-export function decodeBankCsvBytes(bytes: Uint8Array): string {
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    return new TextDecoder('windows-1252').decode(bytes);
-  }
-}
-
 export type ParsedBankStatementRow = IncomingBankCsvLine;
 
 export function isBankSummaryRow(value?: string): boolean {

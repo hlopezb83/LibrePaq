@@ -7,17 +7,12 @@ import type { AccountWithBalance } from '../../shared/types';
 import { buildCatalogoImportPreview, confirmImportCatalogoRows, type CatalogoCsvImportPreview } from '../../lib/services/catalogo-csv.service';
 import { useCatalogoReplaceEligibility } from '../../hooks/useCatalogoReplaceGuard';
 import { computeDashboardTrialBalanceSummary } from '../../lib/services/dashboard.helpers';
+import { decodeMigrationTextFile } from '../../shared/csv';
 import { executePolizaImportBatch } from '../../lib/services/poliza-import-formats';
 import { POLIZA_INVALIDATION_SCOPES } from '../../lib/poliza-invalidation-scopes';
 import { usePreviaPolizasHistoricas } from './usePreviaPolizasHistoricas';
 
 export type ContpaqWizardStep = 1 | 2 | 3;
-
-function decodeMigrationTextFile(buffer: ArrayBuffer): string {
-  let text = new TextDecoder('utf-8').decode(buffer);
-  if (text.includes('\uFFFD')) text = new TextDecoder('windows-1252').decode(buffer);
-  return text;
-}
 
 export function useContpaqMigrationWizard(params: {
   isOpen: boolean;

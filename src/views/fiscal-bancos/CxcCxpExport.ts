@@ -1,5 +1,5 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
-import { formatCurrency } from '../../lib/formatters';
+import { escapeHtmlText as escapeHtml, formatCurrency } from '../../lib/formatters';
 import { sheetLabel as sCell, sheetMoney as nCell } from '../../lib/excel-celdas';
 import type { CxcCxpPartyStatementGroup } from '../../shared/engine/cxc-cxp-helpers';
 import type { CxcCxpDocumentRow } from '../../shared/types';
@@ -63,10 +63,6 @@ export async function exportCxcCxpStatementXlsx(params: {
     { sheet: 'Estado de Cuenta', data: summarySheet },
     { sheet: 'Detalle CFDIs PPD', data: detailSheet }
   ]).toFile(`Estado_Cuenta_${mode}_${companyRfc}_${asOfDate}.xlsx`);
-}
-
-function escapeHtml(raw: string): string {
-  return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 export function buildCxcCxpStatementPdfHtml(params: {
