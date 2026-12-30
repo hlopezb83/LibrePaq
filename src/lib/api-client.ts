@@ -17,40 +17,7 @@ import {
 export { localApiClient };
 export type { LibrePaqDataClient } from './data-client.types';
 
-export type AccountingQueryScope =
-  | 'companies'
-  | 'dashboard'
-  | 'accounts'
-  | 'account-ledger'
-  | 'polizas'
-  | 'poliza-preview'
-  | 'cfdis'
-  | 'reports'
-  | 'diot'
-  | 'bank-reconciliation'
-  | 'fiel-status'
-  | 'sat-requests'
-  | 'period-lock'
-  | 'third-parties'
-  | 'fixed-assets'
-  | 'fiscal-workpaper'
-  | 'cxc-cxp'
-  | 'sat-xml'
-  | 'inventory-cost'
-  | 'payroll-settings'
-  | 'annual-tax'
-  | 'auxiliares-diario'
-  | 'accounting-rules'
-  | 'custom-inpc'
-  | 'annual-tax-losses'
-  | 'business-segments'
-  | 'reports-by-segment'
-  | 'poliza-templates'
-  | 'cxc-cxp-bank-lines'
-  | 'deliverables-bank-recon'
-  | 'catalog-replace-eligibility';
-
-export const DEFAULT_ACCOUNTING_SCOPES: ReadonlyArray<AccountingQueryScope> = [
+export const DEFAULT_ACCOUNTING_SCOPES = [
   'dashboard',
   'accounts',
   'account-ledger',
@@ -81,7 +48,9 @@ export const DEFAULT_ACCOUNTING_SCOPES: ReadonlyArray<AccountingQueryScope> = [
   'cxc-cxp-bank-lines',
   'deliverables-bank-recon',
   'catalog-replace-eligibility'
-];
+] as const;
+
+export type AccountingQueryScope = (typeof DEFAULT_ACCOUNTING_SCOPES)[number] | 'companies';
 
 /**
  * H-16 (NASA Power of 10 Regla 6):
@@ -110,8 +79,6 @@ const rawApiClient: LibrePaqDataClient = shouldUseSupabase ? supabaseCloudApi : 
 
 const hasOwn = (obj: object, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key);
 
-const SYNC_DEMO_METHODS = new Set(['getBroadcastMessage', 'setBroadcastMessage']);
-
 export const apiClient: LibrePaqDataClient = new Proxy(rawApiClient, {
   get(target, prop, receiver) {
     if (typeof prop === 'string' && isGuestDemoMode()) {
@@ -122,7 +89,7 @@ export const apiClient: LibrePaqDataClient = new Proxy(rawApiClient, {
         };
       }
       const targetVal = Reflect.get(target, prop, receiver);
-      if (typeof targetVal === 'function' && !SYNC_DEMO_METHODS.has(prop)) {
+      if (typeof targetVal === 'function') {
         return async (...args: unknown[]) => {
           if (isReadOnlyWriteBlocked() && isReadOnlyBlockedMethod(prop)) {
             return Promise.reject(new Error(getReadOnlyWriteErrorMessage()));

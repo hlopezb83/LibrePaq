@@ -1,36 +1,13 @@
-import { Hono, type Context } from 'hono';
-import { readBodyCompanyId, readQueryCompanyId, resolveRequestActor } from '../auth-actor';
+import { Hono } from 'hono';
+import { resolveRequestActor } from '../auth-actor';
 import { getTaxParameters, saveTaxParameters, syncThirdPartiesFromCfdis } from '../db';
 import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import { deleteThirdPartyRecord, upsertThirdPartyRecord as upsertTpDirect } from '../repositories/third-parties.repo';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess } from './route-helpers';
 import type { Efos69BStatus } from '../../shared/types';
-import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
+import { resolveBodyCompany, resolveQueryCompany, routeErr } from './fiscal-context';
 
 export const fiscalParamsTpRoutes = new Hono();
-
-function resolveQueryCompany(c: Context) {
-  const q = readQueryCompanyId(c);
-  if (!q.ok) return { err: q.response, company: null };
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return { err: denied, company: null };
-  const company = getAuthorizedCompanyForRoute(c, q.companyId);
-  return company ? { err: null, company } : { err: c.json({ error: 'Empresa no encontrada' }, 404), company: null };
-}
-
-function resolveBodyCompany(c: Context, body: Record<string, unknown>, minRole?: DespachoRole) {
-  const cid = readBodyCompanyId(c, body);
-  if (!cid.ok) return { err: cid.response, company: null };
-  const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole });
-  if (denied) return { err: denied, company: null };
-  const company = getAuthorizedCompanyForRoute(c, cid.companyId);
-  return company ? { err: null, company } : { err: c.json({ error: 'Empresa no encontrada' }, 404), company: null };
-}
-
-function routeErr(c: Context, err: unknown) {
-  const { message, status } = errorStatus(err);
-  return c.json({ error: message }, status);
-}
 
 // Third Parties (Padrón Fiscal y 69-B)
 fiscalParamsTpRoutes.get('/third-parties', (c) => {

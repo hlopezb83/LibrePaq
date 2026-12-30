@@ -1,7 +1,7 @@
 import { AlertTriangle, Download, Sparkles } from 'lucide-react';
 import { AlertBanner, Button, StatusBadge } from '../../../components/ui';
 import { SatFielDropzone } from './SatFielDropzone';
-import { SatFielSecuritySeals } from './SatFielSecuritySeals';
+import { SatFielSecuritySeals } from '../../../components/fiel/SatFielSecuritySeals';
 import { triggerDownloadBase64File } from './satSoapHelpers';
 import type { useFormularioCertificado } from './SatFielCredentialsCard';
 import { AccionesCertificado } from './AccionesCertificado';

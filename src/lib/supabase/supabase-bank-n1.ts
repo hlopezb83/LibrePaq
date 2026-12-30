@@ -1,3 +1,4 @@
+import type { BankNmApplyItem } from '../data-client-payloads.types';
 import { getRequiredSupabase } from '../supabase';
 import type { BankN1ApplyItem, BankN1ApplyResponse, BankN1MatchProposal } from '../../shared/types/bank-n1.types';
 import { supabaseBank } from './supabase-bank';
@@ -8,10 +9,7 @@ import { assertSupabasePeriodOpen } from './supabase-polizas';
 import { fetchMatches, proposeBankN1Matches } from './supabase-bank-proposals';
 import { importBankPdfLines, extractBankPdfStatement } from './supabase-bank-pdf';
 
-export interface BankNmApplyItem {
-  bankLineIds: string[];
-  movementIds: string[];
-}
+export type { BankNmApplyItem };
 
 export { validateBankNmMatchGroup };
 

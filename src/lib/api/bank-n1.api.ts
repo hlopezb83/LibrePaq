@@ -1,3 +1,4 @@
+import type { ImportBankPdfLineInput } from '../data-client-payloads.types';
 import type { BankReconciliationResponse } from '../../shared/types/fiscal.types';
 import type {
   BankN1ApplyItem,
@@ -13,15 +14,7 @@ import {
   handleResponse
 } from './api-helpers';
 
-export interface ImportBankPdfLineInput {
-  fecha: string;
-  referencia: string;
-  descripcion: string;
-  cargoBanco?: number;
-  abonoBanco?: number;
-  cargo?: number;
-  abono?: number;
-}
+export type { ImportBankPdfLineInput };
 
 export const bankN1Api = {
   proposeBankN1Matches: (

@@ -1,6 +1,20 @@
 import { Hono } from 'hono';
 import { canManageBillingAndQuotas, canManagePlatformRoles } from '../../shared/superadmin';
-import { getAdminAuditLogsPaginatedRepo, getAdminCompaniesPaginatedRepo, getAdminPlatformAlertsRepo, getAdminUsersPaginatedRepo, getWorkspaceQuotaRepo, runAdminHealthScanRepo, setAdminUserRoleRepo, updateAdminPlatformAlertStatusRepo, upsertWorkspaceQuotaRepo } from '../repositories/admin-enterprise.repo';
+import {
+  getAdminCompaniesPaginatedRepo,
+  getAdminUsersPaginatedRepo,
+  getAdminAuditLogsPaginatedRepo
+} from '../repositories/admin-directory.repo';
+import {
+  setAdminUserRoleRepo,
+  getWorkspaceQuotaRepo,
+  upsertWorkspaceQuotaRepo
+} from '../repositories/admin-governance.repo';
+import {
+  getAdminPlatformAlertsRepo,
+  runAdminHealthScanRepo,
+  updateAdminPlatformAlertStatusRepo
+} from '../repositories/admin-alerts.repo';
 import { type AdminEnv, alertQuerySchema, alertStatusSchema, auditLogsPageQuerySchema, companiesPageQuerySchema, getActorContext, parseJsonBody, parseQuery, userRoleSchema, usersPageQuerySchema, workspaceQuotaSchema } from './admin.schemas';
 import { denyIfForbidden } from './admin-permissions';
 

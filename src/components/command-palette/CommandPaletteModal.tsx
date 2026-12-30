@@ -1,61 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { AccountWithBalance, Company, Poliza } from '../../shared/types';
-import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
-import { useCommandPaletteItems, type FlattenedItem } from './useCommandPaletteItems';
-import type { CommandPaletteNavItem } from './commandPaletteTypes';
+import type { Company } from '../../shared/types';
+import { useCommandPaletteItems, type FlattenedItem, type UseCommandPaletteItemsProps } from './useCommandPaletteItems';
 import { BuscadorGlobal } from './BuscadorGlobal';
 
-export type { CommandPaletteNavItem };
+export type { CommandPaletteNavItem } from './commandPaletteTypes';
 
-export interface CommandPaletteModalProps {
+export interface CommandPaletteModalProps extends UseCommandPaletteItemsProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
   inputRef: React.RefObject<HTMLInputElement | null>;
   isOpen: boolean;
   onClose: () => void;
-  query: string;
   onQueryChange: (val: string) => void;
-  navItems: CommandPaletteNavItem[];
-  accounts: AccountWithBalance[];
-  companies?: Company[];
-  activeCompany?: Company | null;
-  polizas?: Poliza[];
-  onSelectRoute: (to: string) => void;
-  onSelectAccount: (accountId: string) => void;
-  onSelectCompany?: (companyId: string) => void;
-  onSelectPeriod?: (year: number, period: number) => void;
-  onOpenCompanySwitcher?: () => void;
-  onOpenNewCompanyWizard?: () => void;
-  onOpenDeliverables?: () => void;
-  isReadOnlyClient?: boolean;
-  isOwner?: boolean;
-  isWorkspaceEmpty?: boolean;
-  effectiveCompanyRole?: DespachoRole | 'OWNER' | null;
 }
 
-export function useBuscadorGlobal({
-  dialogRef,
-  inputRef,
-  isOpen,
-  onClose,
-  query,
-  onQueryChange,
-  navItems,
-  accounts,
-  companies = [],
-  activeCompany = null,
-  polizas = [],
-  onSelectRoute,
-  onSelectAccount,
-  onSelectCompany,
-  onSelectPeriod,
-  onOpenCompanySwitcher,
-  onOpenNewCompanyWizard,
-  onOpenDeliverables,
-  isReadOnlyClient = false,
-  isOwner = false,
-  isWorkspaceEmpty = false,
-  effectiveCompanyRole = null
-}: CommandPaletteModalProps) {
+export function useBuscadorGlobal(props: CommandPaletteModalProps) {
+  const {
+    dialogRef, inputRef, isOpen, onClose, query, onQueryChange,
+    companies = [], activeCompany = null, onSelectCompany
+  } = props;
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const [pendingSwitchCompany, setPendingSwitchCompany] = useState<Company | null>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -87,23 +49,8 @@ export function useBuscadorGlobal({
   };
 
   const flattenedItems = useCommandPaletteItems({
-    query,
-    navItems,
-    accounts,
-    companies,
-    activeCompany,
-    polizas,
-    onSelectRoute,
-    onSelectAccount,
-    onSelectCompany: handleRequestCompanySwitch,
-    onSelectPeriod,
-    onOpenCompanySwitcher,
-    onOpenNewCompanyWizard,
-    onOpenDeliverables,
-    isReadOnlyClient,
-    isOwner,
-    isWorkspaceEmpty,
-    effectiveCompanyRole
+    ...props,
+    onSelectCompany: handleRequestCompanySwitch
   });
 
   const groupedCategories = useMemo(() => {

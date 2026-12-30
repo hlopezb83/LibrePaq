@@ -242,7 +242,7 @@ y renderiza `<SentryContextSync />`, `<TopLoadingBar />` y `<AppShell><Outlet />
 - **CFDI y SAT**: `cfdi.repo.ts`, `cfdi-batch.repo.ts`, `cfdi-unlink.repo.ts`, `cfdi-repo-helpers.ts`, `fiel-credentials.repo.ts`, `sat-soap-download.service.ts` (`src/server/sat-soap.ts`, `sat-soap-envelopes.ts`), `sat-69b.repo.ts`.
 - **Bancos**: `bank.repo.ts`, `bank-poliza.repo.ts`, `bank-n1.repo.ts`, `bank-reconciliation-helpers.ts`.
 - **Fiscal y Respaldos**: `period-locks.repo.ts`, `third-parties.repo.ts`, `fiscal.repo.ts`, `fiscal-ytd113.repo.ts`, `fixed-assets.repo.ts`, `fixed-assets-history.repo.ts`, `fixed-assets-inpc.repo.ts`, `tax-provision.repo.ts`, `annual-tax.repo.ts`, `inventory.repo.ts`, `backup-restore*.repo.ts`.
-- **Gobernanza y Admin**: `workspace-members.repo.ts`, `admin.repo.ts`, `admin-enterprise.repo.ts`, `admin-ops.repo.ts`, `admin-alerts.repo.ts`, `admin-directory.repo.ts`, `admin-governance.repo.ts`.
+- **Gobernanza y Admin**: `workspace-members.repo.ts`, `admin.repo.ts`, `admin-ops.repo.ts`, `admin-alerts.repo.ts`, `admin-directory.repo.ts`, `admin-governance.repo.ts`.
 
 ### 5.2 Supabase: PostgreSQL, RLS, RPCs y Edge Functions (`src/lib/supabase/`, `supabase/`)
 
