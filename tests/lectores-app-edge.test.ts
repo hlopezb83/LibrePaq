@@ -88,3 +88,15 @@ test('Los dos lectores dejan intactas las entidades fuera de rango', () => {
     expect(decode('&#0; &#1114112; &#x0; &#x110000; &amp;')).toBe('&#0; &#1114112; &#x0; &#x110000; &');
   }
 });
+
+test('Una nómina sin importes de complemento toma el subtotal y descuento del comprobante', () => {
+  for (const content of ['', '<Nomina>sin detalle</Nomina>', '<Nomina TotalOtrosPagos="15"/>']) {
+    const xml = `<Comprobante TipoDeComprobante="N" SubTotal="800.25" Descuento="70" Total="730.25" Fecha="2026-03-12">
+      <Complemento>${content}<TimbreFiscalDigital UUID="A923BE3D-998B-4EED-8173-123456789ABC"/></Complemento>
+    </Comprobante>`;
+    for (const result of [parseCfdiXmlString(xml), parseCfdiFull(xml)]) {
+      expect(result).toMatchObject({subtotal:800.25, descuento:70, total:730.25, formaPago:'99'});
+      expect(result?.otrosPagosNomina).toBe(content.includes('TotalOtrosPagos') ? 15 : 0);
+    }
+  }
+});
