@@ -4,7 +4,7 @@ import { annualTaxClient } from '../../lib/annual-tax-client';
 import { apiClient } from '../../lib/api-client';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { toCents } from '../../shared/accounting-engine';
-import { parseCalendarDate } from '../../shared/date-utils';
+import { getCfdiAccountingDate, parseCalendarDate } from '../../shared/date-utils';
 import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
 
 interface UsePapelDia17Params {
@@ -82,8 +82,7 @@ export function useDatosDia17({
     if (c.statusSat === 'CANCELADO' || c.tipoComprobante === 'T' || c.polizaId) return false;
     if (c.metodoPago === 'PPD' && c.tipoComprobante !== 'P') return false;
     if (c.tipoComprobante !== 'P' && toCents(c.total) <= 0) return false;
-    const effDate = (c.tipoComprobante === 'P' || c.tipoComprobante === 'N') && c.fechaPago ? c.fechaPago : c.fecha;
-    const cal = parseCalendarDate(effDate, year, period);
+    const cal = parseCalendarDate(getCfdiAccountingDate(c), year, period);
     return cal.year === year && cal.month === period;
   }).length;
 

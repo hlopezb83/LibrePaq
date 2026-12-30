@@ -44,13 +44,7 @@ export function getCfdiCounterpartyRfc(
     .toUpperCase();
 }
 
-export function getCfdiAccountingDate(
-  cfdi: Pick<CfdiDocument, 'tipoComprobante' | 'fecha' | 'fechaPago'>
-): string {
-  return (cfdi.tipoComprobante === 'P' || cfdi.tipoComprobante === 'N') && cfdi.fechaPago
-    ? cfdi.fechaPago
-    : cfdi.fecha;
-}
+export { getCfdiAccountingDate } from '../date-utils';
 
 export { checkCfdi69BBlock } from './efos-69b-block';
 function buildGroupKey(

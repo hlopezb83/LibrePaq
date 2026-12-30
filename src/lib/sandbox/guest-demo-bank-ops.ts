@@ -1,11 +1,10 @@
 import { buildBankLinePolizaPlan } from '../../shared/accounting-engine';
-import { validateBankLineAmounts, type IncomingBankCsvLine } from '../../shared/engine/bank-statement-import';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { findBankReconciliationMatches } from '../../shared/engine/bank-reconciliation.engine';
 import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
 import { demoAccountBalances } from './guest-demo-trial-balance';
 import type { BankReconciliationResponse } from '../../shared/types';
-import type { ImportBankPdfLineInput } from '../api/bank-n1.api';
+import { bankPdfLine, validateBankLineAmounts, type ImportBankPdfLineInput, type IncomingBankCsvLine } from '../../shared/engine/bank-statement-import';
 import { assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
 
@@ -55,13 +54,7 @@ export function buildGuestDemoBankOps(
       return this.addBankStatementLines({
         companyId,
         accountId,
-        lines: lines.map((l) => ({
-          fecha: l.fecha,
-          referencia: l.referencia || 'MOV-BANCO',
-          descripcion: l.descripcion || 'Movimiento PDF bancario',
-          cargoBanco: Number(l.cargoBanco ?? l.cargo ?? 0),
-          abonoBanco: Number(l.abonoBanco ?? l.abono ?? 0)
-        }))
+        lines: lines.map(bankPdfLine)
       });
     },
 

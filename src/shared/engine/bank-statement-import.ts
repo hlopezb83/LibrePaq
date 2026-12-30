@@ -9,6 +9,26 @@ export interface IncomingBankCsvLine {
   abonoBanco: number;
 }
 
+export interface ImportBankPdfLineInput {
+  fecha: string;
+  referencia: string;
+  descripcion: string;
+  cargoBanco?: number;
+  abonoBanco?: number;
+  cargo?: number;
+  abono?: number;
+}
+
+export function bankPdfLine(line: ImportBankPdfLineInput): IncomingBankCsvLine {
+  return {
+    fecha: line.fecha,
+    referencia: line.referencia || 'MOV-BANCO',
+    descripcion: line.descripcion || 'Movimiento PDF bancario',
+    cargoBanco: Number(line.cargoBanco ?? line.cargo ?? 0),
+    abonoBanco: Number(line.abonoBanco ?? line.abono ?? 0)
+  };
+}
+
 export function validateBankLineAmounts(
   rawCargo: unknown,
   rawAbono: unknown

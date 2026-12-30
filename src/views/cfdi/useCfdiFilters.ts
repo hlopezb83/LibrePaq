@@ -70,28 +70,15 @@ export function useCfdiFilters(
 
   const currentYearPrefix = currentPeriodPrefix.slice(0, 4);
 
-  const countInCurrentPeriod = useMemo(
-    () => cfdis.filter((c) => getCfdiEffectivePeriodDate(c).startsWith(currentPeriodPrefix)).length,
+  const month = useMemo(
+    () => cfdis.filter(c => getCfdiEffectivePeriodDate(c).startsWith(currentPeriodPrefix)),
     [cfdis, currentPeriodPrefix]
   );
-
-  const countInCurrentYear = useMemo(
-    () =>
-      currentYearPrefix
-        ? cfdis.filter((c) => getCfdiEffectivePeriodDate(c).startsWith(currentYearPrefix)).length
-        : cfdis.length,
+  const year = useMemo(
+    () => currentYearPrefix ? cfdis.filter(c => getCfdiEffectivePeriodDate(c).startsWith(currentYearPrefix)) : cfdis,
     [cfdis, currentYearPrefix]
   );
-
-  const scopedCfdis = useMemo(() => {
-    if (periodScope === 'CURRENT') {
-      return cfdis.filter((c) => getCfdiEffectivePeriodDate(c).startsWith(currentPeriodPrefix));
-    }
-    return currentYearPrefix
-      ? cfdis.filter((c) => getCfdiEffectivePeriodDate(c).startsWith(currentYearPrefix))
-      : cfdis;
-  }, [cfdis, periodScope, currentPeriodPrefix, currentYearPrefix]);
-
+  const scopedCfdis = periodScope === 'CURRENT' ? month : year;
   const pendingCfdis = useMemo(
     () => scopedCfdis.filter(isCfdiPendingForPoliza),
     [scopedCfdis]
@@ -160,8 +147,8 @@ export function useCfdiFilters(
       sortField,
       sortDir,
       toggleSort,
-      countInCurrentPeriod,
-      countInCurrentYear,
+      countInCurrentPeriod: month.length,
+      countInCurrentYear: year.length,
       scopedCfdis,
       emitidosCount,
       recibidosCount,

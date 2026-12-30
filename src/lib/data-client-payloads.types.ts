@@ -50,15 +50,7 @@ export type { CatalogRow as BatchImportAccountRowPayload } from '../shared/catal
 
 export type { UpdateFixedAssetPayload };
 
-export interface ImportBankPdfLineInput {
-  fecha: string;
-  referencia: string;
-  descripcion: string;
-  cargoBanco?: number;
-  abonoBanco?: number;
-  cargo?: number;
-  abono?: number;
-}
+export type { ImportBankPdfLineInput } from '../shared/engine/bank-statement-import';
 
 export interface BankNmApplyItem {
   bankLineIds: string[];

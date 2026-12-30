@@ -717,21 +717,12 @@ var MEXICO_PARTS_FORMATTER = new Intl.DateTimeFormat("en-CA", {
   timeZone: MEXICO_TIMEZONE,
   year: "numeric",
   month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23"
+  day: "2-digit"
 });
-function getMexicoDateParts(date = new Date) {
+function getMexicoDateParts(date) {
   const parts = MEXICO_PARTS_FORMATTER.formatToParts(date);
   const get = (type) => parts.find((p) => p.type === type)?.value ?? "";
-  return {
-    year: get("year"),
-    month: get("month"),
-    day: get("day"),
-    hour: get("hour"),
-    minute: get("minute")
-  };
+  return { year: get("year"), month: get("month"), day: get("day") };
 }
 function getTodayLocalIso(now = new Date) {
   const { year, month, day } = getMexicoDateParts(now);

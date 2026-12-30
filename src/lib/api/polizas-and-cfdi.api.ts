@@ -1,5 +1,5 @@
 import { chunkArray } from '../../shared/array-utils';
-import { parseCalendarDate } from '../../shared/date-utils';
+import { filterCfdisByPeriod } from '../services/cfdi-filter';
 import type { SatAnexo24Options, SatXmlType } from '../../shared/sat-anexo24';
 import type { CfdiDocument, FinancialStatementsResponse, Poliza, SatCfdiStatusCheckResult } from '../../shared/types';
 import type { AutoPolizaOptionsPayload, GetCfdisOptions, UploadCfdiPayload } from '../data-client.types';
@@ -19,17 +19,7 @@ export const polizasAndCfdiApi = {
     const list = await request<CfdiDocument[]>(
       `/api/cfdis?companyId=${encodeURIComponent(companyId)}${opts?.cancelledOnly ? '&cancelled=true' : ''}`
     );
-    if (!opts?.ejercicio && !opts?.periodo) return list;
-    return list.filter((c) => {
-      const effectiveDate =
-        (c.tipoComprobante === 'P' || c.tipoComprobante === 'N') && c.fechaPago
-          ? c.fechaPago
-          : c.fecha;
-      const parsed = parseCalendarDate(effectiveDate);
-      if (opts.ejercicio && parsed.year !== opts.ejercicio) return false;
-      if (opts.periodo && parsed.month !== opts.periodo) return false;
-      return true;
-    });
+    return filterCfdisByPeriod(list, opts);
   },
 
   uploadCfdi: (payload: UploadCfdiPayload) =>
