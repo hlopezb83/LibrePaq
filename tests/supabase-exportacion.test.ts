@@ -121,3 +121,28 @@ test('un error en la consulta de empresas se propaga y la última empresa activa
     await expect(companies.getCompanies()).rejects.toThrow('42501');
   });
 });
+
+test('El respaldo pagina las reglas, admite tablas opcionales ausentes y rechaza lecturas incompletas', async () => {
+  const offsets: number[] = [];
+  let denied = false;
+  await withLocalQueries(url => {
+    const table = url.pathname.split('/').at(-1);
+    if (table === 'companies') return Response.json([firm]);
+    if (table === 'inventory_periods') return Response.json({ code: 'PGRST205', message: 'Ausente' }, { status: 404 });
+    if (table !== 'accounting_rules') return Response.json([]);
+    const offset = Number(url.searchParams.get('offset'));
+    offsets.push(offset);
+    if (offsets.length > 4) throw Error('Paginación sin avance');
+    if (offset && denied) return Response.json({ code: '42501', message: 'Sin acceso' }, { status: 403 });
+    const length = offset ? 1 : 1000;
+    return Response.json(Array.from({ length }, (_, i) => ({ ...row, id: 'r' + (offset + i) })));
+  }, async () => {
+    const backup = await supabaseBackupRestore.exportCompanyBackup(firm.id);
+    expect(backup.accountingRules).toHaveLength(1001);
+    expect(backup.accountingRules?.at(-1)?.id).toBe('r1000');
+    expect(backup.inventoryPeriods).toEqual([]);
+    denied = true;
+    await expect(supabaseBackupRestore.exportCompanyBackup(firm.id)).rejects.toThrow('[Export accounting_rules] Sin acceso');
+    expect(offsets).toEqual([0, 1000, 0, 1000]);
+  });
+});
