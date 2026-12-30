@@ -1,36 +1,16 @@
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
-import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
-import { computeDiotReportData } from '../src/shared/engine/diot.engine';
+import { escenarioDiot } from './escenario-diot';
 import { buildDiot54BatchLine, resolveDiotDocAmounts } from '../src/shared/engine/diot-txt';
 import { computeNonCreditableCauses } from '../src/shared/engine/diot-non-creditable.helper';
-import type { AccountWithBalance, CfdiDocument, Company, ThirdPartyRecord } from '../src/shared/types';
+import type { CfdiDocument, Company, ThirdPartyRecord } from '../src/shared/types';
 
 const company: Company = {
   id: 'comp_r18_o2', rfc: 'R18260101AA1', name: 'Empresa R18 O2', regimenFiscal: '601', codigoPostal: '06700',
   maskFormat: 'XXX-XX-XXX', currentYear: 2026, currentPeriod: 6, createdAt: '2026-01-01T00:00:00Z'
 };
 
-const tb = (): AccountWithBalance[] =>
-  BASE_COMPANY_ACCOUNTS.map((a) => ({
-    ...a, id: `acc_${a.code}`, companyId: company.id, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0
-  }));
-
-function cfdi(o: Partial<CfdiDocument> = {}): CfdiDocument {
-  return {
-    id: 'c1', companyId: company.id, uuid: 'AAAA1111-1111-4111-8111-111111111111', fecha: '2026-06-15',
-    tipoComprobante: 'I', direction: 'RECIBIDO', serie: 'A', folio: '1', emisorRfc: 'PRO010101AA1',
-    emisorNombre: 'Proveedor SA', receptorRfc: company.rfc, receptorNombre: company.name,
-    conceptoPrincipal: 'Servicios', claveProdServ: '81112100', moneda: 'MXN', tipoCambio: 1, subtotal: 1000,
-    descuento: 0, ivaTrasladado: 160, isrRetenido: 0, ivaRetenido: 0, total: 1160, metodoPago: 'PUE',
-    formaPago: '03', usoCfdi: 'G03', statusSat: 'VIGENTE', polizaId: 'p1', xmlRaw: '', ...o
-  };
-}
-
-const run = (cfdis: CfdiDocument[], extra: Partial<Parameters<typeof computeDiotReportData>[0]> = {}) =>
-  computeDiotReportData({
-    company, ejercicio: 2026, periodo: 6, cfdis, polizaIdsInPeriod: new Set(['p1', 'p2', 'p3']), trialBalance: tb(), ...extra
-  });
+const { cfdi, run } = escenarioDiot(company);
 
 describe('Ronda 18 Ola 2 — DIOT 54 campos, Art. 5 LIVA y 69-B', () => {
   test('CR-02: buildDiot54BatchLine emite [prorrata, noRequisitos, exento, noObjeto] en orden SAT para los 5 bloques', () => {

@@ -1,8 +1,7 @@
 import './setup-test-db';
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { readText, fnBody } from './codigo-proyecto';
 import { Database } from 'bun:sqlite';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { Hono } from 'hono';
 import {
   createCompanyRecord,
@@ -29,17 +28,7 @@ import { supabase } from '../src/lib/supabase';
 import { supabasePolizas } from '../src/lib/supabase/supabase-polizas';
 import { supabasePolizasReclassify } from '../src/lib/supabase/supabase-polizas-reclassify';
 
-const ROOT = join(import.meta.dir, '..');
-const readText = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 const SQL_R27 = readText('supabase/migrations/20261205000001_ronda27_critical_integrity_and_security.sql');
-
-function fnBody(sql: string, name: string): string {
-  const start = sql.lastIndexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
-  expect(start).toBeGreaterThan(-1);
-  const end = sql.indexOf('\n$$;', start);
-  expect(end).toBeGreaterThan(start);
-  return sql.slice(start, end);
-}
 
 describe('Ronda 27 / Ola 1 — Integridad SQL, RPCs Atómicas y Paridad SQLite', () => {
   const createdCompanyIds: string[] = [];

@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { readText as read } from './codigo-proyecto';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { ToastProvider } from '../src/context/ToastContext';
 import { AuthProvider } from '../src/context/AuthContext';
 import { UIModalProvider } from '../src/context/UIModalContext';
@@ -28,9 +27,6 @@ import {
   type FollowupCandidateRow,
   type OnboardingFollowupSupabaseClient
 } from '../supabase/functions/onboarding-followup/service';
-
-const ROOT = join(import.meta.dir, '..');
-const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
 describe('WhatsApp Onboarding, SuperAdmin 1-click & Resend Followup', () => {
   const prevResendKey = process.env.RESEND_API_KEY;

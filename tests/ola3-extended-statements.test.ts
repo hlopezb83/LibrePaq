@@ -1,3 +1,4 @@
+import { cuentaDeReporte } from './cuentas-prueba';
 import { describe, expect, test } from 'bun:test';
 import {
   buildCashFlowSheetData,
@@ -20,23 +21,7 @@ const COMPANY: Company = {
   createdAt: '2026-01-01T00:00:00.000Z'
 };
 
-function makeAcc(
-  overrides: Partial<AccountWithBalance> & Pick<AccountWithBalance, 'id' | 'code' | 'name' | 'type' | 'nature' | 'satGroupCode'>
-): AccountWithBalance {
-  return {
-    companyId: COMPANY.id,
-    parentCode: null,
-    level: 3,
-    isAffectable: true,
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0,
-    ...overrides
-  };
-}
+const makeAcc = cuentaDeReporte.bind(null, COMPANY.id);
 
 describe('Ola 3B — Estados Financieros Extendidos (NIF B-2, NIF B-4, Comparativo y Excel)', () => {
   test('NIF B-2 Método Indirecto cuadra flujoNetoOperacion + Inversión + Financiamiento === Efectivo Final - Inicial', () => {

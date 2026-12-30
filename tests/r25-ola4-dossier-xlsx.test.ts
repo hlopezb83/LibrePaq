@@ -1,4 +1,4 @@
-import { readReportComponent } from './reportes-codigo';
+import { readComponent } from './componentes-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -589,7 +589,7 @@ describe('Ronda 25 - Ola 4: Dossier PDF/XLSX/CSV/WhatsApp, Branding, Diario UUID
     }
 
     // 5c. EstadoResultadosTab tiene toast.success en exportación CSV inline vía useToast()
-    const erTabSrc = readReportComponent('src/views/reportes/EstadoResultadosTab.tsx');
+    const erTabSrc = readComponent('src/views/reportes/EstadoResultadosTab.tsx');
     expect(erTabSrc).toContain('toast.success(msg)');
     const qc = new QueryClient();
     const erHtml = renderToStaticMarkup(

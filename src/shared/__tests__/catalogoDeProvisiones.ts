@@ -1,35 +1,7 @@
 import type { Account } from '../types';
 
-export function crearCatalogoProvision() {
-  const mockAccounts: Account[] = [
-    {
-      id: 'acc-clientes',
-      companyId: 'comp-1',
-      code: '105-01-099',
-      name: 'Clientes Nacionales',
-      parentCode: '105-00-000',
-      type: 'ACTIVO',
-      nature: 'DEUDORA',
-      level: 3,
-      isAffectable: true,
-      satGroupCode: '105.01',
-      currency: 'MXN',
-      initialBalance: 0
-    },
-    {
-      id: 'acc-util-cambiaria',
-      companyId: 'comp-1',
-      code: '702-01-001',
-      name: 'Utilidad Cambiaria',
-      parentCode: '702-00-000',
-      type: 'INGRESOS',
-      nature: 'ACREEDORA',
-      level: 3,
-      isAffectable: true,
-      satGroupCode: '702.01',
-      currency: 'MXN',
-      initialBalance: 0
-    },
+export function cuentasDeImpuestos(): Account[] {
+  return [
     {
       id: 'acc-banco',
       companyId: 'comp-1',
@@ -127,7 +99,41 @@ export function crearCatalogoProvision() {
       satGroupCode: '801.01',
       currency: 'MXN',
       initialBalance: 0
+    }
+  ];
+}
+
+export function crearCatalogoProvision() {
+  const mockAccounts: Account[] = [
+    {
+      id: 'acc-clientes',
+      companyId: 'comp-1',
+      code: '105-01-099',
+      name: 'Clientes Nacionales',
+      parentCode: '105-00-000',
+      type: 'ACTIVO',
+      nature: 'DEUDORA',
+      level: 3,
+      isAffectable: true,
+      satGroupCode: '105.01',
+      currency: 'MXN',
+      initialBalance: 0
     },
+    {
+      id: 'acc-util-cambiaria',
+      companyId: 'comp-1',
+      code: '702-01-001',
+      name: 'Utilidad Cambiaria',
+      parentCode: '702-00-000',
+      type: 'INGRESOS',
+      nature: 'ACREEDORA',
+      level: 3,
+      isAffectable: true,
+      satGroupCode: '702.01',
+      currency: 'MXN',
+      initialBalance: 0
+    },
+    ...cuentasDeImpuestos(),
     {
       id: 'acc-util-camb',
       companyId: 'comp-1',

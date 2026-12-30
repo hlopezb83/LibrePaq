@@ -1,3 +1,4 @@
+import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
 import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
@@ -35,25 +36,13 @@ function makeCompany(overrides: Partial<Company> = {}): Company {
   };
 }
 
-function makeSeedTb(companyId = 'comp_r11_s2'): AccountWithBalance[] {
-  return BASE_COMPANY_ACCOUNTS.map((a) => ({
-    ...a,
-    id: `acc_${a.code}`,
-    companyId,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
-  }));
-}
-
 describe('Ronda 11 Suite 2 — Anexo 24 v1.3, Amarre 3-Vías PM 601 y Declaración Anual LISR', () => {
   test('1. Anexo 24: catálogo sin 100..600/800, BN N2/omitZero, PL Transferencia/Cheque solo egresos + warn RFC y XC cronológico', () => {
     const invalidRoots = ['100', '200', '300', '400', '500', '600', '800'];
     expect(SAT_GROUP_CODES.some((c) => invalidRoots.includes(c.code))).toBe(false);
 
     const company = makeCompany();
-    const tb = makeSeedTb(company.id).map((a) => {
+    const tb = makeSeedTrialBalance(company.id).map((a) => {
       if (a.code === '102-01-001') return { ...a, initialBalanceComputed: 50_000, periodCharges: 10_000, periodCredits: 5_000, finalBalance: 55_000 };
       if (a.code === '102-00-000') return { ...a, initialBalanceComputed: 50_000, periodCharges: 10_000, periodCredits: 5_000, finalBalance: 55_000 };
       return a;
@@ -252,7 +241,7 @@ describe('Ronda 11 Suite 2 — Anexo 24 v1.3, Amarre 3-Vías PM 601 y Declaraci�
       xmlRaw: '<cfdi:Comprobante/>'
     };
 
-    const tb = makeSeedTb(company.id).map((a) => {
+    const tb = makeSeedTrialBalance(company.id).map((a) => {
       if (a.code === '401-01-001') return { ...a, periodCredits: 50_000, finalBalance: 50_000 };
       if (a.code === '209-01-001') return { ...a, periodCredits: 8_000, finalBalance: 8_000 };
       return a;
@@ -314,7 +303,7 @@ describe('Ronda 11 Suite 2 — Anexo 24 v1.3, Amarre 3-Vías PM 601 y Declaraci�
           movements: []
         }
       ],
-      trialBalance: makeSeedTb(company.id)
+      trialBalance: makeSeedTrialBalance(company.id)
     });
     expect(tieCanc.status).toBe('ROJO');
     expect(tieCanc.cancelledWithLivePoliza.map((c) => c.uuid)).toContain(cancelledDoc.uuid);

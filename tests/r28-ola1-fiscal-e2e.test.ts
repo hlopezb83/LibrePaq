@@ -1,8 +1,7 @@
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import './setup-test-db';
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readText } from './codigo-proyecto';
 import { Hono } from 'hono';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -49,9 +48,6 @@ import { PapelDia17IvaCard } from '../src/views/fiscal-bancos/PapelDia17Cards';
 import { PapelDia17ParamsForm } from '../src/views/fiscal-bancos/PapelDia17ParamsForm';
 import { PapelDia17SummaryBar } from '../src/views/fiscal-bancos/PapelDia17SummaryBar';
 import { PadronFiscalFieldsRow } from '../src/views/fiscal-bancos/PadronFiscalFieldsRow';
-
-const ROOT = join(import.meta.dir, '..');
-const readText = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {

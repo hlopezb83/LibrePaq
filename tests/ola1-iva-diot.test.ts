@@ -1,3 +1,4 @@
+import { cuentaFiscal, makeParams } from './cuentas-prueba';
 import { describe, expect, test } from 'bun:test';
 import {
   classifyReceivedCfdiArt5,
@@ -6,7 +7,7 @@ import {
 import { computeDiotReportData } from '../src/shared/engine/diot.engine';
 import { buildDiot54BatchLine, resolveDiotDocAmounts } from '../src/shared/engine/diot-txt';
 import { computeFiscalWorkpaperFromTrialBalance } from '../src/shared/engine/fiscal-trial-balance.engine';
-import type { AccountWithBalance, CfdiDocument, Company, Poliza, TaxParametersRecord } from '../src/shared/types';
+import type { AccountWithBalance, CfdiDocument, Company, Poliza } from '../src/shared/types';
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
@@ -57,48 +58,7 @@ function makeCfdi(overrides: Partial<CfdiDocument> & Record<string, unknown> = {
   } as CfdiDocument;
 }
 
-function makeParams(companyId = 'comp-1'): TaxParametersRecord {
-  return {
-    companyId,
-    ejercicio: 2026,
-    coeficienteUtilidad: 0.2,
-    perdidasFiscalesPendientes: 0,
-    ptuPagadaEjercicio: 0,
-    saldoFavorIvaAnterior: 0,
-    pagosProvisionalesAnteriores: 0,
-    tipoCambioDofCierre: 19.85
-  };
-}
-
-function makeAccount(
-  code: string,
-  name: string,
-  type: AccountWithBalance['type'],
-  nature: AccountWithBalance['nature'],
-  satGroupCode: string,
-  periodCharges = 0,
-  periodCredits = 0
-): AccountWithBalance {
-  const finalBalance = nature === 'DEUDORA' ? periodCharges - periodCredits : periodCredits - periodCharges;
-  return {
-    id: `acc-${code}`,
-    companyId: 'comp-1',
-    code,
-    name,
-    type,
-    nature,
-    parentCode: null,
-    level: 3,
-    isAffectable: true,
-    satGroupCode,
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges,
-    periodCredits,
-    finalBalance
-  };
-}
+const makeAccount = cuentaFiscal.bind(null, 'comp-1');
 
 describe('Ola 1 — P0-2 (Art. 5 LIVA proration) & P0-3 (Día 17 <-> DIOT alignment)', () => {
   test('P0-3: Día 17 passes polizaIdsInPeriod to computeCashBasisFiscalSummary so cross-month posted CFDIs align with DIOT', () => {

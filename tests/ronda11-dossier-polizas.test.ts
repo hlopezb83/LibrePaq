@@ -1,3 +1,4 @@
+import { makeSeedCatalog } from './cuentas-prueba';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { buildDeliverablesSheets } from '../src/lib/excel-export';
 import {
@@ -20,12 +21,10 @@ import {
   listPolizaTemplatesRepo,
   updatePolizaTemplateRepo
 } from '../src/server/repositories/segments-templates.repo';
-import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.seed';
 import { analyzeAsambleaTraspaso } from '../src/shared/engine/asamblea-traspaso.engine';
 import { buildDashboardKpisFromTrialBalance } from '../src/shared/engine/dashboard.engine';
 import { computeFinancialStatementsData } from '../src/shared/engine/financial-reports.engine';
 import type {
-  AccountWithBalance,
   BankReconciliationResponse,
   Company,
   CxcCxpAgingResponse,
@@ -45,19 +44,6 @@ const COMPANY: Company = {
   createdAt: '2026-01-01T00:00:00.000Z'
 };
 
-function makeSeedCatalog(companyId = COMPANY.id): AccountWithBalance[] {
-  return getSeedAccountsForPreset('SAT_STANDARD').map((a) => ({
-    ...a,
-    id: `${companyId}_${a.code}`,
-    companyId,
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
-  }));
-}
-
 describe('Ronda 11 — Dossier Completo, Segmentos, Plantillas, Importador, Anexo 24 Bancario y Asamblea', () => {
   const createdCompanyIds: string[] = [];
 
@@ -72,7 +58,7 @@ describe('Ronda 11 — Dossier Completo, Segmentos, Plantillas, Importador, Anex
   });
 
   test('1. Asamblea Traspaso (Enero): genera borrador 305-01-001 -> 301-02-001 y bloquea doble conteo si hay póliza manual previa', () => {
-    const accounts = makeSeedCatalog().map((a) =>
+    const accounts = makeSeedCatalog(COMPANY.id).map((a) =>
       a.code === '305-01-001' ? { ...a, finalBalance: 150000 } : a
     );
 
@@ -176,7 +162,7 @@ describe('Ronda 11 — Dossier Completo, Segmentos, Plantillas, Importador, Anex
   });
 
   test('2. Importador CSV y CONTPAQi TXT valida partida doble, cuentas afectables y bloqueos SAT', () => {
-    const affectableAccounts = makeSeedCatalog().filter((a) => a.isAffectable);
+    const affectableAccounts = makeSeedCatalog(COMPANY.id).filter((a) => a.isAffectable);
 
     const csvText = [
       'fecha,tipo,concepto,cuenta,referencia,concepto_mov,cargo,abono,uuid',
@@ -223,7 +209,7 @@ describe('Ronda 11 — Dossier Completo, Segmentos, Plantillas, Importador, Anex
   });
 
   test('3. Dashboard incluye Caja 101 + Bancos 102 + RIF 701/702 y Estados Financieros filtran por Segmento de Negocio', () => {
-    const accounts = makeSeedCatalog();
+    const accounts = makeSeedCatalog(COMPANY.id);
     const byCode = new Map(accounts.map((a) => [a.code, a]));
     const caja = byCode.get('101-01-001')!;
     const banco = byCode.get('102-01-001')!;
@@ -314,7 +300,7 @@ describe('Ronda 11 — Dossier Completo, Segmentos, Plantillas, Importador, Anex
   });
 
   test('4. Dossier Excel + CSV integra Conciliación Bancaria bilateral, Antigüedad CxC/CxP y MoM en Estado de Resultados', () => {
-    const accounts = makeSeedCatalog();
+    const accounts = makeSeedCatalog(COMPANY.id);
     const byCode = new Map(accounts.map((a) => [a.code, a]));
     const ventasId = byCode.get('401-01-001')!.id;
     const movs = [

@@ -1,3 +1,4 @@
+import { makeSeedCatalog, cuentaDeReporte } from './cuentas-prueba';
 import { describe, expect, spyOn, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -11,7 +12,6 @@ import {
   loadDeliverableBranding,
   saveDeliverableBranding
 } from '../src/lib/supabase/supabase-deliverables-branding';
-import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.seed';
 import { formatBalanceCutoffLabel, formatIncomePeriodLabel } from '../src/shared/date-utils';
 import {
   buildDashboardKpisFromTrialBalance,
@@ -40,42 +40,12 @@ const COMPANY: Company = {
   createdAt: '2026-01-01T00:00:00.000Z'
 };
 
-function makeSeedCatalog(companyId = COMPANY.id): AccountWithBalance[] {
-  return getSeedAccountsForPreset('SAT_STANDARD').map((a) => ({
-    ...a,
-    id: `${companyId}_${a.code}`,
-    companyId,
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
-  }));
-}
-
-function makeAcc(
-  overrides: Partial<AccountWithBalance> &
-    Pick<AccountWithBalance, 'id' | 'code' | 'name' | 'type' | 'nature' | 'satGroupCode'>
-): AccountWithBalance {
-  return {
-    companyId: COMPANY.id,
-    parentCode: null,
-    level: 3,
-    isAffectable: true,
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0,
-    ...overrides
-  };
-}
+const makeAcc = cuentaDeReporte.bind(null, COMPANY.id);
 
 describe('Ronda 7 — Ola 4: NIF B-6/B-3/B-2/B-4, Dossier PDF/Excel & Dashboard', () => {
   test('1. ORDEN accounts never roll up into Activo/Pasivo/Capital or Income Statement', () => {
     const catalog = [
-      ...makeSeedCatalog(),
+      ...makeSeedCatalog(COMPANY.id),
       makeAcc({
         id: 'ord_l1',
         code: '900-00-000',
@@ -127,7 +97,7 @@ describe('Ronda 7 — Ola 4: NIF B-6/B-3/B-2/B-4, Dossier PDF/Excel & Dashboard'
   });
 
   test('2. Rollover routes prior closed/unclosed & zeroed P&L initialBalances into 301-02-001 (not 305-01-001)', () => {
-    const catalog = makeSeedCatalog().map((a) => {
+    const catalog = makeSeedCatalog(COMPANY.id).map((a) => {
       if (a.code === '102-01-001') return { ...a, initialBalance: 100_000 };
       if (a.code === '301-01-001') return { ...a, initialBalance: 80_000 };
       // Saldo inicial en P&L de migración (20,000 ingresos) que será anulado en 2026 por zeroResultInitialBalances
@@ -174,7 +144,7 @@ describe('Ronda 7 — Ola 4: NIF B-6/B-3/B-2/B-4, Dossier PDF/Excel & Dashboard'
   });
 
   test('3. NIF B-3 Waterfall (Mes + YTD), 801-01-002 NOT in ISR, RIF (702 - 701/601-01-005), 702 excluded from Ventas', () => {
-    const catalog = makeSeedCatalog();
+    const catalog = makeSeedCatalog(COMPANY.id);
     const movs = [
       // Mes 9: Ventas 100k, Costos 40k, Gastos 10k
       { account_id: `${COMPANY.id}_102-01-001`, cargo: 100_000, abono: 0, polizas: { company_id: COMPANY.id, ejercicio: 2026, periodo: 9 } },
@@ -233,7 +203,7 @@ describe('Ronda 7 — Ola 4: NIF B-6/B-3/B-2/B-4, Dossier PDF/Excel & Dashboard'
 
   test('4. NIF B-6 classification, zero duplicate 305-01-001, and custom level-1 accounts preserve A = P + C', () => {
     const customCatalog = [
-      ...makeSeedCatalog(),
+      ...makeSeedCatalog(COMPANY.id),
       makeAcc({ id: 'c150', code: '150-00-000', name: 'ACTIVO FIJO PERSONALIZADO', type: 'ACTIVO', nature: 'DEUDORA', satGroupCode: '150', level: 1, isAffectable: false }),
       makeAcc({ id: 'c150_1', code: '150-01-001', name: 'Nave Industrial', type: 'ACTIVO', nature: 'DEUDORA', satGroupCode: '152.01', parentCode: '150-00-000', level: 3, isAffectable: true }),
       makeAcc({ id: 'c250', code: '250-00-000', name: 'PASIVO LARGO PLAZO', type: 'PASIVO', nature: 'ACREEDORA', satGroupCode: '250', level: 1, isAffectable: false }),
@@ -269,7 +239,7 @@ describe('Ronda 7 — Ola 4: NIF B-6/B-3/B-2/B-4, Dossier PDF/Excel & Dashboard'
   });
 
   test('5. NIF B-4 has zero phantom negative dividends when prior year unclosed; P13 pre-close ER & YoY Comparative work', () => {
-    const catalog = makeSeedCatalog();
+    const catalog = makeSeedCatalog(COMPANY.id);
     const movs = [
       // 2025 SIN póliza de cierre P13: Ventas 100k, Gastos 40k => Utilidad 2025 = 60k
       { account_id: `${COMPANY.id}_102-01-001`, cargo: 100_000, abono: 0, polizas: { company_id: COMPANY.id, ejercicio: 2025, periodo: 8 } },
@@ -346,7 +316,7 @@ describe('Ronda 7 — Ola 4: NIF B-6/B-3/B-2/B-4, Dossier PDF/Excel & Dashboard'
   });
 
   test('6. Excel builder has column widths on all 7 sheets, banners, Sumas Iguales, Total Capital Contable & clean labels', () => {
-    const catalog = makeSeedCatalog();
+    const catalog = makeSeedCatalog(COMPANY.id);
     const movs = [
       { account_id: `${COMPANY.id}_102-01-001`, cargo: 100_000, abono: 0, polizas: { company_id: COMPANY.id, ejercicio: 2026, periodo: 10 } },
       { account_id: `${COMPANY.id}_401-01-001`, cargo: 0, abono: 100_000, polizas: { company_id: COMPANY.id, ejercicio: 2026, periodo: 10 } }
@@ -411,7 +381,7 @@ describe('Ronda 7 — Ola 4: NIF B-6/B-3/B-2/B-4, Dossier PDF/Excel & Dashboard'
 
   test('7. Dashboard aligns IVA Neto with Día 17, Cobertura s/Pasivo uses totalPasivo, Ratios & Branding fallback work', async () => {
     const catalog = [
-      ...makeSeedCatalog(),
+      ...makeSeedCatalog(COMPANY.id),
       makeAcc({ id: 'p250', code: '250-00-000', name: 'PASIVO LP', type: 'PASIVO', nature: 'ACREEDORA', satGroupCode: '250', level: 1, isAffectable: false }),
       makeAcc({ id: 'p252', code: '252-01-001', name: 'Crédito LP', type: 'PASIVO', nature: 'ACREEDORA', satGroupCode: '252.01', parentCode: '250-00-000', level: 3, isAffectable: true })
     ];

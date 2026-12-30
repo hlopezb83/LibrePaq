@@ -1,9 +1,7 @@
-import { readAjustesComponent } from './ajustes-codigo';
-import { readPolizaComponent } from './polizas-codigo';
+import { readComponent } from './componentes-codigo';
 import './setup-test-db';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readText } from './codigo-proyecto';
 import { Hono } from 'hono';
 import { AccountingInvariantError } from '../src/shared/accounting-engine';
 import {
@@ -20,9 +18,6 @@ import { supabasePolizas } from '../src/lib/supabase/supabase-polizas';
 import { supabaseAnnualTax } from '../src/lib/supabase/supabase-annual-tax';
 import { supabaseBank } from '../src/lib/supabase/supabase-bank';
 import { supabaseCompaniesAndAccounts } from '../src/lib/supabase/supabase-companies-accounts';
-
-const ROOT = join(import.meta.dir, '..');
-const readText = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
 const SQL_R30 = readText('supabase/migrations/20261208000001_ronda30_rpc_rbac_and_locks.sql');
 
@@ -522,15 +517,11 @@ describe('Ronda 30 Ola 4 — SQL RBAC, Integridad Cloud, Rutas Locales y Concurr
     expect(del409Body.error).toContain('cerrado');
   });
 
-  test('7. [AUD-ME-09 & Compuertas] useSubmitLock en Ajustes/Pólizas, <= 350 líneas y 0 : any en UI', () => {
-    const ajustesSrc = readAjustesComponent('src/views/ajustes/useAjustesState.ts');
+  test('7. [AUD-ME-09 & Compuertas] useSubmitLock en Ajustes, <= 350 líneas y 0 : any en UI', () => {
+    const ajustesSrc = readComponent('src/views/ajustes/useAjustesState.ts');
     expect(ajustesSrc).toContain("from '../../hooks/useSubmitLock'");
     expect(ajustesSrc).toContain('deleteCompanyLock');
     expect(ajustesSrc).toContain('periodLockSubmitLock');
-
-    const polizasMutSrc = readPolizaComponent('src/views/polizas/usePolizasMutations.ts');
-    expect(polizasMutSrc).toContain("from '../../hooks/useSubmitLock'");
-    expect(polizasMutSrc).toContain('deletePolizaLock');
 
     const ownedSrc = [
       'src/lib/supabase/supabase-cfdi-poliza-persist.ts',

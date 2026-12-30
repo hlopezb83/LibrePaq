@@ -1,6 +1,6 @@
+import { cuentaCaja } from './cuentas-prueba';
 import { readView } from './vistas-codigo';
-import { readPolizaComponent } from './polizas-codigo';
-import { readReportComponent } from './reportes-codigo';
+import { readComponent } from './componentes-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -39,7 +39,6 @@ import { computeExtendedFinancialStatements } from '../src/shared/engine/extende
 import { buildIncomeStatement12ColCsv, computeMonthlyIncomeStatement12Col } from '../src/shared/engine/income-statement-12m.engine';
 import type {
   Account,
-  AccountWithBalance,
   BankReconciliationResponse,
   Company,
   FinancialStatementsResponse,
@@ -69,27 +68,7 @@ const COMPANY: Company = {
   organizationId: 'org-r29-1'
 };
 
-function makeAcc(overrides: Partial<AccountWithBalance>): AccountWithBalance {
-  return {
-    id: 'acc-1',
-    companyId: COMPANY.id,
-    code: '101-01-001',
-    name: 'Caja',
-    parentCode: null,
-    type: 'ACTIVO',
-    nature: 'DEUDORA',
-    level: 3,
-    isAffectable: true,
-    satGroupCode: '101.01',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0,
-    ...overrides
-  };
-}
+const makeAcc = cuentaCaja.bind(null, COMPANY.id);
 
 describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick Wins UX', () => {
   const spies: Array<{ mockRestore: () => void }> = [];
@@ -268,16 +247,16 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     );
     expect(configHtml).toContain('Notas Ejecutivas del Contador / Observaciones a Socios (Octubre 2026)');
 
-    expect(readReportComponent('src/views/reportes/deliverables/useExecutiveDeliverables.ts')).toContain(
+    expect(readComponent('src/views/reportes/deliverables/useExecutiveDeliverables.ts')).toContain(
       'useDeliverableBranding(company, isReadOnly, year, period)'
     );
-    expect(readReportComponent('src/views/reportes/BalanceGeneralTab.tsx')).toContain(
+    expect(readComponent('src/views/reportes/BalanceGeneralTab.tsx')).toContain(
       'year: ejercicio, period: effectivePeriod'
     );
-    expect(readReportComponent('src/views/reportes/EstadoResultadosTab.tsx')).toContain(
+    expect(readComponent('src/views/reportes/EstadoResultadosTab.tsx')).toContain(
       'year: ejercicio, period: effectivePeriod'
     );
-    expect(readReportComponent('src/views/reportes/FlujosCapitalTab.tsx')).toContain(
+    expect(readComponent('src/views/reportes/FlujosCapitalTab.tsx')).toContain(
       'exportExtendedStatementsXlsx({ data, mesNombre, branding: sig })'
     );
 
@@ -380,7 +359,7 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     );
     expect(headerClientResultados).toContain('Excel (.CSV)');
 
-    const mgrSrc = readReportComponent('src/views/reportes/useReportesManager.ts');
+    const mgrSrc = readComponent('src/views/reportes/useReportesManager.ts');
     expect(mgrSrc).toContain("enabled: Boolean(activeCompanyId && activeTab === 'ANUAL' && !isReadOnlyClient)");
     // Las consultas operativas de CFDI y pólizas tampoco se activan sobre la balanza simulada.
     expect(mgrSrc.split("enabled: Boolean(operational && activeCompanyId && activeTab === 'BALANZA' && !isReadOnlyClient)").length - 1).toBe(2);
@@ -708,8 +687,8 @@ describe('Ronda 29 Ola 4: CR-01, AL-01/03/11/14, ME-S4-01..07, H-05/06 y Quick W
     expect(nifDocSrc).not.toContain('text-[10px]');
     expect(nifDocSrc).not.toContain('text-slate-500');
 
-    expect(readPolizaComponent('src/views/polizas/PolizaMovementsTable.tsx')).toContain('scrollIntoView');
-    expect(readPolizaComponent('src/views/polizas/PolizaEditorModal.tsx')).toContain('submitLock.runLocked');
+    expect(readComponent('src/views/polizas/PolizaMovementsTable.tsx')).toContain('scrollIntoView');
+    expect(readComponent('src/views/polizas/PolizaEditorModal.tsx')).toContain('submitLock.runLocked');
     expect(readRepo('src/views/PolizasView.tsx')).toContain('m.savePolizaMutation.mutateAsync()');
     expect(readRepo('src/views/polizas/PolizasFilterBar.tsx')).toContain('onCloseYear: () => void | Promise<unknown>');
 

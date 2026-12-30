@@ -1,3 +1,4 @@
+import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
@@ -7,7 +8,6 @@ import {
   initDatabase,
   saveTaxParameters
 } from '../src/server/db';
-import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
 import { computeAnnualProvisionalPayments } from '../src/shared/engine/annual-tax-balances.helper';
 import {
   computeAnnualTaxSummary,
@@ -91,18 +91,6 @@ function makeAcc(
     finalBalance,
     ...extra
   };
-}
-
-function makeSeedTrialBalance(companyId = 'comp_r7_o3'): AccountWithBalance[] {
-  return BASE_COMPANY_ACCOUNTS.map((a) => ({
-    ...a,
-    id: `acc_${a.code}`,
-    companyId,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
-  }));
 }
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {

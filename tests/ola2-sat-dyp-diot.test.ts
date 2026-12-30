@@ -1,9 +1,10 @@
+import { cuentaFiscal, makeParams } from './cuentas-prueba';
 import { describe, expect, test } from 'bun:test';
 import { computeDiotReportData } from '../src/shared/engine/diot.engine';
 import { buildDiot54BatchLine, resolveDiotDocAmounts, validateDiotBatchLines } from '../src/shared/engine/diot-txt';
 import { computeFiscalWorkpaperFromTrialBalance } from '../src/shared/engine/fiscal-trial-balance.engine';
 import { buildSatDypCasillas, formatSatDypWorkpaperText } from '../src/shared/engine/sat-dyp-formatter';
-import type { AccountWithBalance, CfdiDocument, Company, Poliza, TaxParametersRecord } from '../src/shared/types';
+import type { AccountWithBalance, CfdiDocument, Company, Poliza } from '../src/shared/types';
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
@@ -20,48 +21,7 @@ function makeCompany(overrides: Partial<Company> = {}): Company {
   };
 }
 
-function makeParams(companyId = 'comp-ola2'): TaxParametersRecord {
-  return {
-    companyId,
-    ejercicio: 2026,
-    coeficienteUtilidad: 0.2,
-    perdidasFiscalesPendientes: 0,
-    ptuPagadaEjercicio: 0,
-    saldoFavorIvaAnterior: 0,
-    pagosProvisionalesAnteriores: 0,
-    tipoCambioDofCierre: 19.85
-  };
-}
-
-function makeAccount(
-  code: string,
-  name: string,
-  type: AccountWithBalance['type'],
-  nature: AccountWithBalance['nature'],
-  satGroupCode: string,
-  periodCharges = 0,
-  periodCredits = 0
-): AccountWithBalance {
-  const finalBalance = nature === 'DEUDORA' ? periodCharges - periodCredits : periodCredits - periodCharges;
-  return {
-    id: `acc-${code}`,
-    companyId: 'comp-ola2',
-    code,
-    name,
-    type,
-    nature,
-    parentCode: null,
-    level: 3,
-    isAffectable: true,
-    satGroupCode,
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges,
-    periodCredits,
-    finalBalance
-  };
-}
+const makeAccount = cuentaFiscal.bind(null, 'comp-ola2');
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {

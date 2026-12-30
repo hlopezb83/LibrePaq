@@ -1,6 +1,6 @@
+import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
-import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
 import { computeCashBasisFiscalSummary } from '../src/shared/engine/cash-basis-fiscal.engine';
 import { buildDiot54BatchLine, computeDiotReportData, validateDiotBatchLines } from '../src/shared/engine/diot.engine';
 import { normalizeDiotTipoOperacion, resolveDiotDocAmounts } from '../src/shared/engine/diot-txt';
@@ -8,7 +8,6 @@ import { computeFiscalWorkpaperFromTrialBalance } from '../src/shared/engine/fis
 import { computeFiscalWorkpaper } from '../src/shared/engine/fiscal.engine';
 import { buildTaxProvisionMovements } from '../src/shared/engine/tax-provision.engine';
 import type {
-  AccountWithBalance,
   CfdiDocument,
   Company,
   FixedAssetRecord,
@@ -30,18 +29,6 @@ function makeCompany(overrides: Partial<Company> = {}): Company {
     createdAt: '2026-01-01T00:00:00Z',
     ...overrides
   };
-}
-
-function makeSeedTrialBalance(companyId = 'comp_r11_s1'): AccountWithBalance[] {
-  return BASE_COMPANY_ACCOUNTS.map((a) => ({
-    ...a,
-    id: `acc_${a.code}`,
-    companyId,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
-  }));
 }
 
 function makeParams(companyId: string, overrides: Partial<TaxParametersRecord> = {}): TaxParametersRecord {

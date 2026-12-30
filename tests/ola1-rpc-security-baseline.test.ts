@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-const ROOT = join(import.meta.dir, '..');
-const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
+import { readText as read } from './codigo-proyecto';
 
 const CONFIG_TOML = read('supabase/config.toml');
 const MIGRATION_SQL = read('supabase/migrations/20261223000001_ola1_rpc_security_and_schema_baseline.sql');

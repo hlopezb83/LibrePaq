@@ -1,5 +1,5 @@
 import { readView } from './vistas-codigo';
-import { readReportComponent } from './reportes-codigo';
+import { readComponent } from './componentes-codigo';
 import { readFiscalAction } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -264,7 +264,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
       (globalThis as { document?: unknown }).document = origDocument;
     }
 
-    const hookSrc = readReportComponent('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
+    const hookSrc = readComponent('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
     const modalSrc = readSrc('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
     expect(hookSrc).toContain('isLoadingSecondary');
     expect(hookSrc).toContain('isErrorData = isErrorReports || partial');
@@ -394,7 +394,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     expect(reportesSrc).toContain("activeTab === 'ANUAL' && (");
     expect(reportesSrc).not.toContain("hidden={activeTab !== 'ANUAL'}");
 
-    const inputsCardSrc = readReportComponent('src/views/reportes/DeclaracionAnualInputsCard.tsx');
+    const inputsCardSrc = readComponent('src/views/reportes/DeclaracionAnualInputsCard.tsx');
     expect(inputsCardSrc).toContain('type="text"');
     expect(inputsCardSrc).toContain('inputMode="decimal"');
     expect(inputsCardSrc).toContain('sanitizeDecimalInput');
@@ -407,7 +407,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     expect(readSrc('src/views/fiscal-bancos/NominaImssTab.tsx')).toContain('setConfirmPoliza(false)');
     expect(readView('src/views/CatalogoCuentasView.tsx', 'CatalogoPrincipal')).toContain('setIsReclassifyOpen(false)');
     expect(readView('src/views/catalogo/ReclassifyAccountModal.tsx', 'Reclasificacion', 'useReclasificarMovimientos.ts#useReclasificarMovimientos')).toContain('prevCompanyIdRef');
-    expect(readReportComponent('src/views/reportes/BalanzaTab.tsx')).toContain("setBalanzaSearch('')");
+    expect(readComponent('src/views/reportes/BalanzaTab.tsx')).toContain("setBalanzaSearch('')");
   });
 
   test('6. Invariantes de código: todos los archivos src/ modificados/creados <= 350 líneas y 0 `: any`', () => {

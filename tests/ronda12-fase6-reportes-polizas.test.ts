@@ -1,3 +1,4 @@
+import { makeSeedCatalog } from './cuentas-prueba';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { strToU8, zipSync } from 'fflate';
@@ -11,7 +12,6 @@ import {
   initDatabase
 } from '../src/server/db';
 import { computeTrialBalance } from '../src/server/repositories/trial-balance.repo';
-import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.seed';
 import { getLastDateForPeriod } from '../src/shared/date-utils';
 import { analyzeAsambleaTraspaso } from '../src/shared/engine/asamblea-traspaso.engine';
 import { computeExtendedFinancialStatements } from '../src/shared/engine/extended-statements.engine';
@@ -40,19 +40,6 @@ const BASE_COMPANY: Company = {
   currentPeriod: 1,
   createdAt: '2026-01-01T00:00:00.000Z'
 };
-
-function makeCatalog(companyId = BASE_COMPANY.id): AccountWithBalance[] {
-  return getSeedAccountsForPreset('SAT_STANDARD').map((a) => ({
-    ...a,
-    id: `${companyId}_${a.code}`,
-    companyId,
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
-  }));
-}
 
 function makeMinimalXlsx(rows: Array<Array<string | number>>): ArrayBuffer {
   const colName = (idx: number) => String.fromCharCode(65 + idx);
@@ -93,7 +80,7 @@ describe('Ronda 12 Fase 6 — EEFF NIF, Asamblea 305, Auxiliares, Pólizas, Doss
   });
 
   test('1. [Bug 1] 305-01-001 persiste tras cierre formal en Enero siguiente, Asamblea ignora dividendos 301-02 y NIF B-4 no fabrica movimientos', () => {
-    const catalog = makeCatalog().map((a) => {
+    const catalog = makeSeedCatalog(BASE_COMPANY.id).map((a) => {
       if (a.code === '102-01-001') return { ...a, initialBalance: 100_000 };
       if (a.code === '301-01-001') return { ...a, initialBalance: 100_000 };
       return a;
@@ -201,7 +188,7 @@ describe('Ronda 12 Fase 6 — EEFF NIF, Asamblea 305, Auxiliares, Pólizas, Doss
   });
 
   test('2. [Bug 2] AuxiliaresDiarioTab acumula pre-rango en Saldo Inicial, formatea dateFrom/dateTo y SQLite excluye ORDEN', () => {
-    const accountsStart = makeCatalog().map((a) =>
+    const accountsStart = makeSeedCatalog(BASE_COMPANY.id).map((a) =>
       a.code === '102-01-001' ? { ...a, initialBalanceComputed: 1_000 } : a
     );
     const acc102 = accountsStart.find((a) => a.code === '102-01-001')!;
@@ -310,7 +297,7 @@ describe('Ronda 12 Fase 6 — EEFF NIF, Asamblea 305, Auxiliares, Pólizas, Doss
   });
 
   test('4. [Bug 4] P13 MoM muestra N/A — Cierre, hideZeroAccounts retiene filas con Mes Ant., CSV ER incluye MoM/Segmento y PM_RESICO omite CU', () => {
-    const catalog = makeCatalog();
+    const catalog = makeSeedCatalog(BASE_COMPANY.id);
     const acc401 = catalog.find((a) => a.code === '401-01-001')!;
     const prevEr: FinancialStatementsResponse['incomeStatement'] = {
       ingresos: [{ ...acc401, periodCredits: 25_000, periodCharges: 0, finalBalance: 25_000 }],
@@ -466,7 +453,7 @@ describe('Ronda 12 Fase 6 — EEFF NIF, Asamblea 305, Auxiliares, Pólizas, Doss
     expect(inv.movements[1]?.beneficiaryRfc).toBe('PRO010101AA1');
 
     // Importador XLSX con fecha serial Excel (46037 = 2026-01-15) + Concepto Partida antes que Concepto Poliza
-    const affectable = makeCatalog().filter((a) => a.isAffectable);
+    const affectable = makeSeedCatalog(BASE_COMPANY.id).filter((a) => a.isAffectable);
     const xlsxBuf = makeMinimalXlsx([
       ['Fecha', 'Tipo', 'Folio', 'Concepto Partida', 'Concepto Poliza', 'Cuenta', 'Cargo', 'Abono'],
       [46037, 'EGRESO', '1', 'Honorarios detalle', 'Pago Renta Enero', '601-01-003', 1000, 0],
@@ -517,7 +504,7 @@ describe('Ronda 12 Fase 6 — EEFF NIF, Asamblea 305, Auxiliares, Pólizas, Doss
   });
 
   test('6. [Bug 6] computeTrialBalanceTotals incluye cuentas raíz huérfanas cuyo parentCode no existe', () => {
-    const base = makeCatalog()[0]!;
+    const base = makeSeedCatalog(BASE_COMPANY.id)[0]!;
     const orphanAccounts: AccountWithBalance[] = [
       { ...base, id: 'o1', code: '150-01-001', parentCode: '150-00-000', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, initialBalanceComputed: 5_000, periodCharges: 2_000, periodCredits: 0, finalBalance: 7_000 },
       { ...base, id: 'o2', code: '301-01-001', parentCode: '300-00-000', type: 'CAPITAL', nature: 'ACREEDORA', level: 3, isAffectable: true, initialBalanceComputed: 5_000, periodCharges: 0, periodCredits: 2_000, finalBalance: 7_000 }

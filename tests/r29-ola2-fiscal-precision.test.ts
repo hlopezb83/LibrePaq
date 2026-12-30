@@ -1,9 +1,8 @@
-import { readAjustesComponent } from './ajustes-codigo';
+import { readComponent } from './componentes-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readText } from './codigo-proyecto';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DeliverableDia17Doc } from '../src/views/reportes/deliverables/DeliverableDia17Doc';
@@ -37,9 +36,6 @@ import {
 } from '../src/views/ajustes/useAjustesFiscalParams';
 import { PadronProveedoresTable } from '../src/views/fiscal-bancos/PadronProveedoresTable';
 import { PapelDia17IsrCard, PapelDia17UsdCard } from '../src/views/fiscal-bancos/PapelDia17Cards';
-
-const ROOT = join(import.meta.dir, '..');
-const readText = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
@@ -438,7 +434,7 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
     expect(getSharedIvaRetDraft('comp_r29_o2', 2026, 4, 0)).toBe('750');
     expect(getSharedIvaRetDraft('comp_other', 2026, 4, 0)).toBe('0');
 
-    const ajustesSrc = readAjustesComponent('src/views/ajustes/AjustesFiscalTab.tsx');
+    const ajustesSrc = readComponent('src/views/ajustes/AjustesFiscalTab.tsx');
     expect(ajustesSrc).not.toContain('p-iva-ret-enterado');
     expect(ajustesSrc).toContain('Sólo se acreditan aplicaciones aprobadas');
     expect(ajustesSrc).toContain('useSharedIvaRetDraft(');

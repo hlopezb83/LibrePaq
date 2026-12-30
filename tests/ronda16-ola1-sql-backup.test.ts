@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readText as read } from './codigo-proyecto';
 import { mapSupabaseCfdi } from '../src/lib/supabase/supabase-cfdi-mappers';
 
-const ROOT = join(import.meta.dir, '..');
-const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 const SQL = read('supabase/migrations/20261130000001_ronda16_security_period_locks_and_backup.sql');
 
 function fnBody(name: string): string {

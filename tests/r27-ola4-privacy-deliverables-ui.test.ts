@@ -1,6 +1,6 @@
+import { cuentaCaja } from './cuentas-prueba';
 import { readView } from './vistas-codigo';
-import { readPolizaComponent } from './polizas-codigo';
-import { readReportComponent } from './reportes-codigo';
+import { readComponent } from './componentes-codigo';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -58,27 +58,7 @@ const COMPANY: Company = {
   organizationId: 'org-r27-1'
 };
 
-function makeAcc(overrides: Partial<AccountWithBalance>): AccountWithBalance {
-  return {
-    id: 'acc-1',
-    companyId: COMPANY.id,
-    code: '101-01-001',
-    name: 'Caja',
-    parentCode: null,
-    type: 'ACTIVO',
-    nature: 'DEUDORA',
-    level: 3,
-    isAffectable: true,
-    satGroupCode: '101.01',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0,
-    ...overrides
-  };
-}
+const makeAcc = cuentaCaja.bind(null, COMPANY.id);
 
 const SAMPLE_REPORTS: FinancialStatementsResponse = {
   company: COMPANY,
@@ -408,7 +388,7 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
   });
 
   test('5. [AL-03 & AL-12a] Reset cross-RFC en useReportesManager y enrutamiento de reverseCancelledCfdiPoliza vía apiClient', async () => {
-    const repSrc = readReportComponent('src/views/reportes/useReportesManager.ts');
+    const repSrc = readComponent('src/views/reportes/useReportesManager.ts');
     expect(repSrc).toContain('setAnexo24Options({');
     expect(repSrc).toContain('setResultadosExportContext({})');
     expect(repSrc).toContain('[activeCompanyId]');
@@ -507,7 +487,7 @@ describe('Ronda 27 Ola 4: Privacidad, NIF B-4, Segmentos Dossier, Admin Guard y 
       'src/views/catalogo/AccountEditorModal.tsx'
     ];
     for (const rel of lockTargets) {
-      const src = rel.startsWith('src/views/polizas/') ? readPolizaComponent(rel)
+      const src = rel.startsWith('src/views/polizas/') ? readComponent(rel)
         : rel.endsWith('/AccountEditorModal.tsx') ? readView(rel,'FormularioDeCuenta') : readRepo(rel);
       expect(src).toContain('useSubmitLock');
       expect(
