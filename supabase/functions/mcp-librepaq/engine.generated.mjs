@@ -915,14 +915,15 @@ function resolveFiscalAccount(accounts, roleKey, explicitIdOrCode) {
   assertAccountingInvariant(firstAffectable !== undefined, "ACCOUNT_NOT_FOUND", `No se encontró cuenta contable para el rol ${roleKey} (${role.code}).`);
   return firstAffectable;
 }
+
+// src/shared/engine/auto-poliza-helpers.ts
+var CREDIT_NOTE_NON_CASH_FORMAS = new Set(["15", "17", "30", "99"]);
 // src/shared/cfdi-xml-nodes.ts
 var UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 var ISOLATED_BRANCHES = new Set(["Addenda"]);
 // src/shared/engine/auto-poliza-nomina-splits.ts
 var ISR_REINTEGRO_TIPOS = new Set(["001", "004", "005"]);
 var DED_211_TIPOS = new Set(["009", "010"]);
-// src/shared/engine/auto-poliza-helpers.ts
-var CREDIT_NOTE_NON_CASH_FORMAS = new Set(["15", "17", "30", "99"]);
 
 // src/shared/engine/auto-poliza-nomina.ts
 var ASIMILADOS_TIPO_REGIMEN = new Set(["05", "06", "07", "08", "09", "10", "11"]);
