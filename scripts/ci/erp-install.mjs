@@ -52,6 +52,20 @@ export function cleanInstall(plan) {
   ].join('\n');
 }
 
+// Base desechable de las suites SQL y del ensayo de volumen. El puente usa otro usuario.
+export function localInstall(plan) {
+  return read('scripts/ci/librecarga-bootstrap.sql') + `
+    -- La migración 20261126000002 registra su propio identificador.
+    GRANT USAGE ON SCHEMA supabase_migrations TO postgres;
+    GRANT SELECT,INSERT ON supabase_migrations.schema_migrations TO postgres;
+    ALTER TABLE storage.buckets OWNER TO postgres;
+    ALTER TABLE storage.objects OWNER TO postgres;
+    CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;
+    CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
+    SET ROLE postgres;
+  ` + cleanInstall(plan);
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const plan = installPlan();
   if (process.argv.length === 4 && process.argv[2] === '--local-output') {
