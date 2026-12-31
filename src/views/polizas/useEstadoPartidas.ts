@@ -1,7 +1,8 @@
 import { useState, useCallback } from 'react';
 import { blankDraftMovement } from './polizaDirtyCheck';
 import { useToast } from '../../context/ToastContext';
-import { fromCents, resolveFiscalAccount, sumCents } from '../../shared/accounting-engine';
+import { movementBalance } from '../../shared/poliza-movements';
+import { fromCents, resolveFiscalAccount } from '../../shared/accounting-engine';
 import type { Account, PolizaType } from '../../shared/types';
 import type { DraftMovement } from './PolizaEditorModal';
 import { isBankAccount } from '../../shared/bank-registry';
@@ -18,13 +19,8 @@ export function useEstadoPartidas(
     blankDraftMovement('init-0'), blankDraftMovement('init-1')
   ]);
 
-  const totalCargosCents = sumCents(movements.map((m) => m.cargo));
-  const totalAbonosCents = sumCents(movements.map((m) => m.abono));
-  const totalCargos = fromCents(totalCargosCents);
-  const totalAbonos = fromCents(totalAbonosCents);
-  const diffCents = totalCargosCents - totalAbonosCents;
+  const { diffCents, totals } = movementBalance(movements);
   const difference = fromCents(diffCents);
-  const isBalanced = totalCargosCents === totalAbonosCents && totalCargosCents > 0;
 
   const tryResolveAccount = useCallback(
     (roleKey: Parameters<typeof resolveFiscalAccount>[1]): Account | null => {
@@ -40,6 +36,7 @@ export function useEstadoPartidas(
 
   return {
     accounts, predictedNextFolio, setTipo, setConcepto, toast, movements, setMovements,
-    totalCargos, totalAbonos, diffCents, difference, isBalanced, tryResolveAccount
+    totalCargos: totals.totalCargo, totalAbonos: totals.totalAbono,
+    diffCents, difference, isBalanced: totals.isBalanced, tryResolveAccount
   };
 }

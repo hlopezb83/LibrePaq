@@ -1,7 +1,8 @@
 import type { Account, CfdiDocument } from '../types';
 import { isBankAccount } from '../bank-registry';
 import { bankChoiceRequired } from './add-posting-bank-choice';
-import { fromCents, sumCents, toCents } from './invariants-and-math';
+import { movementBalance } from '../poliza-movements';
+import { fromCents, toCents } from './invariants-and-math';
 import { buildCreditNoteEgresoMovements, buildPaymentRepMovements, buildPayrollNominaMovements, buildStandardIngresoMovements } from './auto-poliza-rules';
 import { resolveFiscalAccount, inferExpenseAccountForCfdi, resolveMatchingAccountingRule, resolveNonDeductibleAccount } from './auto-poliza-account-resolver';
 import type { AutoPolizaMovementDraft, AutoPolizaOverrides, AutoPolizaPlan } from './auto-poliza-types';
@@ -50,12 +51,11 @@ export function buildAutoPolizaPlan(
           ? buildCreditNoteEgresoMovements(cfdi, accounts, effectiveOverrides)
           : buildStandardIngresoMovements(cfdi, accounts, effectiveOverrides);
 
-  const totalCargoCents = sumCents(built.movements.map((m) => m.cargo));
-  const totalAbonoCents = sumCents(built.movements.map((m) => m.abono));
+  let balance = movementBalance(built.movements);
 
   // Ajuste de redondeo fiscal (1..5 centavos MXN o equivalente cambiario de $0.02 divisa extranjera)
   // Se aplica preferentemente sobre la partida de resultados (4xx/5xx/6xx/7xx/8xx) para no alterar Bancos/Clientes
-  const diffCents = totalCargoCents - totalAbonoCents;
+  const { diffCents } = balance;
   const isForeign =
     Boolean(cfdi.moneda && cfdi.moneda.toUpperCase() !== 'MXN') && (cfdi.tipoCambio || 1) > 1;
   const maxRoundingCents = isForeign ? Math.max(5, Math.ceil((cfdi.tipoCambio || 1) * 2)) : 5;
@@ -73,11 +73,10 @@ export function buildAutoPolizaPlan(
       } else if (resultLine.abono > 0 && toCents(resultLine.abono) + diffCents > 0) {
         resultLine.abono = fromCents(toCents(resultLine.abono) + diffCents);
       }
+      balance = movementBalance(built.movements);
     }
   }
 
-  const finalCargoCents = sumCents(built.movements.map((m) => m.cargo));
-  const finalAbonoCents = sumCents(built.movements.map((m) => m.abono));
   const segmentId = overrides?.businessSegmentId?.trim() || null;
   const rawCfdiMoneda = (cfdi.moneda || 'MXN').trim().toUpperCase();
   const drMoneda = (cfdi.relatedDocs?.[0]?.monedaDr || '').trim().toUpperCase();
@@ -127,9 +126,7 @@ export function buildAutoPolizaPlan(
     polizaType: built.polizaType,
     polizaConcept: built.polizaConcept,
     movements,
-    totalCargo: fromCents(finalCargoCents),
-    totalAbono: fromCents(finalAbonoCents),
-    isBalanced: finalCargoCents > 0 && finalCargoCents === finalAbonoCents,
+    ...balance.totals,
     matchedRule,
     ...(segmentId ? { businessSegmentId: segmentId } : {})
   };

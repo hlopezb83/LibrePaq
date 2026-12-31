@@ -2,7 +2,8 @@ import type { Account, FixedAssetRecord, FixedAssetWithCalculation } from '../ty
 import { SAFETY_BOUNDS } from '../sat-constants';
 import { parseCalendarDate } from '../date-utils';
 import { calculateInpcFactor, getInpcMedioPeriodo } from '../sat-inpc-catalog';
-import { assertAccountingInvariant, fromCents, sumCents, toCents } from './invariants-and-math';
+import { movementBalance } from '../poliza-movements';
+import { assertAccountingInvariant, fromCents, toCents } from './invariants-and-math';
 import { resolveFiscalAccount, type AutoPolizaMovementDraft, type AutoPolizaPlan } from './auto-poliza.engine';
 import { annualDepreciationRate, depreciationForMonth, resolveFiscalDepreciableMoiCents } from './annual-asset-basis';
 import type { CustomInpcLike } from './fixed-assets-disposal';
@@ -152,16 +153,11 @@ export function buildDepreciationPolizaPlan(
     'No existen activos fijos vigentes con importe por depreciar en este periodo.'
   );
 
-  const totalCargoCents = sumCents(movements.map((m) => m.cargo));
-  const totalAbonoCents = sumCents(movements.map((m) => m.abono));
-
   return {
     polizaType: 'DIARIO',
     polizaConcept: `Depreciación Contable Mensual de Activos Fijos (${periodLabel})`,
     movements,
-    totalCargo: fromCents(totalCargoCents),
-    totalAbono: fromCents(totalAbonoCents),
-    isBalanced: totalCargoCents > 0 && totalCargoCents === totalAbonoCents
+    ...movementBalance(movements).totals
   };
 }
 

@@ -31,14 +31,24 @@ export function collectPolizaCfdiUuids(
   return Array.from(seen);
 }
 
-export function polizaTotals(movements: ReadonlyArray<{ cargo: number; abono: number }>) {
+type MovementAmounts = ReadonlyArray<{ cargo: number; abono: number }>;
+
+export function movementBalance(movements: MovementAmounts) {
   const charges = sumCents(movements.map(m => m.cargo));
   const credits = sumCents(movements.map(m => m.abono));
   return {
-    totalCargos: fromCents(charges),
-    totalAbonos: fromCents(credits),
-    isBalanced: charges === credits && charges > 0
+    diffCents: charges - credits,
+    totals: {
+      totalCargo: fromCents(charges),
+      totalAbono: fromCents(credits),
+      isBalanced: charges === credits && charges > 0
+    }
   };
+}
+
+export function polizaTotals(movements: MovementAmounts) {
+  const { totalCargo, totalAbono, isBalanced } = movementBalance(movements).totals;
+  return { totalCargos: totalCargo, totalAbonos: totalAbono, isBalanced };
 }
 
 export function optionalMovementNumber(value: unknown): number | null {

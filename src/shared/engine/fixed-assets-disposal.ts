@@ -4,7 +4,8 @@ import { isBankAccount } from '../bank-registry';
 import type { Account, CustomInpcEntry, FixedAssetRecord } from '../types';
 import { parseCalendarDate } from '../date-utils';
 import { calculateInpcFactor, getInpcMedioPeriodo } from '../sat-inpc-catalog';
-import { assertAccountingInvariant, fromCents, sumCents, toCents } from './invariants-and-math';
+import { movementBalance } from '../poliza-movements';
+import { assertAccountingInvariant, fromCents, toCents } from './invariants-and-math';
 import { resolveFiscalAccount, type AutoPolizaMovementDraft, type AutoPolizaPlan } from './auto-poliza.engine';
 
 export type CustomInpcLike = Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>;
@@ -159,15 +160,11 @@ export function buildFixedAssetDisposalPolizaPlan(params: {
   if (ivaCents > 0 && accIva) {
     movements.push({ accountId: accIva.id, accountCode: accIva.code, accountName: accIva.name, referencia: ref, cargo: 0, abono: fromCents(ivaCents), concepto: `IVA trasladado enajenación activo ${asset.codigo}` });
   }
-  const totalCargoCents = sumCents(movements.map((m) => m.cargo));
-  const totalAbonoCents = sumCents(movements.map((m) => m.abono));
   return {
     polizaType: saleCents > 0 ? 'INGRESO' : 'DIARIO',
     polizaConcept: `Baja / Enajenación de Activo Fijo ${asset.codigo} (${asset.nombre})`,
     movements,
-    totalCargo: fromCents(totalCargoCents),
-    totalAbono: fromCents(totalAbonoCents),
-    isBalanced: totalCargoCents > 0 && totalCargoCents === totalAbonoCents,
+    ...movementBalance(movements).totals,
     summary,
     ivaTrasladado: fromCents(ivaCents),
     totalCobro: fromCents(cobroCents)
