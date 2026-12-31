@@ -1,3 +1,6 @@
+import { conPantalla } from './piloto-dom';
+import { DespachoMonitorMobileList } from '../src/views/ajustes/DespachoMonitorMobileList';
+import { DespachoMonitorTable } from '../src/views/ajustes/DespachoMonitorTable';
 import { MonitorDespacho } from '../src/views/ajustes/MonitorDespacho';
 import { expect, mock, test } from 'bun:test';
 import { company } from './fiscal-bancos-escenarios';
@@ -88,3 +91,45 @@ test('La importación comprueba los candados del año de cada póliza antes de o
   expect(preview).toContain('Error de prueba');
   expect(render(<DialogoMigracion {...state!} w={{...w,step:3}}/>)).toContain('Cuadre');
 });
+
+test('Monitor del despacho en celular y escritorio conserva importes, periodo y destinos por empresa', () =>
+  conPantalla(async ({ render, click, root }) => {
+    const row: DespachoClientHealthRow = {
+      ...monitorRows[0]!, periodo: 3, periodLockStatus: 'BLOQUEADO_SAT',
+      isrRetenidoPorPagar: 14.10, ivaRetenidoPorPagar: 5.09,
+    };
+    type Monitor = React.ComponentProps<typeof DespachoMonitorTable>;
+    const onDrillDown = mock<Monitor['onDrillDown']>(noop);
+    const onSelectCompany = mock<Monitor['onSelectCompany']>(noop);
+    const listado = {
+      rows: [row], activeCompanyId: 'otra', onDrillDown, onSelectCompany,
+      renderOverallPill: () => null, renderFielBadge: () => null,
+    };
+    for (const Vista of [DespachoMonitorMobileList, DespachoMonitorTable]) {
+      const movil = Vista === DespachoMonitorMobileList;
+      await render(<Vista {...listado} />);
+      expect(root.textContent).toContain('P03/2025');
+      expect(root.textContent).toContain('Bloqueado SAT');
+      if (movil) {
+        expect(root.textContent).toContain('Día 17 estimado$22.34');
+      } else {
+        const detalle = root.querySelector('[title^="ISR "]')!;
+        expect(detalle.textContent).toBe('ISR $2.01 · IVA $1.14 · Ret $19.19');
+        expect(detalle.getAttribute('title')).toBe(detalle.textContent);
+        for (const clase of ['truncate', 'text-slate-600', 'text-[11px]']) expect(detalle.classList.contains(clase)).toBe(true);
+      }
+      const boton = (texto: string) => [...root.querySelectorAll('button')].find(b => b.textContent === texto)!;
+      for (const nombre of ['CFDIs', movil ? 'Bancos / Día 17' : 'Día 17', 'e.firma']) await click(boton(nombre));
+      expect(onDrillDown.mock.calls).toEqual([[row, 'ADD'], [row, 'DIA17'], [row, 'EFIRMA']]);
+      expect(onSelectCompany).not.toHaveBeenCalled();
+      await click(boton('Abrir'));
+      expect(onSelectCompany.mock.calls).toEqual([['id0', 'Empresa 0', 'AAA010101AAA']]);
+      await render(<Vista {...listado} activeCompanyId="id0" rows={monitorRows.slice(0, 1)} />);
+      expect(root.textContent).toContain('Abierto');
+      expect(root.textContent).not.toContain('Ret $');
+      if (movil) expect(root.textContent).toContain('Día 17 estimado$3.15');
+      expect(boton('En uso').disabled).toBe(!movil);
+      onDrillDown.mockClear();
+      onSelectCompany.mockClear();
+    }
+  }));
