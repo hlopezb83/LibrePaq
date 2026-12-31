@@ -1,4 +1,6 @@
 import {expect,spyOn,test} from 'bun:test';
+import {supabaseBackupRestore} from '../src/lib/supabase/supabase-backup-restore';
+import {company} from './fiscal-bancos-escenarios';
 import * as audit from '../src/lib/supabase/audit-logger';
 import * as cloud from '../src/lib/supabase';
 import {supabasePolizasReclassify} from '../src/lib/supabase/supabase-polizas-reclassify';
@@ -154,6 +156,22 @@ test('La baja de un segmento no intenta operaciones directas tras una denegació
   },async()=>{
     await expect(deleteBusinessSegmentInCloud('transporte',companyId)).rejects.toThrow('Permiso denegado');
     expect(paths).toEqual(['/rest/v1/rpc/delete_business_segment_atomic']);
+  });
+});
+
+test('Restaurar y borrar un segmento no escriben si el código de RPC ausente sólo aparece como texto', async () => {
+  const paths: string[] = [];
+  const error = {code: '42501', message: 'Acceso denegado, referencia 42883'};
+  await withLocalQueries(url => {
+    paths.push(url.pathname);
+    return Response.json(error, {status: 403});
+  }, async () => {
+    await expect(deleteBusinessSegmentInCloud('transporte',company.id)).rejects.toThrow(error.message);
+    await expect(supabaseBackupRestore.restoreCompanyBackup({
+      version: '2.1', exportedAt: '2026-10-31', company, accounts: [], cfdis: [],
+      polizas: [], thirdParties: [], fixedAssets: [], periodLocks: [], taxParameters: []
+    })).rejects.toThrow(error.message);
+    expect(paths).toEqual(['/rest/v1/rpc/delete_business_segment_atomic', '/rest/v1/rpc/restore_company_backup_atomic']);
   });
 });
 
