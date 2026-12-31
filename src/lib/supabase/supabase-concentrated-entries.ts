@@ -1,11 +1,11 @@
+import { autoMovementRow } from './supabase-cfdi-poliza-helpers';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ConcentratedPolizaGroup } from '../../shared/engine/auto-poliza-batch';
 
 export function prepareDeductionUpdate(
   client: SupabaseClient, polizaId: string, grp: ConcentratedPolizaGroup, effectiveDedByCfdiId: ReadonlyMap<string, number>
 ) {
-
-  const updateDeductiblePcts = async (onErrorRollback?: () => Promise<void>) => {
+  return async function updateDeductiblePcts(onErrorRollback?: () => Promise<void>) {
     const idsByDed = new Map<number, string[]>();
     for (const cid of grp.cfdiIds) {
       const pct = effectiveDedByCfdiId.get(cid);
@@ -26,7 +26,6 @@ export function prepareDeductionUpdate(
       }
     }
   };
-  return updateDeductiblePcts;
 }
 
 export function buildConcentratedEntries(companyId: string, grp: ConcentratedPolizaGroup, businessSegmentId?: string | null, pilot = true) {
@@ -36,18 +35,7 @@ export function buildConcentratedEntries(companyId: string, grp: ConcentratedPol
   const segmentId = businessSegmentId?.trim() || null;
 
   const movRows = grp.movements.map((m, idx) => ({
-    id: `mov_${polizaId}_${idx + 1}`,
-    poliza_id: polizaId,
-    account_id: m.accountId,
-    account_code: m.accountCode,
-    account_name: m.accountName,
-    referencia: m.referencia || '',
-    concepto: m.concepto || grp.concepto,
-    cargo: Number(m.cargo || 0),
-    abono: Number(m.abono || 0),
-    ...(pilot && m.cargoMe !== undefined ? { cargo_me: m.cargoMe } : {}),
-    ...(pilot && m.abonoMe !== undefined ? { abono_me: m.abonoMe } : {}),
-    ...(pilot && m.tipoCambio !== undefined ? { tipo_cambio: m.tipoCambio } : {}),
+    ...autoMovementRow(m, polizaId, idx, grp.concepto, pilot),
     cfdi_uuid: m.cfdiUuid,
     business_segment_id: segmentId
   }));

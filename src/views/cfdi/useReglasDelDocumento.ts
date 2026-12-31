@@ -9,14 +9,7 @@ import { buildRelatedCfdiOverridesFromRows, type RelatedCfdiDbRowLike } from '..
 import type { Account, CfdiDocument, ThirdPartyRecord } from '../../shared/types';
 import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
 import { isCreditNoteOnPpd, resolveRelatedDeductiblePct } from './cfdiContabilizarOptions';
-
-export interface PreviewMovementRow {
-  code: string;
-  name: string;
-  concepto: string;
-  cargo: number;
-  abono: number;
-}
+import type { PreviewMovementRow } from './cfdiCuentasSugeridas';
 
 interface UseCfdiContabilizarRulesParams {
   selectedCfdi: CfdiDocument | null;

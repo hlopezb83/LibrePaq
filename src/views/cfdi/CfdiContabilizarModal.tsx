@@ -3,11 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useReleaseWhenIdle, useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient } from '../../lib/api-client';
 import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
-import { registeredCounters } from './cfdiCuentasSugeridas';
+import { registeredCounters, type PreviewMovementRow } from './cfdiCuentasSugeridas';
 import type { Account, BusinessSegment, CfdiDocument } from '../../shared/types';
 import { formatSerieFolio } from '../../lib/services/cfdi-display.helpers';
 import { detectCreditNoteOverApplied, filterCounterAccounts, resolveContabilizarLabels } from './cfdiContabilizarOptions';
-import { useCfdiContabilizarRules, type PreviewMovementRow } from './useCfdiContabilizarRules';
+import { useCfdiContabilizarRules } from './useCfdiContabilizarRules';
 import { ContabilizarCfdiContenido } from './ContabilizarCfdiContenido';
 
 export type CfdiPreviewMovement = PreviewMovementRow;

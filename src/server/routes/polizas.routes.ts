@@ -39,6 +39,15 @@ function extractFxMovementFields(raw: unknown) {
   };
 }
 
+function withMovementDetails(movements: ReturnType<typeof validatePolizaPayload>['movements'], raw: unknown) {
+  const rows = Array.isArray(raw) ? raw : [];
+  return movements.map((movement, idx) => ({
+    ...movement,
+    ...extractMovementExtraFields(rows[idx]),
+    ...extractFxMovementFields(rows[idx])
+  }));
+}
+
 export const polizasRoutes = new Hono();
 polizasRoutes.get('/polizas', (c) => {
   const q = authorizedQueryId(c);
@@ -95,12 +104,7 @@ polizasRoutes.post('/polizas', async (c) => {
       company.currentPeriod
     );
 
-    const rawMovs = Array.isArray(raw.movements) ? raw.movements : [];
-    const enrichedMovements = payload.movements.map((m, idx) => ({
-      ...m,
-      ...extractMovementExtraFields(rawMovs[idx]),
-      ...extractFxMovementFields(rawMovs[idx])
-    }));
+    const enrichedMovements = withMovementDetails(payload.movements, raw.movements);
 
     const { role } = resolveActorInfo(c, payload.companyId);
     const created = createPolizaTransaction({
@@ -136,12 +140,7 @@ polizasRoutes.put('/polizas/:id', async (c) => {
     if (payload.companyId !== companyId) {
       return c.json({ error: 'No se permite reasignar una póliza a otra empresa' }, 403);
     }
-    const rawMovs = Array.isArray(raw.movements) ? raw.movements : [];
-    const enrichedMovements = payload.movements.map((m, idx) => ({
-      ...m,
-      ...extractMovementExtraFields(rawMovs[idx]),
-      ...extractFxMovementFields(rawMovs[idx])
-    }));
+    const enrichedMovements = withMovementDetails(payload.movements, raw.movements);
     const { role } = resolveActorInfo(c, companyId);
     const updated = updatePolizaTransaction(polizaId, { ...payload, actorRole: role, movements: enrichedMovements });
     if (!updated) return c.json({ error: 'Póliza no encontrada' }, 404);

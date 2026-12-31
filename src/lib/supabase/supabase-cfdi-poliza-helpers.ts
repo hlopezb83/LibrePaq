@@ -1,3 +1,4 @@
+import type { AutoPolizaMovementDraft } from '../../shared/engine/auto-poliza-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CfdiDocument, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
 
@@ -123,4 +124,23 @@ export async function fetchSat69BSituacionByRfcWithClient(
   } catch {
     return null;
   }
+}
+
+export function autoMovementRow(
+  m: AutoPolizaMovementDraft, polizaId: string, idx: number, defaultConcept: string, includeFx = true
+) {
+  return {
+    id: `mov_${polizaId}_${idx + 1}`,
+    poliza_id: polizaId,
+    account_id: m.accountId,
+    account_code: m.accountCode,
+    account_name: m.accountName,
+    referencia: m.referencia || '',
+    concepto: m.concepto || defaultConcept,
+    cargo: Number(m.cargo || 0),
+    abono: Number(m.abono || 0),
+    ...(includeFx && m.cargoMe !== undefined ? { cargo_me: m.cargoMe } : {}),
+    ...(includeFx && m.abonoMe !== undefined ? { abono_me: m.abonoMe } : {}),
+    ...(includeFx && m.tipoCambio !== undefined ? { tipo_cambio: m.tipoCambio } : {})
+  };
 }

@@ -3,8 +3,15 @@ import { acceptsCounter, settlementKind } from '../../shared/engine/add-posting-
 import { isBankAccount } from '../../shared/bank-registry';
 import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 import { buildAutoPolizaPlan, inferExpenseAccountForCfdi, resolveFiscalAccount } from '../../shared/accounting-engine';
+import type { AutoPolizaMovementDraft } from '../../shared/engine/auto-poliza-types';
 import type { Account, AccountWithBalance, CfdiDocument } from '../../shared/types';
 import { isCashOrBankAccountCode, sanitizeCounterAccountCode } from './cfdiContabilizarOptions';
+
+export function previewMovement({ accountCode, accountName, concepto, cargo, abono }: AutoPolizaMovementDraft) {
+  return { code: accountCode, name: accountName, concepto, cargo, abono };
+}
+
+export type PreviewMovementRow = ReturnType<typeof previewMovement>;
 
 /** Builds preview poliza movements for the contabilizar modal. */
 export function buildContabilizarPreviewMovements(
@@ -24,13 +31,7 @@ export function buildContabilizarPreviewMovements(
       ? buildAddPosting(cfdi, affectableAccounts, options, pilot)
       : buildAutoPolizaPlan(cfdi, affectableAccounts, options);
     if (pilot && !counterAccountCode && ambiguousBank(affectableAccounts) && plan.movements.some(m => isBankCode(m.accountCode))) return [];
-    return plan.movements.map((m) => ({
-      code: m.accountCode,
-      name: m.accountName,
-      concepto: m.concepto,
-      cargo: m.cargo,
-      abono: m.abono
-    }));
+    return plan.movements.map(previewMovement);
   } catch {
     return [];
   }
