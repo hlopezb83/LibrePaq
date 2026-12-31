@@ -58,8 +58,14 @@ export function useDirectorioUsuarios({
     requestAnimationFrame(() => lastQuotaTriggerRef.current?.focus());
   };
 
+  const emptyState = {
+    message: 'No se encontraron usuarios con estos criterios.',
+    hasActiveFilters,
+    onResetFilters: () => onQueryChange({ ...query, page: 1, search: '', status: 'ALL', role: 'ALL' })
+  };
+
   return {
-    users, total, page, pageSize, totalPages, query, onQueryChange, isLoading, isFetching,
+    emptyState, users, total, page, pageSize, totalPages, query, onQueryChange, isLoading, isFetching,
     onViewUserCompanies, onToggleUserStatus, onChangeUserRole, mutatingUserId,
     canManageQuotas, toast, copiedEmail, copyEmail, quotaTarget, statusFilter, roleFilter,
     hasActiveFilters, roleLabel, openQuotaModal, closeQuotaModal

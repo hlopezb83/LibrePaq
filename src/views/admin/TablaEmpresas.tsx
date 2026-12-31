@@ -8,8 +8,8 @@ import { c198, c206, c239, c25, c36, c49, c98 } from '../../components/ui/cls';
 
 export function TablaEmpresas(estado: ReturnType<typeof useDirectorioEmpresas>) {
   const {
-    query, onQueryChange, isLoading, copiedRfc, copyRfc, openDrawer, sortedCompanies,
-    hasActiveFilters, activitySortAria, createdSortAria, toggleHeaderSort, renderSortIcon
+    emptyState, isLoading, copiedRfc, copyRfc, openDrawer, sortedCompanies,
+    activitySortAria, createdSortAria, toggleHeaderSort, renderSortIcon
   } = estado;
   return (
     <>
@@ -62,12 +62,7 @@ export function TablaEmpresas(estado: ReturnType<typeof useDirectorioEmpresas>) 
                 </tr>
               ))
             ) : sortedCompanies.length === 0 ? (
-              <AdminTableEmptyState
-                colSpan={7}
-                message="No se encontraron empresas con estos filtros."
-                hasActiveFilters={hasActiveFilters}
-                onResetFilters={() => onQueryChange({ ...query, page: 1, search: '', ownerType: 'ALL', fielFilter: 'ALL' })}
-              />
+              <AdminTableEmptyState colSpan={7} {...emptyState} />
             ) : (
               sortedCompanies.map((c) => (
                 <tr key={c.id} aria-label={`${c.name} (${c.rfc})`} className="erp-virtual-row group hover:bg-slate-50 transition">

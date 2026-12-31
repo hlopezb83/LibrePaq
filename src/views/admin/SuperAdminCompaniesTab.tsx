@@ -83,8 +83,14 @@ export function useDirectorioEmpresas({
     return <ArrowUpDown className="w-3 h-3 text-slate-600 shrink-0" aria-hidden="true" />;
   };
 
+  const emptyState = {
+    message: 'No se encontraron empresas con estos filtros.',
+    hasActiveFilters,
+    onResetFilters: () => onQueryChange({ ...query, page: 1, search: '', ownerType: 'ALL', fielFilter: 'ALL' })
+  };
+
   return {
-    total, page, pageSize, totalPages, query, onQueryChange, isLoading, isFetching,
+    emptyState, total, page, pageSize, totalPages, query, onQueryChange, isLoading, isFetching,
     platformRole, onDeleteCompany, isDeletingCompany, toast, copiedRfc, copyRfc, sortBy,
     sortDir, inspectingCompanyId, openDrawer, closeDrawer, sortedCompanies, ownerFilter,
     fielFilter, hasActiveFilters, ownerLabel, fielLabel, workspaceHint, activitySortAria,

@@ -1,3 +1,4 @@
+import { Button } from './Button';
 import { Search } from 'lucide-react';
 import { EmptyState } from './EmptyState';
 import { ClearFiltersButton } from './FormControls';
@@ -30,5 +31,20 @@ export function AdminTableEmptyState({
         />
       </td>
     </tr>
+  );
+}
+
+export function AdminMobileEmptyState({
+  message, hasActiveFilters, onResetFilters
+}: Omit<AdminTableEmptyStateProps, 'colSpan'>) {
+  return (
+    <EmptyState
+      variant="dashed"
+      tone="slate"
+      title={message}
+      actions={hasActiveFilters ? (
+        <Button size="sm" variant="secondary" onClick={onResetFilters}>Limpiar filtros</Button>
+      ) : undefined}
+    />
   );
 }

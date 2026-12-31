@@ -1,7 +1,6 @@
-import { Ban, Check, CheckCircle, Copy, Crown, Gauge, Mail, Megaphone } from 'lucide-react';
+import { Check, Copy, Crown, Mail, Megaphone } from 'lucide-react';
 import { AdminTableEmptyState, Button, IconButton, StatusBadge, TableShell } from '../../components/ui';
-import type { PlatformRole } from '../../shared/admin-types';
-import { AdminUserRoleControl, AdminUserStatusControl } from './AdminUserRowActions';
+import { AdminUserRoleControl, AdminUserStatusControl, filaUsuario } from './AdminUserRowActions';
 import { AdminUserWhatsAppAction } from './AdminUserWhatsAppAction';
 import { formatAdminDate } from './adminFormatters';
 import type { useDirectorioUsuarios } from './SuperAdminUsersTab';
@@ -9,9 +8,8 @@ import { c1, c152, c198, c206, c239, c36, c6, c98 } from '../../components/ui/cl
 
 export function TablaUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) {
   const {
-    users, query, onQueryChange, isLoading, onViewUserCompanies, onToggleUserStatus,
-    onChangeUserRole, mutatingUserId, canManageQuotas, copiedEmail, copyEmail,
-    hasActiveFilters, openQuotaModal
+    users, isLoading, emptyState, copiedEmail, copyEmail, onViewUserCompanies,
+    onToggleUserStatus, onChangeUserRole
   } = estado;
   return (
     <>
@@ -46,13 +44,10 @@ export function TablaUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) 
                 </tr>
               ))
             ) : users.length === 0 ? (
-              <AdminTableEmptyState colSpan={7} message="No se encontraron usuarios con estos criterios." hasActiveFilters={hasActiveFilters} onResetFilters={() => onQueryChange({ ...query, page: 1, search: '', status: 'ALL', role: 'ALL' })} />
+              <AdminTableEmptyState colSpan={7} {...emptyState} />
             ) : (
               users.map((u) => {
-                const isMutating = mutatingUserId === u.id;
-                const isSuspended = u.status === 'SUSPENDIDO';
-                const currentRole: PlatformRole = u.platformRole || (u.isSuperAdmin ? 'SUPERADMIN' : 'NONE');
-                const workspaceLabel = u.workspaceName || `Despacho — ${u.fullName}`;
+                const { isMutating, isSuspended, currentRole, workspaceLabel, status, quota } = filaUsuario(u, estado, 'table');
 
                 return (
                   <tr key={u.id} aria-label={`${u.fullName} (${u.email})`} className="erp-virtual-row group hover:bg-slate-50/80 transition">
@@ -96,18 +91,7 @@ export function TablaUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) 
                           {u.workspaceId && <p className="text-[11px] font-mono text-slate-600 mt-0.5 truncate" title={u.workspaceId}>{u.workspaceId}</p>}
                         </div>
                       )}
-                      {u.workspaceId && (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={(e) => openQuotaModal({ userId: u.id, fullName: u.fullName, email: u.email, workspaceId: u.workspaceId!, workspaceName: u.workspaceName }, e.currentTarget)}
-                          title={canManageQuotas ? 'Editar plan y cuota del despacho' : 'Consultar plan y cuota del despacho (solo lectura)'}
-                          leftIcon={<Gauge className="w-3 h-3" aria-hidden="true" />}
-                          className="border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px]"
-                        >
-                          {canManageQuotas ? 'Plan / Cuota' : 'Ver Cuota'}<span className="visually-hidden"> de {u.fullName}</span>
-                        </Button>
-                      )}
+                      {quota}
                       {onChangeUserRole && (
                         <AdminUserRoleControl user={u} currentRole={currentRole} isMutating={isMutating} idPrefix="desktop" onChangeUserRole={onChangeUserRole} />
                       )}
@@ -147,12 +131,7 @@ export function TablaUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) 
                     <td className="py-2.5 px-2.5 text-slate-600 text-xs whitespace-nowrap border-b border-slate-200">{formatAdminDate(u.lastSignInAt)}</td>
                     <td className="py-2.5 px-2.5 text-right whitespace-nowrap border-b border-slate-200">
                       <div className="inline-flex flex-col items-end gap-1.5">
-                        <StatusBadge
-                          tone={isSuspended ? 'red' : 'emerald'}
-                          icon={isSuspended ? <Ban className="w-3 h-3" aria-hidden="true" /> : <CheckCircle className="w-3 h-3" aria-hidden="true" />}
-                        >
-                          {u.status}
-                        </StatusBadge>
+                        {status}
                         {currentRole !== 'SUPERADMIN' && onToggleUserStatus && (
                           <AdminUserStatusControl user={u} isSuspended={isSuspended} isMutating={isMutating} onToggleUserStatus={onToggleUserStatus} />
                         )}

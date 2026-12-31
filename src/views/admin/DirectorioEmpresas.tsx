@@ -10,10 +10,10 @@ import { c119 } from '../../components/ui/cls';
 
 export function DirectorioEmpresas(estado: ReturnType<typeof useDirectorioEmpresas>) {
   const {
-    total, page, pageSize, totalPages, query, onQueryChange, isLoading, isFetching,
-    platformRole, onDeleteCompany, isDeletingCompany, toast, copiedRfc, copyRfc, sortBy,
-    sortDir, inspectingCompanyId, openDrawer, closeDrawer, sortedCompanies, ownerFilter,
-    fielFilter, hasActiveFilters, ownerLabel, fielLabel, workspaceHint
+    total, page, pageSize, totalPages, query, onQueryChange, isFetching, platformRole,
+    onDeleteCompany, isDeletingCompany, toast, copiedRfc, sortBy, sortDir, inspectingCompanyId,
+    closeDrawer, sortedCompanies, ownerFilter, fielFilter, hasActiveFilters, ownerLabel,
+    fielLabel, workspaceHint, emptyState
   } = estado;
 
   return (
@@ -76,20 +76,12 @@ export function DirectorioEmpresas(estado: ReturnType<typeof useDirectorioEmpres
           <ClearFiltersButton
             label="Limpiar filtros"
             className="ml-auto"
-            onClick={() => onQueryChange({ ...query, page: 1, search: '', ownerType: 'ALL', fielFilter: 'ALL' })}
+            onClick={emptyState.onResetFilters}
           />
         </div>
       )}
 
-      <AdminCompaniesMobileList
-        companies={sortedCompanies}
-        isLoading={isLoading}
-        hasActiveFilters={hasActiveFilters}
-        onResetFilters={() => onQueryChange({ ...query, page: 1, search: '', ownerType: 'ALL', fielFilter: 'ALL' })}
-        copiedRfc={copiedRfc}
-        onCopyRfc={(rfc, id) => void copyRfc(rfc, id)}
-        onOpenDrawer={openDrawer}
-      />
+      <AdminCompaniesMobileList {...estado} />
 
       <TablaEmpresas {...estado} />
 
