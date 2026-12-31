@@ -4,7 +4,8 @@ import { parseCalendarDate } from '../date-utils';
 import { calculateInpcFactor, getInpcMedioPeriodo } from '../sat-inpc-catalog';
 import { assertAccountingInvariant, fromCents, sumCents, toCents } from './invariants-and-math';
 import { resolveFiscalAccount, type AutoPolizaMovementDraft, type AutoPolizaPlan } from './auto-poliza.engine';
-import { resolveFiscalDepreciableMoiCents, type CustomInpcLike } from './fixed-assets-disposal';
+import { annualDepreciationRate, depreciationForMonth, resolveFiscalDepreciableMoiCents } from './annual-asset-basis';
+import type { CustomInpcLike } from './fixed-assets-disposal';
 export { RESICO_PM_ANNUAL_INVESTMENT_CAP_MXN, RESICO_PM_DEPRECIATION_RATES, type ResicoPmInvestmentCapResult, evaluateResicoPmInvestmentCap } from './fixed-assets-resico';
 export { extractDepreciatedAssetCodes, resolveMesesDepreciadosAlCorte, hasExistingDepreciationPoliza } from './fixed-assets-register';
 
@@ -43,7 +44,7 @@ export function computeFixedAssetWithDepreciation(
   customInpcEntries?: ReadonlyArray<CustomInpcLike>
 ): FixedAssetWithCalculation {
   const moiCents = Math.max(0, toCents(asset.montoOriginalInversion));
-  const annualRate = Math.max(0, Math.min(100, asset.tasaAnualPct)) / 100;
+  const annualRate = annualDepreciationRate(asset.tasaAnualPct);
 
   let notYetDepreciable = false;
   const isPeriod13 = targetPeriod?.periodo === 13;
@@ -82,12 +83,8 @@ export function computeFixedAssetWithDepreciation(
   const isDepreciableNow = isActiveAtTarget && !notYetDepreciable && !isPeriod13;
 
   const priorMonths = includedInPeriodPoliza && isDepreciableNow && rawPriorMonths > 0 ? rawPriorMonths - 1 : rawPriorMonths;
-  const priorAccumulatedCents = priorMonths > 0 ? Math.min(moiCents, Math.round((moiCents * annualRate * priorMonths) / 12)) : 0;
-  const totalAtTargetMonthCents = isDepreciableNow ? Math.min(moiCents, Math.round((moiCents * annualRate * (priorMonths + 1)) / 12)) : priorAccumulatedCents;
-  const remainingDepreciableCents = Math.max(0, moiCents - priorAccumulatedCents);
-  const currentMonthCents = isDepreciableNow ? Math.min(Math.max(0, totalAtTargetMonthCents - priorAccumulatedCents), remainingDepreciableCents) : 0;
-  const totalAccumulatedCents = Math.min(moiCents, priorAccumulatedCents + currentMonthCents);
-  const netBookValueCents = Math.max(0, moiCents - totalAccumulatedCents);
+  const book = depreciationForMonth(moiCents, annualRate, priorMonths, isDepreciableNow);
+  const netBookValueCents = Math.max(0, moiCents - book.totalCents);
 
   const inpcEntries = customInpcEntries ?? targetPeriod?.customInpcEntries;
   const inpcBase = asset.inpcAdquisicion;
@@ -97,16 +94,13 @@ export function computeFixedAssetWithDepreciation(
   const factorActualizacionInpc = calculateInpcFactor(inpcBase, inpcCurrent);
 
   const fiscalMoiCents = resolveFiscalDepreciableMoiCents(asset, moiCents);
-  const priorFiscalAccumCents = priorMonths > 0 ? Math.min(fiscalMoiCents, Math.round((fiscalMoiCents * annualRate * priorMonths) / 12)) : 0;
-  const totalFiscalAtTargetMonthCents = isDepreciableNow ? Math.min(fiscalMoiCents, Math.round((fiscalMoiCents * annualRate * (priorMonths + 1)) / 12)) : priorFiscalAccumCents;
-  const remainingFiscalBaseCents = Math.max(0, fiscalMoiCents - priorFiscalAccumCents);
-  const cappedFiscalBaseMonthCents = isDepreciableNow ? Math.min(Math.max(0, totalFiscalAtTargetMonthCents - priorFiscalAccumCents), remainingFiscalBaseCents) : 0;
-  const fiscalMonthlyCents = Math.round(cappedFiscalBaseMonthCents * factorActualizacionInpc);
+  const fiscal = depreciationForMonth(fiscalMoiCents, annualRate, priorMonths, isDepreciableNow);
+  const fiscalMonthlyCents = Math.round(fiscal.monthCents * factorActualizacionInpc);
 
   return {
     ...asset,
-    depreciacionMensualContable: fromCents(currentMonthCents),
-    depreciacionAcumuladaTotal: fromCents(totalAccumulatedCents),
+    depreciacionMensualContable: fromCents(book.monthCents),
+    depreciacionAcumuladaTotal: fromCents(book.totalCents),
     valorNetoEnLibros: fromCents(netBookValueCents),
     factorActualizacionInpc,
     depreciacionMensualFiscalActualizada: fromCents(fiscalMonthlyCents)
