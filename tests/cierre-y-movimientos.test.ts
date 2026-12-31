@@ -9,6 +9,9 @@ import { computeTrialBalance } from '../src/server/repositories/trial-balance.re
 import { getPolizas } from '../src/server/repositories/polizas.repo';
 import { generateExchangeFluctuationPoliza } from '../src/server/repositories/tax-provision.repo';
 import { reportsRoutes } from '../src/server/routes/reports.routes';
+import { saveTaxParameters } from '../src/server/repositories/fiscal-parameters';
+import { getFiscalWorkpaperReport } from '../src/server/repositories/fiscal.repo';
+import { withLocalQueries } from './supabase-lecturas-locales';
 import { db } from '../src/server/connection';
 import { buildFinancialStatementsFromTrialBalance } from '../src/shared/engine/financial-reports.engine';
 import { supabaseCompaniesAndAccounts } from '../src/lib/supabase/supabase-companies-accounts';
@@ -116,6 +119,47 @@ test('La provisión cambiaria se detiene si el concepto o la referencia ya ident
     list.mockRestore();
     policies.mockRestore();
     save.mockRestore();
+    deleteCompanyRecord(id);
+  }
+});
+
+test('Dos cargos en dólares conservan el redondeo al sumar en SQLite y por movimiento en nube', async () => {
+  const company = openBooks();
+  const { id } = company;
+  const list = spyOn(supabaseCompaniesAndAccounts, 'getCompanies').mockResolvedValue([company]);
+  const accounts = spyOn(supabaseCompaniesAndAccounts, 'getAccounts');
+  const policies = spyOn(supabasePolizas, 'getPolizas').mockResolvedValue([]);
+  const workpaper = spyOn(supabaseFiscalWorkpaper, 'getFiscalWorkpaper');
+  const save = spyOn(supabasePolizas, 'createPoliza');
+  try {
+    const first = book(company, '105', '201', 90);
+    book(company, '105', '201', 90);
+    const [debit, credit] = first.movements.map(m => m.accountId);
+    db.query("UPDATE accounts SET currency='USD' WHERE id IN (?, ?)").run(debit!, credit!);
+    db.query('UPDATE poliza_movements SET cargo_me=5.004 WHERE account_id=?').run(debit!);
+    db.query('UPDATE poliza_movements SET abono_me=5.004 WHERE account_id=?').run(credit!);
+    saveTaxParameters(id, 2026, { periodo: 10, tipoCambioDofCierre: 19 });
+    accounts.mockResolvedValue(computeTrialBalance(id, 2026, 10));
+    workpaper.mockResolvedValue(getFiscalWorkpaperReport(id, 2026, 10));
+    const pol = generateExchangeFluctuationPoliza(id, 2026, 10);
+    expect(pol.movements.find(m => m.accountId === debit)?.cargo).toBe(10.19);
+    expect(pol.movements.find(m => m.accountId === credit)?.abono).toBe(10.19);
+    save.mockResolvedValue(pol);
+    const period = { ejercicio: 2026, periodo: 10 };
+    const rows = [
+      { account_id: debit, cargo_me: 5.004, polizas: period },
+      { account_id: credit, abono_me: 5.004, polizas: [period] }
+    ];
+    await withLocalQueries(({ searchParams }) => {
+      expect(searchParams.get('polizas.company_id')).toBe('eq.' + id);
+      return Response.json([...rows, ...rows, { account_id: debit, cargo_me: 50, polizas: { ...period, periodo: 11 } }]);
+    }, async () => { await supabaseFiscalWorkpaper.generateExchangePoliza(id, 2026, 10); });
+    expect(save).toHaveBeenCalledTimes(1);
+    const movements = save.mock.calls[0]![0].movements;
+    expect(movements.find(m => m.accountId === debit)?.cargo).toBe(10);
+    expect(movements.find(m => m.accountId === credit)?.abono).toBe(10);
+  } finally {
+    for (const stub of [list, accounts, policies, workpaper, save]) stub.mockRestore();
     deleteCompanyRecord(id);
   }
 });
