@@ -1,4 +1,5 @@
 import type { ReclassifyAccountInput, ReclassifyAccountResult } from '../../shared/types/chart.types';
+import { assertReclassification, reclassificationPeriods } from '../../shared/engine/reclassification';
 import { db } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import { getAccounts } from './accounts.repo';
@@ -16,49 +17,39 @@ export type { ReclassifyAccountInput, ReclassifyAccountResult };
 export function reclassifyAccountMovements(
   input: ReclassifyAccountInput
 ): ReclassifyAccountResult {
-  assertAccountingInvariant(
-    Boolean(input.companyId && input.fromAccountId && input.toAccountId),
-    'INVALID_RECLASSIFY_PAYLOAD',
-    'Debes seleccionar la empresa, cuenta origen y cuenta destino.'
-  );
-  assertAccountingInvariant(
-    input.fromAccountId !== input.toAccountId,
-    'SAME_ACCOUNT_RECLASSIFY',
-    'La cuenta origen y la cuenta destino deben ser distintas.'
-  );
+  assertReclassification(input);
 
   const accounts = getAccounts(input.companyId);
   const fromAcc = accounts.find((a) => a.id === input.fromAccountId);
   const toAcc = accounts.find((a) => a.id === input.toAccountId);
 
   assertAccountingInvariant(
-    Boolean(fromAcc),
+    fromAcc !== undefined,
     'ACCOUNT_NOT_FOUND',
     'La cuenta origen no existe en el catálogo de esta empresa.'
   );
   assertAccountingInvariant(
-    Boolean(toAcc),
+    toAcc !== undefined,
     'ACCOUNT_NOT_FOUND',
     'La cuenta destino no existe en el catálogo de esta empresa.'
   );
   assertAccountingInvariant(
-    Boolean(fromAcc?.isAffectable),
+    fromAcc.isAffectable,
     'NON_AFFECTABLE_ACCOUNT',
-    `La cuenta origen ${fromAcc?.code || ''} es acumuladora y no afectable.`
+    `La cuenta origen ${fromAcc.code || ''} es acumuladora y no afectable.`
   );
   assertAccountingInvariant(
-    Boolean(toAcc?.isAffectable),
+    toAcc.isAffectable,
     'NON_AFFECTABLE_ACCOUNT',
-    `La cuenta destino ${toAcc?.code || ''} es acumuladora y no afectable.`
+    `La cuenta destino ${toAcc.code || ''} es acumuladora y no afectable.`
   );
   assertAccountingInvariant(
-    (fromAcc?.currency || 'MXN') === (toAcc?.currency || 'MXN'),
+    (fromAcc.currency || 'MXN') === (toAcc.currency || 'MXN'),
     'CURRENCY_MISMATCH',
-    `No se puede reclasificar entre cuentas de distinta moneda (${fromAcc?.currency || 'MXN'} vs ${toAcc?.currency || 'MXN'}).`
+    `No se puede reclasificar entre cuentas de distinta moneda (${fromAcc.currency || 'MXN'} vs ${toAcc.currency || 'MXN'}).`
   );
 
-  const pFrom = Math.max(1, Math.min(13, input.periodFrom ?? 1));
-  const pTo = Math.max(pFrom, Math.min(13, input.periodTo ?? 13));
+  const { pFrom, pTo } = reclassificationPeriods(input);
 
   const matchingRows = db
     .query<{
@@ -78,7 +69,7 @@ export function reclassifyAccountMovements(
         AND m.account_id = ?
     `
     )
-    .all(input.companyId, input.ejercicio, pFrom, pTo, fromAcc!.id);
+    .all(input.companyId, input.ejercicio, pFrom, pTo, fromAcc.id);
 
   if (matchingRows.length === 0) {
     // Si el usuario acotó un periodo específico, validar igual si está bloqueado
@@ -105,7 +96,7 @@ export function reclassifyAccountMovements(
       'UPDATE poliza_movements SET account_id = ?, account_code = ?, account_name = ? WHERE id = ?'
     );
     for (const movId of movementIds) {
-      updStmt.run(toAcc!.id, toAcc!.code, toAcc!.name, movId);
+      updStmt.run(toAcc.id, toAcc.code, toAcc.name, movId);
     }
   });
   tx();
