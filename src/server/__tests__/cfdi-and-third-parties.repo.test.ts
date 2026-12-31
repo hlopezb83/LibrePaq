@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { initDatabase } from '../schema';
-import { createCompanyRecord, deleteCompanyRecord } from '../repositories/companies.repo';
+import { describe, expect, test } from 'bun:test';
+import { empresaDeOctubre } from './empresaDeOctubre';
 import {
   deleteCfdiRecord,
   generateAutoPolizaFromCfdiId,
@@ -20,23 +19,12 @@ describe('repositories — CFDI 4.0 Bóveda ADD & Terceros / EFOS 69-B', () => {
   let testCompanyId = '';
   let companyRef!: Company;
 
-  beforeAll(() => {
-    initDatabase();
-    companyRef = createCompanyRecord({
-      name: 'CFDI HOLDING SA DE CV',
-      rfc: 'CFD2001019K2',
-      regimenFiscal: '601',
-      codigoPostal: '64000',
-      currentYear: 2026,
-      currentPeriod: 10
-    });
-    testCompanyId = companyRef.id;
-  });
-
-  afterAll(() => {
-    if (testCompanyId) {
-      deleteCompanyRecord(testCompanyId);
-    }
+  empresaDeOctubre({
+    name: 'CFDI HOLDING SA DE CV',
+    rfc: 'CFD2001019K2'
+  }, empresa => {
+    companyRef = empresa;
+    testCompanyId = empresa.id;
   });
 
   test('insertParsedCfdiRecord adds received CFDI into ADD vault', () => {

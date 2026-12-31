@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 import { db } from '../db';
 import type { AdminPlatformAlert, WorkspaceQuota } from '../../shared/admin-types';
-import { SUFFIX, TEST_USER_ID, TEST_WS_ID, TEST_COMP_FIEL, TEST_SAT_IDS, SUPER_HEADERS, JSON_HEADERS, reqJson } from './escenarioCuotasYAlertas';
+import { SUFFIX, TEST_USER_ID, TEST_WS_ID, TEST_COMP_FIEL, TEST_SAT_IDS } from './escenarioCuotasYAlertas';
+import { SUPER_HEADERS, JSON_HEADERS, reqJson } from './solicitudesAdmin';
 
 export function probarPoliticasAdministrativas() {
   test('5. GET/PUT /admin/workspaces/:workspaceId/quota retorna defaults, persiste cambios y audita', async () => {

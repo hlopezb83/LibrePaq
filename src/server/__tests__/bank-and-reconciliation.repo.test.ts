@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { initDatabase } from '../schema';
-import { createCompanyRecord, deleteCompanyRecord } from '../repositories/companies.repo';
+import { describe, expect, test } from 'bun:test';
+import { empresaDeOctubre } from './empresaDeOctubre';
 import {
   addBankStatementLinesTransaction,
   autoMatchBankLinesTransaction,
@@ -16,28 +15,17 @@ describe('repositories — Conciliación Bancaria & Movimientos de Banco', () =>
   let companyRef!: Company;
   let bankAccountId = '';
 
-  beforeAll(() => {
-    initDatabase();
-    companyRef = createCompanyRecord({
-      name: 'BANCOS CONCILIACION SA DE CV',
-      rfc: 'BCN2001019K2',
-      regimenFiscal: '601',
-      codigoPostal: '64000',
-      currentYear: 2026,
-      currentPeriod: 10,
-      initialBankName: 'BBVA Empresarial',
-      initialBankAccount: '01948271',
-      initialBankBalance: 100000,
-      createOpeningEntry: true
-    });
-    testCompanyId = companyRef.id;
+  empresaDeOctubre({
+    name: 'BANCOS CONCILIACION SA DE CV',
+    rfc: 'BCN2001019K2',
+    initialBankName: 'BBVA Empresarial',
+    initialBankAccount: '01948271',
+    initialBankBalance: 100000,
+    createOpeningEntry: true
+  }, empresa => {
+    companyRef = empresa;
+    testCompanyId = empresa.id;
     bankAccountId = `${testCompanyId}_102-01-001`;
-  });
-
-  afterAll(() => {
-    if (testCompanyId) {
-      deleteCompanyRecord(testCompanyId);
-    }
   });
 
   test('addBankStatementLinesTransaction imports statement lines into bank ledger', () => {

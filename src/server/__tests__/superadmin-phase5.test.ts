@@ -3,7 +3,8 @@ import { Database } from 'bun:sqlite';
 import { db, initDatabase } from '../db';
 import { ensureBaseTables } from '../db-ddl';
 import type { AdminAuditLogEntry, AdminCompanySummary, AdminPaginatedResponse, AdminUserSummary } from '../../shared/admin-types';
-import { SUFFIX, TEST_USER_ID, TEST_WS_ID, TEST_COMP_FIEL, TEST_COMP_NOFIEL, TEST_SAT_IDS, SUPER_HEADERS, JSON_HEADERS, reqJson } from './escenarioCuotasYAlertas';
+import { SUFFIX, TEST_USER_ID, TEST_WS_ID, TEST_COMP_FIEL, TEST_COMP_NOFIEL, TEST_SAT_IDS } from './escenarioCuotasYAlertas';
+import { SUPER_HEADERS, JSON_HEADERS, reqJson } from './solicitudesAdmin';
 import { probarPoliticasAdministrativas } from './politicasAdministrativas';
 
 describe('Phase 5 SuperAdmin Enterprise Suite', () => {

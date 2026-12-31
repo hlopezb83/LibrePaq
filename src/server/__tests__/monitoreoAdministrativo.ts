@@ -6,7 +6,8 @@ import { deleteAdminCompanyRepo, recordAdminAuditLogRepo } from '../repositories
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
 import { adminApi } from '../../lib/api/admin.api';
 import type { AdminAuditLogEntry, AdminCompanySummary, AdminPaginatedResponse, AdminPlatformAlert } from '../../shared/admin-types';
-import { SUFFIX, BILLING_ID, REGULAR_ID, WS_ID, COMP_LOW, COMP_HIGH, COMP_DEMO, SAT_IDS, SUPER_HEADERS, jsonReq, reqJson } from './escenarioAuditoriaAdmin';
+import { SUFFIX, BILLING_ID, REGULAR_ID, WS_ID, COMP_LOW, COMP_HIGH, COMP_DEMO, SAT_IDS } from './escenarioAuditoriaAdmin';
+import { SUPER_HEADERS, jsonReq, reqJson } from './solicitudesAdmin';
 
 export function probarMonitoreoAdministrativo() {
   test('6. POST /admin/broadcast rechaza expiresAt en el pasado', async () => {

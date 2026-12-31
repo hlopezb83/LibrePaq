@@ -5,7 +5,8 @@ import { setAdminUserStatusRepo } from '../repositories/admin-ops.repo';
 import { isReadOnlyBlockedMethod } from '../../lib/support-impersonation';
 import { adminApi } from '../../lib/api/admin.api';
 import type { AdminAuditLogEntry, AdminPaginatedResponse } from '../../shared/admin-types';
-import { SUFFIX, SUPPORT_ID, BILLING_ID, PROMOTED_SUPER_ID, REGULAR_ID, WS_ID, COMP_LOW, COMP_HIGH, COMP_DEMO, COMP_DEL, SAT_IDS, SUPER_HEADERS, jsonReq, reqJson } from './escenarioAuditoriaAdmin';
+import { SUFFIX, SUPPORT_ID, BILLING_ID, PROMOTED_SUPER_ID, REGULAR_ID, WS_ID, COMP_LOW, COMP_HIGH, COMP_DEMO, COMP_DEL, SAT_IDS } from './escenarioAuditoriaAdmin';
+import { SUPER_HEADERS, jsonReq, reqJson } from './solicitudesAdmin';
 import { probarMonitoreoAdministrativo } from './monitoreoAdministrativo';
 
 describe('Admin Audit Bugs Regression Suite', () => {
