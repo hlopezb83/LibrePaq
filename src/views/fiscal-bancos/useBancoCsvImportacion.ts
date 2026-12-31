@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
-import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { apiClient, invalidateAccountingQueries, RECON_INVALIDATION_SCOPES } from '../../lib/api-client';
 import { getDefaultDateForPeriod } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { decodeBankCsvBytes } from '../../shared/csv-bank-parser';
-import { detectBankCsvMapping, parseRawBankCsv, type NormalizedBankCsvRow } from '../../shared/csv-bank-mapper';
+import { detectBankCsvMapping, readBankCsv, toBankStatementLine, type NormalizedBankCsvRow } from '../../shared/csv-bank-mapper';
 import type { BankCsvDraft } from './BankCsvMapperModal';
 
 interface ImportParams {
@@ -34,8 +33,7 @@ export function useBancoCsvImportacion(
   const openFile = async (file: File) => {
     if (!file || isWriteLocked) return;
     try {
-      const text = decodeBankCsvBytes(new Uint8Array(await file.arrayBuffer()));
-      const parsed = parseRawBankCsv(text);
+      const parsed = await readBankCsv(file);
       if (parsed.headers.length === 0 || parsed.rows.length === 0) {
         toast.warning(
           'Sin filas válidas en el CSV',
@@ -67,19 +65,9 @@ export function useBancoCsvImportacion(
       await client.addBankStatementLines({
         companyId,
         accountId,
-        lines: rows.map((r) => ({
-          fecha: r.fecha,
-          referencia: r.referencia,
-          descripcion: r.descripcion,
-          cargoBanco: r.cargo,
-          abonoBanco: r.abono
-        }))
+        lines: rows.map(toBankStatementLine)
       });
-      invalidateAccountingQueries(
-        queryClient,
-        ['bank-reconciliation', 'dashboard', 'fiscal-workpaper', 'diot', 'auxiliares-diario', 'annual-tax', 'sat-xml'],
-        companyId
-      );
+      invalidateAccountingQueries(queryClient, RECON_INVALIDATION_SCOPES, companyId);
       toast.success(`Se importaron ${rows.length} movimientos bancarios desde CSV`);
       setDraft(null);
     } catch (err: unknown) {

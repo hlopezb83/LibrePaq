@@ -21,7 +21,7 @@ export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
     isLoadingRecon, isErrorRecon, errorRecon, refetchRecon, diotData, isLoadingDiot,
     isErrorDiot, refetchDiot, isPeriodLocked, isPartnerPortal, isReadOnlyClient,
     autoMatchMutation, createPolizaFromBankMutation, unmatchBankLineMutation,
-    addBankLineMutation, activeBankLineId, isCsvUploading, handleCsvFile, handleCsvUpload,
+    addBankLineMutation, activeBankLineId, isCsvUploading,
     handleDownloadDiotTxt, handleExportDiotCsv, reconFormula, handleAddBankLineSubmit,
     safeActiveTab
   } = estado;
@@ -54,8 +54,6 @@ export function BancosYDeclaracion(estado: ReturnType<typeof useVistaFiscal>) {
             bankAccounts={bankAccounts}
             onOpenLedger={openLedger}
             csvInputRef={csvInputRef}
-            onCsvUpload={handleCsvUpload}
-            onCsvFile={(file) => handleCsvFile(file)}
             isCsvUploading={isCsvUploading}
             isPeriodLocked={isPeriodLocked}
             isReadOnlyClient={isReadOnlyClient || blocked}

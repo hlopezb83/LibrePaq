@@ -39,7 +39,7 @@ export function render(element: ReactNode, locked=false, client=fiscalClient(), 
 }
 
 const bank: import('react').ReactElement<ComponentProps<typeof ConciliacionBancosTab>> = <ConciliacionBancosTab effectiveBankId={SAMPLE_ACCOUNT.id} setSelectedBankId={noop}
-    bankAccounts={base.accounts} onOpenLedger={noop} csvInputRef={{current:null}} onCsvUpload={noop}
+    bankAccounts={base.accounts} onOpenLedger={noop} csvInputRef={{current:null}}
     isPeriodLocked={false} addBankModalRef={{current:null}} onAutoMatch={noop} isAutoMatchPending={false}
     isLoadingRecon={false} reconData={SAMPLE_RECON} reconFormula={{
       cargosBancoNoRegistrados:250, depositosBancoNoRegistrados:0,

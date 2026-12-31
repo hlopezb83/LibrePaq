@@ -1,19 +1,8 @@
-import { splitBankRecords, splitCsvLine, type BankCsvDelimiter } from './csv-bank-parser';
+import { splitBankRecords, splitCsvLine, detectCsvDelimiter, decodeBankCsvBytes } from './csv-bank-parser';
 import { type ParsedRawBankCsv } from './bank-csv-layout';
 
-function detectDelimiterFromText(sampleLine: string): BankCsvDelimiter {
-  let commas = 0;
-  let semicolons = 0;
-  let inQuotes = false;
-  for (let i = 0; i < sampleLine.length; i += 1) {
-    const ch = sampleLine[i];
-    if (ch === '"') inQuotes = !inQuotes;
-    else if (!inQuotes) {
-      if (ch === ',') commas += 1;
-      else if (ch === ';') semicolons += 1;
-    }
-  }
-  return semicolons > commas ? ';' : ',';
+export async function readBankCsv(file: Blob) {
+  return parseRawBankCsv(decodeBankCsvBytes(new Uint8Array(await file.arrayBuffer())));
 }
 
 /**
@@ -30,7 +19,7 @@ export function parseRawBankCsv(csvText: string): ParsedRawBankCsv {
     return { headers: [], rows: [], delimiter: ',' };
   }
 
-  const delimiter = detectDelimiterFromText(lines[0] ?? '');
+  const delimiter = detectCsvDelimiter(lines[0] ?? '', 'csv');
   const headers = splitCsvLine(lines[0] ?? '', delimiter);
   const rows = lines.slice(1).map((line, i) => {
     const cells = splitCsvLine(line, delimiter);

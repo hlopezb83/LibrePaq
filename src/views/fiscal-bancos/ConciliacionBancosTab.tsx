@@ -21,8 +21,6 @@ export interface ConciliacionBancosTabProps extends BankLineFormProps {
   bankAccounts: AccountWithBalance[];
   onOpenLedger: (id: string) => void;
   csvInputRef: React.RefObject<HTMLInputElement | null>;
-  onCsvUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onCsvFile?: (file: File) => void | Promise<void>;
   isCsvUploading?: boolean;
   isPeriodLocked: boolean;
   isReadOnlyClient?: boolean;

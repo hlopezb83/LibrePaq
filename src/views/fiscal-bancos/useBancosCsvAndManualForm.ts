@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { apiClient, invalidateAccountingQueries, RECON_INVALIDATION_SCOPES } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { detectBankCsvMapping, mapBankCsvRows, parseRawBankCsv } from '../../shared/csv-bank-mapper';
-import { decodeBankCsvBytes } from '../../shared/csv-bank-parser';
+import { detectBankCsvMapping, mapBankCsvRows, readBankCsv, toBankStatementLine } from '../../shared/csv-bank-mapper';
 import { useToast } from '../../context/ToastContext';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import { fromCents, toCents } from '../../shared/accounting-engine';
@@ -46,11 +45,7 @@ export function useBancosCsvAndManualForm(params: {
       return apiClient.addBankStatementLines(payload);
     },
     onSuccess: (_data, variables) => {
-      invalidateAccountingQueries(
-        queryClient,
-        ['bank-reconciliation', 'dashboard', 'fiscal-workpaper', 'diot', 'auxiliares-diario', 'annual-tax', 'sat-xml'],
-        variables.companyId
-      );
+      invalidateAccountingQueries(queryClient, RECON_INVALIDATION_SCOPES, variables.companyId);
       setBRef('');
       setBDesc('');
       setBMonto(0);
@@ -75,17 +70,9 @@ export function useBancosCsvAndManualForm(params: {
     await csvLock.runLocked(async () => {
       setIsCsvUploading(true);
       try {
-        const buffer = await file.arrayBuffer();
-        const text = decodeBankCsvBytes(new Uint8Array(buffer));
-        const raw = parseRawBankCsv(text);
+        const raw = await readBankCsv(file);
         const mapping = detectBankCsvMapping(raw.headers, raw.rows);
-        const parsedLines = mapBankCsvRows(raw.rows, mapping, defaultPeriodDate).map((r) => ({
-          fecha: r.fecha,
-          referencia: r.referencia,
-          descripcion: r.descripcion,
-          cargoBanco: r.cargo,
-          abonoBanco: r.abono
-        }));
+        const parsedLines = mapBankCsvRows(raw.rows, mapping, defaultPeriodDate).map(toBankStatementLine);
 
         if (parsedLines.length > 0) {
           await addBankLineMutation.mutateAsync({

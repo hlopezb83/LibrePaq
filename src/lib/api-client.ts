@@ -52,6 +52,9 @@ const defaultScopes = [
 
 export type AccountingQueryScope = (typeof defaultScopes)[number] | 'companies';
 export const DEFAULT_ACCOUNTING_SCOPES: readonly AccountingQueryScope[] = defaultScopes;
+export const RECON_INVALIDATION_SCOPES = [
+  'bank-reconciliation', 'dashboard', 'fiscal-workpaper', 'diot', 'auxiliares-diario', 'annual-tax', 'sat-xml'
+] as const;
 
 /**
  * H-16 (NASA Power of 10 Regla 6):
