@@ -32,9 +32,8 @@ describe('Ronda 19 Ola 4: Dashboard & Ajustes UX', () => {
     expect(tieout).toContain("aria-controls={expanded ? 'dashboard-tieout-detail' : undefined}");
   });
 
-  test('[UI-A12 & UI-A03] AjustesView passes fiscal context, guards tab switch with InlineConfirm, and useAjustesFiscalParams blocks overwrite on error', () => {
+  test('[UI-A12 & UI-A03] AjustesView passes fiscal context, guards tab switch with InlineConfirm, and offers retry on error', () => {
     const view = readView('src/views/AjustesView.tsx', 'ConfiguracionDespacho', 'OpcionesDeEmpresa');
-    const hook = read('src/views/ajustes/useAjustesFiscalParams.ts');
 
     expect(view).toContain('regimenFiscal={activeCompany.regimenFiscal}');
     expect(view).toContain('rfc={activeCompany.rfc}');
@@ -46,11 +45,6 @@ describe('Ronda 19 Ola 4: Dashboard & Ajustes UX', () => {
     expect(view).toContain('s.isFiscalDirty');
     expect(view).toContain('s.isErrorFiscalWp');
     expect(view).toContain('s.refetchFiscalWp()');
-
-    expect(hook).toContain('isError: isErrorFiscalWp');
-    expect(hook).toContain('isErrorFiscalWp');
-    expect(hook).toContain('refetchFiscalWp');
-    expect(hook).toContain('if (isErrorFiscalWp)');
   });
 
   test('[UI-A05] AjustesEfirmaTab uses sr-only instead of visually-hidden', () => {

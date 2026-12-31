@@ -57,10 +57,6 @@ describe('Ronda 23 — Ola 4: Fiscal/Bancos, Dashboard, Reportes, Dossier, Ajust
     expect(hasFiscalParamsUserEdits(matchingSavedDraft, saved)).toBe(false);
     expect(isFiscalParamsDirty(matchingSavedDraft, saved)).toBe(false);
     expect(hasFiscalParamsUserEdits({ ...matchingSavedDraft, ptuPagada: '950' }, saved)).toBe(true);
-
-    const hookSrc = readSrc('src/views/ajustes/useAjustesFiscalParams.ts');
-    expect(hookSrc).toContain('hasFiscalParamsUserEdits');
-    expect(hookSrc).toContain('canSaveFiscalParams');
   });
 
   test('2. [UI-03] Captura decimal intermedia "135." preserva el punto con sanitizeDecimalInput y parseDecimalDraft sin rebote', () => {

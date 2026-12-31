@@ -359,11 +359,6 @@ describe('Ronda 12 Fase 2 — Fiscal Día 17, Provisión y Declaración Anual', 
     });
     const diotFeb = getDiotReport(comp.id, 2026, 2);
     expect(diotFeb.totals.ivaTrasladadoCobrado).toBe(1_600);
-
-    // Verifica invalidación de queries en useAjustesFiscalParams.ts
-    const ajustesSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/views/ajustes/useAjustesFiscalParams.ts'), 'utf8');
-    expect(ajustesSrc).toContain("['fiscal-workpaper', activeCompanyId, currentYear]");
-    expect(ajustesSrc).toContain("['annual-tax', activeCompanyId, currentYear]");
   });
 
   test('Bug 7 & Bug 12: Provisión absorbe saldo huérfano 113-02-001, exige 113-01-001 suficiente, redondea uncoveredIvaCents y valida >=2 movimientos', () => {

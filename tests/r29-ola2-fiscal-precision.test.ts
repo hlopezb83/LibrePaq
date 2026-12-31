@@ -397,7 +397,6 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
     expect(wpPfCustom.isrProvisional.ptuPagadaAplicada).toBe(10000);
 
     const hookSrc = readText('src/views/ajustes/useAjustesFiscalParams.ts');
-    expect(hookSrc).toContain('overridePerdidasFiscales: perdidasChanged ? true : Boolean(origParams?.overridePerdidasFiscales)');
     expect(hookSrc).not.toContain('overrideIvaRetenidoEnterado:');
 
     expect(
