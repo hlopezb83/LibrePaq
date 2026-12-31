@@ -60,10 +60,11 @@ function simulateBranding() {
   return { load, save, restore: () => { for (const s of spies) s.mockRestore(); } };
 }
 
-for (const mode of ['guardar al salir','automático','lectura','error']) {
+for (const mode of ['guardar al salir','automático','lectura','error','reintento']) {
   test('Membrete de octubre con guardado ' + mode, () => operador(({ messages }) => conPantalla(async p => {
     const { load, save, restore } = simulateBranding();
     if (mode === 'error') load.mockRejectedValueOnce(Error('Sin conexión'));
+    if (mode === 'reintento') save.mockRejectedValueOnce({}).mockRejectedValueOnce({});
     let result: ReturnType<typeof useMembreteLocal>;
     function Editor() {
       result = useMembreteLocal(company, 2026, 10, mode === 'lectura', useToast());
@@ -76,13 +77,23 @@ for (const mode of ['guardar al salir','automático','lectura','error']) {
       const close = result!.flushPendingSave;
       await React.act(async () => { result.updateField('firmName', 'Firma octubre'); });
       expect(result!.cfg.firmName).toBe('Firma octubre');
-      if (mode === 'automático') {
+      if (mode === 'automático' || mode === 'reintento') {
         await new Promise(r => setTimeout(r, 660));
         expect(save).toHaveBeenCalledTimes(1);
       }
       close();
       await tick();
-      if (mode === 'lectura') expect(save).not.toHaveBeenCalled();
+      if (mode === 'reintento') {
+        expect(messages.error.mock.calls.map(([msg]) => msg)).toEqual([
+          'No se pudo autoguardar el membrete.', 'No se pudo guardar el membrete pendiente.'
+        ]);
+        expect(result!.isUserDirtyRef.current).toBe(true);
+        close();
+        await tick();
+        expect(save).toHaveBeenCalledTimes(3);
+        expect(result!.isUserDirtyRef.current).toBe(false);
+        expect(save.mock.calls.every(([, cfg]) => cfg.firmName === 'Firma octubre')).toBe(true);
+      } else if (mode === 'lectura') expect(save).not.toHaveBeenCalled();
       else {
         expect(save.mock.calls).toEqual([[company.id, result!.cfg, {
           isReadOnly: false, organizationId: company.organizationId ?? null, year: 2026, period: 10
