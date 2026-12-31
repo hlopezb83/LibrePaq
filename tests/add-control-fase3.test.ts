@@ -49,6 +49,37 @@ test('Cada nodo compatible conserva importe original, pago, paridad y contravalo
   expect(buildConcentratedBatchGroups([item,next],'BY_RFC',false)).toHaveLength(1);
 });
 
+test('Concentrar conserva orden, documento y segmento por partida. Fuera del piloto omite la divisa', () => {
+  const cfdi = { ...rep(node(60, undefined, 'USD', 19)), total:1140 };
+  const plan = buildAddPosting(cfdi, accounts, usd);
+  const group = buildConcentratedBatchGroups([{cfdi, plan, accountingDate:'2026-09-25', year:2026,
+    period:9, counterpartyRfc:'FLETE'}], 'BY_DAY')[0]!;
+  const first = group.movements[0]!;
+  group.cfdiUuids = ['A', 'B'];
+  group.movements = [
+    { ...first, cfdiUuid:'B', cargo:0, abono:1140, cargoMe:null, abonoMe:60, tipoCambio:19 },
+    { ...first, cfdiUuid:'A', cargo:1140, abono:0, cargoMe:60, abonoMe:0, tipoCambio:undefined, concepto:'' }
+  ];
+  for (const pilot of [true, false]) {
+    const { polizaId, movRows, pcRows } = buildConcentratedEntries('empresa', group, ' norte ', pilot);
+    expect(pcRows.map(r => [r.company_id, r.poliza_id, r.cfdi_uuid])).toEqual([
+      ['empresa', polizaId, 'A'], ['empresa', polizaId, 'B']
+    ]);
+    expect(movRows.map(r => [r.id, r.poliza_id, r.business_segment_id, r.cfdi_uuid, r.cargo, r.abono])).toEqual([
+      ['mov_' + polizaId + '_1', polizaId, 'norte', 'B', 0, 1140],
+      ['mov_' + polizaId + '_2', polizaId, 'norte', 'A', 1140, 0]
+    ]);
+    expect(movRows[1]!.concepto).toBe(group.concepto);
+    if (pilot) {
+      expect(movRows[0]).toMatchObject({ cargo_me:null, abono_me:60, tipo_cambio:19 });
+      expect(movRows[1]).toMatchObject({ cargo_me:60, abono_me:0 });
+      expect(movRows[1]).not.toHaveProperty('tipo_cambio');
+    } else for (const row of movRows) {
+      for (const key of ['cargo_me','abono_me','tipo_cambio']) expect(row).not.toHaveProperty(key);
+    }
+  }
+});
+
 test('Faltantes, fechas contradictorias, divisas mixtas o diferencias monetarias impiden generar',()=>{
   for (const raw of ['',node(1160,'2026-09-30'),node(600)+node(560,'2026-09-26'),
     node(580)+node(29,undefined,'USD',20),node(58,undefined,'USD',0),node(1160.01),

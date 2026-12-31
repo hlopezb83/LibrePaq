@@ -52,9 +52,10 @@ test('Al retirar la póliza los UUID compartidos conservan su otra referencia y 
     return Response.json([{cfdi_uuid:'A',id:'anterior'},{cfdi_uuid:'B',id:'cabecera'}]);
   },async()=>{
     expect(await cleanupDeletedPolizaLinks(companyId,polizaId)).toEqual(['mov1','mov2']);
+    expect(lookups).toHaveLength(2);
     expect(lookups).toMatchObject([
-      {company_id:'eq.'+companyId,poliza_id:'neq.'+polizaId,cfdi_uuid:'in.(A,B,C)'},
-      {company_id:'eq.'+companyId,id:'neq.'+polizaId,cfdi_uuid:'in.(A,B,C)'}
+      {company_id:'eq.'+companyId,poliza_id:'neq.'+polizaId,cfdi_uuid:'in.(A,B,C)',select:'cfdi_uuid,poliza_id',order:'id.asc'},
+      {company_id:'eq.'+companyId,id:'neq.'+polizaId,cfdi_uuid:'in.(A,B,C)',select:'id,cfdi_uuid',order:'id.asc'}
     ]);
     expect(patches).toEqual(['enlace','cabecera',null].map((id,i)=>({
       filters:{company_id:'eq.'+companyId,poliza_id:'eq.'+polizaId,uuid:'in.('+'ABC'[i]+')'},
