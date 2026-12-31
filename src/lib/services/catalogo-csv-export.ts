@@ -4,19 +4,15 @@ import { downloadCsvFile } from '../../lib/formatters';
 import type { AccountWithBalance } from '../../shared/types';
 import type { ParsedCatalogoCsvRow } from './catalogo-csv.service';
 
-export function downloadCatalogoTemplateCsv() {
-  const headers = [
-    'Código Cuenta',
-    'Nombre de la Cuenta',
-    'Código Agrupador SAT',
-    'Rubro',
-    'Naturaleza',
-    'Nivel',
-    'Afectable',
-    'Saldo Inicial',
-    'Cuenta Padre',
-    'Moneda'
+function catalogHeaders(...balances: string[]) {
+  return [
+    'Código Cuenta', 'Nombre de la Cuenta', 'Código Agrupador SAT', 'Rubro',
+    'Naturaleza', 'Nivel', 'Afectable', ...balances, 'Cuenta Padre', 'Moneda'
   ];
+}
+
+export function downloadCatalogoTemplateCsv() {
+  const headers = catalogHeaders('Saldo Inicial');
   const rows = [
     ['601-00-000', 'Gastos Generales', '601.01', 'GASTOS', 'DEUDORA', 2, 'No', 0, '600-00-000', 'MXN'],
     ['601-01-099', 'Gastos de Publicidad Digital', '601.84', 'GASTOS', 'DEUDORA', 3, 'Sí', 0, '601-00-000', 'MXN']
@@ -30,22 +26,9 @@ export function exportCatalogoCsv(
   year?: number,
   period?: number
 ) {
-  const headers = [
-    'Código Cuenta',
-    'Nombre de la Cuenta',
-    'Código Agrupador SAT',
-    'Rubro',
-    'Naturaleza',
-    'Nivel',
-    'Afectable',
-    'Saldo Inicial Acumulado',
-    'Saldo Apertura Enero',
-    'Cargos del Periodo',
-    'Abonos del Periodo',
-    'Saldo Final',
-    'Cuenta Padre',
-    'Moneda'
-  ];
+  const headers = catalogHeaders(
+    'Saldo Inicial Acumulado', 'Saldo Apertura Enero', 'Cargos del Periodo', 'Abonos del Periodo', 'Saldo Final'
+  );
   const rows = accounts.map((a) => [
     a.code,
     a.name,
