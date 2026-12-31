@@ -10,6 +10,11 @@ export function replace(target:object,key:string,value:unknown){
   };
 }
 
+export function cellVal(c: unknown): string {
+  const value = typeof c === 'object' && c !== null && 'value' in c ? c.value : c;
+  return String(value ?? '');
+}
+
 // La biblioteca XLSX retira el enlace asíncronamente. Se restaura el DOM tras esa operación.
 export async function download(run:()=>unknown,waitForCleanup=false){
   const blobs:Blob[]=[];

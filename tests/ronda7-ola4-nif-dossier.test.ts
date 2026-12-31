@@ -1,3 +1,4 @@
+import { cellVal } from './recorrido-archivos';
 import { empresaDePrueba } from './datos-contables';
 import { makeSeedCatalog, cuentaDeReporte } from './cuentas-prueba';
 import { describe, expect, spyOn, test } from 'bun:test';
@@ -346,11 +347,6 @@ describe('Ronda 7 — Ola 4: NIF B-6/B-3/B-2/B-4, Dossier PDF/Excel & Dashboard'
       mesNombre: 'Octubre',
       hideZeroAccounts: true
     });
-
-    const cellVal = (c: unknown): string =>
-      typeof c === 'object' && c !== null && 'value' in c
-        ? String((c as { value?: unknown }).value ?? '')
-        : String(c ?? '');
 
     expect(sheets).toHaveLength(7);
     for (const s of sheets) {

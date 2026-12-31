@@ -1,3 +1,4 @@
+import { cellVal } from './recorrido-archivos';
 import { empresaDePrueba } from './datos-contables';
 import { makeSeedCatalog } from './cuentas-prueba';
 import { describe, expect, test } from 'bun:test';
@@ -102,11 +103,6 @@ function makeFixture() {
   };
   return { reportsData, fiscalData };
 }
-
-const cellVal = (c: unknown): string =>
-  typeof c === 'object' && c !== null && 'value' in c
-    ? String((c as { value?: unknown }).value ?? '')
-    : String(c ?? '');
 
 describe('P0-8 Dossier Excel/ZIP Cover, KPIs, Ratios, Notes & Branding', () => {
   test('1. buildDeliverablesSheets prepends Resumen Ejecutivo when includeCoverRatios is true', () => {

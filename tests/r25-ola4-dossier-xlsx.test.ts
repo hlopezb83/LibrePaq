@@ -1,3 +1,4 @@
+import { cellVal } from './recorrido-archivos';
 import { empresaDePrueba } from './datos-contables';
 import { readComponent } from './componentes-codigo';
 import { describe, expect, test } from 'bun:test';
@@ -266,11 +267,6 @@ function makeFixture() {
   };
   return { reportsData, fiscalData, extendedStatements, bankReconciliations, agingData };
 }
-
-const cellVal = (c: unknown): string =>
-  typeof c === 'object' && c !== null && 'value' in c
-    ? String((c as { value?: unknown }).value ?? '')
-    : String(c ?? '');
 
 describe('Ronda 25 - Ola 4: Dossier PDF/XLSX/CSV/WhatsApp, Branding, Diario UUID y Dashboard', () => {
   test('1. Todas las 10 hojas del Dossier Excel incluyen membrete y firmas con branding, y fallback LIBREPAQ PRO ERP sin branding', () => {
