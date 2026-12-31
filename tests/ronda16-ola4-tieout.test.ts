@@ -1,3 +1,4 @@
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import type { AccountWithBalance, CfdiDocument, Company, DiotReportResponse, Poliza } from '../src/shared/types';
 import { computeThreeWayTieout } from '../src/shared/engine/three-way-tieout.engine';
@@ -8,48 +9,20 @@ import {
 } from '../src/shared/engine/three-way-tieout-libros';
 
 const company: Company = {
-  id: 'comp_r16_tie',
-  rfc: 'R16260101AA1',
-  name: 'Empresa R16 Tieout',
-  regimenFiscal: '626',
-  codigoPostal: '06700',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 6,
-  createdAt: '2026-01-01T00:00:00Z'
+  id: 'comp_r16_tie', rfc: 'R16260101AA1', name: 'Empresa R16 Tieout',
+  ...empresaDePrueba,
+  regimenFiscal: '626', codigoPostal: '06700', currentPeriod: 6
 };
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_1',
-    companyId: company.id,
-    uuid: '11111111-1111-4111-8111-111111111111',
-    fecha: '2026-06-15',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'PRO010101AA1',
-    emisorNombre: 'Proveedor',
-    receptorRfc: company.rfc,
-    receptorNombre: company.name,
-    conceptoPrincipal: 'Servicios',
-    claveProdServ: '81112100',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1_000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1_160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: 'pol_1',
-    xmlRaw: '',
+    id: 'cfdi_1', companyId: company.id,
+    uuid: '11111111-1111-4111-8111-111111111111', fecha: '2026-06-15',
+    ...facturaDeServicios,
+    emisorRfc: 'PRO010101AA1', emisorNombre: 'Proveedor',
+    receptorRfc: company.rfc, receptorNombre: company.name,
+    subtotal: 1_000, total: 1_160,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: 'pol_1', xmlRaw: '',
     ...overrides
   };
 }

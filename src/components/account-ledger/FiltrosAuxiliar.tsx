@@ -1,8 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { ClearFiltersButton, SearchInput, SectionCard, SegmentedControl, Select } from '../ui';
-import type { useVistaAuxiliar } from './AccountLedgerModal';
-import { type RangePresetValue } from './rangoAuxiliar';
+import type { RangePresetValue, useVistaAuxiliar } from './AccountLedgerModal';
 
 export function FiltrosAuxiliar(estado: ReturnType<typeof useVistaAuxiliar>) {
   const {
@@ -10,6 +9,12 @@ export function FiltrosAuxiliar(estado: ReturnType<typeof useVistaAuxiliar>) {
     effectiveFrom, effectiveTo, applyRangePreset, ledgerSearch, setLedgerSearch,
     filteredEntries, activePreset
   } = estado;
+  const periodOptions = MESES_SAT.map((m) => (
+    <option key={m.periodo} value={m.periodo}>
+      {m.corto}
+    </option>
+  ));
+
   return (
     <>
       <SectionCard
@@ -40,11 +45,7 @@ export function FiltrosAuxiliar(estado: ReturnType<typeof useVistaAuxiliar>) {
               onChange={(e) => setPeriodFrom(Number(e.target.value))}
               className="font-mono"
             >
-              {MESES_SAT.map((m) => (
-                <option key={m.periodo} value={m.periodo}>
-                  {m.corto}
-                </option>
-              ))}
+              {periodOptions}
             </Select>
             <label htmlFor="ledger-period-to" className="font-semibold text-slate-600">
               A:
@@ -56,11 +57,7 @@ export function FiltrosAuxiliar(estado: ReturnType<typeof useVistaAuxiliar>) {
               onChange={(e) => setPeriodTo(Number(e.target.value))}
               className="font-mono"
             >
-              {MESES_SAT.map((m) => (
-                <option key={m.periodo} value={m.periodo}>
-                  {m.corto}
-                </option>
-              ))}
+              {periodOptions}
             </Select>
           </div>
 

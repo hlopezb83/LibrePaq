@@ -10,7 +10,40 @@ import { tryDepreciationPolizaAtomicRpc } from '../src/lib/supabase/supabase-fis
 import { supabaseFiscalWorkpaper } from '../src/lib/supabase/supabase-fiscal-workpaper';
 import { collectPolizaCfdiUuids, sortPolizaMovementRows } from '../src/lib/supabase/supabase-polizas-mappers';
 import { context } from './librecarga-fixtures';
-import { getRequiredSupabase } from '../src/lib/supabase';
+import { getRequiredSupabase, isCiMockRpcFallbackError } from '../src/lib/supabase';
+import { isMissingSummaryRpc } from '../src/lib/supabase/supabase-movement-summary';
+import { isMissingPolizaRpc } from '../src/lib/supabase/supabase-poliza-atomic';
+
+test('las consultas, pólizas y operaciones exclusivas del simulador distinguen una RPC ausente de otros errores', () => {
+  const original = process.env.VITE_SUPABASE_URL;
+  const mock = 'https://ci-mock.supabase.co';
+  try {
+    for (const url of [mock, 'http://127.0.0.1:9']) {
+      process.env.VITE_SUPABASE_URL = url;
+      const ci = url === mock;
+      for (const error of [
+        { code: '42883' }, { code: 'pgrst202' }, { message: 'ERROR PGRST202' },
+        { message: 'X does not exist' }, { message: 'Could not find the function f' }
+      ]) {
+        expect(isMissingPolizaRpc(error)).toBe(true);
+        expect(isMissingSummaryRpc(error)).toBe(true);
+        expect(isCiMockRpcFallbackError(error)).toBe(ci);
+      }
+      const dns = { message: 'getaddrinfo ENOTFOUND ci-mock.supabase.co' };
+      expect(isMissingPolizaRpc(dns)).toBe(true);
+      expect(isMissingSummaryRpc(dns)).toBe(ci);
+      expect(isCiMockRpcFallbackError(dns)).toBe(ci);
+      for (const error of [null, {}, { code: '42501', message: 'denegado' }, { message: 'ENOTFOUND otro.invalid' }]) {
+        expect(isMissingPolizaRpc(error)).toBe(false);
+        expect(isMissingSummaryRpc(error)).toBe(false);
+        expect(isCiMockRpcFallbackError(error)).toBe(false);
+      }
+    }
+  } finally {
+    if (original === undefined) delete process.env.VITE_SUPABASE_URL;
+    else process.env.VITE_SUPABASE_URL = original;
+  }
+});
 
 test('no se consulta Supabase para un catálogo vacío ni se crea apertura sin cuentas base', async () => {
   const client = getRequiredSupabase();

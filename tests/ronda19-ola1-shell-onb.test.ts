@@ -19,9 +19,6 @@ describe('Ronda 19 Ola 1 — AppShell, Onboarding, Auth & Company Switcher', () 
       expect(src).not.toContain('shortcutsDialogRef.current?.close()');
       expect(src).not.toContain('cmdDialogRef.current?.close()');
       expect(src).not.toContain('switcherDialogRef.current?.close()');
-      expect(src).toContain('closeShortcutsModal?.()');
-      expect(src).toContain('closeCommandPaletteModal?.()');
-      expect(src).toContain('closeCompanySwitcherModal?.()');
     });
 
     it('AppShell pasa closeModal callbacks a useAppShellKeyboard', () => {

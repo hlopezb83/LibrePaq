@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import type { AdminAuditLogEntry, AdminAuditLogsPageQuery } from '../../shared/admin-types';
-export { getActionBadge, formatMetadataValue, TARGET_TYPE_LABELS, METADATA_KEY_LABELS, formatMetadataSummary } from './formatoAuditoria';
 import { HistorialAdmin } from './HistorialAdmin';
 
 export interface SuperAdminAuditTabProps {
@@ -31,8 +30,14 @@ export function useHistorialAdmin({
     [query, onQueryChange]
   );
 
+  const emptyState = {
+    message: 'No se encontraron eventos de auditoría con estos filtros.',
+    hasActiveFilters: Boolean(query.search || query.targetType),
+    onResetFilters: () => onQueryChange({ ...query, page: 1, search: '', targetType: '' })
+  };
+
   return {
-    logs, total, page, pageSize, totalPages, query, onQueryChange, isLoading, isFetching,
+    emptyState, logs, total, page, pageSize, totalPages, query, onQueryChange, isLoading, isFetching,
     isError, onRetry, expandedId, setExpandedId, copiedTargetId, copyTargetId,
     handleSearchChange
   };

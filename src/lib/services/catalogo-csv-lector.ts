@@ -1,19 +1,9 @@
-import { splitCsvLine } from '../../shared/csv-bank-parser';
+import type { CatalogImportRow } from '../../shared/types/chart.types';
+import { detectCsvDelimiter, splitCsvLine } from '../../shared/csv-bank-parser';
 import type { AccountNature, AccountType } from '../../shared/types';
-import { inferLevelFromCode, inferParentCodeFromSet, isValidMigrationAccountCode, normalizeMigrationAccountCode, type BalanzaValidationSummary, type CatalogoFileFormat } from './catalogo-migration-parsers';
+import { completeCatalogHierarchy, inferLevelFromCode, isValidMigrationAccountCode, normalizeMigrationAccountCode, type BalanzaValidationSummary, type CatalogoFileFormat } from './catalogo-migration-parsers';
 
-export interface ParsedCatalogoCsvRow {
-  code: string;
-  name: string;
-  parentCode?: string | null;
-  satGroupCode?: string;
-  type?: AccountType;
-  nature?: AccountNature;
-  level?: number;
-  isAffectable?: boolean;
-  initialBalance?: number;
-  currency?: 'MXN' | 'USD';
-}
+export type ParsedCatalogoCsvRow = CatalogImportRow;
 
 export interface CatalogoCsvSkippedRow {
   lineNumber: number;
@@ -44,21 +34,6 @@ function parseBoolColumn(raw: string | undefined): boolean | undefined {
   return undefined;
 }
 
-function detectCatalogoCsvDelimiter(sampleLine: string): ',' | ';' {
-  let commas = 0;
-  let semicolons = 0;
-  let inQuotes = false;
-  for (let i = 0; i < sampleLine.length; i += 1) {
-    const ch = sampleLine[i];
-    if (ch === '"') inQuotes = !inQuotes;
-    else if (!inQuotes) {
-      if (ch === ';') semicolons += 1;
-      else if (ch === ',') commas += 1;
-    }
-  }
-  return semicolons > commas ? ';' : ',';
-}
-
 export function parseCatalogoCsvWithReport(text: string): {
   rows: ParsedCatalogoCsvRow[];
   skipped: CatalogoCsvSkippedRow[];
@@ -70,7 +45,7 @@ export function parseCatalogoCsvWithReport(text: string): {
     .filter((entry) => Boolean(entry.text));
   if (indexedLines.length === 0) return { rows: [], skipped: [] };
 
-  const delimiter = detectCatalogoCsvDelimiter(indexedLines[0]!.text);
+  const delimiter = detectCsvDelimiter(indexedLines[0]!.text, 'csv');
   const firstCols = splitCsvLine(indexedLines[0]!.text, delimiter).map((c) => c.trim().toLowerCase());
   const hasHeader =
     firstCols[0]?.includes('código') ||
@@ -174,18 +149,5 @@ export function parseCatalogoCsvWithReport(text: string): {
     });
   }
 
-  const knownCodes = new Set(tempRows.map((r) => r.code));
-  const withParents = tempRows.map((r) => ({
-    ...r,
-    parentCode: r.parentCode !== undefined ? r.parentCode : inferParentCodeFromSet(r.code, knownCodes)
-  }));
-  const parentSet = new Set(withParents.map((r) => r.parentCode).filter((p): p is string => Boolean(p)));
-  const rows = withParents.map((r) => ({
-    ...r,
-    isAffectable:
-      r.isAffectable !== undefined
-        ? r.isAffectable
-        : (r.level ?? 1) >= 3 || ((r.level ?? 1) === 2 && !parentSet.has(r.code))
-  }));
-  return { rows, skipped };
+  return { rows: completeCatalogHierarchy(tempRows), skipped };
 }

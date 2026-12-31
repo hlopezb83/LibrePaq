@@ -1,3 +1,5 @@
+import type { CfdiBase, CfdiTaxBreakdown, ExplicitTaxAccum, RelatedPayment } from '../../../supabase/functions/_shared/cfdi-types';
+
 export type CfdiTipo = 'I' | 'E' | 'P' | 'N' | 'T';
 
 export type CfdiExportacion = '01' | '02' | '03' | '04';
@@ -19,35 +21,12 @@ export interface CfdiCartaPorte {
   isComplete?: boolean;
 }
 
-export interface CfdiTaxBreakdown {
-  base16: number;
-  iva16: number;
-  base8: number;
-  iva8: number;
-  base0: number;
-  baseExento: number;
-  baseNoObjeto?: number;
-  ieps: number;
-  objetoImp?: string;
-  /** REP sin impuestos explícitos: base0 fabricada = monto pagado; la DIOT hereda la tasa del PPD original. */
-  isSyntheticFallback?: boolean;
-}
+export type { CfdiTaxBreakdown };
 
-export interface CfdiRelatedDoc {
-  idDocumento: string;
-  numParcialidad: number;
-  impSaldoAnt: number;
-  impPagado: number;
-  impSaldoInsoluto: number;
+export interface CfdiRelatedDoc extends RelatedPayment {
   fechaPago?: string | null;
-  monedaDr?: string;
-  equivalenciaDr?: number;
-  equivalenciaDrInvalida?: boolean;
-  saldoInsolutoInconsistente?: boolean;
-  pagoMoneda?: string;
-  pagoTipoCambio?: number;
   /** Impuestos de un nodo Pago, en moneda del encabezado. Solo en su primer DR. */
-  impuestosPago?: import('../cfdi-xml-pago-helpers').ExplicitTaxAccum;
+  impuestosPago?: ExplicitTaxAccum;
 }
 
 export interface CfdiRelatedDocMeta {
@@ -66,36 +45,19 @@ export interface CfdiRelatedDocMeta {
   deductiblePct?: number;
 }
 
-export interface CfdiDocument {
+export interface CfdiHeader extends CfdiBase {
+  tipoComprobante: CfdiTipo;
+  metodoPago: 'PUE' | 'PPD';
+}
+
+export interface CfdiDocument extends CfdiHeader {
   /** Exclusivo del respaldo. El motor sigue consultando taxBreakdown. */
   fiscalColumns?: Record<string, unknown>;
   id: string;
   companyId: string;
-  uuid: string;
-  fecha: string;
   fechaPago?: string | null;
-  tipoComprobante: CfdiTipo;
   direction: 'EMITIDO' | 'RECIBIDO';
-  serie: string;
-  folio: string;
-  emisorRfc: string;
-  emisorNombre: string;
-  receptorRfc: string;
-  receptorNombre: string;
-  conceptoPrincipal: string;
-  claveProdServ: string;
-  moneda: string;
-  tipoCambio: number;
   tipoCambioInvalido?: boolean;
-  subtotal: number;
-  descuento: number;
-  ivaTrasladado: number;
-  isrRetenido: number;
-  ivaRetenido: number;
-  total: number;
-  metodoPago: 'PUE' | 'PPD';
-  formaPago: string;
-  usoCfdi: string;
   uuidRelacionado?: string | null;
   statusSat: 'VIGENTE' | 'CANCELADO';
   sinEstadoSat?: boolean;

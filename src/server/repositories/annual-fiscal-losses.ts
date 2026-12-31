@@ -1,3 +1,4 @@
+import { mapAnnualFiscalLossRow } from '../../shared/accounting-rows';
 import { db } from '../connection';
 import { ensureDatabaseSchemaOnce, type SqliteDdlTarget } from '../db-ddl';
 import { assertAccountingInvariant, fromCents, toCents } from '../../shared/engine/invariants-and-math';
@@ -16,18 +17,7 @@ export function listFiscalLossesRepo(companyId: string, userId?: string | null):
   const rows = db
     .query<Record<string, unknown>, [string]>('SELECT * FROM fiscal_loss_carryforwards WHERE company_id = ? ORDER BY loss_year ASC')
     .all(companyId);
-  return rows.map((r) => ({
-    id: String(r.id),
-    companyId: String(r.company_id),
-    lossYear: Number(r.loss_year),
-    originalAmount: Number(r.original_amount ?? 0),
-    appliedAmount: Number(r.applied_amount ?? 0),
-    remainingAmount: Number(r.remaining_amount ?? 0),
-    inpcFirstUpdateMonth: r.inpc_first_update_month !== null && r.inpc_first_update_month !== undefined ? Number(r.inpc_first_update_month) : null,
-    inpcLastApplied: r.inpc_last_applied !== null && r.inpc_last_applied !== undefined ? Number(r.inpc_last_applied) : null,
-    notes: String(r.notes ?? ''),
-    updatedAt: r.updated_at ? String(r.updated_at) : undefined
-  }));
+  return rows.map(mapAnnualFiscalLossRow);
 }
 
 export function upsertFiscalLossRepo(

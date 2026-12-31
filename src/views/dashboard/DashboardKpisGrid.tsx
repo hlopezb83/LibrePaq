@@ -2,40 +2,28 @@ import { Link } from '@tanstack/react-router';
 import { AlertTriangle, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { SectionCard, StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
-import type { DashboardSummary } from '../../shared/types';
-import { IndicadoresOperativos } from './IndicadoresOperativos';
-import { c0, c219, c54, c74 } from '../../components/ui/cls';
+import { IndicadoresFinancieros, IvaDelMes, type ResumenFinanciero } from './IndicadoresFinancieros';
+import { c219, c54, c74 } from '../../components/ui/cls';
 
-export interface DashboardKpisGridProps {
-  kpis: DashboardSummary['kpis'];
-  mesActualNombre: string;
+export interface DashboardKpisGridProps extends ResumenFinanciero {
   activeCompanyId: string;
-  proporcionGastoIngreso: string;
-  margenOperativo: string;
-  razonCoberturaBancos: string;
   onOpenLedger: (id: string) => void;
 }
 
-export function DashboardKpisGrid({
-  kpis,
-  mesActualNombre,
-  activeCompanyId,
-  proporcionGastoIngreso,
-  margenOperativo,
-  razonCoberturaBancos,
-  onOpenLedger
-}: DashboardKpisGridProps) {
+export function DashboardKpisGrid(props: DashboardKpisGridProps) {
+  const { kpis, activeCompanyId, onOpenLedger } = props;
+  const abrirAuxiliar = (codigo: string) => onOpenLedger(`${activeCompanyId}_${codigo}`);
   return (
     <>
       {/* Tarjetas de KPIs Principales con Razones Financieras e Hipervínculo a Libro Mayor */}
-      <IndicadoresOperativos kpis={kpis} mesActualNombre={mesActualNombre} activeCompanyId={activeCompanyId} onOpenLedger={onOpenLedger} proporcionGastoIngreso={proporcionGastoIngreso} margenOperativo={margenOperativo} razonCoberturaBancos={razonCoberturaBancos} />
+      <IndicadoresFinancieros datos={props} abrirAuxiliar={abrirAuxiliar} />
 
       {/* Cédula Rápida de Posición Financiera y Estatus Fiscal SAT */}
       <SectionCard bodyClassName="mt-0!" className="text-xs">
         <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-0 sm:divide-x divide-slate-200">
           <button
             type="button"
-            onClick={() => onOpenLedger(`${activeCompanyId}_105-00-000`)}
+            onClick={() => abrirAuxiliar('105-00-000')}
             title="Consultar auxiliar de Clientes en Libro Mayor"
             className="min-w-0 text-left space-y-1 hover:bg-slate-50 rounded-lg p-1.5 sm:pr-3 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >
@@ -53,7 +41,7 @@ export function DashboardKpisGrid({
 
           <button
             type="button"
-            onClick={() => onOpenLedger(`${activeCompanyId}_201-00-000`)}
+            onClick={() => abrirAuxiliar('201-00-000')}
             title="Consultar auxiliar de Proveedores en Libro Mayor"
             className="min-w-0 text-left space-y-1 border-t border-slate-100 pt-2 min-[420px]:border-t-0 min-[420px]:pt-0 p-1.5 sm:px-3 hover:bg-slate-50 rounded-lg transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >
@@ -78,26 +66,7 @@ export function DashboardKpisGrid({
             <span className={c74}>
               IVA Neto del Mes (SAT)
             </span>
-            <div
-              className={`flex flex-wrap items-baseline gap-1 font-bold text-sm break-words ${
-                kpis.ivaPorPagarNeto > 0
-                  ? 'text-amber-800'
-                  : kpis.ivaPorPagarNeto < 0
-                  ? 'text-emerald-800'
-                  : 'text-slate-700'
-              }`}
-            >
-              <span className={c0}>
-                {formatCurrency(Math.abs(kpis.ivaPorPagarNeto))}
-              </span>
-              <span className="text-xs font-semibold">
-                {kpis.ivaPorPagarNeto > 0
-                  ? '(A Cargo)'
-                  : kpis.ivaPorPagarNeto < 0
-                  ? '(A Favor)'
-                  : '(En ceros)'}
-              </span>
-            </div>
+            <IvaDelMes importe={kpis.ivaPorPagarNeto} wrap />
             <span className={c54}>
               <span>Ver Cédula Día 17</span>
               <ArrowRight className="w-2.5 h-2.5" aria-hidden="true" />

@@ -8,6 +8,7 @@ import {
 
 export {
   isConclusive69B,
+  normalizeValidacionEfos,
   normalizeSat69BSituacion,
   parse69BDateMs,
   pickMostConclusive69B,
@@ -145,23 +146,6 @@ export function parseSatStatusSoapResponse(xml: string): ParsedSatStatusSoap {
     esCancelable: extractSoapTagText(doc, 'EsCancelable'),
     validacionEfosRaw: extractSoapTagText(doc, 'ValidacionEFOS')
   };
-}
-
-/** Normaliza ValidacionEFOS del SAT al código canónico compartido con el cliente. */
-export function normalizeValidacionEfos(
-  raw: string | null | undefined
-): '100_PRESUNTO_O_DEFINITIVO_69B' | '200_LIMPIO' {
-  const upper = String(raw ?? '').trim().toUpperCase();
-  if (
-    upper === '100' ||
-    upper.startsWith('100_') ||
-    upper.startsWith('100 -') ||
-    upper.includes('PRESUNTO') ||
-    upper.includes('DEFINITIV')
-  ) {
-    return '100_PRESUNTO_O_DEFINITIVO_69B';
-  }
-  return '200_LIMPIO';
 }
 
 export interface VerifyBatchItemInput {

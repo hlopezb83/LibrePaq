@@ -1,3 +1,4 @@
+import { emptyFielStatus } from '../../shared/fiel-status';
 import crypto from 'node:crypto';
 import { db, mapCompanyRow, type CompanyDbRow } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
@@ -58,7 +59,7 @@ export function decryptFielPrivateKeyPem(stored: string): string {
   return Buffer.concat([decipher.update(encBuf), decipher.final()]).toString('utf8');
 }
 
-function findCompany(companyId: string): Company | null {
+export function findFielCompany(companyId: string): Company | null {
   const row = db.query('SELECT * FROM companies WHERE id = ?').get(companyId) as CompanyDbRow | null;
   return row ? mapCompanyRow(row) : null;
 }
@@ -82,21 +83,7 @@ export function getFielCredentialStatus(companyId: string): FielCredentialStatus
     .query('SELECT * FROM fiel_credentials WHERE company_id = ?')
     .get(companyId) as FielDbRow | null;
 
-  if (!row) {
-    return {
-      companyId,
-      hasCredentials: false,
-      rfcTitular: null,
-      nombreTitular: null,
-      numeroSerieCertificado: null,
-      validFrom: null,
-      validTo: null,
-      isExpired: false,
-      sha1Fingerprint: null,
-      certificateBase64: null,
-      updatedAt: null
-    };
-  }
+  if (!row) return emptyFielStatus(companyId);
 
   return {
     companyId,
@@ -117,7 +104,7 @@ export function saveFielCredentialsForCompany(
   companyId: string,
   input: { cerBase64: string; keyBase64: string; passphrase: string }
 ): FielCredentialStatus {
-  const company = findCompany(companyId);
+  const company = findFielCompany(companyId);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
 
   const parsed = parseAndValidateFielCredentials({
@@ -176,7 +163,7 @@ export function generateAndInstallTestFielForCompany(
   status: FielCredentialStatus;
   generatedFiles: { cerBase64: string; keyBase64: string; passphrase: string };
 } {
-  const company = findCompany(companyId);
+  const company = findFielCompany(companyId);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
 
   const generated = generateTestFielCredentials(company.rfc, company.name, passphrase);

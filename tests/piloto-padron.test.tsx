@@ -3,6 +3,9 @@ import * as session from '../src/context/CompanyContext';
 import * as access from '../src/lib/bank-review';
 import * as cloud from '../src/lib/cloud-session';
 import { PadronBancario } from '../src/views/catalogo/PadronBancario';
+import { supabaseCompaniesAndAccounts } from '../src/lib/supabase/supabase-companies-accounts';
+import { resolveAccountsMap } from '../src/lib/supabase/supabase-polizas-locks';
+import { supabaseReportsAndDashboard } from '../src/lib/supabase/supabase-reports-dashboard';
 import { fetchCompanyAccountsFromDb } from '../src/lib/supabase/supabase-mappers';
 import { withLocalQueries } from './supabase-lecturas-locales';
 import { conPantalla } from './piloto-dom';
@@ -15,6 +18,48 @@ const verified={...pending,...source,validFrom:'2026-01-01',status:'accredited'}
 const registry={...inactiveRegistry,version:1,canManage:true,accounts:[pending,
   {...pending,accountId:'legacy',code:'102-01-001',generic:true}],sources:[source]};
 const company='lab';
+
+test('El catálogo pagina por código e ID y solo pide el padrón para la vista con elegibilidad', async () => {
+  const filas = Array.from({ length: 1001 }, (_, i) => ({
+    id: String(i), company_id: company, code: '105-' + i, name: 'Cuenta ' + i, initial_balance: '7.05'
+  }));
+  const consultas: string[] = [];
+  await withLocalQueries(({ pathname, searchParams: q }) => {
+    if (pathname.endsWith('/bank_registry')) {
+      consultas.push('padrón');
+      return Response.json(inactiveRegistry);
+    }
+    const inicio = Number(q.get('offset'));
+    consultas.push([q.get('company_id'), q.get('order'), inicio, q.get('limit')].join('/'));
+    return Response.json(filas.slice(inicio, inicio + 1000));
+  }, async () => {
+    const vista = await supabaseCompaniesAndAccounts.getAccounts(company);
+    const mapa = await resolveAccountsMap(company);
+    const paginas = ['eq.lab/code.asc,id.asc/0/1000', 'eq.lab/code.asc,id.asc/1000/1000'];
+    expect(consultas).toEqual([...paginas, 'padrón', ...paginas]);
+    expect(vista).toHaveLength(1001);
+    expect(vista[1000]).toMatchObject({ id: '1000', finalBalance: 7.05 });
+    expect([...mapa.values()]).toEqual(vista);
+  });
+});
+
+test('El reporte mantiene el orden por código y descarta páginas incompletas sin pedir el padrón', async () => {
+  const paginas: string[] = [];
+  let padrones = 0;
+  await withLocalQueries(({ pathname, searchParams: q }) => {
+    if (pathname.endsWith('/bank_registry')) padrones++;
+    if (!pathname.endsWith('/accounts')) return Response.json([]);
+    paginas.push(q.get('order') + '/' + q.get('offset'));
+    return paginas.length === 1 ? Response.json(Array(1000).fill({ company_id: company }))
+      : Response.json({ message: 'segunda página fallida' }, { status: 400 });
+  }, async () => {
+    await expect(supabaseReportsAndDashboard.getReports(company, 2026, 4)).rejects.toThrow(
+      'Error en consulta paginada PostgREST: segunda página fallida');
+    expect(paginas).toEqual(['code.asc/0', 'code.asc/1000']);
+    expect(padrones).toBe(0);
+  });
+});
+
 function context(activeCompanyId=company) {
   return {activeCompanyId,actorId:'aux',effectiveCompanyRole:'OWNER',isRoleResolving:false,
     isReadOnlySupportMode:false,companies:[],activeCompany:null,workspace:null,isReadOnlyClient:false,

@@ -1,6 +1,6 @@
 import type { AccountWithBalance, CfdiDocument, Poliza, RetencionDesgloseItem, ThirdPartyRecord } from '../types';
 import { extractNominaTipoRegimen } from '../cfdi-xml-complements';
-import { parseCalendarDate } from '../date-utils';
+import { getCfdiAccountingDate, parseCalendarDate } from '../date-utils';
 import { getCfdiExchangeRate } from './cash-basis-fiscal.helper';
 import { fromCents, toCents } from './invariants-and-math';
 export { type Isr113MovementLike, isContaminated113Concept, isProvisionOrAcred113Abono, computeNet113RetainedIsrCents, extractIvaFavorPeriodDeductionsCents, extract113PeriodDeductionsCents } from './fiscal-isr-retentions';
@@ -85,8 +85,7 @@ export function appendCfdiRetencionesDesgloseFallback(params: {
   for (const d of cfdis) {
     if (d.statusSat === 'CANCELADO' || d.tipoComprobante === 'T') continue;
     if (d.tipoComprobante !== 'N' && d.tipoComprobante !== 'P' && d.metodoPago === 'PPD') continue;
-    const eff = d.tipoComprobante === 'P' || d.tipoComprobante === 'N' ? (d.fechaPago || d.fecha) : d.fecha;
-    const cal = parseCalendarDate(eff, ejercicio, targetPer);
+    const cal = parseCalendarDate(getCfdiAccountingDate(d), ejercicio, targetPer);
     const inP = polizaIdsInPeriod && d.polizaId
       ? polizaIdsInPeriod.has(d.polizaId)
       : cal.year === ejercicio && cal.month === targetPer;

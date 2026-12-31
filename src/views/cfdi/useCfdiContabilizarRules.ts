@@ -6,8 +6,8 @@ import { ambiguousBank, buildAddPosting, isBankCode } from '../../shared/engine/
 import { isCashOrBankAccountCode } from './cfdiContabilizarOptions';
 import { useCfdiEfosState } from './useCfdiEfosState';
 import { useReglasDelDocumento } from './useReglasDelDocumento';
-import type { PreviewMovementRow } from './useReglasDelDocumento';
-export type { PreviewMovementRow } from './useReglasDelDocumento';
+import { previewMovement, type PreviewMovementRow } from './cfdiCuentasSugeridas';
+
 export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelDocumento>[0] & { pilot?: boolean }) {
   const pilot = params.pilot !== false;
   const datos = useReglasDelDocumento(params);
@@ -104,13 +104,7 @@ export function useCfdiContabilizarRules(params: Parameters<typeof useReglasDelD
         thirdParty: matchedThirdParty,
         ...(isRep && !hasExplicitDeductibleEdit ? {} : { deductiblePct })
       }, pilot);
-      return { effectivePreviewMovements: plan.movements.map((m) => ({
-        code: m.accountCode,
-        name: m.accountName,
-        concepto: m.concepto,
-        cargo: m.cargo,
-        abono: m.abono
-      })) };
+      return { effectivePreviewMovements: plan.movements.map(previewMovement) };
     } catch (error) {
       return { effectivePreviewMovements: [], previewError: error instanceof Error ? error.message : 'Revisa los datos del comprobante.' };
     }

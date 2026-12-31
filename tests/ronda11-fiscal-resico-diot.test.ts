@@ -1,6 +1,7 @@
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
+import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
-import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
 import { computeCashBasisFiscalSummary } from '../src/shared/engine/cash-basis-fiscal.engine';
 import { buildDiot54BatchLine, computeDiotReportData, validateDiotBatchLines } from '../src/shared/engine/diot.engine';
 import { normalizeDiotTipoOperacion, resolveDiotDocAmounts } from '../src/shared/engine/diot-txt';
@@ -8,7 +9,6 @@ import { computeFiscalWorkpaperFromTrialBalance } from '../src/shared/engine/fis
 import { computeFiscalWorkpaper } from '../src/shared/engine/fiscal.engine';
 import { buildTaxProvisionMovements } from '../src/shared/engine/tax-provision.engine';
 import type {
-  AccountWithBalance,
   CfdiDocument,
   Company,
   FixedAssetRecord,
@@ -19,29 +19,11 @@ import type {
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r11_s1',
-    rfc: 'R11260101AA1',
-    name: 'Empresa Ronda 11 Fiscal S.A. de C.V.',
-    regimenFiscal: '626',
-    codigoPostal: '06700',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 6,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r11_s1', rfc: 'R11260101AA1', name: 'Empresa Ronda 11 Fiscal S.A. de C.V.',
+    ...empresaDePrueba,
+    regimenFiscal: '626', codigoPostal: '06700', currentPeriod: 6,
     ...overrides
   };
-}
-
-function makeSeedTrialBalance(companyId = 'comp_r11_s1'): AccountWithBalance[] {
-  return BASE_COMPANY_ACCOUNTS.map((a) => ({
-    ...a,
-    id: `acc_${a.code}`,
-    companyId,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
-  }));
 }
 
 function makeParams(companyId: string, overrides: Partial<TaxParametersRecord> = {}): TaxParametersRecord {
@@ -60,35 +42,15 @@ function makeParams(companyId: string, overrides: Partial<TaxParametersRecord> =
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_r11_1',
-    companyId: 'comp_r11_s1',
-    uuid: '11111111-1111-4111-8111-111111111111',
-    fecha: '2026-06-15',
-    tipoComprobante: 'I',
+    id: 'cfdi_r11_1', companyId: 'comp_r11_s1',
+    uuid: '11111111-1111-4111-8111-111111111111', fecha: '2026-06-15',
+    ...facturaDeServicios,
     direction: 'EMITIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'R11260101AA1',
-    emisorNombre: 'Empresa Ronda 11',
-    receptorRfc: 'CLI010101AA1',
-    receptorNombre: 'Cliente Nacional S.A.',
+    emisorRfc: 'R11260101AA1', emisorNombre: 'Empresa Ronda 11',
+    receptorRfc: 'CLI010101AA1', receptorNombre: 'Cliente Nacional S.A.',
     conceptoPrincipal: 'Servicios generales',
-    claveProdServ: '81112100',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: 'pol_1',
-    xmlRaw: '<cfdi:Comprobante/>',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: 'pol_1', xmlRaw: '<cfdi:Comprobante/>',
     ...overrides
   };
 }

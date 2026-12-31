@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { getMomVarianceColorClass } from '../src/views/reportes/deliverables/DeliverableResultadosDoc';
 import { buildPreLockChecklistWarnings } from '../src/components/shell/PeriodLockConfirmDialog';
@@ -18,15 +19,9 @@ function makeSeedAccounts(): Account[] {
 function makeWorkpaper(saldoUsd: number, diffMxn: number): FiscalWorkpaperResponse {
   return {
     company: {
-      id: 'comp-ola4',
-      name: 'Empresa Ola 4 SA de CV',
-      rfc: 'EO4260101AA1',
-      regimenFiscal: '601',
-      codigoPostal: '06600',
-      maskFormat: 'XXX-XX-XXX',
-      currentYear: 2026,
-      currentPeriod: 6,
-      createdAt: '2026-01-01T00:00:00Z'
+      id: 'comp-ola4', name: 'Empresa Ola 4 SA de CV', rfc: 'EO4260101AA1',
+      ...empresaDePrueba,
+      currentPeriod: 6
     },
     ejercicio: 2026,
     periodo: 6,

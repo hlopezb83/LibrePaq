@@ -1,20 +1,21 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import './setup-test-db';
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readText } from './codigo-proyecto';
 import { Hono } from 'hono';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   createCompanyRecord,
-  deleteCompanyRecord,
   getCfdiById,
   getTaxParameters,
   initDatabase,
   insertParsedCfdiRecord,
   setPeriodLock
 } from '../src/server/db';
+import { db } from '../src/server/connection';
 import { verifyCfdisSatBatchRepo } from '../src/server/repositories/fiscal.repo';
 import { getThirdPartiesByCompany } from '../src/server/repositories/third-parties.repo';
 import { fiscalRoutes } from '../src/server/routes/fiscal.routes';
@@ -50,20 +51,11 @@ import { PapelDia17ParamsForm } from '../src/views/fiscal-bancos/PapelDia17Param
 import { PapelDia17SummaryBar } from '../src/views/fiscal-bancos/PapelDia17SummaryBar';
 import { PadronFiscalFieldsRow } from '../src/views/fiscal-bancos/PadronFiscalFieldsRow';
 
-const ROOT = join(import.meta.dir, '..');
-const readText = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
-
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r28_o1',
-    name: 'R28 Ola 1 Fiscal SA',
-    rfc: 'ROF260101AA1',
-    regimenFiscal: '601 - General de Ley Personas Morales',
-    codigoPostal: '06600',
-    maskFormat: '###-##-###',
-    currentYear: 2026,
-    currentPeriod: 4,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r28_o1', name: 'R28 Ola 1 Fiscal SA', rfc: 'ROF260101AA1',
+    ...empresaDePrueba,
+    regimenFiscal: '601 - General de Ley Personas Morales', maskFormat: '###-##-###', currentPeriod: 4,
     ...overrides
   };
 }
@@ -108,35 +100,14 @@ function makeAccounts(
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: `cfdi_${Math.random().toString(36).slice(2, 8)}`,
-    companyId: 'comp_r28_o1',
-    uuid: '11111111-1111-4111-8111-111111111111',
-    fecha: '2026-04-10',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'PROV010101AA1',
+    id: `cfdi_${Math.random().toString(36).slice(2, 8)}`, companyId: 'comp_r28_o1',
+    uuid: '11111111-1111-4111-8111-111111111111', fecha: '2026-04-10',
+    ...facturaDeServicios,
     emisorNombre: 'Proveedor Test SA',
-    receptorRfc: 'ROF260101AA1',
-    receptorNombre: 'R28 Ola 1 Fiscal SA',
-    conceptoPrincipal: 'Servicios profesionales',
-    claveProdServ: '80101500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10000,
-    descuento: 0,
-    ivaTrasladado: 1600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: 'pol_1',
-    xmlRaw: '',
+    receptorRfc: 'ROF260101AA1', receptorNombre: 'R28 Ola 1 Fiscal SA',
+    conceptoPrincipal: 'Servicios profesionales', claveProdServ: '80101500',
+    subtotal: 10000, ivaTrasladado: 1600, total: 11600,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: 'pol_1', xmlRaw: '',
     ...overrides
   };
 }
@@ -157,15 +128,7 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
     fromSpy = null;
   });
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      try {
-        deleteCompanyRecord(id);
-      } catch {
-        // ignore cleanup error
-      }
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds, { ignorarErrores: true }));
 
   test('CR-01: tax-provision separa 118 y 119-01-002 (cargo y saldo a favor) con tope contable vía creditIva119RetenidoAccount', () => {
     const baseWp = computeFiscalWorkpaper({
@@ -425,6 +388,19 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
     // Supabase fallback graceful cuando override_perdidas_fiscales aún no existe en BD
     const legacyRow = mapSupabaseTaxParamRow('comp_r28_o1', 2026, 7, { coeficiente_utilidad: 0.2 });
     expect(legacyRow.overridePerdidasFiscales).toBe(false);
+    expect(mapSupabaseTaxParamRow('legacy', 2026, 1, { perdidas_fiscales_pendientes: 50 })
+      .overridePerdidasFiscales).toBe(false);
+
+    // En bases SQLite sin la columna, un saldo positivo al centavo sí indica captura manual.
+    db.exec(`CREATE TEMP VIEW tax_parameters AS
+      SELECT 'legacy' company_id, 2026 ejercicio, 1 periodo, 50 perdidas_fiscales_pendientes
+      UNION ALL SELECT 'fraction', 2026, 1, 0.004`);
+    try {
+      expect(getTaxParameters('legacy', 2026, 1).overridePerdidasFiscales).toBe(true);
+      expect(getTaxParameters('fraction', 2026, 1).overridePerdidasFiscales).toBe(false);
+    } finally {
+      db.exec('DROP VIEW temp.tax_parameters');
+    }
 
     if (supabase) {
       const upsertPayloads: Array<Record<string, unknown>> = [];

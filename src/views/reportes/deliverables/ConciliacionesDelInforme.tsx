@@ -1,21 +1,12 @@
 import { formatCurrency } from '../../../lib/formatters';
 import { computeDossierBankReconSummary } from '../../../lib/excel-bancarios-cxc-sheets';
 import { TableShell } from '../../../components/ui';
-import type { prepararBancosCartera } from './DeliverableBancosCxcDoc';
+import type { BankReconciliationResponse } from '../../../shared/types';
 import { c12, c16, c205, c27, c92 } from '../../../components/ui/cls';
 
-type Estado = NonNullable<ReturnType<typeof prepararBancosCartera>>;
+const MAX_PENDING_PDF_ROWS = 12;
 
-type Props = {
-  estado: Estado;
-};
-
-export function ConciliacionesDelInforme({
-  estado
-}: Props) {
-  const {
-    bankReconciliations, MAX_PENDING_PDF_ROWS
-  } = estado;
+export function ConciliacionesDelInforme({ bankReconciliations }: { bankReconciliations: BankReconciliationResponse[] }) {
   return (
     <>
       {bankReconciliations.map((recon) => {

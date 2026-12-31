@@ -9,37 +9,15 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import {
   authenticateActiveUser,
   authorizeCompanyRole,
-  corsHeaders,
   jsonResponse
 } from '../_shared/admin-edge-auth.ts';
+import { documentReplies } from '../_shared/document-replies.ts';
 import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
-import {
-  extractBankStatementMovements,
-  validateBankPdfRequest,
-  type BankPdfFailureCode
-} from './handler.ts';
-
-const STATUS_BY_CODE: Record<BankPdfFailureCode | 'UNAUTHORIZED' | 'FORBIDDEN', number> = {
-  UNAUTHORIZED: 401,
-  FORBIDDEN: 403,
-  INVALID_INPUT: 400,
-  FILE_TOO_LARGE: 413,
-  INVALID_DOCUMENT: 422,
-  AI_UNAVAILABLE: 503,
-  AI_NOT_CONFIGURED: 500
-};
+import { extractBankStatementMovements, validateBankPdfRequest } from './handler.ts';
 
 Deno.serve(async (req: Request) => {
   const telemetry = createEdgeTelemetry('extract-bank-statement', req);
-  const headers = {
-    ...corsHeaders(req.headers.get('Origin')),
-    'Content-Type': 'application/json'
-  };
-  const fail = (code: BankPdfFailureCode | 'UNAUTHORIZED' | 'FORBIDDEN', error?: string) => {
-    const status = STATUS_BY_CODE[code];
-    telemetry.logComplete(status, { code });
-    return jsonResponse({ ok: false, code, ...(error ? { error } : {}) }, status, headers);
-  };
+  const { headers, fail, complete } = documentReplies(req, telemetry, 'Bank PDF');
 
   if (req.method === 'OPTIONS') return new Response('ok', { headers });
   if (req.method !== 'POST') return fail('INVALID_INPUT');
@@ -79,18 +57,7 @@ Deno.serve(async (req: Request) => {
       body.mimeType as string,
       Deno.env.get('GEMINI_API_KEY')
     );
-    if (!result.ok) {
-      if (result.code === 'AI_UNAVAILABLE' || result.code === 'AI_NOT_CONFIGURED') {
-        await telemetry.captureException(new Error(`Bank PDF extraction failed: ${result.code}`), {
-          status: STATUS_BY_CODE[result.code],
-          code: result.code
-        });
-      }
-      return fail(result.code);
-    }
-
-    telemetry.logComplete(200);
-    return jsonResponse(result, 200, headers);
+    return await complete(result);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error interno en extract-bank-statement';
     await telemetry.captureException(err, { status: 500 });

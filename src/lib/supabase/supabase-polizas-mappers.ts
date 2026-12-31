@@ -1,3 +1,4 @@
+import { optFxAmount, optFxRate, type PolizaMovementWriteInput } from '../../shared/poliza-movements';
 import { polizaLinks } from './query-contracts';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import { getRequiredSupabase, supabase } from '../supabase';
@@ -9,27 +10,9 @@ export { clearSupabaseBankMatchesForPoliza } from './supabase-polizas-bank-clean
 
 export { assertSupabasePeriodOpen, resolveAccountsMap, resolveNextSupabasePolizaFolio };
 
-export interface PolizaMovementInput {
-  accountId: string;
+export interface PolizaMovementInput extends PolizaMovementWriteInput {
   accountCode?: string;
   accountName?: string;
-  referencia?: string;
-  concepto?: string;
-  cargo: number;
-  abono: number;
-  cargoMe?: number | null;
-  abonoMe?: number | null;
-  tipoCambio?: number | null;
-  cfdiUuid?: string | null;
-  paymentMethodSat?: string | null;
-  bankCodeOri?: string | null;
-  accountOri?: string | null;
-  bankCodeDest?: string | null;
-  accountDest?: string | null;
-  beneficiaryName?: string | null;
-  beneficiaryRfc?: string | null;
-  chequeNum?: string | null;
-  businessSegmentId?: string | null;
 }
 
 export async function syncUpdatedPolizaCfdiLink(
@@ -88,16 +71,6 @@ export function buildPolizaMovementInsertRows(
   preserveUnlinkedCfdi = false
 ) {
   const headerUuid = cfdiUuid?.trim().toUpperCase() || null;
-  const optAmt = (v: unknown): number | null => {
-    if (v === null || v === undefined || v === '') return null;
-    const n = Number(v);
-    return Number.isFinite(n) ? fromCents(toCents(n)) : null;
-  };
-  const optTc = (v: unknown): number | null => {
-    if (v === null || v === undefined || v === '') return null;
-    const n = Number(v);
-    return Number.isFinite(n) && n > 0 ? Number(n.toFixed(6)) : null;
-  };
   return movements.map((m, idx) => {
     const cached = accMap.get(m.accountId);
     const explicitMovUuid = m.cfdiUuid?.trim().toUpperCase() || null;
@@ -114,9 +87,9 @@ export function buildPolizaMovementInsertRows(
       // Ronda 16 (P2-09): persistir exactamente lo validado en centavos (paridad SQLite).
       cargo: fromCents(toCents(Number(m.cargo || 0))),
       abono: fromCents(toCents(Number(m.abono || 0))),
-      cargo_me: optAmt(m.cargoMe),
-      abono_me: optAmt(m.abonoMe),
-      tipo_cambio: optTc(m.tipoCambio),
+      cargo_me: optFxAmount(m.cargoMe),
+      abono_me: optFxAmount(m.abonoMe),
+      tipo_cambio: optFxRate(m.tipoCambio),
       cfdi_uuid: movUuid,
       payment_method_sat: m.paymentMethodSat || null,
       bank_code_ori: m.bankCodeOri || null,

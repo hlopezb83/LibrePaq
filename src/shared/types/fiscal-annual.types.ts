@@ -23,3 +23,5 @@ export interface FiscalLossCarryforward {
   notes?: string;
   updatedAt?: string;
 }
+
+export type CustomInpcInput = Omit<CustomInpcEntry, 'updatedAt'>;

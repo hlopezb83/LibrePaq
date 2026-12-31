@@ -1,3 +1,4 @@
+import type { UpdateUserProfileWorkspacePayload } from '../data-client-payloads.types';
 import { supabase } from '../supabase';
 import type { AdminPlatformMetrics, AdminCompanySummary } from '../../shared/admin-types';
 import { isDemoCompanyRecord, isSatErrorCode } from '../../shared/admin-constants';
@@ -158,10 +159,7 @@ export const supabaseAdminApi = {
   getBroadcastMessage: adminApi.getBroadcastMessage,
   setBroadcastMessage: adminApi.setBroadcastMessage,
 
-  async updateUserProfileWorkspace(payload: {
-    userId: string; workspaceId: string; workspaceName: string; acquisitionSource?: string;
-    gclid?: string | null; utmCampaign?: string | null; utmTerm?: string | null;
-  }): Promise<void> {
+  async updateUserProfileWorkspace(payload: UpdateUserProfileWorkspacePayload): Promise<void> {
     if (!supabase) return;
     try {
       const attrs = {

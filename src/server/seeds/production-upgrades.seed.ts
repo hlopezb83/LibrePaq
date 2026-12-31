@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { buildCfdi40Xml } from '../../shared/cfdi-xml';
+import { seedCfdisOnDb } from './initial-cfdis.seed';
 import { seedAccountsForCompanyOnDb } from './accounts-seeder';
 
 export function ensureProductionUpgradesOnDb(db: Database, companyIds: readonly string[]): void {
@@ -72,49 +72,7 @@ export function ensureProductionUpgradesOnDb(db: Database, companyIds: readonly 
     }
   ];
 
-  const insertCfdi = db.prepare(`
-    INSERT OR IGNORE INTO cfdi_documents (
-      id, company_id, uuid, fecha, tipo_comprobante, direction, serie, folio,
-      emisor_rfc, emisor_nombre, receptor_rfc, receptor_nombre,
-      concepto_principal, clave_prod_serv, moneda, tipo_cambio,
-      subtotal, descuento, iva_trasladado, isr_retenido, iva_retenido, total,
-      metodo_pago, forma_pago, uso_cfdi, uuid_relacionado, status_sat, poliza_id, xml_raw
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'VIGENTE', ?, ?)
-  `);
-
-  for (const c of extraCfdis) {
-    const xmlRaw = buildCfdi40Xml(c);
-    insertCfdi.run(
-      c.id,
-      c1Id,
-      c.uuid,
-      c.fecha,
-      c.tipoComprobante,
-      c.direction,
-      c.serie,
-      c.folio,
-      c.emisorRfc,
-      c.emisorNombre,
-      c.receptorRfc,
-      c.receptorNombre,
-      c.conceptoPrincipal,
-      c.claveProdServ,
-      c.moneda,
-      c.tipoCambio,
-      c.subtotal,
-      c.descuento,
-      c.ivaTrasladado,
-      c.isrRetenido,
-      c.ivaRetenido,
-      c.total,
-      c.metodoPago,
-      c.formaPago,
-      c.usoCfdi,
-      c.uuidRelacionado,
-      c.polizaId,
-      xmlRaw
-    );
-  }
+  seedCfdisOnDb(db, c1Id, extraCfdis, 'upgrade');
 
   const countBank = db
     .query('SELECT COUNT(*) as c FROM bank_statement_lines WHERE company_id = ?')

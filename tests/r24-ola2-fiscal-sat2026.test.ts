@@ -1,3 +1,5 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
+import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import './setup-test-db';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -6,7 +8,6 @@ import {
   createAccountRecord,
   createCompanyRecord,
   createPolizaTransaction,
-  deleteCompanyRecord,
   getAccounts,
   getFiscalWorkpaperReport,
   getTaxParameters,
@@ -37,15 +38,9 @@ const ROOT = join(import.meta.dir, '..');
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r24_o2',
-    name: 'Fiscal R24 SA de CV',
-    rfc: 'FR2260101AA1',
-    regimenFiscal: '601',
-    codigoPostal: '06700',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 3,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r24_o2', name: 'Fiscal R24 SA de CV', rfc: 'FR2260101AA1',
+    ...empresaDePrueba,
+    codigoPostal: '06700', currentPeriod: 3,
     ...overrides
   };
 }
@@ -74,56 +69,23 @@ function makeAcc(
   periodCredits = 0
 ): AccountWithBalance {
   return {
-    id: `acc_${code}`,
-    companyId: 'comp_r24_o2',
-    code,
-    name,
-    parentCode: null,
-    type,
+    id: `acc_${code}`, companyId: 'comp_r24_o2', code, name,
+    parentCode: null, type,
     nature: type === 'ACTIVO' || type === 'COSTOS' || type === 'GASTOS' ? 'DEUDORA' : 'ACREEDORA',
-    level: 3,
-    isAffectable: true,
-    satGroupCode: satGroupCode ?? code.slice(0, 3),
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges,
-    periodCredits,
-    finalBalance
+    level: 3, isAffectable: true, satGroupCode: satGroupCode ?? code.slice(0, 3),
+    ...saldosEnCero,
+    periodCharges, periodCredits, finalBalance
   };
 }
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_r24',
-    companyId: 'comp_r24_o2',
-    uuid: 'AAAA1111-1111-4111-8111-111111111111',
-    fecha: '2026-03-15',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'PROV010101AA1',
-    emisorNombre: 'Proveedor SA',
-    receptorRfc: 'FR2260101AA1',
-    receptorNombre: 'Fiscal R24 SA de CV',
-    conceptoPrincipal: 'Servicios',
-    claveProdServ: '81112100',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    id: 'cfdi_r24', companyId: 'comp_r24_o2',
+    uuid: 'AAAA1111-1111-4111-8111-111111111111', fecha: '2026-03-15',
+    ...facturaDeServicios,
+    receptorRfc: 'FR2260101AA1', receptorNombre: 'Fiscal R24 SA de CV',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }
@@ -131,11 +93,7 @@ function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
 describe('Ronda 24 Ola 2 — Motores Fiscales SAT 2026', () => {
   const createdCompanyIds: string[] = [];
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds));
 
   test('[INT-03] getYtd113IsrCharges y Supabase helper excluyen 113-02-002 (Art. 54) para evitar doble conteo', () => {
     const comp = createCompanyRecord({

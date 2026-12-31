@@ -1,15 +1,8 @@
-import { formatCurrency } from '../../lib/formatters';
+import { escapeHtml, formatCurrency } from '../../lib/formatters';
 import type { Company, Poliza } from '../../shared/types';
 import { formatAuxiliarDateRangeSuffix, type AuxiliarAccountBlock } from './auxiliaresRangeBuilder';
 
-export function escapeHtml(val: string | number | null | undefined): string {
-  return String(val ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+export { escapeHtml };
 
 export function printReportHtmlDocument(title: string, subtitle: string, bodyHtml: string): boolean {
   if (typeof window === 'undefined') return false;

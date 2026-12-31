@@ -1,16 +1,12 @@
 import { Fragment } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy } from 'lucide-react';
-import { AdminTableEmptyState, Button, IconButton, StatusBadge, TableShell } from '../../components/ui';
+import { AdminTableEmptyState, StatusBadge, TableShell } from '../../components/ui';
 import { formatAdminDateTime } from './adminFormatters';
 import type { useHistorialAdmin } from './SuperAdminAuditTab';
-import { getActionBadge, formatMetadataValue, TARGET_TYPE_LABELS, METADATA_KEY_LABELS, formatMetadataSummary } from './formatoAuditoria';
-import { c11, c131, c206, c212, c22, c224, c26, c31, c40, c68, c8 } from '../../components/ui/cls';
+import { filaAuditoria } from './formatoAuditoria';
+import { c11, c131, c206, c212, c22, c224, c31, c40, c68 } from '../../components/ui/cls';
 
 export function TablaAuditoria(estado: ReturnType<typeof useHistorialAdmin>) {
-  const {
-    logs, query, onQueryChange, isLoading, expandedId, setExpandedId, copiedTargetId,
-    copyTargetId
-  } = estado;
+  const { logs, emptyState, isLoading } = estado;
   return (
     <>
       <TableShell
@@ -42,31 +38,15 @@ export function TablaAuditoria(estado: ReturnType<typeof useHistorialAdmin>) {
                 </tr>
               ))
             ) : logs.length === 0 ? (
-              <AdminTableEmptyState
-                colSpan={6}
-                message="No se encontraron eventos de auditoría con estos filtros."
-                hasActiveFilters={Boolean(query.search || query.targetType)}
-                onResetFilters={() => onQueryChange({ ...query, page: 1, search: '', targetType: '' })}
-              />
+              <AdminTableEmptyState colSpan={6} {...emptyState} />
             ) : (
               logs.map((entry) => {
-                const badge = getActionBadge(entry.action);
-                const summary = formatMetadataSummary(entry.metadata);
-                const isExpanded = expandedId === entry.id;
-                const metadataEntries = Object.entries(entry.metadata || {}).filter(([, v]) => v !== undefined && v !== null && v !== '');
+                const { badge, summary, target, isExpanded, detailId, toggle, copy, details } = filaAuditoria(entry, estado, 'table');
                 return (
                   <Fragment key={entry.id}>
                     <tr aria-label={`${badge.label} por ${entry.actorEmail}`} className="erp-virtual-row hover:bg-slate-50/80 transition">
                       <td className="py-2 px-2 text-center border-b border-slate-200">
-                        <IconButton
-                          size="sm"
-                          variant="ghost"
-                          aria-expanded={isExpanded}
-                          aria-controls={`audit-meta-${entry.id}`}
-                          ariaLabel={isExpanded ? `Ocultar detalles de evento ${entry.id}` : `Ver detalles de evento ${entry.id}`}
-                          onClick={() => setExpandedId(isExpanded ? null : entry.id)}
-                          icon={isExpanded ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
-                        />
+                        {toggle}
                       </td>
                       <th scope="row" className="py-2.5 px-3.5 font-mono text-xs font-semibold text-slate-900 whitespace-nowrap text-left border-b border-slate-200">{formatAdminDateTime(entry.createdAt, true)}</th>
                       <td className={c212}>
@@ -79,39 +59,19 @@ export function TablaAuditoria(estado: ReturnType<typeof useHistorialAdmin>) {
                         </span>
                       </td>
                       <td className={c212}>
-                        <span className={c131}>{TARGET_TYPE_LABELS[entry.targetType] ?? entry.targetType}</span>
+                        <span className={c131}>{target}</span>
                         {entry.targetId && <p className={c31}>{entry.targetId}</p>}
                       </td>
                       <td className="py-2.5 px-3.5 max-w-md border-b border-slate-200"><p className="text-xs text-slate-700 line-clamp-2" title={summary}>{summary}</p></td>
                     </tr>
                     {isExpanded && (
-                      <tr id={`audit-meta-${entry.id}`} className="bg-slate-50/90">
+                      <tr id={detailId} className="bg-slate-50/90">
                         <td colSpan={6} className="px-4 py-3 border-b border-slate-200">
                           <div className={c224}>
                             <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Metadatos completos ({entry.action})</span>
-                            {entry.targetId && (
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                onClick={() => void copyTargetId(entry.targetId as string, entry.id)}
-                                leftIcon={copiedTargetId === entry.id ? <Check className={c26} aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-                              >
-                                {copiedTargetId === entry.id ? 'ID copiado' : 'Copiar ID objetivo'}
-                              </Button>
-                            )}
+                            {copy}
                           </div>
-                          {metadataEntries.length === 0 ? (
-                            <p className={c8}>Sin metadatos adicionales registrados.</p>
-                          ) : (
-                            <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1.5 text-[11px]">
-                              {metadataEntries.map(([k, v]) => (
-                                <div key={k} className="flex items-baseline gap-1.5 min-w-0">
-                                  <dt className="font-semibold text-slate-600 shrink-0">{METADATA_KEY_LABELS[k] ?? k}:</dt>
-                                  <dd className="font-mono text-slate-900 break-all">{formatMetadataValue(v)}</dd>
-                                </div>
-                              ))}
-                            </dl>
-                          )}
+                          {details}
                         </td>
                       </tr>
                     )}

@@ -86,6 +86,18 @@ export function checkRfc69BStatus(rfc: string): {
   };
 }
 
+export const SAT_69B_BATCH_SIZE = 1000;
+export interface Batch69BInput {
+  rfc: string;
+  nombre: string;
+  situacion: string;
+  publicacionDof?: string | null | undefined;
+}
+
+export function batch69BRecord({ rfc, nombre, situacion, publicacionDof }: Batch69BInput) {
+  return { rfc, nombre, situacion, publicacionDof: publicacionDof ?? null };
+}
+
 /** Deduplica por RFC conservando la resolución más conclusiva (por fecha DOF y estatus 69-B). */
 export function dedupe69BRecordsByPrecedence(records: Sat69BRecord[]): Sat69BRecord[] {
   const best = new Map<string, { situacion: Sat69BSituacion; publicacionDof: string | null; rec: Sat69BRecord }>();

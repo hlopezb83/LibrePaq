@@ -1,11 +1,15 @@
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
+import { act } from 'react';
+import * as notifications from '../src/context/ToastContext';
+import { useNotificaciones } from '../src/context/useNotificaciones';
+import { conPantalla } from './piloto-dom';
 import { reportData } from './reportes-escenarios';
 import { render } from './fiscal-bancos-render';
 import { exercise } from './fiscal-bancos-transiciones';
 import { controls } from './fiscal-bancos-elementos';
 import { Input, Select } from '../src/components/ui';
 import { buildPolizaImportPreview } from '../src/lib/services/poliza-import-parser';
-import { useImportacionPolizas } from '../src/views/polizas/PolizaImportModal';
+import { PolizaImportModal, useImportacionPolizas } from '../src/views/polizas/PolizaImportModal';
 import { DialogoImportacionPolizas } from '../src/views/polizas/DialogoImportacionPolizas';
 import { useTraspasoAsamblea } from '../src/views/polizas/AsambleaTraspasoModal';
 import { FormularioAsamblea } from '../src/views/polizas/FormularioAsamblea';
@@ -35,13 +39,19 @@ test('El traspaso indica una consulta pendiente, error de historial o posible du
   expect(html).toContain('Confirmo que requiero generar un traspaso adicional');
 });
 
+function polizaCsv(concepto: string, amount: string) {
+  return [
+    'fecha,tipo,concepto,cuenta,referencia,concepto_mov,cargo,abono,uuid',
+    '2026-10-15,INGRESO,'+concepto+','+bank.code+',A,Cobro,'+amount+',0,',
+    '2026-10-15,INGRESO,'+concepto+','+sales.code+',A,Ingreso,0,'+amount+',',
+  ].join('\n');
+}
+
 test('Vista previa del importador con partida doble, archivo descuadrado y descarte', () => {
   const [s] = exercise(()=>useImportacionPolizas(common),[],client());
   if (!s) throw Error('Sin importación');
   const textContent = [
-    'fecha,tipo,concepto,cuenta,referencia,concepto_mov,cargo,abono,uuid',
-    '2026-10-15,INGRESO,Cobro completo,'+bank.code+',A,Cobro,145.17,0,',
-    '2026-10-15,INGRESO,Cobro completo,'+sales.code+',A,Ingreso,0,145.17,',
+    polizaCsv('Cobro completo', '145.17'),
     '2026-10-16,INGRESO,Cobro parcial,'+bank.code+',B,Cobro,12,0,',
   ].join('\n');
   const preview = buildPolizaImportPreview({ fileName:'carga.csv',textContent,affectableAccounts,lockedPeriods:new Set() });
@@ -53,6 +63,29 @@ test('Vista previa del importador con partida doble, archivo descuadrado y desca
   expect(html).toContain('Lista');
   const discard = render(<DialogoImportacionPolizas {...s} preview={preview} confirmDiscard/>);
   expect(discard).toContain('Seguir revisando');
+});
+
+test('El selector de pólizas conserva el concepto en UTF-8 y Windows-1252 y permite volver a elegir el CSV', async () => {
+  const notice = spyOn(notifications, 'useToast').mockImplementation(useNotificaciones);
+  try {
+    await conPantalla(async p => {
+      p.client.setQueryDefaults(['period-lock'], { staleTime: Infinity });
+      p.client.setQueryData(['period-lock', company.id, 'by-year', 2026], []);
+      await p.render(<PolizaImportModal {...common}/>);
+      const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
+      for (const [concepto, utf8] of [['Depósito', true], ['Póliza', false]] as const) {
+        const csv = polizaCsv(concepto, '15.32');
+        const bytes = utf8 ? new TextEncoder().encode(csv) : Uint8Array.from(csv, c => c.charCodeAt(0));
+        const file = new File([bytes], 'polizas.csv');
+        Object.defineProperty(input, 'value', { value: file.name, writable: true, configurable: true });
+        Object.defineProperty(input, 'files', { value: [file], configurable: true });
+        await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); });
+        await p.esperar(() => document.body.textContent?.includes(concepto) === true);
+        expect(document.body.textContent).toContain('Importar 1 Póliza(s) Válida(s)');
+        expect(input.value).toBe('');
+      }
+    });
+  } finally { notice.mockRestore(); }
 });
 
 test('Periodo bloqueado y fecha distinta conservan sus avisos en el encabezado', () => {

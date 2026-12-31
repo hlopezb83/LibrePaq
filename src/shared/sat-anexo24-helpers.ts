@@ -1,10 +1,39 @@
-import { escapeXmlAttr } from './cfdi-xml';
-import type { Poliza, ThirdPartyRecord } from './types';
+import { truncXml } from './anexo24-solicitud';
+import type { AccountWithBalance, CfdiDocument, Poliza, ThirdPartyRecord } from './types';
+import type { Anexo24CfdiMetadata } from './sat-anexo24-payments';
 
-function truncXmlAttr(value: string | null | undefined, maxChars: number): string {
-  const clean = (value ?? '').trim();
-  const sliced = clean.length > maxChars ? clean.slice(0, maxChars) : clean;
-  return escapeXmlAttr(sliced);
+export function anexoSources(type: string, period: number) {
+  const accounts = type === 'auxiliar_cuentas' || type === 'xc';
+  const needsCfdiLookup = type === 'polizas' || type === 'auxiliar_folios' || type === 'xf';
+  return { needsCfdiLookup, needsPolizas: needsCfdiLookup || accounts, useDecember: accounts && period === 13 };
+}
+
+// Al unir diciembre y cierre, el último registro de cada ID conserva su primera posición.
+export function uniqueAnexoPolizas(rows: Poliza[]) {
+  return Array.from(new Map(rows.map(p => [p.id, p])).values());
+}
+
+export function decemberOpening(closing: AccountWithBalance[], december: AccountWithBalance[]) {
+  const byId = new Map(december.map(a => [a.id, a]));
+  return closing.map(account => {
+    const prior = byId.get(account.id);
+    return prior ? { ...account, initialBalanceComputed: prior.initialBalanceComputed } : account;
+  });
+}
+
+export function anexoCfdiLookup(cfdis: readonly CfdiDocument[], details: 'full' | 'basic' = 'full') {
+  const lookup = new Map<string, Anexo24CfdiMetadata>();
+  for (const cf of cfdis) {
+    if (!cf.uuid) continue;
+    lookup.set(cf.uuid.toUpperCase(), {
+      total: cf.total,
+      rfcContraparte: cf.direction === 'EMITIDO' ? cf.receptorRfc : cf.emisorRfc,
+      moneda: cf.moneda,
+      tipoCambio: cf.tipoCambio,
+      ...(details === 'full' ? { formaPago: cf.formaPago, emisorNombre: cf.emisorNombre } : {})
+    });
+  }
+  return lookup;
 }
 
 const VALID_MET_PAGOS = new Set<string>([
@@ -138,14 +167,14 @@ export function createUniqueSatPolizaIdResolver(): (p: Pick<Poliza, 'tipo' | 'fo
   const seen = new Set<string>();
   return (p) => {
     const base = `${p.tipo}-${p.folio}${p.periodo === 13 ? '-P13' : ''}`;
-    let candidate = truncXmlAttr(base, 50);
+    let candidate = truncXml(base, 50);
     if (!seen.has(candidate)) {
       seen.add(candidate);
       return candidate;
     }
     let idx = 2;
-    while (seen.has(truncXmlAttr(`${base}-${idx}`, 50))) idx += 1;
-    candidate = truncXmlAttr(`${base}-${idx}`, 50);
+    while (seen.has(truncXml(`${base}-${idx}`, 50))) idx += 1;
+    candidate = truncXml(`${base}-${idx}`, 50);
     seen.add(candidate);
     return candidate;
   };

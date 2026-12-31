@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import { readView } from './vistas-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -17,12 +18,7 @@ const OWNED_SRC_FILES = [
 
 describe('Ronda 19 Ola 2 — Catálogo de Cuentas UX', () => {
   test('todos los archivos src/ modificados cumplen <= 350 líneas y 0 `: any`', () => {
-    for (const file of OWNED_SRC_FILES) {
-      const content = read(file);
-      const lineCount = content.split(/\r?\n/).length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(OWNED_SRC_FILES, read);
   });
 
   test('[UI-C06] useCatalogoManager y CatalogoCuentasView usan canReplaceBaseCatalog + flags fail-closed', () => {

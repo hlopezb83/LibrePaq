@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Ban, RotateCcw } from 'lucide-react';
-import { Button, InlineConfirm, Select } from '../../components/ui';
+import { Ban, CheckCircle, Gauge, RotateCcw } from 'lucide-react';
+import { Button, InlineConfirm, Select, StatusBadge } from '../../components/ui';
 import type { AdminUserSummary, PlatformRole } from '../../shared/admin-types';
+import type { useDirectorioUsuarios } from './SuperAdminUsersTab';
 import { ADMIN_ROLE_OPTIONS } from './adminFormatters';
 
 interface AdminUserRoleControlProps {
@@ -13,11 +14,7 @@ interface AdminUserRoleControlProps {
 }
 
 export function AdminUserRoleControl({
-  user,
-  currentRole,
-  isMutating,
-  idPrefix,
-  onChangeUserRole
+  user, currentRole, isMutating, idPrefix, onChangeUserRole
 }: AdminUserRoleControlProps) {
   const selectId = `${idPrefix ? `${idPrefix}-` : ''}role-select-${user.id}`;
   const [pendingRole, setPendingRole] = useState<PlatformRole | null>(null);
@@ -89,10 +86,7 @@ interface AdminUserStatusControlProps {
 }
 
 export function AdminUserStatusControl({
-  user,
-  isSuspended,
-  isMutating,
-  onToggleUserStatus
+  user, isSuspended, isMutating, onToggleUserStatus
 }: AdminUserStatusControlProps) {
   const [pendingStatus, setPendingStatus] = useState<'ACTIVO' | 'SUSPENDIDO' | null>(null);
   const [submittedPendingStatus, setSubmittedPendingStatus] = useState(false);
@@ -165,4 +159,38 @@ export function AdminUserStatusControl({
       <span className="visually-hidden"> a {user.fullName}</span>
     </Button>
   );
+}
+
+export function filaUsuario(
+  user: AdminUserSummary,
+  { mutatingUserId, openQuotaModal, canManageQuotas }: ReturnType<typeof useDirectorioUsuarios>,
+  layout: 'mobile' | 'table'
+) {
+  const { id, fullName, email, workspaceId, workspaceName } = user;
+  const isMutating = mutatingUserId === id;
+  const isSuspended = user.status === 'SUSPENDIDO';
+  const currentRole: PlatformRole = user.platformRole || (user.isSuperAdmin ? 'SUPERADMIN' : 'NONE');
+  const workspaceLabel = workspaceName || `Despacho — ${fullName}`;
+  const status = (
+    <StatusBadge
+      tone={isSuspended ? 'red' : 'emerald'}
+      icon={isSuspended ? <Ban className="w-3 h-3" aria-hidden="true" /> : <CheckCircle className="w-3 h-3" aria-hidden="true" />}
+    >
+      {user.status}
+    </StatusBadge>
+  );
+  const quotaTitle = canManageQuotas ? 'Editar plan y cuota del despacho' : 'Consultar plan y cuota del despacho (solo lectura)';
+  const quota = workspaceId && (
+    <Button
+      size="sm"
+      variant="secondary"
+      onClick={(e) => openQuotaModal({ userId: id, fullName, email, workspaceId, workspaceName }, e.currentTarget)}
+      title={layout === 'table' ? quotaTitle : undefined}
+      leftIcon={<Gauge className="w-3 h-3" aria-hidden="true" />}
+      className="border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px]"
+    >
+      {canManageQuotas ? 'Plan / Cuota' : 'Ver Cuota'}{layout === 'table' && <span className="visually-hidden"> de {fullName}</span>}
+    </Button>
+  );
+  return { isMutating, isSuspended, currentRole, workspaceLabel, status, quota };
 }

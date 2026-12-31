@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
+import { parseNum } from './cfdi-preview-payments';
 import { findNode, findNodes, getAttr, round2, type XmlNode } from './cfdi-xml-nodes';
 import { SAFETY_BOUNDS } from './sat-constants';
 import { stripXmlAddenda } from './xml-utils';
@@ -32,12 +33,6 @@ function getPreviewParser(): XMLParser {
     });
   }
   return cachedPreviewParser;
-}
-
-function parseNum(raw: string, fallback: number): number {
-  if (!raw) return fallback;
-  const n = Number.parseFloat(raw);
-  return Number.isFinite(n) ? n : fallback;
 }
 
 function mapTaxNode(node: XmlNode): CfdiPreviewTaxItem {

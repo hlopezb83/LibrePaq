@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, it } from 'bun:test';
 import { unzipSync, strFromU8 } from 'fflate';
 import { buildSatAnexo24Xml } from '../src/shared/sat-anexo24';
@@ -13,15 +14,9 @@ import {
 import type { AccountWithBalance, Company, Poliza, ThirdPartyRecord } from '../src/shared/types';
 
 const COMPANY: Company = {
-  id: 'comp-1',
-  name: 'Empresa Demo SA de CV',
-  rfc: 'EDE200101XY9',
-  regimenFiscal: '626',
-  codigoPostal: '06600',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01T00:00:00Z'
+  id: 'comp-1', name: 'Empresa Demo SA de CV', rfc: 'EDE200101XY9',
+  ...empresaDePrueba,
+  regimenFiscal: '626'
 };
 
 function makeAcc(overrides: Partial<AccountWithBalance>): AccountWithBalance {

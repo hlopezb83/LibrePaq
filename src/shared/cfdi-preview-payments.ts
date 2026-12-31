@@ -39,32 +39,23 @@ export function parseNum(raw: string, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
+function impuestosDocumento(doc: XmlNode, tipo: CfdiPreviewDrTaxItem['tipo']): CfdiPreviewDrTaxItem[] {
+  return findNodes(doc, tipo + 'DR').map(node => ({
+    tipo,
+    impuesto: getAttr(node, 'ImpuestoDR') || (tipo === 'Traslado' ? '002' : '001'),
+    base: round2(parseNum(getAttr(node, 'BaseDR'), 0)),
+    tipoFactor: getAttr(node, 'TipoFactorDR') || 'Tasa',
+    tasaOCuota: getAttr(node, 'TasaOCuotaDR'),
+    importe: round2(parseNum(getAttr(node, 'ImporteDR'), 0))
+  }));
+}
+
 export function extractPagosComplemento(comprobante: XmlNode): CfdiPreviewPagoItem[] | undefined {
   const pagoNodes = findNodes(comprobante, 'Pago');
   if (pagoNodes.length === 0) return undefined;
   return pagoNodes.map((p) => {
     const doctos = findNodes(p, 'DoctoRelacionado').map((d) => {
-      const trasladosDr = findNodes(d, 'TrasladoDR').map(
-        (t): CfdiPreviewDrTaxItem => ({
-          tipo: 'Traslado',
-          impuesto: getAttr(t, 'ImpuestoDR') || '002',
-          base: round2(parseNum(getAttr(t, 'BaseDR'), 0)),
-          tipoFactor: getAttr(t, 'TipoFactorDR') || 'Tasa',
-          tasaOCuota: getAttr(t, 'TasaOCuotaDR'),
-          importe: round2(parseNum(getAttr(t, 'ImporteDR'), 0))
-        })
-      );
-      const retencionesDr = findNodes(d, 'RetencionDR').map(
-        (r): CfdiPreviewDrTaxItem => ({
-          tipo: 'Retencion',
-          impuesto: getAttr(r, 'ImpuestoDR') || '001',
-          base: round2(parseNum(getAttr(r, 'BaseDR'), 0)),
-          tipoFactor: getAttr(r, 'TipoFactorDR') || 'Tasa',
-          tasaOCuota: getAttr(r, 'TasaOCuotaDR'),
-          importe: round2(parseNum(getAttr(r, 'ImporteDR'), 0))
-        })
-      );
-      const impuestosDr = [...trasladosDr, ...retencionesDr];
+      const impuestosDr = [...impuestosDocumento(d, 'Traslado'), ...impuestosDocumento(d, 'Retencion')];
       const objetoImpDr = getAttr(d, 'ObjetoImpDR') || undefined;
       return {
         idDocumento: getAttr(d, 'IdDocumento').toUpperCase(),

@@ -1,6 +1,6 @@
 import { isBankAccount } from '../bank-registry';
 import { bankChoiceRequired, selectableBank } from './add-posting-bank-choice';
-import type { Account, PolizaType } from '../types';
+import type { Account, PolizaMovementDraft, PolizaType } from '../types';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
 import {
   assertAccountingInvariant,
@@ -9,14 +9,7 @@ import {
   validateDoubleEntryMovements
 } from './invariants-and-math';
 
-interface BankLinePolizaMovementDraft {
-  accountId: string;
-  accountCode: string;
-  accountName: string;
-  referencia: string;
-  concepto: string;
-  cargo: number;
-  abono: number;
+interface BankLinePolizaMovementDraft extends PolizaMovementDraft {
   isBankMovement: boolean;
 }
 

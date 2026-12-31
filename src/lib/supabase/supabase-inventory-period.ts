@@ -2,7 +2,7 @@ import { getRequiredSupabase, supabase } from '../supabase';
 import { computeCostOfSales, computeInventoryInputsFromMovements, computePurchasesFromMovements, type CostPolizaMovementInput } from '../../shared/engine/cost-of-sales.engine';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { InventoryMethod, InventoryPeriodRecord } from '../../shared/types/cost-of-sales.types';
-import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
+import { fetchAccountRows, mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
 import { fetchAllRows } from './supabase-pagination';
 
 export const cleanAmount = (val: unknown): number => fromCents(Math.max(0, toCents(Number(val ?? 0))));
@@ -41,9 +41,7 @@ export const inventoryPeriod = {
     const [curRes, prevRes, rawAccounts, movs] = await Promise.all([
       sb.from('inventory_periods').select('*').eq('company_id', company.id).eq('ejercicio', targetYear).eq('periodo', targetPeriod).maybeSingle(),
       prevQuery,
-      fetchAllRows(async (from, to) =>
-        sb.from('accounts').select('*').eq('company_id', company.id).order('code', { ascending: true }).range(from, to)
-      ),
+      fetchAccountRows(company.id, 'code', sb),
       fetchAllRows(async (from, to) =>
         sb
           .from('poliza_movements')
@@ -60,7 +58,7 @@ export const inventoryPeriod = {
     if (prevRes.error) throw new Error('No se pudo consultar el inventario anterior. ' + prevRes.error.message);
     const row = curRes.data as Record<string, unknown> | null;
     const prevRow = prevRes.data as Record<string, unknown> | null;
-    const accounts = rawAccounts.map((r) => mapSupabaseAccount(r as Record<string, unknown>));
+    const accounts = rawAccounts.map(mapSupabaseAccount);
     const method: InventoryMethod = row?.method === 'PERPETUO' ? 'PERPETUO' : 'ANALITICO';
     const linkedPolizaId = row?.poliza_id ? String(row.poliza_id) : null;
     const typedMovs: CostPolizaMovementInput[] = movs;

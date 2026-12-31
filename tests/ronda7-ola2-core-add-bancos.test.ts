@@ -1,6 +1,8 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
+import { facturaDeServicios } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { initDatabase } from '../src/server/schema';
-import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
+import { createCompanyRecord } from '../src/server/repositories/companies.repo';
 import { getAccounts } from '../src/server/repositories/accounts.repo';
 import { createPolizaTransaction } from '../src/server/repositories/polizas.repo';
 import { computeTrialBalance } from '../src/server/repositories/trial-balance.repo';
@@ -36,35 +38,14 @@ function makeSeedAccounts(companyId = 'c_r7'): Account[] {
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_1',
-    companyId: 'c_r7',
-    uuid: '11111111-1111-4111-8111-111111111111',
-    fecha: '2026-10-10',
-    tipoComprobante: 'I',
+    id: 'cfdi_1', companyId: 'c_r7',
+    uuid: '11111111-1111-4111-8111-111111111111', fecha: '2026-10-10',
+    ...facturaDeServicios,
     direction: 'EMITIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'AAA010101AAA',
-    emisorNombre: 'EMISOR SA',
-    receptorRfc: 'BBB010101BBB',
-    receptorNombre: 'RECEPTOR SA',
-    conceptoPrincipal: 'Servicios generales',
-    claveProdServ: '80101500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '<cfdi:Comprobante/>',
+    emisorRfc: 'AAA010101AAA', emisorNombre: 'EMISOR SA',
+    receptorRfc: 'BBB010101BBB', receptorNombre: 'RECEPTOR SA',
+    conceptoPrincipal: 'Servicios generales', claveProdServ: '80101500',
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '<cfdi:Comprobante/>',
     ...overrides
   };
 }
@@ -72,15 +53,9 @@ function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
 describe('Ronda 7 — Ola 2: Core, ADD/CFDI 4.0, CxC/CxP, Nómina, Catálogos y Bancos', () => {
   const createdCompanyIds: string[] = [];
 
-  beforeAll(() => {
-    initDatabase();
-  });
+  beforeAll(initDatabase);
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds));
 
   test('1. Addenda isolation prevents Addenda tags from corrupting Conceptos, Taxes, Payments, and Preview', () => {
     const xmlWithAddenda = `<?xml version="1.0" encoding="utf-8"?>

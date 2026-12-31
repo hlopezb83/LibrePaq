@@ -1,3 +1,4 @@
+import { movementPaymentDetails } from '../../shared/poliza-movements';
 import { thirdPartyPercentage } from '../../shared/third-party-percentage';
 import { readRows } from './validated-rows';
 import type { CfdiDocument, FixedAssetRecord, Poliza, ThirdPartyRecord } from '../../shared/types';
@@ -35,19 +36,7 @@ export function enrichBackupSupabasePoliza(
     ...poliza,
     movements: poliza.movements.map((m) => {
       const r = byId.get(m.id);
-      if (!r) return m;
-      return {
-        ...m,
-        paymentMethodSat: r.payment_method_sat ? String(r.payment_method_sat) : null,
-        bankCodeOri: r.bank_code_ori ? String(r.bank_code_ori) : null,
-        accountOri: r.account_ori ? String(r.account_ori) : null,
-        bankCodeDest: r.bank_code_dest ? String(r.bank_code_dest) : null,
-        accountDest: r.account_dest ? String(r.account_dest) : null,
-        beneficiaryName: r.beneficiary_name ? String(r.beneficiary_name) : null,
-        beneficiaryRfc: r.beneficiary_rfc ? String(r.beneficiary_rfc) : null,
-        chequeNum: r.cheque_num ? String(r.cheque_num) : null,
-        businessSegmentId: r.business_segment_id ? String(r.business_segment_id) : null
-      };
+      return r ? { ...m, ...movementPaymentDetails(r) } : m;
     })
   };
 }

@@ -1,4 +1,6 @@
 import { expect, test } from 'bun:test';
+import { invoice, stamp } from './boveda-empresa-xml';
+import { db } from '../src/server/connection';
 import { api } from '../src/server/api';
 import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
 import { getAccounts } from '../src/server/repositories/accounts.repo';
@@ -21,7 +23,7 @@ function isolated() {
     }
     return result;
   };
-  return {call,companyId:company.id,query:'?companyId='+company.id,dispose:()=>deleteCompanyRecord(company.id,userId)};
+  return {call,userId,companyId:company.id,query:'?companyId='+company.id,dispose:()=>deleteCompanyRecord(company.id,userId)};
 }
 
 test('La API distingue empresa ausente, ajena y autorizada al respaldar',async()=>{
@@ -109,6 +111,11 @@ test('Conciliación bancaria · una póliza por línea, deshacer y conciliar de 
     const payload={counterAccountCode:expense.code,desglosarIva:false};
     const posted=await call('POST',path+'/create-poliza',payload);
     expect(posted.createdPolizaId).toBeTruthy();
+    const month='?companyId='+companyId+'&year=2026&period=10';
+    const ledger=await call('GET','/accounts/'+bank.id+'/ledger'+month);
+    expect(ledger).toMatchObject({totalCharges:0,totalCredits:116,finalBalance:-116});
+    const reports=await call('GET','/reports'+month);
+    expect(reports.trialBalance).toContainEqual(expect.objectContaining({id:bank.id,finalBalance:-116}));
     await call('POST',path+'/create-poliza',payload,409);
     const undone=await call('POST',path+'/unmatch');
     expect(undone.unmatched).toBe(true);
@@ -127,4 +134,72 @@ test('Conciliación bancaria · una póliza por línea, deshacer y conciliar de 
     await call('POST',path+'/unmatch',undefined,404);
     await call('POST',path+'/manual-match',{movementId:entry.movementId},404);
   } finally {dispose();}
+});
+
+test('El ADD devuelve el XML original, filtra cancelados y deja de verificar y servir el archivo al borrarlo',async()=>{
+  const {call,companyId,query,dispose}=isolated();
+  try {
+    const xmlRaw=invoice(87,'RUT260101T11');
+    const {id}=await call('POST','/cfdis/upload',{companyId,xmlRaw},201);
+    const path='/cfdis/'+id;
+    expect(await call('GET','/cfdis'+query)).toMatchObject([{id,uuid:stamp(87),total:100}]);
+    expect(await call('GET','/cfdis'+query+'&cancelled=true')).toEqual([]);
+    expect(await call('GET',path+'/xml')).toEqual({xmlRaw});
+    expect(await call('DELETE',path)).toEqual({deleted:true});
+    expect(await call('GET','/cfdis'+query)).toEqual([]);
+    expect(await call('GET',path+'/xml',undefined,404)).toEqual({error:'CFDI o XML no encontrado.'});
+    expect(await call('POST',path+'/verify-sat',{},404)).toEqual({error:'CFDI no encontrado en el ADD.'});
+    const before=await call('GET','/sat/fiel'+query);
+    expect((await call('POST','/sat/fiel',{companyId},400)).error).toContain('certificado (.cer)');
+    expect(await call('GET','/sat/fiel'+query)).toEqual(before);
+  } finally {dispose();}
+});
+
+test('El periodo, las pérdidas, el INPC y el padrón fiscal se leen y actualizan por empresa',async()=>{
+  const {call,companyId,query,dispose}=isolated();
+  try {
+    expect(await call('GET','/period-locks'+query)).toMatchObject({companyId,ejercicio:2026,periodo:10,isLocked:false});
+    expect(await call('GET','/companies/'+companyId+'/annual-tax/losses')).toEqual([]);
+    const index={companyId,year:2026,month:10,inpcValue:146.125};
+    await call('PUT','/custom-inpc',{...index,month:13},400);
+    expect(await call('GET','/custom-inpc'+query)).toEqual([]);
+    const saved=await call('PUT','/custom-inpc',index);
+    expect(saved).toMatchObject({...index,source:'MANUAL'});
+    expect(await call('GET','/custom-inpc'+query)).toEqual([saved]);
+    expect(await call('DELETE','/custom-inpc'+query+'&year=2026&month=10')).toEqual({deleted:true});
+    expect(await call('GET','/custom-inpc'+query)).toEqual([]);
+    const {id}=await call('POST','/third-parties',{companyId,rfc:' aaa010101aaa ',nombre:' Proveedor '});
+    expect(await call('GET','/third-parties'+query)).toMatchObject([{id,rfc:'AAA010101AAA',nombre:'Proveedor'}]);
+    expect(await call('DELETE','/third-parties/'+id)).toEqual({deleted:true});
+    expect(await call('GET','/third-parties'+query)).toEqual([]);
+  } finally {dispose();}
+});
+
+test('Un usuario sin invitaciones ni acceso al despacho no puede cambiar roles, empresas o membresías',async()=>{
+  const {call,companyId,dispose}=isolated();
+  try {
+    const base='/workspaces/'+newId()+'/members/'+newId();
+    expect(await call('POST','/workspaces/invites/accept')).toEqual({acceptedCount:0});
+    for(const [method,path,body] of [
+      ['PATCH','/role',{role:'CONTADOR'}],['POST','/revoke',{}],['PUT','/companies',{companyIds:[companyId]}]
+    ] as const)expect((await call(method,base+path,body,403)).error).toContain('Solo un SOCIO o dueño');
+  } finally {dispose();}
+});
+
+test('El directorio administrativo y el detalle de empresa requieren permisos de plataforma',async()=>{
+  const {call,userId,companyId,dispose}=isolated();
+  db.exec('SAVEPOINT directorio');
+  try {
+    const path='/admin/companies/'+companyId+'/detail';
+    await call('GET',path,undefined,403);
+    db.exec('CREATE TABLE IF NOT EXISTS user_profiles (id TEXT PRIMARY KEY, platform_role TEXT, status TEXT)');
+    db.prepare('INSERT INTO user_profiles (id,platform_role,status) VALUES (?,?,?)').run(userId,'SUPPORT_READONLY','ACTIVO');
+    expect(await call('GET','/admin/companies')).toContainEqual(expect.objectContaining({id:companyId,userId}));
+    expect(await call('GET','/admin/users')).toContainEqual(expect.objectContaining({id:userId,companiesCount:1}));
+    expect((await call('GET',path)).company.id).toBe(companyId);
+    await call('GET','/admin/companies/'+newId()+'/detail',undefined,404);
+  } finally {
+    db.exec('ROLLBACK TO directorio; RELEASE directorio');
+    dispose();
+  }
 });

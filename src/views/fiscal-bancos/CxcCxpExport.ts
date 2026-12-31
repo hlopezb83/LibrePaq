@@ -1,21 +1,9 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
-import { formatCurrency } from '../../lib/formatters';
-import { sanitizeSpreadsheetText } from '../../shared/date-utils';
+import { escapeHtmlText as escapeHtml, formatCurrency } from '../../lib/formatters';
+import { sheetLabel as sCell, sheetMoney as nCell } from '../../lib/excel-celdas';
 import type { CxcCxpPartyStatementGroup } from '../../shared/engine/cxc-cxp-helpers';
 import type { CxcCxpDocumentRow } from '../../shared/types';
 import type { AgingMode } from './CxcCxpHeaderBuckets';
-
-const sCell = (val: string | number | null | undefined, bold = false) => ({
-  type: String as typeof String,
-  value: sanitizeSpreadsheetText(String(val ?? '')),
-  ...(bold ? { fontWeight: 'bold' as const } : {})
-});
-const nCell = (val: number, bold = false) => ({
-  type: Number as typeof Number,
-  value: Number(val.toFixed(2)),
-  format: '$#,##0.00',
-  ...(bold ? { fontWeight: 'bold' as const } : {})
-});
 
 export interface CxcCxpAmarreInfo {
   saldoBalanza: number;
@@ -75,10 +63,6 @@ export async function exportCxcCxpStatementXlsx(params: {
     { sheet: 'Estado de Cuenta', data: summarySheet },
     { sheet: 'Detalle CFDIs PPD', data: detailSheet }
   ]).toFile(`Estado_Cuenta_${mode}_${companyRfc}_${asOfDate}.xlsx`);
-}
-
-function escapeHtml(raw: string): string {
-  return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 export function buildCxcCxpStatementPdfHtml(params: {

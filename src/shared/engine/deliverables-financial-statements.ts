@@ -1,18 +1,40 @@
 import type { AccountWithBalance, FinancialStatementsResponse } from '../types';
+import { sumGroupBySatPrefix } from './dashboard.engine';
+import { getLeafIds } from './financial-reports-helpers';
+import { fromCents } from './invariants-and-math';
+
+export function sumSatPrefixesFromTrialBalance(
+  trialBalance: readonly AccountWithBalance[],
+  prefixes: readonly string[],
+  expectedNature: 'DEUDORA' | 'ACREEDORA' = 'DEUDORA'
+): number {
+  const baseLeaves = getLeafIds(trialBalance);
+  const leafIds = new Set(
+    trialBalance.filter((a) => a.isAffectable && baseLeaves.has(a.id)).map((a) => a.id)
+  );
+  const totalCents = prefixes.reduce(
+    (sum, prefix) => sum + sumGroupBySatPrefix(trialBalance, leafIds, prefix, expectedNature),
+    0
+  );
+  return fromCents(totalCents);
+}
+
+export const sumCashAndBanks101To103 = (trialBalance: readonly AccountWithBalance[]): number =>
+  sumSatPrefixesFromTrialBalance(trialBalance, ['101', '102', '103'], 'DEUDORA');
 
 export const formatDeliverableVerticalPct = (amount: number, base: number): string =>
   !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
 
-const isNonZeroAccountRow = (a: AccountWithBalance): boolean =>
+export const isNonZeroAccountRow = (a: AccountWithBalance): boolean =>
   Math.abs(a.initialBalanceComputed) >= 0.01 ||
   Math.abs(a.periodCharges) >= 0.01 ||
   Math.abs(a.periodCredits) >= 0.01 ||
   Math.abs(a.finalBalance) >= 0.01;
 
-const signedBal = (a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA'): number =>
+export const signedBal = (a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA'): number =>
   a.nature === expected ? a.finalBalance : -a.finalBalance;
 
-const signedMes = (a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA'): number =>
+export const signedMes = (a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA'): number =>
   expected === 'ACREEDORA'
     ? a.periodCredits - a.periodCharges
     : a.periodCharges - a.periodCredits;
@@ -28,79 +50,102 @@ export function buildBalanzaCsvRows(
   ]);
 }
 
-export function buildEstadoResultadosCsvRows(params: {
+export function buildPrevAccMap(
+  prevEr: FinancialStatementsResponse['incomeStatement'] | null
+): Map<string, AccountWithBalance> {
+  const map = new Map<string, AccountWithBalance>();
+  if (!prevEr) return map;
+  const groups = [
+    prevEr.ingresos,
+    prevEr.costos,
+    prevEr.gastos,
+    prevEr.rifProductos ?? [],
+    prevEr.rifGastos ?? [],
+    prevEr.isrEjercicio ?? []
+  ];
+  for (const grp of groups) {
+    for (const a of grp) map.set(a.code, a);
+  }
+  return map;
+}
+
+type IncomeColumns = [string, string, string, number, string, number, string, number, string];
+
+interface IncomeOptions {
   reportsData: FinancialStatementsResponse;
   prevMonthIncomeStatement?: FinancialStatementsResponse['incomeStatement'] | null;
   period: number;
   hideZeroAccounts?: boolean;
   formatVerticalPct?: (amount: number, base: number) => string;
-}): Array<Array<string | number>> {
-  const {
-    reportsData,
-    prevMonthIncomeStatement,
-    period,
-    hideZeroAccounts = false,
-    formatVerticalPct = formatDeliverableVerticalPct
-  } = params;
-  const er = reportsData.incomeStatement;
+}
+
+export function incomeRows({
+  reportsData: { incomeStatement: er }, prevMonthIncomeStatement, period, hideZeroAccounts = false,
+  formatVerticalPct = formatDeliverableVerticalPct
+}: IncomeOptions, layout: 'dossier' | 'excel' | 'report') {
   const p = er.periodTotals;
   const pm = prevMonthIncomeStatement?.periodTotals;
+  const prevMap = buildPrevAccMap(prevMonthIncomeStatement ?? null);
   const utilOp = er.utilidadOperativa ?? er.utilidadBruta - er.totalGastos;
   const rifNeto = er.rifNeto ?? 0;
   const uai = er.utilidadAntesImpuestos ?? utilOp + rifNeto;
   const totalIsr = er.totalIsr ?? 0;
-  const safePct = (val: number) =>
-    !er.totalIngresos || Math.abs(er.totalIngresos) < 0.01 ? '0.0%' : formatVerticalPct(val, er.totalIngresos);
-  const safeMesPct = (val: number) =>
-    !(p?.totalIngresos) || Math.abs(p.totalIngresos) < 0.01 ? '0.0%' : formatVerticalPct(val, p.totalIngresos);
-  const momPct = (cur: number, prev: number) =>
+  const pct = (val: number, base?: number) =>
+    !base || Math.abs(base) < 0.01 ? '0.0%' : formatVerticalPct(val, base);
+  const variation = (cur: number, prev: number) =>
     period === 13 ? 'N/A — Cierre' : Math.abs(prev) < 0.01 ? 'N/A' : `${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
 
-  const prevMap = new Map<string, AccountWithBalance>();
-  if (prevMonthIncomeStatement) {
-    for (const grp of [
-      prevMonthIncomeStatement.ingresos, prevMonthIncomeStatement.costos,
-      prevMonthIncomeStatement.gastos, prevMonthIncomeStatement.rifProductos ?? [],
-      prevMonthIncomeStatement.rifGastos ?? [], prevMonthIncomeStatement.isrEjercicio ?? []
-    ]) {
-      for (const a of grp) prevMap.set(a.code, a);
-    }
+  function row(label: string, name: string, month: number, prior: number, year: number, account?: AccountWithBalance) {
+    const cells: IncomeColumns = [
+      label, account ? account.code : '', name, month, pct(month, p?.totalIngresos),
+      prior, variation(month, prior), year, pct(year, er.totalIngresos)
+    ];
+    return { cells, subtotal: !account };
   }
-  const filterEr = (list: AccountWithBalance[], expected: 'DEUDORA' | 'ACREEDORA') =>
-    hideZeroAccounts
-      ? list.filter((a) => {
-          const prevAcc = prevMap.get(a.code);
-          return Math.abs(a.finalBalance) >= 0.01 || Math.abs(signedMes(a, expected)) >= 0.01 || Math.abs(prevAcc ? signedMes(prevAcc, expected) : 0) >= 0.01;
-        })
-      : list;
-  const mapEr = (rubro: string, a: AccountWithBalance, expected: 'DEUDORA' | 'ACREEDORA') => {
-    const mes = signedMes(a, expected);
-    const prevMes = prevMap.get(a.code) ? signedMes(prevMap.get(a.code)!, expected) : 0;
-    const ytd = signedBal(a, expected);
-    return [rubro, a.code, a.name, mes, safeMesPct(mes), prevMes, momPct(mes, prevMes), ytd, safePct(ytd)];
-  };
-  const subRow = (rubro: string, label: string, m: number, pmVal: number, y: number) =>
-    [rubro, '', label, m, safeMesPct(m), pmVal, momPct(m, pmVal), y, safePct(y)];
+  const detail = (label: string, accounts: AccountWithBalance[], expected: 'DEUDORA' | 'ACREEDORA') =>
+    accounts.flatMap(a => {
+      const prev = prevMap.get(a.code);
+      const month = signedMes(a, expected);
+      const prior = prev ? signedMes(prev, expected) : 0;
+      const active = Math.abs(a.finalBalance) >= 0.01 || Math.abs(month) >= 0.01 || Math.abs(prior) >= 0.01;
+      return hideZeroAccounts && !active ? [] : [row(label, a.name, month, prior, signedBal(a, expected), a)];
+    });
 
+  // El informe, el expediente y Excel conservan sus rótulos históricos.
+  const excel = layout === 'excel';
+  const operation = { dossier: 'UTILIDAD OPERACION', report: 'UTILIDAD DE OPERACION', excel: 'UTILIDAD DE OPERACIÓN' };
+  const result = {
+    dossier: 'Utilidad Neta del Ejercicio (NIF B-3)',
+    report: 'Utilidad Neta del Periodo (NIF B-3)',
+    excel: 'Resultado Neto Contable del Periodo (NIF B-3)'
+  };
+  const net = er.utilidadNeta < 0 ? 'PÉRDIDA NETA DEL EJERCICIO' : 'UTILIDAD NETA DEL EJERCICIO';
   return [
-    ...filterEr(er.ingresos, 'ACREEDORA').map((a) => mapEr('INGRESOS', a, 'ACREEDORA')),
-    subRow('TOTAL INGRESOS', 'Ventas Netas del Periodo', p?.totalIngresos ?? 0, pm?.totalIngresos ?? 0, er.totalIngresos),
-    ...filterEr(er.costos, 'DEUDORA').map((a) => mapEr('COSTOS', a, 'DEUDORA')),
-    subRow('TOTAL COSTOS', 'Costo de Ventas', p?.totalCostos ?? 0, pm?.totalCostos ?? 0, er.totalCostos),
-    subRow('UTILIDAD BRUTA', 'Utilidad Bruta Operativa', p?.utilidadBruta ?? 0, pm?.utilidadBruta ?? 0, er.utilidadBruta),
-    ...filterEr(er.gastos, 'DEUDORA').map((a) => mapEr('GASTOS', a, 'DEUDORA')),
-    subRow('TOTAL GASTOS', 'Gastos Generales de Operación', p?.totalGastos ?? 0, pm?.totalGastos ?? 0, er.totalGastos),
-    subRow('UTILIDAD OPERACION', 'Utilidad de Operación (NIF B-3)', p?.utilidadOperativa ?? 0, pm?.utilidadOperativa ?? 0, utilOp),
-    ...filterEr(er.rifProductos ?? [], 'ACREEDORA').map((a) => mapEr('RIF PRODUCTOS', a, 'ACREEDORA')),
-    ...filterEr(er.rifGastos ?? [], 'DEUDORA').map((a) => mapEr('RIF GASTOS', a, 'DEUDORA')),
-    subRow('RIF NETO', 'Resultado Integral de Financiamiento', p?.rifNeto ?? 0, pm?.rifNeto ?? 0, rifNeto),
-    subRow('UAI', 'Utilidad antes de Impuestos', p?.utilidadAntesImpuestos ?? 0, pm?.utilidadAntesImpuestos ?? 0, uai),
-    ...filterEr(er.isrEjercicio ?? [], 'DEUDORA').map((a) => mapEr('ISR EJERCICIO', a, 'DEUDORA')),
-    ...(totalIsr !== 0 || (er.isrEjercicio && er.isrEjercicio.length > 0)
-      ? [subRow('PROVISION ISR', 'Provisión ISR del Ejercicio (NIF D-4)', p?.totalIsr ?? 0, pm?.totalIsr ?? 0, totalIsr)]
+    ...detail('INGRESOS', er.ingresos, 'ACREEDORA'),
+    row('TOTAL INGRESOS', 'Ventas Netas del Periodo', p?.totalIngresos ?? 0, pm?.totalIngresos ?? 0, er.totalIngresos),
+    ...detail('COSTOS', er.costos, 'DEUDORA'),
+    row('TOTAL COSTOS', excel ? 'Costo de Ventas NIF B-3' : 'Costo de Ventas', p?.totalCostos ?? 0, pm?.totalCostos ?? 0, er.totalCostos),
+    row('UTILIDAD BRUTA', 'Utilidad Bruta Operativa', p?.utilidadBruta ?? 0, pm?.utilidadBruta ?? 0, er.utilidadBruta),
+    ...detail('GASTOS', er.gastos, 'DEUDORA'),
+    row('TOTAL GASTOS', 'Gastos Generales de Operación', p?.totalGastos ?? 0, pm?.totalGastos ?? 0, er.totalGastos),
+    row(operation[layout], excel ? 'Resultado de Operación (NIF B-3)' : 'Utilidad de Operación (NIF B-3)',
+      p?.utilidadOperativa ?? 0, pm?.utilidadOperativa ?? 0, utilOp),
+    ...detail('RIF PRODUCTOS', er.rifProductos ?? [], 'ACREEDORA'),
+    ...detail('RIF GASTOS', er.rifGastos ?? [], 'DEUDORA'),
+    row('RIF NETO', layout === 'dossier' ? 'Resultado Integral de Financiamiento' : 'Resultado Integral de Financiamiento (702 - 701)',
+      p?.rifNeto ?? 0, pm?.rifNeto ?? 0, rifNeto),
+    row(excel ? 'UTILIDAD ANTES DE IMPUESTOS' : 'UAI', excel ? 'Utilidad antes de Impuestos (UAI)' : 'Utilidad antes de Impuestos',
+      p?.utilidadAntesImpuestos ?? 0, pm?.utilidadAntesImpuestos ?? 0, uai),
+    ...detail('ISR EJERCICIO', er.isrEjercicio ?? [], 'DEUDORA'),
+    ...(totalIsr !== 0 || er.isrEjercicio?.length
+      ? [row(excel ? 'PROVISIÓN ISR' : 'PROVISION ISR', 'Provisión ISR del Ejercicio (NIF D-4)', p?.totalIsr ?? 0, pm?.totalIsr ?? 0, totalIsr)]
       : []),
-    subRow('UTILIDAD NETA', 'Utilidad Neta del Ejercicio (NIF B-3)', p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0, er.utilidadNeta)
+    row(excel ? net : 'UTILIDAD NETA', result[layout], p?.utilidadNeta ?? 0, pm?.utilidadNeta ?? 0, er.utilidadNeta)
   ];
+}
+
+export function buildEstadoResultadosCsvRows(params: IncomeOptions): Array<Array<string | number>> {
+  return incomeRows(params, 'dossier').map(({ cells }) => cells);
 }
 
 export function buildBalanceGeneralCsvRows(

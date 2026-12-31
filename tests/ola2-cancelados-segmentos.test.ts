@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -34,34 +35,14 @@ const BASE_ACCOUNTS: Account[] = [
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi-1',
-    companyId: 'comp-1',
-    uuid: '11111111-1111-1111-1111-111111111111',
-    fecha: '2025-12-20',
-    tipoComprobante: 'I',
-    direction: 'EMITIDO',
-    serie: 'A',
-    folio: '100',
-    emisorRfc: 'AAA010101AAA',
-    emisorNombre: 'Emisor SA',
-    receptorRfc: 'BBB010101BBB',
-    receptorNombre: 'Receptor SA',
-    conceptoPrincipal: 'Servicios profesionales',
-    claveProdServ: '80101500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    id: 'cfdi-1', companyId: 'comp-1',
+    uuid: '11111111-1111-1111-1111-111111111111', fecha: '2025-12-20',
+    ...facturaDeServicios,
+    direction: 'EMITIDO', folio: '100',
+    emisorRfc: 'AAA010101AAA', emisorNombre: 'Emisor SA',
+    receptorRfc: 'BBB010101BBB', receptorNombre: 'Receptor SA',
+    conceptoPrincipal: 'Servicios profesionales', claveProdServ: '80101500',
+    statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }

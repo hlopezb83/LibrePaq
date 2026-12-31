@@ -12,7 +12,7 @@ export const ART_34_MAX_RATES: Record<FaRecord['categoria'], number> = {
   MAQUINARIA_10: 10
 };
 
-export function resolveAnnualFiscalMoiCents(asset: FaRecord, moiCents: number): number {
+export function resolveFiscalDepreciableMoiCents(asset: FaRecord, moiCents: number): number {
   if (asset.categoria !== 'TRANSPORTE_25') return moiCents;
   const capType = (asset.vehicleCapType ?? '').trim().toUpperCase();
   if (capType === 'CARGA_EXENTO' || capType === 'NONE') return moiCents;
@@ -42,16 +42,35 @@ export function resolveAnnualFiscalMoiCents(asset: FaRecord, moiCents: number): 
   return Math.min(moiCents, isElec ? LISR_ART36_AUTO_ELECTRICO_CAP_CENTS : LISR_ART36_AUTO_COMBUSTION_CAP_CENTS);
 }
 
-export function monthFiscalBaseDepCents(
-  fiscalMoiCents: number,
-  annualRate: number,
-  priorMonths: number
-): number {
-  const priorAccum =
-    priorMonths > 0 ? Math.min(fiscalMoiCents, Math.round((fiscalMoiCents * annualRate * priorMonths) / 12)) : 0;
-  const totalAtNext = Math.min(fiscalMoiCents, Math.round((fiscalMoiCents * annualRate * (priorMonths + 1)) / 12));
-  const remaining = Math.max(0, fiscalMoiCents - priorAccum);
-  return Math.min(Math.max(0, totalAtNext - priorAccum), remaining);
+export function annualDepreciationRate(pct: number): number {
+  return Math.max(0, Math.min(100, pct)) / 100;
+}
+
+function nominalDepreciationCents(moiCents: number, annualRate: number, months: number): number {
+  return Math.min(moiCents, Math.round((moiCents * annualRate * months) / 12));
+}
+
+export function accumulatedDepreciationCents(moiCents: number, annualRate: number, months: number): number {
+  return months > 0 ? nominalDepreciationCents(moiCents, annualRate, months) : 0;
+}
+
+export function assetDepreciationStatus(
+  moiCents: number, annualRate: number, months: number, previous?: string, override?: FaRecord['estatus']
+): FaRecord['estatus'] {
+  if (override !== undefined) return override;
+  if (previous === 'BAJA') return 'BAJA';
+  return moiCents > 0 && nominalDepreciationCents(moiCents, annualRate, months) >= moiCents
+    ? 'TOTALMENTE_DEPRECIADO'
+    : 'ACTIVO';
+}
+
+// Redondear los acumulados antes de restar conserva los centavos del último mes.
+export function depreciationForMonth(moiCents: number, annualRate: number, priorMonths: number, active = true) {
+  const prior = accumulatedDepreciationCents(moiCents, annualRate, priorMonths);
+  if (!active) return { monthCents: 0, totalCents: prior };
+  const next = nominalDepreciationCents(moiCents, annualRate, priorMonths + 1);
+  const monthCents = Math.min(Math.max(0, next - prior), Math.max(0, moiCents - prior));
+  return { monthCents, totalCents: Math.min(moiCents, prior + monthCents) };
 }
 
 export function computeBajaPendingNominal(
@@ -77,14 +96,11 @@ export function computeBajaPendingNominal(
     : Math.max(0, Math.floor(asset.mesesDepreciadosPrevios));
   const usedBaseCents: number[] = [];
   for (let m = startM; m <= lastUsedMonth; m += 1) {
-    const baseCents = monthFiscalBaseDepCents(fiscalMoiCents, annualRate, monthsBeforeYear + usedBaseCents.length);
+    const { monthCents: baseCents } = depreciationForMonth(fiscalMoiCents, annualRate, monthsBeforeYear + usedBaseCents.length);
     if (baseCents > 0) usedBaseCents.push(baseCents);
   }
   const totalDepMonths = monthsBeforeYear + usedBaseCents.length;
-  const accumNominalCents =
-    totalDepMonths > 0
-      ? Math.min(fiscalMoiCents, Math.round((fiscalMoiCents * annualRate * totalDepMonths) / 12))
-      : 0;
+  const accumNominalCents = accumulatedDepreciationCents(fiscalMoiCents, annualRate, totalDepMonths);
   return {
     startM,
     lastUsedMonth,

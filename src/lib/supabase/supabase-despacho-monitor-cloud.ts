@@ -1,6 +1,7 @@
 import { monitorBatches } from './supabase-monitor-batches';
 import { supabase } from '../supabase';
 import { fromCents } from '../../shared/accounting-engine';
+import { baseTaxParameters, mapTaxSnapshot } from '../../shared/engine/fiscal-parameter-snapshot';
 import { computeFiscalWorkpaper } from '../../shared/engine/fiscal.engine';
 import type { Company, TaxParametersRecord } from '../../shared/types';
 import { fetchAllRows } from './supabase-pagination';
@@ -28,18 +29,7 @@ function resolveMonitorTaxParams(
     if (prior) return prior;
   }
   const annual = taxMap.get(`${companyId}:${ejercicio}:0`);
-  if (annual) return annual;
-  return {
-    companyId,
-    ejercicio,
-    periodo,
-    coeficienteUtilidad: 0,
-    perdidasFiscalesPendientes: 0,
-    pagosProvisionalesAnteriores: 0,
-    saldoFavorIvaAnterior: 0,
-    tipoCambioDofCierre: 0,
-    ptuPagadaEjercicio: 0
-  };
+  return annual ?? baseTaxParameters(companyId, ejercicio, periodo);
 }
 
 export async function fetchDespachoMonitorCloud(
@@ -88,23 +78,10 @@ export async function fetchDespachoMonitorCloud(
     lockMap.set(`${r.company_id}:${r.ejercicio}:${r.periodo}`, Boolean(r.is_locked));
   }
 
-  const taxSet = new Set<string>();
   const taxMap = new Map<string, TaxParametersRecord>();
-  for (const r of taxData) {
-    const cid = String(r.company_id);
-    const ej = Number(r.ejercicio);
-    const per = Number(r.periodo ?? 0);
-    const key = `${cid}:${ej}:${per}`;
-    taxSet.add(key);
-    taxMap.set(key, {
-      companyId: cid, ejercicio: ej, periodo: per,
-      coeficienteUtilidad: Number(r.coeficiente_utilidad ?? 0),
-      perdidasFiscalesPendientes: Number(r.perdidas_fiscales_pendientes ?? 0),
-      pagosProvisionalesAnteriores: Number(r.pagos_provisionales_anteriores ?? 0),
-      saldoFavorIvaAnterior: Number(r.saldo_favor_iva_anterior ?? 0),
-      tipoCambioDofCierre: Number(r.tipo_cambio_dof_cierre ?? 0),
-      ptuPagadaEjercicio: Number(r.ptu_pagada_ejercicio ?? 0)
-    });
+  for (const row of taxData) {
+    const params = mapTaxSnapshot(row);
+    taxMap.set(`${params.companyId}:${params.ejercicio}:${params.periodo}`, params);
   }
 
   const fielMap = new Map<string, string | null>();
@@ -131,7 +108,7 @@ export async function fetchDespachoMonitorCloud(
 
     const hasSavedTaxParams = rpcRow
       ? Boolean(rpcRow.has_saved_tax_params)
-      : taxSet.has(`${comp.id}:${ejercicio}:${periodo}`) || taxSet.has(`${comp.id}:${ejercicio}:0`);
+      : taxMap.has(`${comp.id}:${ejercicio}:${periodo}`) || taxMap.has(`${comp.id}:${ejercicio}:0`);
     const resolvedParams = resolveMonitorTaxParams(taxMap, comp.id, ejercicio, periodo);
     const release = releases.data?.[comp.id];
     if (release) resolvedParams.verifiedIva = { [periodo]:release };

@@ -1,29 +1,30 @@
-import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
+import { computeFinancialStatementsData, withOpeningBalance } from '../../shared/engine/financial-reports.engine';
 import type { Company } from '../../shared/types';
-import { getGuestDemoState } from './guest-demo-store';
+import { getGuestDemoState, type GuestDemoState } from './guest-demo-store';
 
 export { requireDemoCompany as getDemoCompanyOrFirst } from './guest-demo-store';
 
+export function demoAccountBalances(state: GuestDemoState, companyId: string) {
+  return state.accounts.filter(a => a.companyId === companyId).map(withOpeningBalance);
+}
+
+export function demoMovements(state: GuestDemoState, companyId: string, throughYear?: number) {
+  return state.polizas
+    .filter(p => p.companyId === companyId && (throughYear === undefined || p.ejercicio <= throughYear))
+    .flatMap(p => p.movements.map(m => ({
+      account_id: m.accountId,
+      cargo: m.cargo,
+      abono: m.abono,
+      polizas: { company_id: p.companyId, ejercicio: p.ejercicio, periodo: p.periodo }
+    })));
+}
+
+export function demoFinancialStatements(state: GuestDemoState, company: Company, year: number, period: number) {
+  return computeFinancialStatementsData(
+    company, demoAccountBalances(state, company.id), demoMovements(state, company.id), year, period
+  );
+}
+
 export function computeDemoTrialBalance(comp: Company, y: number, p: number) {
-  const s = getGuestDemoState();
-  const accs = s.accounts
-    .filter((a) => a.companyId === comp.id)
-    .map((a) => ({
-      ...a,
-      initialBalanceComputed: a.initialBalance,
-      periodCharges: 0,
-      periodCredits: 0,
-      finalBalance: a.initialBalance
-    }));
-  const movs = s.polizas
-    .filter((pol) => pol.companyId === comp.id)
-    .flatMap((pol) =>
-      pol.movements.map((m) => ({
-        account_id: m.accountId,
-        cargo: m.cargo,
-        abono: m.abono,
-        polizas: { company_id: pol.companyId, ejercicio: pol.ejercicio, periodo: pol.periodo }
-      }))
-    );
-  return computeFinancialStatementsData(comp, accs, movs, y, p).trialBalance;
+  return demoFinancialStatements(getGuestDemoState(), comp, y, p).trialBalance;
 }

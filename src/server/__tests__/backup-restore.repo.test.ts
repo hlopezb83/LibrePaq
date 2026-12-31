@@ -1,6 +1,6 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { initDatabase } from '../schema';
-import { createCompanyRecord, deleteCompanyRecord, getCompanyById } from '../repositories/companies.repo';
+import { describe, expect, test } from 'bun:test';
+import { empresaDeOctubre } from './empresaDeOctubre';
+import { getCompanyById } from '../repositories/companies.repo';
 import {
   exportCompanyBackupBundle,
   restoreCompanyBackupBundle
@@ -12,23 +12,11 @@ import type { CompanyBackupBundle } from '../../shared/types';
 describe('repositories — Respaldos y Restauración de Empresas (Backup/Restore)', () => {
   let testCompanyId = '';
 
-  beforeAll(() => {
-    initDatabase();
-    const created = createCompanyRecord({
-      name: 'RESPALDOS Y RESTAURACION SA DE CV',
-      rfc: 'RRR2001019K2',
-      regimenFiscal: '601',
-      codigoPostal: '64000',
-      currentYear: 2026,
-      currentPeriod: 10
-    });
-    testCompanyId = created.id;
-  });
-
-  afterAll(() => {
-    if (testCompanyId) {
-      deleteCompanyRecord(testCompanyId);
-    }
+  empresaDeOctubre({
+    name: 'RESPALDOS Y RESTAURACION SA DE CV',
+    rfc: 'RRR2001019K2'
+  }, empresa => {
+    testCompanyId = empresa.id;
   });
 
   test('exportCompanyBackupBundle creates complete JSON snapshot', () => {

@@ -1,16 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { apiClient, invalidateAccountingQueries, RECON_INVALIDATION_SCOPES } from '../../lib/api-client';
 import { bankN1Client } from '../../lib/bank-n1-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { wrapMutationWithLock } from '../../hooks/useSubmitLock';
 import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
 import { useSeleccionConciliacion } from './useSeleccionConciliacion';
 import { useExportarConciliacion } from './useExportarConciliacion';
-
-const RECON_INVALIDATION_SCOPES = [
-  'bank-reconciliation', 'dashboard', 'fiscal-workpaper', 'diot', 'auxiliares-diario', 'annual-tax', 'sat-xml'
-] as const;
 
 export function useConciliacionTabActions(params: Parameters<typeof useSeleccionConciliacion>[0]) {
   const datos = useSeleccionConciliacion(params);

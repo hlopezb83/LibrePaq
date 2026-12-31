@@ -11,6 +11,7 @@ import { controls } from './fiscal-bancos-elementos';
 import { render } from './fiscal-bancos-render';
 import * as files from '../src/lib/formatters';
 import { useDirectorioEmpresas } from '../src/views/ajustes/AjustesDirectorioTab';
+import { ConfirmDeleteCompanyModal } from '../src/views/ajustes/ConfirmDeleteCompanyModal';
 import { DirectorioEmpresas } from '../src/views/ajustes/DirectorioEmpresas';
 
 const noop=()=>{};
@@ -57,4 +58,25 @@ test('El directorio diferencia una búsqueda vacía del semáforo de empresas',(
   }),[s=>s.setCompanySearch('inexistente'),s=>{s.setCompanySearch('');s.setViewMode('semaforo');}]);
   expect(render(<DirectorioEmpresas {...missing!}/>)).toContain('No se encontraron empresas');
   expect(render(<DirectorioEmpresas {...monitor!}/>)).toContain('Tablero Semáforo');
+});
+test('Cancelar la baja limpia la selección y confirmar espera a que la API tenga éxito',()=>{
+  const other={...company,id:'seleccionada'};
+  const reset=mock((_value:boolean)=>{});
+  const remove=mock<Parameters<typeof useDirectorioEmpresas>[0]['deleteCompanyMutation']['mutate']>();
+  const modal=(s:ReturnType<typeof useDirectorioEmpresas>)=>controls(DirectorioEmpresas(s),ConfirmDeleteCompanyModal)[0]!;
+  const steps=exercise(()=>useDirectorioEmpresas({
+    companies:[company,other],activeCompany:company,setActiveCompanyId:noop,
+    deleteCompanyMutation:{mutate:remove,isPending:false},confirmDeleteCompany:false,
+    setConfirmDeleteCompany:reset,onConfigureFicha:noop,toast:{success:noop,error:noop},
+  }),[
+    s=>s.setCompanyPendingDelete(other),
+    s=>modal(s).onClose(),
+    s=>{expect(remove).not.toHaveBeenCalled();s.setCompanyPendingDelete(other);},
+    s=>modal(s).onConfirmDelete(modal(s).targetCompany!.id),
+    ()=>{expect(reset).toHaveBeenCalledTimes(1);remove.mock.calls[0]![1]!.onSuccess!();}
+  ]);
+  expect(steps.map(s=>modal(s).targetCompany?.id??null)).toEqual([null,other.id,null,other.id,other.id,null]);
+  expect(remove).toHaveBeenCalledTimes(1);
+  expect(remove.mock.calls[0]![0]).toBe(other.id);
+  expect(reset.mock.calls).toEqual([[false],[false]]);
 });

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { satRoutes } from '../routes/sat.routes';
 import { initDatabase } from '../schema';
 import { createCompanyRecord, deleteCompanyRecord } from '../repositories/companies.repo';
 import {
@@ -74,6 +75,28 @@ describe('repositories — SAT e.firma & Sincronización Web Service', () => {
     expect(result.status.hasCredentials).toBe(true);
     expect(result.status.rfcTitular).toBe('SFH2001019K2');
     expect(result.generatedFiles.cerBase64.length).toBeGreaterThan(50);
+  });
+
+  test('La ruta de demostración instala la e.firma de prueba en la empresa solicitada', async () => {
+    const userId = 'titular-demo-sat';
+    const demo = createCompanyRecord({
+      name: '[DEMO] Empresa de prueba', rfc: 'DEM260101A11', userId,
+      codigoPostal: '64000', regimenFiscal: '601', currentYear: 2026, currentPeriod: 10
+    });
+    try {
+      expect(getFielCredentialStatus(demo.id).hasCredentials).toBe(false);
+      const response = await satRoutes.request('/sat/fiel/generate-test', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-User-Id': userId },
+        body: JSON.stringify({ companyId: demo.id })
+      });
+      expect(response.status).toBe(200);
+      const { status } = await response.json();
+      expect(status.rfcTitular).toBe(demo.rfc);
+      expect(status.hasCredentials).toBe(true);
+      expect(getFielCredentialStatus(demo.id)).toEqual(status);
+    } finally {
+      deleteCompanyRecord(demo.id, userId);
+    }
   });
 
   test('getSatDownloadRequests returns array of requests', () => {

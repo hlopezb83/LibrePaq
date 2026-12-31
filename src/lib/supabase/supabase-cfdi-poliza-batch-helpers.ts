@@ -3,12 +3,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ConcentratedPolizaGroup } from '../../shared/engine/auto-poliza-batch';
 import type { Poliza } from '../../shared/types';
 import { logCompanyAuditEvent } from './audit-logger';
-import { isMissingPolizaRpc, isUniqueFolioConflict } from './supabase-cfdi-poliza';
+import { createAutoPolizaHeader } from './supabase-cfdi-poliza-persist';
 import { chunkArray } from './supabase-pagination';
 import { mapSupabasePoliza } from './supabase-polizas-mappers';
 import { prepareDeductionUpdate, buildConcentratedEntries } from './supabase-concentrated-entries';
-
-const MAX_FOLIO_CONFLICT_RETRIES = 4;
 
 export async function persistConcentratedPolizaGroupWithClient(params: {
   client: SupabaseClient;
@@ -23,111 +21,15 @@ export async function persistConcentratedPolizaGroupWithClient(params: {
   const pilot = params.pilot ?? await usesReview(companyId);
   const { polizaId, now, movRows, pcRows } = buildConcentratedEntries(companyId, grp, businessSegmentId, pilot);
 
-  let polRow: {
-    id: string;
-    company_id: string;
-    tipo: ConcentratedPolizaGroup['polizaType'];
-    folio: number;
-    fecha: string;
-    ejercicio: number;
-    periodo: number;
-    concepto: string;
-    cfdi_uuid: string | null;
-    origin: 'ADD_AUTO';
-    created_at: string;
-  } | null = null;
-  let nextFolio = 1;
-  let usedAtomicRpc = false;
-
-  if (typeof client.rpc === 'function') {
-    const { data: rpcData, error: rpcErr } = await client.rpc('upsert_poliza_atomic', {
-      p_company_id: companyId,
-      p_poliza: {
-        id: polizaId,
-        tipo: grp.polizaType,
-        fecha: grp.accountingDate,
-        ejercicio: grp.year,
-        periodo: grp.period,
-        concepto: grp.concepto,
-        cfdiUuid: grp.primaryUuid || null,
-        origin: 'ADD_AUTO',
-        ...(pilot && { reviewStatus: 'BORRADOR' }),
-        createdAt: now
-      },
-      p_movements: movRows,
-      p_cfdi_uuids: grp.cfdiUuids,
-      p_cfdi_ids: grp.cfdiIds
-    });
-    if (!rpcErr && rpcData) {
-      usedAtomicRpc = true;
-      nextFolio = Number((rpcData as { folio?: number }).folio || 1);
-      polRow = {
-        id: polizaId,
-        company_id: companyId,
-        tipo: grp.polizaType,
-        folio: nextFolio,
-        fecha: grp.accountingDate,
-        ejercicio: grp.year,
-        periodo: grp.period,
-        concepto: grp.concepto,
-        cfdi_uuid: grp.primaryUuid || null,
-        origin: 'ADD_AUTO',
-        created_at: now
-      };
-    } else if (rpcErr && !isMissingPolizaRpc(rpcErr)) {
-      throw new Error(rpcErr.message);
-    }
-  }
-
+  const { header, atomic } = await createAutoPolizaHeader(client, companyId, {
+    id: polizaId, tipo: grp.polizaType, fecha: grp.accountingDate, ejercicio: grp.year, periodo: grp.period,
+    concepto: grp.concepto, cfdiUuid: grp.primaryUuid || null
+  }, now, pilot, { p_movements: movRows, p_cfdi_uuids: grp.cfdiUuids, p_cfdi_ids: grp.cfdiIds });
   const updateDeductiblePcts = prepareDeductionUpdate(client, polizaId, grp, effectiveDedByCfdiId);
 
-  if (usedAtomicRpc && polRow) {
+  if (atomic) {
     await updateDeductiblePcts();
   } else {
-    let prevFolio = 0;
-
-    for (let attempt = 0; attempt < MAX_FOLIO_CONFLICT_RETRIES; attempt += 1) {
-      const { data: maxRows, error: maxErr } = await client
-        .from('polizas')
-        .select('folio')
-        .eq('company_id', companyId)
-        .eq('tipo', grp.polizaType)
-        .eq('ejercicio', grp.year)
-        .eq('periodo', grp.period)
-        .order('folio', { ascending: false })
-        .limit(1);
-      if (maxErr) throw new Error(maxErr.message);
-
-      nextFolio = Math.max(Number(maxRows?.[0]?.folio || 0) + 1, prevFolio + 1);
-      const candidate = {
-        id: polizaId,
-        company_id: companyId,
-        tipo: grp.polizaType,
-        folio: nextFolio,
-        fecha: grp.accountingDate,
-        ejercicio: grp.year,
-        periodo: grp.period,
-        concepto: grp.concepto,
-        cfdi_uuid: grp.primaryUuid || null,
-        origin: 'ADD_AUTO' as const, ...(pilot && { review_status: 'BORRADOR' }),
-        created_at: now
-      };
-      const { error: polErr } = await client.from('polizas').insert(candidate);
-      if (!polErr) {
-        polRow = candidate;
-        break;
-      }
-      if (isUniqueFolioConflict(polErr) && attempt < MAX_FOLIO_CONFLICT_RETRIES - 1) {
-        prevFolio = nextFolio;
-        continue;
-      }
-      throw new Error(polErr.message);
-    }
-
-    if (!polRow) {
-      throw new Error('No se pudo asignar un folio único para la póliza concentrada.');
-    }
-
     if (movRows.length > 0) {
       const { error: movErr } = await client.from('poliza_movements').insert(movRows);
       if (movErr) {
@@ -184,8 +86,8 @@ export async function persistConcentratedPolizaGroupWithClient(params: {
     action: 'POLIZA_CREATE',
     entityType: 'poliza',
     entityId: polizaId,
-    metadata: { origin: 'ADD_AUTO', groupingMode, cfdiUuids: grp.cfdiUuids, folio: nextFolio }
+    metadata: { origin: 'ADD_AUTO', groupingMode, cfdiUuids: grp.cfdiUuids, folio: header.folio }
   });
 
-  return mapSupabasePoliza(pilot ? { ...polRow, review_status: 'BORRADOR' } : polRow, movRows, pcRows);
+  return mapSupabasePoliza(header, movRows, pcRows);
 }

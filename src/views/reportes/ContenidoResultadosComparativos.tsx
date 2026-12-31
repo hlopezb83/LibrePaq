@@ -1,5 +1,7 @@
+import { opcionesDeSegmentoConEstado } from '../../components/Opciones';
 import { Download, Loader2, TrendingUp } from 'lucide-react';
 import { AlertBanner, Button, SectionCard, SegmentedControl, Select, StatusBadge } from '../../components/ui';
+import { FirmasEstado } from './deliverables/DeliverableLayout';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { EstadoResultados12ColView } from './EstadoResultados12ColView';
@@ -7,7 +9,7 @@ import { buildFallbackReportResponse, fmtPct, fmtVarPct } from './estadoResultad
 import { exportActiveReportCsv } from './reportesCsvExport';
 import type { useResultadosComparativos } from './EstadoResultadosTab';
 import { TablaResultadosComparativos } from './TablaResultadosComparativos';
-import { c1, c143, c237, c38, c4, c88 } from '../../components/ui/cls';
+import { c1, c143, c237, c4 } from '../../components/ui/cls';
 
 export function ContenidoResultadosComparativos(estado: ReturnType<typeof useResultadosComparativos>) {
   const {
@@ -53,9 +55,7 @@ export function ContenidoResultadosComparativos(estado: ReturnType<typeof useRes
               <div className="w-full sm:w-56">
                 <Select size="sm" aria-label="Filtrar por segmento de negocio" value={selectedSegmentId} onChange={(e) => setSelectedSegmentId(e.target.value)}>
                   <option value="">Todos los segmentos (Consolidado)</option>
-                  {segments.map((seg) => (
-                    <option key={seg.id} value={seg.id}>{seg.code} — {seg.name}{!seg.isActive ? ' (Inactivo)' : ''}</option>
-                  ))}
+                  {opcionesDeSegmentoConEstado(segments)}
                 </Select>
               </div>
               {viewMode === '7COL' && (
@@ -110,16 +110,7 @@ export function ContenidoResultadosComparativos(estado: ReturnType<typeof useRes
       )}
 
       <div className="pt-10 mt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-8 text-center text-xs text-slate-600 print-signatures">
-        {[
-          { name: sig.preparerName, role: 'Elaboró' },
-          { name: sig.auditorName, role: `Revisó (${sig.auditorCedula})` },
-          { name: sig.legalRepName || company.name, role: `Autorizó (${sig.legalRepTitle})` }
-        ].map((item) => (
-          <div key={item.role} className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full">
-            <div className={c38}>{item.name}</div>
-            <div className={c88}>{item.role}</div>
-          </div>
-        ))}
+        <FirmasEstado sig={sig} companyName={company.name} />
       </div>
     </SectionCard>
   );

@@ -3,7 +3,7 @@ import { fetchWithTimeout, handleResponse } from '../api/api-helpers';
 import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
 import type { FinancialStatementsResponse } from '../../shared/types';
 import { fetchAllRows } from './supabase-pagination';
-import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
+import { fetchAccountRows, mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
 import { createReadOnlyGuardedClient } from '../support-impersonation';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { getDemoSegmentFinancialStatements } from '../sandbox/guest-demo-segments';
@@ -37,14 +37,7 @@ const rawSegmentsTemplatesClient = {
       const company = cRow ? mapSupabaseCompany(cRow) : null;
       if (!company) throw new Error(`Empresa no encontrada: ${companyId}`);
       const [rawAccounts, movs] = await Promise.all([
-        fetchAllRows(async (from, to) =>
-          supabase!
-            .from('accounts')
-            .select('*')
-            .eq('company_id', companyId)
-            .order('code', { ascending: true })
-            .range(from, to)
-        ),
+        fetchAccountRows(companyId, 'code', supabase),
         fetchAllRows(async (from, to) =>
           supabase!
             .from('poliza_movements')

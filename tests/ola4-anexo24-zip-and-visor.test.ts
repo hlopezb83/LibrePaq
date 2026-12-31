@@ -1,3 +1,4 @@
+import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { strFromU8, unzipSync } from 'fflate';
 import { parseCfdiPreview } from '../src/shared/cfdi-preview-parser';
@@ -6,15 +7,9 @@ import { buildSatAnexo24Zip } from '../src/shared/sat-anexo24-zip';
 import type { AccountWithBalance, CfdiDocument, Company, Poliza } from '../src/shared/types';
 
 const mockCompany: Company = {
-  id: 'comp_ola4b',
-  name: 'EMPRESA PRUEBA OLA 4B S.A. DE C.V.',
-  rfc: 'EPO260101AB9',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01'
+  id: 'comp_ola4b', name: 'EMPRESA PRUEBA OLA 4B S.A. DE C.V.', rfc: 'EPO260101AB9',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000', createdAt: '2026-01-01'
 };
 
 const mockAccounts: AccountWithBalance[] = [
@@ -37,22 +32,11 @@ const mockAccounts: AccountWithBalance[] = [
     finalBalance: 113000
   },
   {
-    id: 'acc_601',
-    companyId: 'comp_ola4b',
-    code: '601-01-003',
-    name: 'Honorarios y Servicios',
-    parentCode: null,
-    type: 'GASTOS',
-    nature: 'DEUDORA',
-    level: 2,
-    isAffectable: true,
-    satGroupCode: '601.32',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 12000,
-    periodCredits: 0,
-    finalBalance: 12000
+    id: 'acc_601', companyId: 'comp_ola4b', code: '601-01-003', name: 'Honorarios y Servicios',
+    parentCode: null, type: 'GASTOS', nature: 'DEUDORA',
+    level: 2, isAffectable: true, satGroupCode: '601.32',
+    ...saldosEnCero,
+    periodCharges: 12000, finalBalance: 12000
   }
 ];
 
@@ -272,34 +256,16 @@ describe('Ola 4B — Anexo 24 .zip Oficial SAT, Nodos de Pago y Visor Fiel CFDI 
 </cfdi:Comprobante>`;
 
     const cfdi: CfdiDocument = {
-      id: 'cfdi_1',
-      companyId: 'comp_ola4b',
-      uuid: 'AABBCCDD-1122-4333-8444-556677889900',
-      fecha: '2026-10-18',
-      tipoComprobante: 'I',
-      direction: 'RECIBIDO',
-      serie: 'F',
-      folio: '9021',
-      emisorRfc: 'PRO990101AA1',
-      emisorNombre: 'SERVICIOS CLOUD & DATA SA',
-      receptorRfc: 'EPO260101AB9',
-      receptorNombre: 'EMPRESA PRUEBA OLA 4B',
+      id: 'cfdi_1', companyId: 'comp_ola4b',
+      uuid: 'AABBCCDD-1122-4333-8444-556677889900', fecha: '2026-10-18',
+      ...facturaDeServicios,
+      serie: 'F', folio: '9021',
+      emisorRfc: 'PRO990101AA1', emisorNombre: 'SERVICIOS CLOUD & DATA SA',
+      receptorRfc: 'EPO260101AB9', receptorNombre: 'EMPRESA PRUEBA OLA 4B',
       conceptoPrincipal: 'Licencia Anual Cloud + Soporte Especializado',
-      claveProdServ: '81112100',
-      moneda: 'MXN',
-      tipoCambio: 1,
-      subtotal: 15000,
-      descuento: 500,
-      ivaTrasladado: 2320,
-      isrRetenido: 181.25,
-      ivaRetenido: 308.75,
+      subtotal: 15000, descuento: 500, ivaTrasladado: 2320, isrRetenido: 181.25, ivaRetenido: 308.75,
       total: 16330,
-      metodoPago: 'PUE',
-      formaPago: '03',
-      usoCfdi: 'G03',
-      statusSat: 'VIGENTE',
-      polizaId: null,
-      xmlRaw
+      statusSat: 'VIGENTE', polizaId: null, xmlRaw
     };
 
     const preview = parseCfdiPreview(cfdi);
@@ -340,34 +306,15 @@ describe('Ola 4B — Anexo 24 .zip Oficial SAT, Nodos de Pago y Visor Fiel CFDI 
 
   test('4. parseCfdiPreview provee fallback limpio cuando xmlRaw viene vacío', () => {
     const emptyCfdi: CfdiDocument = {
-      id: 'cfdi_empty',
-      companyId: 'comp_ola4b',
-      uuid: '00000000-1111-4222-8333-444444444444',
-      fecha: '2026-10-05',
-      tipoComprobante: 'I',
-      direction: 'EMITIDO',
-      serie: 'A',
-      folio: '12',
-      emisorRfc: 'EPO260101AB9',
-      emisorNombre: 'EMPRESA PRUEBA OLA 4B',
-      receptorRfc: 'CLI010101AA2',
-      receptorNombre: 'CLIENTE NACIONAL',
-      conceptoPrincipal: 'Consultoría Contable Mensual',
-      claveProdServ: '84111500',
-      moneda: 'MXN',
-      tipoCambio: 1,
-      subtotal: 10000,
-      descuento: 0,
-      ivaTrasladado: 1600,
-      isrRetenido: 0,
-      ivaRetenido: 0,
-      total: 11600,
-      metodoPago: 'PUE',
-      formaPago: '03',
-      usoCfdi: 'G03',
-      statusSat: 'VIGENTE',
-      polizaId: null,
-      xmlRaw: ''
+      id: 'cfdi_empty', companyId: 'comp_ola4b',
+      uuid: '00000000-1111-4222-8333-444444444444', fecha: '2026-10-05',
+      ...facturaDeServicios,
+      direction: 'EMITIDO', folio: '12',
+      emisorRfc: 'EPO260101AB9', emisorNombre: 'EMPRESA PRUEBA OLA 4B',
+      receptorRfc: 'CLI010101AA2', receptorNombre: 'CLIENTE NACIONAL',
+      conceptoPrincipal: 'Consultoría Contable Mensual', claveProdServ: '84111500',
+      subtotal: 10000, ivaTrasladado: 1600, total: 11600,
+      statusSat: 'VIGENTE', polizaId: null, xmlRaw: ''
     };
 
     const preview = parseCfdiPreview(emptyCfdi);

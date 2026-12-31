@@ -21,6 +21,10 @@ export function ContenidoAuxiliaresDiario(estado: ReturnType<typeof useAuxiliare
     hasContent, emptyExportTitle, handleExportXlsx, handlePrint
   } = estado;
 
+  const periodOptions = MESES_SAT.map((m) => (
+    <option key={m.periodo} value={m.periodo}>P{String(m.periodo).padStart(2, '0')} - {m.nombre}</option>
+  ));
+
   return (
     <div className="space-y-4">
       <SectionCard as="div" className="p-4! no-print" bodyClassName="space-y-3">
@@ -62,17 +66,13 @@ export function ContenidoAuxiliaresDiario(estado: ReturnType<typeof useAuxiliare
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-200 items-end">
           <FormField label="Periodo Desde" htmlFor="aux-period-from">
             <Select id="aux-period-from" size="sm" value={periodFrom} onChange={(e) => { const v = Number(e.target.value); setPeriodFrom(v); if (v > periodTo) setPeriodTo(v); }} className={c0}>
-              {MESES_SAT.map((m) => (
-                <option key={m.periodo} value={m.periodo}>P{String(m.periodo).padStart(2, '0')} - {m.nombre}</option>
-              ))}
+              {periodOptions}
             </Select>
           </FormField>
 
           <FormField label="Periodo Hasta" htmlFor="aux-period-to">
             <Select id="aux-period-to" size="sm" value={periodTo} onChange={(e) => { const v = Number(e.target.value); setPeriodTo(v); if (v < periodFrom) setPeriodFrom(v); }} className={c0}>
-              {MESES_SAT.map((m) => (
-                <option key={m.periodo} value={m.periodo}>P{String(m.periodo).padStart(2, '0')} - {m.nombre}</option>
-              ))}
+              {periodOptions}
             </Select>
           </FormField>
 

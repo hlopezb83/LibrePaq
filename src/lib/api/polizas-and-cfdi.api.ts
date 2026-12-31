@@ -1,9 +1,10 @@
 import { chunkArray } from '../../shared/array-utils';
-import { parseCalendarDate } from '../../shared/date-utils';
+import { filterCfdisByPeriod } from '../services/cfdi-filter';
 import type { SatAnexo24Options, SatXmlType } from '../../shared/sat-anexo24';
 import type { CfdiDocument, FinancialStatementsResponse, Poliza, SatCfdiStatusCheckResult } from '../../shared/types';
 import type { AutoPolizaOptionsPayload, GetCfdisOptions, UploadCfdiPayload } from '../data-client.types';
-import { buildPeriodQuery, fetchWithTimeout, handleResponse } from './api-helpers';
+import { buildPeriodQuery } from './api-helpers';
+import { jsonBody, request } from './api-request';
 import { polizasApi } from './polizas.api';
 
 /** `allowEfos69B` solo viaja como `true` (confirmación explícita); nunca se envía `false`/indefinido. */
@@ -15,72 +16,44 @@ function stripFalseEfosFlag<T extends { allowEfos69B?: boolean }>(options: T): T
 export const polizasAndCfdiApi = {
   ...polizasApi,
   getCfdis: async (companyId: string, opts?: GetCfdisOptions): Promise<CfdiDocument[]> => {
-    const list = await fetchWithTimeout(`/api/cfdis?companyId=${encodeURIComponent(companyId)}${opts?.cancelledOnly ? '&cancelled=true' : ''}`).then((r) =>
-      handleResponse<CfdiDocument[]>(r)
+    const list = await request<CfdiDocument[]>(
+      `/api/cfdis?companyId=${encodeURIComponent(companyId)}${opts?.cancelledOnly ? '&cancelled=true' : ''}`
     );
-    if (!opts?.ejercicio && !opts?.periodo) return list;
-    return list.filter((c) => {
-      const effectiveDate =
-        (c.tipoComprobante === 'P' || c.tipoComprobante === 'N') && c.fechaPago
-          ? c.fechaPago
-          : c.fecha;
-      const parsed = parseCalendarDate(effectiveDate);
-      if (opts.ejercicio && parsed.year !== opts.ejercicio) return false;
-      if (opts.periodo && parsed.month !== opts.periodo) return false;
-      return true;
-    });
+    return filterCfdisByPeriod(list, opts);
   },
 
   uploadCfdi: (payload: UploadCfdiPayload) =>
-    fetchWithTimeout('/api/cfdis/upload', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then((r) => handleResponse<CfdiDocument>(r)),
+    request<CfdiDocument>('/api/cfdis/upload', jsonBody('POST', payload)),
 
   batchUploadCfdiXmls: (companyId: string, xmlList: string[]) =>
-    fetchWithTimeout('/api/cfdis/batch-upload', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ companyId, xmlList })
-    }).then((r) =>
-      handleResponse<{ uploaded: CfdiDocument[]; skippedDuplicates: number }>(r)
+    request<{ uploaded: CfdiDocument[]; skippedDuplicates: number }>(
+      '/api/cfdis/batch-upload',
+      jsonBody('POST', { companyId, xmlList })
     ),
 
   autoPolizaFromCfdi: (cfdiId: string, options?: AutoPolizaOptionsPayload) =>
-    fetchWithTimeout(`/api/cfdis/${encodeURIComponent(cfdiId)}/auto-poliza`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(stripFalseEfosFlag(options || {}))
-    }).then((r) => handleResponse<Poliza>(r)),
+    request<Poliza>(
+      `/api/cfdis/${encodeURIComponent(cfdiId)}/auto-poliza`,
+      jsonBody('POST', stripFalseEfosFlag(options || {}))
+    ),
 
   batchAutoPolizaFromCfdis: (
     cfdiIds: string[],
     options?: AutoPolizaOptionsPayload,
     _onProgress?: (current: number, total: number) => void
   ) =>
-    fetchWithTimeout('/api/cfdis/batch-auto-poliza', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cfdiIds, ...stripFalseEfosFlag(options || {}) })
-    }).then((r) =>
-      handleResponse<{
-        createdPolizas: Poliza[];
-        count: number;
-        failedCount?: number;
-        errors?: Array<{ cfdiId: string; uuid?: string; error: string }>;
-      }>(r)
-    ),
+    request<{
+      createdPolizas: Poliza[];
+      count: number;
+      failedCount?: number;
+      errors?: Array<{ cfdiId: string; uuid?: string; error: string }>;
+    }>('/api/cfdis/batch-auto-poliza', jsonBody('POST', { cfdiIds, ...stripFalseEfosFlag(options || {}) })),
 
   deleteCfdi: (cfdiId: string) =>
-    fetchWithTimeout(`/api/cfdis/${encodeURIComponent(cfdiId)}`, {
-      method: 'DELETE'
-    }).then((r) => handleResponse<{ deleted: boolean }>(r)),
+    request<{ deleted: boolean }>(`/api/cfdis/${encodeURIComponent(cfdiId)}`, { method: 'DELETE' }),
 
   getCfdiXml: (cfdiId: string) =>
-    fetchWithTimeout(`/api/cfdis/${encodeURIComponent(cfdiId)}/xml`).then((r) =>
-      handleResponse<{ xmlRaw: string }>(r).then((res) => res.xmlRaw)
-    ),
+    request<{ xmlRaw: string }>(`/api/cfdis/${encodeURIComponent(cfdiId)}/xml`).then((res) => res.xmlRaw),
 
   async fetchCloudCfdiXmlBatch(
     ids: readonly string[]
@@ -103,9 +76,7 @@ export const polizasAndCfdiApi = {
   },
 
   getReports: (companyId: string, year?: number, period?: number, _options?: { ignoreCierreAnual?: boolean }) =>
-    fetchWithTimeout(`/api/reports?${buildPeriodQuery(companyId, year, period)}`).then((r) =>
-      handleResponse<FinancialStatementsResponse>(r)
-    ),
+    request<FinancialStatementsResponse>(`/api/reports?${buildPeriodQuery(companyId, year, period)}`),
 
   getSatXml: (
     companyId: string,
@@ -123,28 +94,19 @@ export const polizasAndCfdiApi = {
     if (options?.tipoSolicitud) params.set('tipoSolicitud', options.tipoSolicitud);
     if (options?.numOrden) params.set('numOrden', options.numOrden);
     if (options?.numTramite) params.set('numTramite', options.numTramite);
-    return fetchWithTimeout(`/api/sat-xml?${params.toString()}`).then((r) =>
-      handleResponse<{ filename: string; type: string; xml: string }>(r)
-    );
+    return request<{ filename: string; type: string; xml: string }>(`/api/sat-xml?${params.toString()}`);
   },
 
   verifyCfdiSatStatus: (cfdiId: string) =>
-    fetchWithTimeout(`/api/cfdis/${encodeURIComponent(cfdiId)}/verify-sat`, {
-      method: 'POST'
-    }).then((r) => handleResponse<SatCfdiStatusCheckResult>(r)),
+    request<SatCfdiStatusCheckResult>(`/api/cfdis/${encodeURIComponent(cfdiId)}/verify-sat`, { method: 'POST' }),
 
   unlinkReversedCancelledCfdis: (
     companyId: string,
     cfdiIds: string[],
     reversePolizaId?: string
   ) =>
-    fetchWithTimeout('/api/cfdis/unlink-reversed', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        companyId,
-        cfdiIds,
-        ...(reversePolizaId ? { reversePolizaId } : {})
-      })
-    }).then((r) => handleResponse<{ unlinkedCount: number }>(r))
+    request<{ unlinkedCount: number }>(
+      '/api/cfdis/unlink-reversed',
+      jsonBody('POST', { companyId, cfdiIds, ...(reversePolizaId ? { reversePolizaId } : {}) })
+    )
 };

@@ -1,3 +1,4 @@
+import { saldosEnCero } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.seed';
 import { resolvePolizaYearPeriod } from '../src/shared/date-utils';
@@ -168,9 +169,10 @@ describe('Ronda 16 Ola 6 — P1-12 NIF B-2 venta de activos', () => {
       nature: AccountWithBalance['nature'],
       sat: string
     ): AccountWithBalance => ({
-      id, companyId: COMPANY.id, code, name, type, nature, satGroupCode: sat, parentCode: null,
-      level: 3, isAffectable: true, currency: 'MXN', initialBalance: 0,
-      initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0
+      id, companyId: COMPANY.id, code, name,
+      type, nature, satGroupCode: sat,
+      parentCode: null, level: 3, isAffectable: true,
+      ...saldosEnCero
     });
     const catalog = [
       custom('c_caja', '102-01-001', 'Bancos', 'ACTIVO', 'DEUDORA', '102.01'),

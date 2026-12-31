@@ -1,32 +1,17 @@
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
-import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
-import { computeDiotReportData } from '../src/shared/engine/diot.engine';
+import { escenarioDiot } from './escenario-diot';
 import { buildDiot54BatchLine, resolveDiotDocAmounts, validateDiotBatchLines } from '../src/shared/engine/diot-txt';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
 import { normalizeForeignNoCfdiRecord } from '../src/shared/cfdi-xml-foreign';
-import type { AccountWithBalance, CfdiDocument, Company, ThirdPartyRecord } from '../src/shared/types';
+import type { Company, ThirdPartyRecord } from '../src/shared/types';
 
 const company: Company = {
   id: 'comp_r16_o4', rfc: 'R16260101AA1', name: 'Empresa R16 O4', regimenFiscal: '601', codigoPostal: '06700',
   maskFormat: 'XXX-XX-XXX', currentYear: 2026, currentPeriod: 6, createdAt: '2026-01-01T00:00:00Z'
 };
 
-const tb = (): AccountWithBalance[] =>
-  BASE_COMPANY_ACCOUNTS.map((a) => ({
-    ...a, id: `acc_${a.code}`, companyId: company.id, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0
-  }));
-
-function cfdi(o: Partial<CfdiDocument> = {}): CfdiDocument {
-  return {
-    id: 'c1', companyId: company.id, uuid: 'AAAA1111-1111-4111-8111-111111111111', fecha: '2026-06-15',
-    tipoComprobante: 'I', direction: 'RECIBIDO', serie: 'A', folio: '1', emisorRfc: 'PRO010101AA1',
-    emisorNombre: 'Proveedor SA', receptorRfc: company.rfc, receptorNombre: company.name,
-    conceptoPrincipal: 'Servicios', claveProdServ: '81112100', moneda: 'MXN', tipoCambio: 1, subtotal: 1000,
-    descuento: 0, ivaTrasladado: 160, isrRetenido: 0, ivaRetenido: 0, total: 1160, metodoPago: 'PUE',
-    formaPago: '03', usoCfdi: 'G03', statusSat: 'VIGENTE', polizaId: 'p1', xmlRaw: '', ...o
-  };
-}
+const { cfdi, run } = escenarioDiot(company);
 
 const repXml = (pagos: string) => `<?xml version="1.0" encoding="utf-8"?>
 <cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:pago20="http://www.sat.gob.mx/Pagos20" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Fecha="2026-06-20T12:00:00" TipoDeComprobante="P" SubTotal="0" Total="0" Moneda="XXX">
@@ -35,11 +20,6 @@ const repXml = (pagos: string) => `<?xml version="1.0" encoding="utf-8"?>
   <cfdi:Conceptos><cfdi:Concepto ClaveProdServ="84111506" Cantidad="1" ClaveUnidad="ACT" Descripcion="Pago" ValorUnitario="0" Importe="0" ObjetoImp="01"/></cfdi:Conceptos>
   <cfdi:Complemento><pago20:Pagos Version="2.0">${pagos}</pago20:Pagos><tfd:TimbreFiscalDigital UUID="REP-XML-1" FechaTimbrado="2026-06-20T12:05:00"/></cfdi:Complemento>
 </cfdi:Comprobante>`;
-
-const run = (cfdis: CfdiDocument[], extra: Partial<Parameters<typeof computeDiotReportData>[0]> = {}) =>
-  computeDiotReportData({
-    company, ejercicio: 2026, periodo: 6, cfdis, polizaIdsInPeriod: new Set(['p1', 'p2', 'p3']), trialBalance: tb(), ...extra
-  });
 
 describe('Ronda 16 Ola 4 — DIOT', () => {
   test('P0-8: tipo 15 / operación 87 emite XAXX010101000 en Campo 3', () => {

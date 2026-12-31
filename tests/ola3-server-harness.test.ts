@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import './setup-test-db';
 import { Database } from 'bun:sqlite';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -255,11 +256,6 @@ describe('Ola 3 — Server Harness Cleanup, Schema Drift & Lazy DDL Consolidatio
       (f) => !f.endsWith('bank-n1.routes.ts')
     );
     const filesToCheck = [...serverFiles, join(ROOT, 'tests/ola3-server-harness.test.ts')];
-    for (const file of filesToCheck) {
-      const content = readFileSync(file, 'utf8');
-      const lines = content.split(/\r?\n/).length;
-      expect(lines).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b|\bas\s+any\b/);
-    }
+    comprobarFuentes(filesToCheck, file => readFileSync(file, 'utf8'), /\bas\s+any\b/);
   });
 });

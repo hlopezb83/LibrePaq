@@ -1,13 +1,11 @@
-import {withApprovalLock} from './rebuild-approval';
+import {
+  canSend, matchesReceipt, reviewRpc, reviewSteps, sameScope, step, type MatchScope, type MatchStep
+} from './rebuild-fee-review';
 import {paymentBank,specialSchema,validGroupChoice,type GroupChoice} from './rebuild-mixed-payments';
 import {z} from 'zod';
 import {cents} from './rebuild-fx';
-import type {MatchScope,MatchStep} from './rebuild-fee-match';
-import {canReadExerciseReports} from './rebuild-year';
-import {getRequiredSupabase} from './supabase';
 
 const guid=z.guid(),amount=z.string().regex(/^\d{1,14}\.\d{2}$/),at=z.iso.datetime({offset:true});
-const step=z.enum(['prepare','approve','reject']);
 const text=z.string().min(1),digest=z.string().regex(/^[a-f0-9]{64}$/);
 const item=z.object({uuid:guid,n:z.int().positive(),invoice:text,digest,bankId:guid,issuerPacket:guid,
   issuer:text,description:text,vatRate:z.enum(['0','8','16']),base:amount,vat:amount,day:z.iso.date(),other:z.literal(true)});
@@ -32,14 +30,7 @@ export type MixedChoice={invoice:string;n:number;line:string;expense:string;docu
 function assert(ok:unknown):asserts ok {
   if(!ok) throw Error('Revisa el concepto pendiente, la cuenta del gasto, el soporte y el cargo exacto del mes.');
 }
-function scope(x:MatchScope,s:MatchScope){assert(x.company===s.company && x.year===s.year && x.book===s.book);}
-export function mixedSteps(x:MixedState):MatchStep[]{
-  if(x.pending){
-    if(x.permission!=='review'||x.pending.mine) return [];
-    return x.blocked||x.pending.stale?['reject']:['approve','reject'];
-  }
-  return x.permission==='prepare' && !x.owner && !x.blocked ? ['prepare']:[];
-}
+export const mixedSteps: (x: MixedState) => MatchStep[] = reviewSteps;
 export function matchingCharge(i:Service,b:MixedDetail['bank']){
   return b.bankId===i.bankId && i.day.slice(0,7)===b.date.slice(0,7) && cents(b.amount)===cents(i.base)+cents(i.vat);
 }
@@ -49,7 +40,7 @@ export function matchingProof(i:Service,d:MixedDetail['document']){
 export function serviceKey(i:Service){return i.uuid+':'+i.n;}
 export function readMixed(raw:unknown,s:MatchScope){
   const x=schema.parse(raw);
-  scope(x,s);
+  assert(sameScope(x,s));
   for(const ids of [x.services.map(serviceKey),x.banks.map(b=>b.line),(x.paymentBanks??[]).map(b=>b.line),x.accounts.map(a=>a.id),x.documents.map(d=>d.id),(x.active??[]).map(a=>a.packet)]){
     assert(new Set(ids).size===ids.length);
   }
@@ -69,18 +60,11 @@ export function readMixed(raw:unknown,s:MatchScope){
   }
   return x;
 }
-async function rpc(s:MatchScope,action:MatchStep|'list',fields:Record<string,unknown>){
-  assert(canReadExerciseReports());
-  const {data,error}=await withApprovalLock(action,()=>getRequiredSupabase().rpc('exercise_mixed_services',{
-    p_company:s.company,p_year:s.year,p_action:action,p_data:{book:s.book,...fields}
-  }));
-  if(error?.code==='55P03') throw Error('El diario está ocupado. Actualiza los servicios y revisa el último acuse antes de reintentar.');
-  assert(!error);
-  return data;
-}
+const rpc = reviewRpc('exercise_mixed_services', assert,
+  'El diario está ocupado. Actualiza los servicios y revisa el último acuse antes de reintentar.');
 export async function loadMixed(s:MatchScope){return readMixed(await rpc(s,'list',{}),s);}
 export async function sendMixed(x:MixedState,action:MatchStep,reason:string,verified:boolean,choice?:MixedChoice){
-  assert(mixedSteps(x).includes(action) && reason.trim().length>=12 && reason.length<=400 && (verified||action==='reject'));
+  assert(canSend(x,action,reason,verified));
   let fields:Record<string,unknown>={packet:x.pending?.packet};
   if(action==='prepare'){
     assert(choice);
@@ -100,8 +84,6 @@ export async function sendMixed(x:MixedState,action:MatchStep,reason:string,veri
   }
   const request=crypto.randomUUID();
   const ack=result.parse(await rpc(x,action,{...fields,reason,verified:action!=='reject',request,digest:x.digest,revision:x.revision}));
-  scope(ack,x);
-  assert(ack.revision===x.revision+1 && ack.step===action && ack.request===request &&
-    ack.packet===(action==='prepare'?request:x.pending?.packet));
+  assert(matchesReceipt(x,ack,action,request));
   return ack;
 }

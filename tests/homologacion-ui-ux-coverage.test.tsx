@@ -3,6 +3,8 @@ import { describe, expect, spyOn, test } from 'bun:test';
 import * as ReactQuery from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
+import { useInicioSesion } from '../src/components/auth/AuthModal';
+import { user } from './identidad-escenarios';
 import * as AuthContext from '../src/context/AuthContext';
 import * as CompanyContext from '../src/context/CompanyContext';
 import { ToastProvider } from '../src/context/ToastContext';
@@ -23,6 +25,7 @@ import { LandingNavbar } from '../src/views/landing/LandingNavbar';
 import { LibreCargaConcept } from '../src/views/polizas/LibreCargaConcept';
 import { DeclaracionAnual605View } from '../src/views/reportes/DeclaracionAnual605View';
 import { render } from './fiscal-bancos-render';
+import { conPantalla } from './piloto-dom';
 import { company, fiscalClient } from './fiscal-bancos-escenarios';
 import type { AdminDetail, AdminLink } from '../src/lib/librecarga/admin';
 import type { Poliza } from '../src/shared/types';
@@ -413,6 +416,70 @@ describe('Homologación UI/UX — cobertura de componentes actualizados', () => 
     expect(html).toContain('tabular-nums');
     expect(html).toContain('Aplicar Grupos (1)');
   });
+
+  for (const caso of ['inicio', 'registro', 'desmontar', 'confirmación'] as const) {
+    test('El acceso respeta el cierre pendiente y la ruta al terminar ' + caso, () => conPantalla(async p => {
+      const ruta = caso === 'registro' ? '/ayuda' : '/landing';
+      const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory({ initialEntries: [ruta] }) });
+      const state = makeAuthValue(null, false);
+      if (caso === 'registro') state.signUpWithEmail = async () => ({
+        error: null, data: { user, session: { user, access_token: '', refresh_token: '', expires_in: 0, token_type: 'bearer' } }
+      });
+      const current = spyOn(AuthContext, 'useAuth').mockReturnValue(state);
+      const timer = spyOn(globalThis, 'setTimeout');
+      let cierres = 0;
+      function Acceso() {
+        const s = useInicioSesion({
+          dialogRef: { current: null }, isOpen: true, onClose: () => cierres++,
+          initialMode: caso === 'registro' || caso === 'confirmación' ? 'signup' : 'signin',
+        });
+        React.useEffect(() => s.setFullName('Contador de prueba'), []);
+        return <form onSubmit={s.handleSubmit}><button>Enviar</button>{s.message?.text}</form>;
+      }
+      try {
+        await p.render(<RouterContextProvider router={router}><Acceso /></RouterContextProvider>);
+        await p.click(p.root.querySelector('button')!);
+        const confirmar = caso === 'confirmación';
+        expect(p.root.textContent).toContain(confirmar ? 'confirmar tu correo' : 'Abriendo tu despacho');
+        expect(timer.mock.calls.filter(([, ms]) => ms === 350)).toHaveLength(confirmar ? 0 : 1);
+        expect(cierres).toBe(0);
+        if (caso === 'desmontar') await p.render(null);
+        await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 390)); });
+        expect(cierres).toBe(caso === 'desmontar' || confirmar ? 0 : 1);
+        expect(router.history.location.pathname).toBe(caso === 'inicio' ? '/' : ruta);
+      } finally {
+        timer.mockRestore();
+        current.mockRestore();
+      }
+    }));
+  }
+
+  test('El cierre de sesión espera la respuesta, bloquea otro clic y restablece el botón', () => conPantalla(async p => {
+    const state = makeAuthValue(AuthContext.GUEST_DEMO_USER, false);
+    let finish!: () => void;
+    let calls = 0;
+    state.signOut = async () => {
+      calls++;
+      await new Promise<void>(resolve => { finish = resolve; });
+      return { error: null };
+    };
+    const current = spyOn(AuthContext, 'useAuth').mockReturnValue(state);
+    try {
+      const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory({ initialEntries: ['/'] }) });
+      await p.render(<RouterContextProvider router={router}>
+        <LandingNavbar user={state.user} onOpenAuth={noop} />
+      </RouterContextProvider>);
+      const button = p.root.querySelector<HTMLButtonElement>('button[aria-label="Cerrar sesión"]')!;
+      await p.click(button);
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-label')).toBe('Cerrando sesión...');
+      await p.click(button);
+      expect(calls).toBe(1);
+      await React.act(async () => finish());
+      expect(button.disabled).toBe(false);
+      expect(button.getAttribute('aria-label')).toBe('Cerrar sesión');
+    } finally { current.mockRestore(); }
+  }));
 
   test('Secciones públicas de landing renderizan con diseño homologado', () => {
     const html = render(

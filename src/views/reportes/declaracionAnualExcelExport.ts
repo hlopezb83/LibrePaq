@@ -1,20 +1,7 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
-import { sanitizeSpreadsheetText } from '../../shared/date-utils';
+import { sheetText as sCell, sheetNumber as nCell } from '../../lib/excel-celdas';
 import type { AnnualTaxSummaryResponse } from '../../shared/types/annual-tax.types';
 import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
-
-const sCell = (val: string, bold = false) => ({
-  type: String as typeof String,
-  value: sanitizeSpreadsheetText(val),
-  ...(bold ? { fontWeight: 'bold' as const } : {})
-});
-
-const nCell = (val: number, bold = false) => ({
-  type: Number as typeof Number,
-  value: Number.isFinite(val) ? val : 0,
-  format: '#,##0.00',
-  ...(bold ? { fontWeight: 'bold' as const } : {})
-});
 
 export async function exportDeclaracionAnualXlsx(
   summary: AnnualTaxSummaryResponse,

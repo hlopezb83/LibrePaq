@@ -2,7 +2,7 @@ import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice'
 import { disposalAccount } from '../../shared/engine/fixed-assets-disposal';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useReleaseWhenIdle, useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient } from '../../lib/api-client';
 import { type BajaIvaRatePct, type CustomInpcLike } from '../../shared/engine/fixed-assets.engine';
 import type { AccountWithBalance, FixedAssetWithCalculation } from '../../shared/types';
@@ -54,9 +54,7 @@ export function useBajaActivo({
   });
   const effectiveCustomInpc = customInpcEntriesProp ?? fetchedCustomInpc;
 
-  useEffect(() => {
-    if (!isSubmitting) submitLock.release();
-  }, [isSubmitting, asset?.id, submitLock]);
+  useReleaseWhenIdle(submitLock, isSubmitting, asset?.id);
 
   useEffect(() => {
     if (!asset) return;

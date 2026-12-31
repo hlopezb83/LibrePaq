@@ -1,9 +1,10 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
+import { facturaDeServicios, saldosEnCero } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import {
   createCompanyRecord,
   createPolizaTransaction,
-  deleteCompanyRecord,
   getAccounts,
   initDatabase,
   insertParsedCfdiRecord
@@ -75,35 +76,14 @@ function makeCompany(overrides: Partial<Company> = {}): Company {
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_r5',
-    companyId: 'comp_r5_o2',
-    uuid: 'AAAA1111-1111-4111-8111-111111111111',
-    fecha: '2026-06-15',
-    tipoComprobante: 'I',
-    direction: 'EMITIDO',
-    serie: 'F',
-    folio: '100',
-    emisorRfc: 'ERO240101AB1',
-    emisorNombre: 'Empresa Ronda 5 Ola 2',
-    receptorRfc: 'CLI200101AA1',
-    receptorNombre: 'Cliente Uno',
-    conceptoPrincipal: 'Servicio consultoría',
-    claveProdServ: '81112501',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    id: 'cfdi_r5', companyId: 'comp_r5_o2',
+    uuid: 'AAAA1111-1111-4111-8111-111111111111', fecha: '2026-06-15',
+    ...facturaDeServicios,
+    direction: 'EMITIDO', serie: 'F', folio: '100',
+    emisorRfc: 'ERO240101AB1', emisorNombre: 'Empresa Ronda 5 Ola 2',
+    receptorRfc: 'CLI200101AA1', receptorNombre: 'Cliente Uno',
+    conceptoPrincipal: 'Servicio consultoría', claveProdServ: '81112501',
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }
@@ -122,15 +102,9 @@ const defaultParams: TaxParametersRecord = {
 describe('Ronda 5 Ola 2 — Día 17 PyME/RESICO, Anual en Flujo, Auto-Póliza FX/Locales y Reglas', () => {
   const createdCompanyIds: string[] = [];
 
-  beforeAll(() => {
-    initDatabase();
-  });
+  beforeAll(initDatabase);
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds));
 
   test('1. Día 17: PM 601 excluye 402 nominal (Art. 14-III), Tipo N EMITIDO + IMSS/ISN pagados (211-01-002/213-01-004)/Depreciación en RESICO PM / PF 612, y sat-dyp Art. 106', () => {
     const tbPm = makeSeedCatalog().map((a) => {
@@ -160,22 +134,12 @@ describe('Ronda 5 Ola 2 — Día 17 PyME/RESICO, Anual en Flujo, Auto-Póliza FX
       return a;
     });
     tbResicoPm.push({
-      id: 'acc_613_dep',
-      companyId: 'comp_r5_o2',
-      code: '613-01-001',
+      id: 'acc_613_dep', companyId: 'comp_r5_o2', code: '613-01-001',
       name: 'Depreciación Fiscal Autorizada Art. 31',
-      parentCode: '600-00-000',
-      type: 'GASTOS',
-      nature: 'DEUDORA',
-      level: 3,
-      isAffectable: true,
-      satGroupCode: '613.05',
-      currency: 'MXN',
-      initialBalance: 0,
-      initialBalanceComputed: 0,
-      periodCharges: 4_000,
-      periodCredits: 0,
-      finalBalance: 8_000
+      parentCode: '600-00-000', type: 'GASTOS', nature: 'DEUDORA',
+      level: 3, isAffectable: true, satGroupCode: '613.05',
+      ...saldosEnCero,
+      periodCharges: 4_000, finalBalance: 8_000
     });
     const cfdisResicoPm: CfdiDocument[] = [
       makeCfdi({ id: 'c1', uuid: 'U1', direction: 'EMITIDO', tipoComprobante: 'I', metodoPago: 'PUE', subtotal: 200_000, ivaTrasladado: 32_000, total: 232_000 }),

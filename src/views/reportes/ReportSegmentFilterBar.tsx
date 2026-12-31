@@ -1,3 +1,4 @@
+import { opcionesDeSegmentoConEstado } from '../../components/Opciones';
 import { AlertTriangle, Layers, Loader2 } from 'lucide-react';
 import { Select, StatusBadge } from '../../components/ui';
 import type { BusinessSegment } from '../../shared/types';
@@ -51,12 +52,7 @@ export function ReportSegmentFilterBar({
           containerClassName="w-full sm:w-64"
         >
           <option value="">Consolidado (Toda la empresa)</option>
-          {segments.map((seg) => (
-            <option key={seg.id} value={seg.id}>
-              {seg.code} — {seg.name}
-              {!seg.isActive ? ' (Inactivo)' : ''}
-            </option>
-          ))}
+          {opcionesDeSegmentoConEstado(segments)}
         </Select>
         {activeSegment && (
           <StatusBadge tone="blue">

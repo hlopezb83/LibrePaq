@@ -1,5 +1,5 @@
 import { readView } from './vistas-codigo';
-import { readReportComponent } from './reportes-codigo';
+import { comprobarFuentes, readComponent } from './componentes-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
@@ -27,17 +27,12 @@ const OWNED_SRC_FILES = [
 
 describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
   test('all owned src/ files stay <= 350 lines and contain 0 `: any` annotations', () => {
-    for (const file of OWNED_SRC_FILES) {
-      const content = read(file);
-      const lineCount = content.split(/\r?\n/).length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(OWNED_SRC_FILES, read);
   });
 
   test('[UI-C11] ReportesView passes companyId to Anexo24Tab and modal passes trialBalance to DeliverableBancosCxcDoc', () => {
     const view = readView('src/views/ReportesView.tsx', 'EstadoDeReportes', 'InformesContables');
-    const modal = readReportComponent('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
+    const modal = readComponent('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
 
     expect(view).toContain('<Anexo24Tab');
     expect(view).toContain('companyId={data.company.id}');
@@ -47,9 +42,9 @@ describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
 
   test('[UI-A03] DeclaracionAnualTab mounts conditionally on ANUAL tab; branding handles errors, dirty state, flushPendingSave, and logo reset/onerror', () => {
     const view = readView('src/views/ReportesView.tsx', 'EstadoDeReportes', 'InformesContables');
-    const branding = readReportComponent('src/views/reportes/deliverables/useDeliverableBranding.ts');
-    const configTab = readReportComponent('src/views/reportes/deliverables/DeliverableConfigTab.tsx');
-    const modal = readReportComponent('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
+    const branding = readComponent('src/views/reportes/deliverables/useDeliverableBranding.ts');
+    const configTab = readComponent('src/views/reportes/deliverables/DeliverableConfigTab.tsx');
+    const modal = readComponent('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
 
     expect(view).toContain("activeTab === 'ANUAL' && (");
     expect(view).toContain('<DeclaracionAnualTab');
@@ -66,7 +61,7 @@ describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
   });
 
   test('[UI-A02] EstadoResultadosTab uses getMomVarianceColorClass with inverse for DEUDORA/expenses/ISR and neutral for zero prev', () => {
-    const erTab = readReportComponent('src/views/reportes/EstadoResultadosTab.tsx');
+    const erTab = readComponent('src/views/reportes/EstadoResultadosTab.tsx');
     expect(erTab).toContain('getMomVarianceColorClass');
     expect(erTab).toContain("Math.abs(prevMesVal) < 0.01 ? 'text-slate-600'");
     expect(erTab).toContain("expected === 'DEUDORA'");
@@ -75,10 +70,10 @@ describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
   });
 
   test('[UI-A07 & UI-A13] XLSX exports use try/catch/finally + loading + toast.error and header CSV passes active context', () => {
-    const balanzaTab = readReportComponent('src/views/reportes/BalanzaTab.tsx');
+    const balanzaTab = readComponent('src/views/reportes/BalanzaTab.tsx');
     const balanzaToolbar = read('src/views/reportes/BalanzaToolbar.tsx');
-    const anualTab = readReportComponent('src/views/reportes/DeclaracionAnualTab.tsx');
-    const manager = readReportComponent('src/views/reportes/useReportesManager.ts');
+    const anualTab = readComponent('src/views/reportes/DeclaracionAnualTab.tsx');
+    const manager = readComponent('src/views/reportes/useReportesManager.ts');
 
     expect(balanzaTab).toContain('setIsExporting(true)');
     expect(balanzaTab).toContain('toast.error');
@@ -98,15 +93,15 @@ describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
   });
 
   test('[UI-A12 & UI-M02 & UI-M04 & UI-M05 & UI-B01] Losses validation/states, truncation/chips, Anexo24 copy/labels, no-print, and Cover SVG/table', () => {
-    const lossesCard = readReportComponent('src/views/reportes/DeclaracionAnualLossesCard.tsx');
+    const lossesCard = readComponent('src/views/reportes/DeclaracionAnualLossesCard.tsx');
     const columns = read('src/views/reportes/useBalanzaColumns.tsx');
-    const balanzaTab = readReportComponent('src/views/reportes/BalanzaTab.tsx');
-    const anexoTab = readReportComponent('src/views/reportes/Anexo24Tab.tsx');
-    const anexoOpts = readReportComponent('src/views/reportes/Anexo24OptionsBar.tsx');
-    const anualTab = readReportComponent('src/views/reportes/DeclaracionAnualTab.tsx');
-    const inputsCard = readReportComponent('src/views/reportes/DeclaracionAnualInputsCard.tsx');
-    const flujosTab = readReportComponent('src/views/reportes/FlujosCapitalTab.tsx');
-    const coverDoc = readReportComponent('src/views/reportes/deliverables/DeliverableCoverAndRatiosDoc.tsx');
+    const balanzaTab = readComponent('src/views/reportes/BalanzaTab.tsx');
+    const anexoTab = readComponent('src/views/reportes/Anexo24Tab.tsx');
+    const anexoOpts = readComponent('src/views/reportes/Anexo24OptionsBar.tsx');
+    const anualTab = readComponent('src/views/reportes/DeclaracionAnualTab.tsx');
+    const inputsCard = readComponent('src/views/reportes/DeclaracionAnualInputsCard.tsx');
+    const flujosTab = readComponent('src/views/reportes/FlujosCapitalTab.tsx');
+    const coverDoc = readComponent('src/views/reportes/deliverables/DeliverableCoverAndRatiosDoc.tsx');
 
     expect(lossesCard).toContain('yr < 2000 || yr >= ejercicio');
     expect(lossesCard).toContain('orig <= 0');

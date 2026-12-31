@@ -1,3 +1,4 @@
+import { workpaperLoss } from '../../shared/accounting-rows';
 import { readRows } from './validated-rows';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { fromCents, toCents } from '../../shared/accounting-engine';
@@ -11,7 +12,7 @@ import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { supabaseCfdi } from './supabase-cfdi';
 import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
 import { fetchSupabaseCustomInpcEntries } from './supabase-fiscal-assets-helpers';
-import { mapSupabaseAccount } from './supabase-mappers';
+import { fetchAccountRows, mapSupabaseAccount } from './supabase-mappers';
 import { fetchAllRows } from './supabase-pagination';
 import { supabasePolizas } from './supabase-polizas';
 import { fetchCompanyMovementSummary } from './supabase-reports-dashboard';
@@ -56,12 +57,7 @@ export async function fetchSupabaseFiscalLosses(companyId: string): Promise<Fisc
       .eq('company_id', companyId)
       .order('loss_year', { ascending: true });
     if (res.error || !Array.isArray(res.data)) return [];
-    return readRows(res.data).map((r) => ({
-      lossYear: Number(r.loss_year),
-      remainingAmount: Number(r.remaining_amount ?? 0),
-      inpcFirstUpdateMonth: r.inpc_first_update_month !== null && r.inpc_first_update_month !== undefined ? Number(r.inpc_first_update_month) : null,
-      inpcLastApplied: r.inpc_last_applied !== null && r.inpc_last_applied !== undefined ? Number(r.inpc_last_applied) : null
-    }));
+    return readRows(res.data).map(workpaperLoss);
   } catch {
     return [];
   }
@@ -79,9 +75,7 @@ export async function prefetchWorkpaperYearContext(
   const [rawAccounts, movementSummary, cfdis, yearPolizas, rules, thirdParties, fixedAssetsRes, customInpcEntries, losses] =
     await Promise.all([
       supabase && !reuse
-        ? fetchAllRows(async (from, to) =>
-            getRequiredSupabase().from('accounts').select('*').eq('company_id', company.id).order('code', { ascending: true }).range(from, to)
-          )
+        ? fetchAccountRows(company.id, 'code')
         : Promise.resolve([]),
       reuse?.movementSummary ?? (supabase ? fetchCompanyMovementSummary(company.id, ejercicio) : Promise.resolve([])),
       supabaseCfdi.getCfdis(company.id, { ejercicio, includePortfolioHistory: true }),

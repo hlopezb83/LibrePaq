@@ -1,13 +1,11 @@
+import type { CustomInpcInput } from '../../shared/types/fiscal-annual.types';
 import { fiscalLocalOpsApi } from '../api/fiscal-local-ops.api';
 import { guestDemoFiscalAssets } from '../sandbox/guest-demo-fiscal-assets';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { getRequiredSupabase, isCloudBackendActive } from '../supabase';
 import { createReadOnlyGuardedClient } from '../support-impersonation';
 import type { CustomInpcEntry } from '../../shared/types';
-
-function shouldUseCloudInpc(): boolean {
-  return isCloudBackendActive();
-}
+import { mapCustomInpcRow } from '../../shared/accounting-rows';
 
 const rawCustomInpcClient = {
   async listCustomInpcEntries(companyId: string): Promise<CustomInpcEntry[]> {
@@ -15,7 +13,7 @@ const rawCustomInpcClient = {
     if (isGuestDemoMode()) {
       return guestDemoFiscalAssets.listCustomInpcEntries(companyId);
     }
-    if (shouldUseCloudInpc()) {
+    if (isCloudBackendActive()) {
       const { data, error } = await getRequiredSupabase()
         .from('custom_inpc_entries')
         .select('*')
@@ -23,32 +21,19 @@ const rawCustomInpcClient = {
         .order('year', { ascending: false })
         .order('month', { ascending: true });
       if (error) throw new Error(error.message);
-      return (data ?? []).map((r: Record<string, unknown>) => ({
-        companyId: String(r.company_id),
-        year: Number(r.year),
-        month: Number(r.month),
-        inpcValue: Number(r.inpc_value),
-        source: r.source ? String(r.source) : 'MANUAL',
-        updatedAt: r.updated_at ? String(r.updated_at) : undefined
-      }));
+      return (data ?? []).map(mapCustomInpcRow);
     }
     return fiscalLocalOpsApi.listCustomInpcEntries(companyId);
   },
 
-  async upsertCustomInpcEntry(payload: {
-    companyId: string;
-    year: number;
-    month: number;
-    inpcValue: number;
-    source?: string;
-  }): Promise<CustomInpcEntry> {
+  async upsertCustomInpcEntry(payload: CustomInpcInput): Promise<CustomInpcEntry> {
     if (isGuestDemoMode()) {
       return guestDemoFiscalAssets.upsertCustomInpcEntry(payload);
     }
     if (!Number.isFinite(payload.inpcValue) || payload.inpcValue <= 0) {
       throw new Error('El valor INPC debe ser mayor a cero.');
     }
-    if (shouldUseCloudInpc()) {
+    if (isCloudBackendActive()) {
       const now = new Date().toISOString();
       const { data, error } = await getRequiredSupabase()
         .from('custom_inpc_entries')
@@ -86,7 +71,7 @@ const rawCustomInpcClient = {
     if (isGuestDemoMode()) {
       return guestDemoFiscalAssets.deleteCustomInpcEntry(companyId, year, month);
     }
-    if (shouldUseCloudInpc()) {
+    if (isCloudBackendActive()) {
       const { error } = await getRequiredSupabase()
         .from('custom_inpc_entries')
         .delete()
@@ -110,13 +95,7 @@ export const customInpcClient: typeof rawCustomInpcClient = createReadOnlyGuarde
 export const listCustomInpcEntries = (companyId: string) =>
   customInpcClient.listCustomInpcEntries(companyId);
 
-export const upsertCustomInpcEntry = (payload: {
-  companyId: string;
-  year: number;
-  month: number;
-  inpcValue: number;
-  source?: string;
-}) => customInpcClient.upsertCustomInpcEntry(payload);
+export const upsertCustomInpcEntry = (payload: CustomInpcInput) => customInpcClient.upsertCustomInpcEntry(payload);
 
 export const deleteCustomInpcEntry = (companyId: string, year: number, month: number) =>
   customInpcClient.deleteCustomInpcEntry(companyId, year, month);

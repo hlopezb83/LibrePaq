@@ -1,23 +1,16 @@
+import { localSettingsApi } from '../api/parametros-locales.api';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { CustomInpcEntry } from '../../shared/types';
-import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
-import type { DeliverableBrandingConfig, DofRateLookupResult, PayrollPeriodSettingsRecord } from '../data-client.types';
-import { readLocalDeliverableBranding, writeLocalDeliverableBranding } from '../deliverable-branding';
-import { resolveDofMonthlyFallback } from '../dof-rates';
-import { normalizePayrollSettingsRecord, readLocalPayrollSettings, writeLocalPayrollSettings } from '../payroll-settings-storage';
+import type { FiscalLossCarryforward, CustomInpcInput } from '../../shared/types/fiscal-annual.types';
+import type { PayrollPeriodSettingsRecord } from '../data-client.types';
+import { normalizePayrollSettingsRecord, writeLocalPayrollSettings } from '../payroll-settings-storage';
 import { requireDemoCompany, assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';
 export const guestDemoFiscalSettings = {
   async listCustomInpcEntries(companyId: string): Promise<CustomInpcEntry[]> {
     return getGuestDemoState().customInpcEntries.filter((e) => e.companyId === companyId);
   },
 
-  async upsertCustomInpcEntry(payload: {
-    companyId: string;
-    year: number;
-    month: number;
-    inpcValue: number;
-    source?: string;
-  }): Promise<CustomInpcEntry> {
+  async upsertCustomInpcEntry(payload: CustomInpcInput): Promise<CustomInpcEntry> {
     if (!Number.isFinite(payload.inpcValue) || payload.inpcValue <= 0) {
       throw new Error('El INPC debe ser un número mayor a cero.');
     }
@@ -112,13 +105,7 @@ export const guestDemoFiscalSettings = {
     return this.listFiscalLosses(companyId);
   },
 
-  async getPayrollPeriodSettings(
-    companyId: string,
-    ejercicio: number,
-    periodo: number
-  ): Promise<PayrollPeriodSettingsRecord> {
-    return readLocalPayrollSettings(companyId, ejercicio, periodo);
-  },
+  getPayrollPeriodSettings: localSettingsApi.getPayrollPeriodSettings,
 
   async savePayrollPeriodSettings(
     payload: PayrollPeriodSettingsRecord
@@ -129,30 +116,7 @@ export const guestDemoFiscalSettings = {
     return normalized;
   },
 
-  async loadDeliverableBranding(
-    companyId: string,
-    options?: { organizationId?: string | null; year?: number; period?: number }
-  ): Promise<DeliverableBrandingConfig> {
-    return readLocalDeliverableBranding(companyId, options);
-  },
-
-  async saveDeliverableBranding(
-    companyId: string,
-    config: DeliverableBrandingConfig,
-    options?: {
-      isReadOnly?: boolean;
-      organizationId?: string | null;
-      saveAtOrgLevel?: boolean;
-      year?: number;
-      period?: number;
-    }
-  ): Promise<{ savedToCloud: boolean }> {
-    if (!companyId || options?.isReadOnly) return { savedToCloud: false };
-    writeLocalDeliverableBranding(companyId, config, options);
-    return { savedToCloud: false };
-  },
-
-  async fetchDofUsdRateForDate(isoDate: string): Promise<DofRateLookupResult> {
-    return resolveDofMonthlyFallback(isoDate);
-  }
+  loadDeliverableBranding: localSettingsApi.loadDeliverableBranding,
+  saveDeliverableBranding: localSettingsApi.saveDeliverableBranding,
+  fetchDofUsdRateForDate: localSettingsApi.fetchDofUsdRateForDate
 };

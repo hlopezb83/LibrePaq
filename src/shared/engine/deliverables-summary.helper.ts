@@ -1,9 +1,7 @@
 import { formatBalanceCutoffLabel } from '../date-utils';
-import type { AccountWithBalance, Company, FinancialStatementsResponse, FiscalWorkpaperResponse } from '../types';
-import { sumGroupBySatPrefix } from './dashboard.engine';
+import type { Company, FinancialStatementsResponse, FiscalWorkpaperResponse } from '../types';
+import { sumCashAndBanks101To103 } from './deliverables-financial-statements';
 import { computeExecutiveFinancialRatios, type ExecutiveFinancialRatios } from './financial-ratios.engine';
-import { getLeafIds } from './financial-reports-helpers';
-import { fromCents } from './invariants-and-math';
 export { formatDeliverableVerticalPct, buildBalanzaCsvRows, buildEstadoResultadosCsvRows, buildBalanceGeneralCsvRows } from './deliverables-financial-statements';
 
 export interface DeliverableBrandingSummary {
@@ -37,20 +35,6 @@ export function computeIsrSaldoNoAplicado(
   return ded > isrCausado ? ded - isrCausado : 0;
 }
 
-function sumCashAndBanks101To103Shared(
-  trialBalance: readonly AccountWithBalance[]
-): number {
-  const baseLeaves = getLeafIds(trialBalance);
-  const leafIds = new Set(
-    trialBalance.filter((a) => a.isAffectable && baseLeaves.has(a.id)).map((a) => a.id)
-  );
-  const totalCents = ['101', '102', '103'].reduce(
-    (sum, prefix) => sum + sumGroupBySatPrefix(trialBalance, leafIds, prefix, 'DEUDORA'),
-    0
-  );
-  return fromCents(totalCents);
-}
-
 export function buildResumenEjecutivoCsvRows(params: {
   reportsData: FinancialStatementsResponse;
   fiscalData?: FiscalWorkpaperResponse | null;
@@ -70,7 +54,7 @@ export function buildResumenEjecutivoCsvRows(params: {
   const r = ratios ?? computeExecutiveFinancialRatios(reportsData);
   const fmtR = (val: number | null, suffix: string) =>
     val === null ? 'S/D' : `${val.toFixed(suffix === '%' ? 1 : 2)}${suffix}`;
-  const saldoBancos = sumCashAndBanks101To103Shared(reportsData.trialBalance);
+  const saldoBancos = sumCashAndBanks101To103(reportsData.trialBalance);
   const notes = branding?.accountantNotes?.trim() ||
     `Los estados financieros adjuntos ${cutoff.toLowerCase()} fueron preparados conforme a las Normas de Información Financiera (NIF B-2, B-3, B-4 y B-6).`;
 

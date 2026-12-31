@@ -1,3 +1,4 @@
+import { batch69BRecord, SAT_69B_BATCH_SIZE } from '../../shared/sat-69b';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { isCloudBackendActive, isSupabaseConfigured, supabase } from '../supabase';
 import { chunkArray } from '../../shared/array-utils';
@@ -84,31 +85,25 @@ export async function upsert69BBatchToCloud(
   if (!isSupabaseConfigured || !supabase) {
     throw new Error('Supabase Cloud no está configurado en este entorno.');
   }
-  const batches = chunkArray(dedupe69BRecordsByPrecedence(records), 1000);
+  const unique = dedupe69BRecordsByPrecedence(records);
   let upsertedCount = 0;
-  const uniqueTotal = batches.reduce((acc, b) => acc + b.length, 0);
-
-  for (let i = 0; i < batches.length; i++) {
-    const chunk = batches[i]!;
+  let done = 0;
+  for (const chunk of chunkArray(unique, SAT_69B_BATCH_SIZE)) {
     const { data, error } = await supabase.functions.invoke<Upsert69BEdgeResponse>(
       'sat-status-verify',
       {
         body: {
           action: 'UPSERT_69B_BATCH',
           ...(opts?.companyId ? { companyId: opts.companyId } : {}),
-          records: chunk.map((r) => ({
-            rfc: r.rfc,
-            nombre: r.nombre,
-            situacion: r.situacion,
-            publicacionDof: r.publicacionDof ?? null
-          }))
+          records: chunk.map(batch69BRecord)
         }
       }
     );
     if (error) throw new Error(await extractEdgeErrorMessage(error));
     if (data && !data.ok) throw new Error(data.error || 'Error guardando padrón 69-B en la nube');
     upsertedCount += data?.upsertedCount ?? chunk.length;
-    opts?.onProgress?.(Math.min((i + 1) * 1000, uniqueTotal), uniqueTotal);
+    done += chunk.length;
+    opts?.onProgress?.(done, unique.length);
   }
 
   return { upsertedCount };

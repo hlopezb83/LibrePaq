@@ -1,3 +1,4 @@
+import type { UpdateAccountPayload, CreateAccountPayload } from '../data-client-payloads.types';
 import type {
   AccountLedgerResponse,
   AccountWithBalance,
@@ -6,20 +7,15 @@ import type {
   DashboardSummary
 } from '../../shared/types';
 import type { BatchImportAccountRowPayload, CreateCompanyPayload } from '../data-client.types';
-import { buildPeriodQuery, fetchWithTimeout, getAuthHeaders, handleResponse } from './api-helpers';
+import { buildPeriodQuery, getAuthHeaders } from './api-helpers';
+import { jsonBody, jsonHeaders, request } from './api-request';
 
 export const companiesAndAccountsApi = {
   getCompanies: () =>
-    fetchWithTimeout('/api/companies', {
-      headers: getAuthHeaders()
-    }).then((r) => handleResponse<Company[]>(r)),
+    request<Company[]>('/api/companies', { headers: getAuthHeaders() }),
 
   createCompany: (payload: CreateCompanyPayload) =>
-    fetchWithTimeout('/api/companies', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(payload)
-    }).then((r) => handleResponse<Company>(r)),
+    request<Company>('/api/companies', jsonBody('POST', payload, getAuthHeaders())),
 
   updateCompany: (
     companyId: string,
@@ -30,34 +26,25 @@ export const companiesAndAccountsApi = {
       codigoPostal: string;
     }
   ) =>
-    fetchWithTimeout(`/api/companies/${encodeURIComponent(companyId)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(payload)
-    }).then((r) => handleResponse<Company>(r)),
+    request<Company>(`/api/companies/${encodeURIComponent(companyId)}`, jsonBody('PUT', payload, getAuthHeaders())),
 
   deleteCompany: (companyId: string) =>
-    fetchWithTimeout(`/api/companies/${encodeURIComponent(companyId)}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders()
-    }).then((r) => handleResponse<{ deleted: boolean }>(r)),
+    request<{ deleted: boolean }>(
+      `/api/companies/${encodeURIComponent(companyId)}`,
+      { method: 'DELETE', headers: getAuthHeaders() }
+    ),
 
   updateCompanyPeriod: (companyId: string, currentYear: number, currentPeriod: number) =>
-    fetchWithTimeout(`/api/companies/${encodeURIComponent(companyId)}/period`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify({ currentYear, currentPeriod })
-    }).then((r) => handleResponse<Company>(r)),
+    request<Company>(
+      `/api/companies/${encodeURIComponent(companyId)}/period`,
+      jsonBody('PATCH', { currentYear, currentPeriod }, getAuthHeaders())
+    ),
 
   getDashboard: (companyId: string, year?: number, period?: number) =>
-    fetchWithTimeout(`/api/dashboard?${buildPeriodQuery(companyId, year, period)}`).then((r) =>
-      handleResponse<DashboardSummary>(r)
-    ),
+    request<DashboardSummary>(`/api/dashboard?${buildPeriodQuery(companyId, year, period)}`),
 
   getAccounts: (companyId: string, year?: number, period?: number) =>
-    fetchWithTimeout(`/api/accounts?${buildPeriodQuery(companyId, year, period)}`).then((r) =>
-      handleResponse<AccountWithBalance[]>(r)
-    ),
+    request<AccountWithBalance[]>(`/api/accounts?${buildPeriodQuery(companyId, year, period)}`),
 
   getAccountLedger: (
     companyId: string,
@@ -66,61 +53,40 @@ export const companiesAndAccountsApi = {
     period?: number,
     periodTo?: number
   ) =>
-    fetchWithTimeout(
+    request<AccountLedgerResponse>(
       `/api/accounts/${encodeURIComponent(accountId)}/ledger?${buildPeriodQuery(
         companyId,
         year,
         period
       )}${periodTo ? `&periodTo=${encodeURIComponent(periodTo)}` : ''}`
-    ).then((r) => handleResponse<AccountLedgerResponse>(r)),
+    ),
 
-  createAccount: (payload: {
-    companyId: string;
-    code: string;
-    name: string;
-    parentCode: string | null;
-    type: string;
-    nature: string;
-    level: number;
-    isAffectable: boolean;
-    satGroupCode: string;
-    currency?: 'MXN' | 'USD';
-    initialBalance: number;
-  }) =>
-    fetchWithTimeout('/api/accounts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(payload)
-    }).then((r) => handleResponse<{ id: string; code: string; name: string }>(r)),
+  createAccount: (payload: CreateAccountPayload) =>
+    request<{ id: string; code: string; name: string }>(
+      '/api/accounts',
+      jsonBody('POST', payload, getAuthHeaders())
+    ),
 
   updateAccount: (
     accountId: string,
-    payload: {
-      name: string;
-      satGroupCode: string;
-      type: string;
-      nature: string;
-      currency?: 'MXN' | 'USD';
-      initialBalance: number;
-    }
+    payload: UpdateAccountPayload
   ) =>
-    fetchWithTimeout(`/api/accounts/${encodeURIComponent(accountId)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(payload)
-    }).then((r) => handleResponse<{ updated: boolean }>(r)),
+    request<{ updated: boolean }>(
+      `/api/accounts/${encodeURIComponent(accountId)}`,
+      jsonBody('PUT', payload, getAuthHeaders())
+    ),
 
   deleteAccount: (accountId: string) =>
-    fetchWithTimeout(`/api/accounts/${encodeURIComponent(accountId)}`, {
-      method: 'DELETE'
-    }).then((r) => handleResponse<{ deleted: boolean; hasMovements?: boolean }>(r)),
+    request<{ deleted: boolean; hasMovements?: boolean }>(
+      `/api/accounts/${encodeURIComponent(accountId)}`,
+      { method: 'DELETE' }
+    ),
 
   batchImportAccounts: (companyId: string, rows: BatchImportAccountRowPayload[]) =>
-    fetchWithTimeout('/api/accounts/batch-import', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify({ companyId, rows })
-    }).then((r) => handleResponse<{ importedCount: number; updatedCount: number }>(r)),
+    request<{ importedCount: number; updatedCount: number }>(
+      '/api/accounts/batch-import',
+      jsonBody('POST', { companyId, rows }, getAuthHeaders())
+    ),
 
   async checkCatalogReplaceEligibility(
     companyId: string
@@ -132,21 +98,14 @@ export const companiesAndAccountsApi = {
   },
 
   replaceCompanyCatalog: (companyId: string, rows: BatchImportAccountRowPayload[]) =>
-    fetchWithTimeout(`/api/companies/${encodeURIComponent(companyId)}/accounts/catalog`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify({ rows, clear: rows.length === 0 })
-    }).then((r) => handleResponse<{ importedCount: number; updatedCount: number }>(r)),
-
-  exportCompanyBackup: (companyId: string) =>
-    fetchWithTimeout(`/api/companies/${encodeURIComponent(companyId)}/backup`).then((r) =>
-      handleResponse<CompanyBackupBundle>(r)
+    request<{ importedCount: number; updatedCount: number }>(
+      `/api/companies/${encodeURIComponent(companyId)}/accounts/catalog`,
+      { method: 'PUT', headers: jsonHeaders(), body: JSON.stringify({ rows, clear: rows.length === 0 }) }
     ),
 
+  exportCompanyBackup: (companyId: string) =>
+    request<CompanyBackupBundle>(`/api/companies/${encodeURIComponent(companyId)}/backup`),
+
   restoreCompanyBackup: (bundle: CompanyBackupBundle) =>
-    fetchWithTimeout('/api/companies/restore', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(bundle)
-    }).then((r) => handleResponse<Company>(r))
+    request<Company>('/api/companies/restore', jsonBody('POST', bundle))
 };

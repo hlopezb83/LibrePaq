@@ -1,10 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RegistroMovimientoFormulario } from './RegistroMovimientoFormulario';
 
-interface AddBankStatementLineModalProps {
-  addBankModalRef: React.RefObject<HTMLDialogElement | null>;
-  isOpen: boolean;
-  onClose: () => void;
+export interface BankLineFormProps {
   bFecha: string;
   setBFecha: (d: string) => void;
   bRef: string;
@@ -17,6 +14,12 @@ interface AddBankStatementLineModalProps {
   setBMonto: (m: number) => void;
   onAddBankLineSubmit: (e: React.FormEvent) => void;
   isAddBankLinePending: boolean;
+}
+
+interface AddBankStatementLineModalProps extends BankLineFormProps {
+  addBankModalRef: React.RefObject<HTMLDialogElement | null>;
+  isOpen: boolean;
+  onClose: () => void;
   isWriteLocked?: boolean;
   activeYear?: number;
   activePeriod?: number;

@@ -1,4 +1,5 @@
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { opcionesDeEjercicio } from '../Opciones';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { IconButton, Select } from '../ui';
 
@@ -108,11 +109,7 @@ export function AppShellTopHeaderPeriod({
           containerClassName="shrink-0"
           className="text-[11px] sm:text-xs font-bold font-mono text-blue-800 bg-transparent border-transparent py-1 pl-1.5"
         >
-          {years.map((yr) => (
-            <option key={yr} value={yr}>
-              {yr}
-            </option>
-          ))}
+          {opcionesDeEjercicio(years)}
         </Select>
       </div>
 

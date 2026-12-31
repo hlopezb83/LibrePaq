@@ -57,30 +57,17 @@ export function useExecutiveDeliverables(params: Parameters<typeof useOpcionesEn
   };
   const handlePrint = () => { if (!exportBlocked) window.print(); };
 
+  const exportOptions = () => ({
+    reportsData, prevMonthIncomeStatement: prevMonthReportsData?.incomeStatement,
+    fiscalData, extendedStatements, agingData, bankReconciliations,
+    company, year, period, formatVerticalPct, hideZeroAccounts,
+    includeCoverRatios, includeBalanza, includeResultados, includeBalance, includeDia17, includeNifAging,
+    branding: brandingConfig, ratios, selectedSegmentLabel
+  });
+
   const handleExportAllCsv = () => {
     if (!reportsData || exportBlocked) return;
-    const exported = exportAllDeliverablesCsv({
-      reportsData,
-      prevMonthIncomeStatement: prevMonthReportsData?.incomeStatement,
-      fiscalData,
-      extendedStatements,
-      agingData,
-      bankReconciliations,
-      company,
-      year,
-      period,
-      formatVerticalPct,
-      hideZeroAccounts,
-      includeCoverRatios,
-      includeBalanza,
-      includeResultados,
-      includeBalance,
-      includeDia17,
-      includeNifAging,
-      branding: brandingConfig,
-      ratios,
-      selectedSegmentLabel
-    });
+    const exported = exportAllDeliverablesCsv(exportOptions());
     if (exported) toast.success('Paquete .ZIP descargado', 'Se exportaron las cédulas seleccionadas en CSV.');
     else toast.warning('Sin cédulas para exportar', 'No hay cédulas con datos seleccionadas.');
   };
@@ -89,29 +76,7 @@ export function useExecutiveDeliverables(params: Parameters<typeof useOpcionesEn
     if (!reportsData || isExporting || exportBlocked) return;
     try {
       setIsExporting(true);
-      const exported = await exportDeliverablesXlsx({
-        reportsData,
-        prevMonthIncomeStatement: prevMonthReportsData?.incomeStatement,
-        fiscalData,
-        company,
-        year,
-        period,
-        formatVerticalPct,
-        extendedStatements,
-        bankReconciliations,
-        agingData,
-        mesNombre,
-        hideZeroAccounts,
-        includeCoverRatios,
-        includeBalanza,
-        includeResultados,
-        includeBalance,
-        includeDia17,
-        includeNifAging,
-        branding: brandingConfig,
-        ratios,
-        selectedSegmentLabel
-      });
+      const exported = await exportDeliverablesXlsx({ ...exportOptions(), mesNombre });
       if (exported) toast.success('Dossier Ejecutivo descargado', 'Se generó el libro en formato Excel (.XLSX).');
       else toast.warning('Sin cédulas para descargar', 'No hay cédulas con datos seleccionadas.');
     } catch (err) {

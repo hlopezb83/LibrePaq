@@ -1,4 +1,4 @@
-import { sanitizeSpreadsheetText } from '../shared/date-utils';
+import { buildCsvContent, type CsvRow } from '../shared/csv';
 
 const mxnFormatter = new Intl.NumberFormat('es-MX', {
   style: 'currency',
@@ -45,32 +45,26 @@ export {
   type ParsedBankStatementRow
 } from '../shared/csv-bank-parser';
 
-export function downloadCsvFile(
-  filename: string,
-  headers: string[],
-  rows: Array<Array<string | number | null | undefined>>
-): void {
-  const escapeCell = (val: string | number | null | undefined): string => {
-    if (val === null || val === undefined) return '';
-    const str = typeof val === 'number' ? String(val) : sanitizeSpreadsheetText(String(val));
-    if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  };
+export function escapeHtmlText(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
-  const lines = [
-    headers.map(escapeCell).join(','),
-    ...rows.map((r) => r.map(escapeCell).join(','))
-  ];
-  const csvContent = '\uFEFF' + lines.join('\r\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+export function escapeHtml(value: string | number | null | undefined): string {
+  return escapeHtmlText(String(value ?? '')).replace(/'/g, '&#39;');
+}
+
+export function reportSegmentSuffix(segmentLabel?: string | null): string {
+  return segmentLabel?.trim()
+    ? `_${segmentLabel.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 24)}`
+    : '';
+}
+
+export function downloadCsvFile(filename: string, headers: string[], rows: CsvRow[]): void {
+  downloadBlobFile(filename, buildCsvContent(headers, rows), 'text/csv;charset=utf-8;');
 }
 
 export function downloadBlobFile(

@@ -4,7 +4,7 @@ import { assertAccountingInvariant, validateDoubleEntryMovements, type AutoPoliz
 import { buildRelatedCfdiOverridesFromRows, type RelatedCfdiDbRowLike } from '../../shared/engine/auto-poliza-related';
 import { assertRelatedCfdiAllowedForPoliza, type RelatedCfdiGuardOverrides } from '../../shared/engine/auto-poliza-related-guard';
 import { clampDeductiblePct } from '../../shared/engine/auto-poliza-deductible';
-import { parseCalendarDate } from '../../shared/date-utils';
+import { getCfdiAccountingDate, parseCalendarDate } from '../../shared/date-utils';
 import type { Poliza } from '../../shared/types';
 import { getCompanyById } from './companies.repo';
 import { getAccounts } from './accounts.repo';
@@ -37,10 +37,7 @@ export function generateAutoPolizaFromCfdiId(
   const company = getCompanyById(cfdi.companyId, actor?.userId, actor?.userEmail);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
 
-  const accountingDate =
-    (cfdi.tipoComprobante === 'P' || cfdi.tipoComprobante === 'N') && cfdi.fechaPago
-      ? cfdi.fechaPago
-      : cfdi.fecha;
+  const accountingDate = getCfdiAccountingDate(cfdi);
   const { year: cfdiYear, month: cfdiPeriod } = parseCalendarDate(
     accountingDate,
     company.currentYear,

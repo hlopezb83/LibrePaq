@@ -1,13 +1,13 @@
+import { useSearchShortcut } from '../../hooks/useSearchShortcut';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTable, type SortingState } from '@tanstack/react-table';
 import { useToast } from '../../context/ToastContext';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
-import { apiClient } from '../../lib/api-client';
 import type { CancelledCfdiWithLivePoliza } from '../../shared/engine/three-way-tieout.helpers';
 import type { AccountWithBalance, Company } from '../../shared/types';
+import { useReportSegment } from './useReportSegment';
 import { exportBalanzaXlsx } from './balanzaExcelExport';
 import { exportBalanzaCsvOnly, type BalanzaExportFilterOptions } from './reportesCsvExport';
 import { balanzaTableFeatures, useBalanzaColumns } from './useBalanzaColumns';
@@ -50,22 +50,8 @@ export function useBalanza({
 
   const effectivePeriod = periodo ?? company.currentPeriod ?? 1;
 
-  const { data: segments = [] } = useQuery({
-    queryKey: ['business-segments', company.id],
-    queryFn: () => apiClient.listBusinessSegments(company.id),
-    enabled: Boolean(company.id)
-  });
-
-  const {
-    data: segmentReports,
-    isLoading: isLoadingSegment,
-    isError: isSegmentError,
-    error: segmentError
-  } = useQuery({
-    queryKey: ['reports', company.id, ejercicio, effectivePeriod, selectedSegmentId],
-    queryFn: () => apiClient.getSegmentFinancialStatements(company.id, ejercicio, effectivePeriod, selectedSegmentId),
-    enabled: Boolean(company.id && selectedSegmentId)
-  });
+  const { segments, segmentReports, isLoadingSegment, isSegmentError, segmentError } =
+    useReportSegment(company, ejercicio, effectivePeriod, selectedSegmentId);
 
   const activeTrialBalance = selectedSegmentId && segmentReports ? segmentReports.trialBalance : trialBalance;
 
@@ -89,20 +75,7 @@ export function useBalanza({
     setBalanzaSearch('');
   };
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (document.querySelector('dialog[open]')) return;
-      const active = document.activeElement as HTMLElement | null;
-      const tag = active?.tagName.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select' || active?.isContentEditable) return;
-      if ((e.key === '/' && !e.altKey && !e.ctrlKey && !e.metaKey) || (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'f')) {
-        const input = document.getElementById('balanza-search-input') as HTMLInputElement | null;
-        if (input) { e.preventDefault(); input.focus(); input.select(); }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useSearchShortcut('balanza-search-input');
 
   const exportOpts = { levelScope, omitZeroAccounts: hideZeroBalances };
 

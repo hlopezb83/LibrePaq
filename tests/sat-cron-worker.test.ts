@@ -13,6 +13,72 @@ import { supabase } from '../src/lib/supabase';
 import { supabaseCfdi } from '../src/lib/supabase/supabase-cfdi';
 import { supabaseSoapDownload } from '../src/lib/supabase/supabase-soap-download';
 
+function downloadDb(request: {
+  id: string;
+  id_solicitud_sat: string;
+  cfdis_descargados: number;
+  retry_count: number;
+  completed_package_ids: string[];
+}, privateKeyPem: string, httpFailure = false) {
+  const updates: Array<Record<string, unknown>> = [];
+  const mockSupabase = {
+    rpc: async (fnName: string) => ({
+      data: fnName === 'claim_sat_download_requests_atomic' ? [request] : null,
+      error: null
+    }),
+    from: (table: string) => {
+      const filters: Array<[string, unknown]> = [];
+      let updateFields: Record<string, unknown> | null = null;
+      function filter(k: string, v: unknown) {
+        filters.push([k, v]);
+        return builder;
+      }
+      const builder = {
+        select: () => builder,
+        update: (fields: Record<string, unknown>) => {
+          updateFields = fields;
+          return builder;
+        },
+        upsert: httpFailure ? undefined : () => ({
+          select: async () => ({ data: [{ id: 'cfdi_1' }], error: null })
+        }),
+        eq: filter,
+        in: filter,
+        gte: () => builder,
+        lte: () => builder,
+        gt: () => builder,
+        order: () => builder,
+        limit: () => builder,
+        maybeSingle: async () => {
+          if (table === 'fiel_credentials') {
+            return {
+              data: { cer_base64: Buffer.from('C').toString('base64'), private_key_pem: privateKeyPem, rfc_titular: 'TNN180920K71' },
+              error: null
+            };
+          }
+          if (table === 'companies') {
+            return { data: { rfc: 'TNN180920K71', name: 'TRANSPORTES DEL NORTE' }, error: null };
+          }
+          return { data: null, error: null };
+        },
+        then: (resolve: (v: { data: unknown; count?: number; error: null }) => unknown) => {
+          if (updateFields && table === 'sat_download_requests') {
+            updates.push(updateFields);
+            return Promise.resolve({ data: [], error: null }).then(resolve);
+          }
+          if (httpFailure && table === 'sat_download_requests') {
+            const orphan = filters.some(([k, v]) => k === 'estado_solicitud' && v === 'TERMINADA');
+            return Promise.resolve({ data: orphan ? [] : [{ company_id: 'comp_1' }], error: null }).then(resolve);
+          }
+          return Promise.resolve({ data: [], count: 0, error: null }).then(resolve);
+        }
+      };
+      return builder;
+    }
+  } as unknown as SupabaseClient;
+  return { mockSupabase, updates };
+}
+
 const realFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = realFetch;
@@ -165,82 +231,10 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
     const zipBytes = fflate.zipSync({ 'cfdi-2.xml': fflate.strToU8(sampleXml) });
     const zipBase64 = Buffer.from(zipBytes).toString('base64');
 
-    const updates: Array<Record<string, unknown>> = [];
     const downloadedPkgIds: string[] = [];
-
-    const mockSupabase = {
-      rpc: async (fnName: string) => {
-        if (fnName === 'claim_sat_download_requests_atomic') {
-          return {
-            data: [
-              {
-                id: 'req_1',
-                id_solicitud_sat: 'SOL-1',
-                cfdis_descargados: 10,
-                retry_count: 2,
-                completed_package_ids: ['PKG_1']
-              }
-            ],
-            error: null
-          };
-        }
-        return { data: null, error: null };
-      },
-      from: (table: string) => {
-        const filters: Array<[string, unknown]> = [];
-        let updateFields: Record<string, unknown> | null = null;
-        const builder = {
-          select: () => builder,
-          update: (fields: Record<string, unknown>) => {
-            updateFields = fields;
-            return builder;
-          },
-          upsert: () => ({
-            select: async () => ({ data: [{ id: 'cfdi_1' }], error: null })
-          }),
-          eq: (k: string, v: unknown) => {
-            filters.push([k, v]);
-            return builder;
-          },
-          in: (k: string, v: unknown[]) => {
-            filters.push([k, v]);
-            return builder;
-          },
-          gte: () => builder,
-          lte: () => builder,
-          gt: () => builder,
-          order: () => builder,
-          limit: () => builder,
-          maybeSingle: async () => {
-            if (table === 'fiel_credentials') {
-              return {
-                data: {
-                  cer_base64: Buffer.from('C').toString('base64'),
-                  private_key_pem: privateKeyPem,
-                  rfc_titular: 'TNN180920K71'
-                },
-                error: null
-              };
-            }
-            if (table === 'companies') {
-              return {
-                data: { rfc: 'TNN180920K71', name: 'TRANSPORTES DEL NORTE' },
-                error: null
-              };
-            }
-            return { data: null, error: null };
-          },
-          then: (resolve: (v: { data: unknown; count?: number; error: null }) => unknown) => {
-            if (updateFields && table === 'sat_download_requests') {
-              updates.push(updateFields);
-              return Promise.resolve({ data: [], error: null }).then(resolve);
-            }
-            return Promise.resolve({ data: [], count: 0, error: null }).then(resolve);
-          }
-        };
-        return builder;
-      }
-    };
+    const { mockSupabase, updates } = downloadDb({
+      id: 'req_1', id_solicitud_sat: 'SOL-1', cfdis_descargados: 10, retry_count: 2, completed_package_ids: ['PKG_1']
+    }, privateKeyPem);
 
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
       const target = String(url);
@@ -263,7 +257,7 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
     }) as unknown as typeof fetch;
 
     const res = await handleVerificaDescarga(
-      mockSupabase as unknown as SupabaseClient,
+      mockSupabase,
       { action: 'verifica-descarga', companyId: 'comp_1' },
       {}
     );
@@ -321,67 +315,9 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
   test('handleVerificaDescarga persists retry_count and next_retry_at on HTTP failure in VerificaSolicitudDescarga', async () => {
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
     const privateKeyPem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
-    const updates: Array<Record<string, unknown>> = [];
-
-    const mockSupabase = {
-      rpc: async (fnName: string) => {
-        if (fnName === 'claim_sat_download_requests_atomic') {
-          return {
-            data: [{ id: 'req_http_err', id_solicitud_sat: 'SOL-ERR', cfdis_descargados: 0, retry_count: 0, completed_package_ids: [] }],
-            error: null
-          };
-        }
-        return { data: null, error: null };
-      },
-      from: (table: string) => {
-        const filters: Array<[string, unknown]> = [];
-        let updateFields: Record<string, unknown> | null = null;
-        const builder = {
-          select: () => builder,
-          update: (fields: Record<string, unknown>) => {
-            updateFields = fields;
-            return builder;
-          },
-          eq: (k: string, v: unknown) => {
-            filters.push([k, v]);
-            return builder;
-          },
-          in: (k: string, v: unknown[]) => {
-            filters.push([k, v]);
-            return builder;
-          },
-          gte: () => builder,
-          lte: () => builder,
-          gt: () => builder,
-          order: () => builder,
-          limit: () => builder,
-          maybeSingle: async () => {
-            if (table === 'fiel_credentials') {
-              return {
-                data: { cer_base64: Buffer.from('C').toString('base64'), private_key_pem: privateKeyPem, rfc_titular: 'TNN180920K71' },
-                error: null
-              };
-            }
-            if (table === 'companies') {
-              return { data: { rfc: 'TNN180920K71', name: 'TRANSPORTES DEL NORTE' }, error: null };
-            }
-            return { data: null, error: null };
-          },
-          then: (resolve: (v: { data: unknown; count?: number; error: null }) => unknown) => {
-            if (updateFields && table === 'sat_download_requests') {
-              updates.push(updateFields);
-              return Promise.resolve({ data: [], error: null }).then(resolve);
-            }
-            if (table === 'sat_download_requests') {
-              const isOrphanQuery = filters.some(([k, v]) => k === 'estado_solicitud' && v === 'TERMINADA');
-              return Promise.resolve({ data: isOrphanQuery ? [] : [{ company_id: 'comp_1' }], error: null }).then(resolve);
-            }
-            return Promise.resolve({ data: [], count: 0, error: null }).then(resolve);
-          }
-        };
-        return builder;
-      }
-    };
+    const { mockSupabase, updates } = downloadDb({
+      id: 'req_http_err', id_solicitud_sat: 'SOL-ERR', cfdis_descargados: 0, retry_count: 0, completed_package_ids: []
+    }, privateKeyPem, true);
 
     globalThis.fetch = (async (url: string | URL | Request) => {
       const target = String(url);
@@ -395,7 +331,7 @@ describe('MAY-01: SAT SOAP Retry, Backoff, Completed Packages & AMBOS', () => {
     }) as unknown as typeof fetch;
 
     const res = await handleVerificaDescarga(
-      mockSupabase as unknown as SupabaseClient,
+      mockSupabase,
       { action: 'verifica-descarga', companyId: 'comp_1' },
       {}
     );

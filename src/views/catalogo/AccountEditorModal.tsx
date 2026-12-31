@@ -1,8 +1,8 @@
+import { useRequestClose } from '../../hooks/useUnsavedChangesGuard';
 import { useEffect, useRef, useState } from 'react';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import {
   computeAccountEditorState,
-  resolveAccountEditorProps,
   type AccountEditorModalProps
 } from './account-editor.types';
 import { FormularioDeCuenta } from './FormularioDeCuenta';
@@ -10,7 +10,10 @@ import { FormularioDeCuenta } from './FormularioDeCuenta';
 export type { AccountEditorModalProps };
 
 export function useEdicionDeCuenta(props: AccountEditorModalProps) {
-  const { dialogRef, isOpen, draftState, context, actions } = resolveAccountEditorProps(props);
+  const { dialogRef, isOpen } = props;
+  const { draftState, context, actions } = 'draftState' in props
+    ? props
+    : { draftState: props, context: props, actions: props };
   const {
     editingAccountId,
     isAffectable = true,
@@ -46,24 +49,7 @@ export function useEdicionDeCuenta(props: AccountEditorModalProps) {
     onClose,
     onSave
   } = actions;
-  const {
-    isCurrencyLocked,
-    currencyLockTitle,
-    selectedParent,
-    computedLevel,
-    parentHasActivity,
-    hasBlockedAffectableParent,
-    trimmedCode,
-    isDuplicateCode,
-    isMaskInvalid,
-    effectiveAffectable,
-    isFinancialFieldsLocked,
-    financialLockBadge,
-    financialLockTitle,
-    isNegativeInitBalBlocked, invalidBalance,
-    submitDisabledTitle,
-    isSubmitDisabled
-  } = computeAccountEditorState({ draftState, context, hasSetCurrency: Boolean(setCurrency) });
+  const edicion = computeAccountEditorState({ draftState, context, hasSetCurrency: Boolean(setCurrency) });
 
   const submitLock = useSubmitLock();
   const prevIsOpenRef = useRef(false);
@@ -84,27 +70,15 @@ export function useEdicionDeCuenta(props: AccountEditorModalProps) {
   }, [isOpen, currentSnapshot]);
 
   const isDirty = Boolean(isOpen && initialSnapshot !== null && currentSnapshot !== initialSnapshot);
-  const requestClose = () => {
-    if (isSaving) return;
-    if (isDirty) {
-      setShowDiscardConfirm(true);
-      return;
-    }
-    setShowDiscardConfirm(false);
-    onClose();
-  };
+  const requestClose = useRequestClose(isSaving, isDirty, setShowDiscardConfirm, onClose);
 
   return {
     dialogRef, isOpen, editingAccountId, isAffectable, formError, parentCode, code, name,
     satGroupCode, type, nature, currency, initialBalanceRaw, activeCompany, currentYear,
     parentAccounts, accounts, isSaving, setIsAffectable, setParentCode, setCode, setName,
     setSatGroupCode, setType, setNature, setLevel, setCurrency, setInitialBalanceRaw,
-    suggestNextCodeForParent, onClose, onSave, isCurrencyLocked, currencyLockTitle,
-    selectedParent, computedLevel, parentHasActivity, hasBlockedAffectableParent, trimmedCode,
-    isDuplicateCode, isMaskInvalid, effectiveAffectable, isFinancialFieldsLocked,
-    financialLockBadge, financialLockTitle, isNegativeInitBalBlocked, submitDisabledTitle,
-    isSubmitDisabled, submitLock, showDiscardConfirm, setShowDiscardConfirm, isDirty,
-    requestClose, invalidBalance
+    suggestNextCodeForParent, onClose, onSave, ...edicion, submitLock, showDiscardConfirm,
+    setShowDiscardConfirm, isDirty, requestClose
   };
 }
 

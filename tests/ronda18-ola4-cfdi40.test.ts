@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
 import { findNodes } from '../src/shared/cfdi-xml-nodes';
@@ -65,34 +66,17 @@ describe('Ronda 18 Ola 4: CFDI 4.0, Carta Porte 3.1, Catálogos y RFC Calendario
     expect(full?.cartaPorte?.totalDistRec).toBe(425.75);
 
     const preview = parseCfdiPreview({
-      id: '1',
-      companyId: 'c1',
-      uuid: 'A1B2C3D4-E5F6-4789-ABCD-112233445566',
-      fecha: '2026-06-15',
-      tipoComprobante: 'T',
-      direction: 'EMITIDO',
-      serie: 'T',
-      folio: '901',
-      emisorRfc: 'XAXX010101000',
-      emisorNombre: 'TRANSPORTES DEMO SA',
-      receptorRfc: 'XAXX010101000',
-      receptorNombre: 'PUBLICO EN GENERAL',
-      conceptoPrincipal: 'Flete',
-      claveProdServ: '78101800',
+      id: '1', companyId: 'c1',
+      uuid: 'A1B2C3D4-E5F6-4789-ABCD-112233445566', fecha: '2026-06-15',
+      ...facturaDeServicios,
+      tipoComprobante: 'T', direction: 'EMITIDO', serie: 'T', folio: '901',
+      emisorRfc: 'XAXX010101000', emisorNombre: 'TRANSPORTES DEMO SA',
+      receptorRfc: 'XAXX010101000', receptorNombre: 'PUBLICO EN GENERAL',
+      conceptoPrincipal: 'Flete', claveProdServ: '78101800',
       moneda: 'XXX',
-      tipoCambio: 1,
-      subtotal: 0,
-      descuento: 0,
-      ivaTrasladado: 0,
-      isrRetenido: 0,
-      ivaRetenido: 0,
-      total: 0,
-      metodoPago: 'PUE',
-      formaPago: '99',
-      usoCfdi: 'S01',
-      statusSat: 'VIGENTE',
-      polizaId: null,
-      xmlRaw: xml
+      subtotal: 0, ivaTrasladado: 0, total: 0,
+      formaPago: '99', usoCfdi: 'S01',
+      statusSat: 'VIGENTE', polizaId: null, xmlRaw: xml
     });
     expect(preview.comprobante.exportacion).toBe('02');
     expect(preview.informacionGlobal?.anio).toBe('2026');
@@ -110,34 +94,16 @@ describe('Ronda 18 Ola 4: CFDI 4.0, Carta Porte 3.1, Catálogos y RFC Calendario
     }
 
     const baseDoc: CfdiDocument = {
-      id: 'd1',
-      companyId: 'c1',
-      uuid: 'U1',
-      fecha: '2026-06-10',
-      tipoComprobante: 'T',
-      direction: 'EMITIDO',
-      serie: 'T',
-      folio: '1',
-      emisorRfc: 'XAXX010101000',
-      emisorNombre: 'Emisor',
-      receptorRfc: 'XAXX010101000',
-      receptorNombre: 'Receptor',
-      conceptoPrincipal: 'Traslado',
-      claveProdServ: '78101800',
-      moneda: 'MXN',
-      tipoCambio: 1,
-      subtotal: 0,
-      descuento: 0,
-      ivaTrasladado: 0,
-      isrRetenido: 0,
-      ivaRetenido: 0,
-      total: 0,
-      metodoPago: 'PUE',
-      formaPago: '28',
-      usoCfdi: 'S01',
-      statusSat: 'VIGENTE',
-      polizaId: null,
-      xmlRaw: ''
+      id: 'd1', companyId: 'c1',
+      uuid: 'U1', fecha: '2026-06-10',
+      ...facturaDeServicios,
+      tipoComprobante: 'T', direction: 'EMITIDO', serie: 'T',
+      emisorRfc: 'XAXX010101000', emisorNombre: 'Emisor',
+      receptorRfc: 'XAXX010101000', receptorNombre: 'Receptor',
+      conceptoPrincipal: 'Traslado', claveProdServ: '78101800',
+      subtotal: 0, ivaTrasladado: 0, total: 0,
+      formaPago: '28', usoCfdi: 'S01',
+      statusSat: 'VIGENTE', polizaId: null, xmlRaw: ''
     };
     const res = filterCfdis([baseDoc], 'ALL', 'T', '', 'CURRENT', '2026-06', 'ALL', 'ALL', '28');
     expect(res).toHaveLength(1);

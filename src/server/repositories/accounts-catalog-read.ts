@@ -1,23 +1,14 @@
+import type { CatalogImportRow } from '../../shared/types/chart.types';
 import { db, mapAccountRow, type AccountDbRow } from '../connection';
 import { seedAccountsForCompanyOnDb } from '../seed-data';
-import { assertPeriodOpen } from './period-locks.repo';
-import type { Account, AccountNature, AccountType } from '../../shared/types';
-import { batchImportAccountsCatalogHelper } from './accounts-catalog-replace';
+import type { Account } from '../../shared/types';
+import { batchImportAccountsCatalogHelper } from './accounts-catalog-import';
 
 export function seedAccountsForCompany(companyId: string, scale = 1): Map<string, string> {
   return seedAccountsForCompanyOnDb(db, companyId, scale);
 }
 
-export function assertNoLockedPeriodsSqlite(companyId: string): void {
-  const lockedRow = db
-    .query(
-      'SELECT ejercicio, periodo FROM period_locks WHERE company_id = ? AND is_locked = 1 ORDER BY ejercicio ASC, periodo ASC LIMIT 1'
-    )
-    .get(companyId) as { ejercicio: number; periodo: number } | null;
-  if (lockedRow) {
-    assertPeriodOpen(companyId, Number(lockedRow.ejercicio), Number(lockedRow.periodo));
-  }
-}
+export { assertNoLockedPeriodsOnSqlite as assertNoLockedPeriodsSqlite } from './accounts-catalog-import';
 
 export function getAccounts(companyId: string): Account[] {
   const rows = db
@@ -31,18 +22,7 @@ export function getAccounts(companyId: string): Account[] {
 
 export function batchImportAccountsCatalog(
   companyId: string,
-  rows: ReadonlyArray<{
-    code: string;
-    name: string;
-    parentCode?: string | null;
-    type?: AccountType;
-    nature?: AccountNature;
-    level?: number;
-    satGroupCode?: string;
-    isAffectable?: boolean;
-    currency?: 'MXN' | 'USD';
-    initialBalance?: number;
-  }>
+  rows: ReadonlyArray<CatalogImportRow>
 ): { importedCount: number; updatedCount: number } {
   return batchImportAccountsCatalogHelper(companyId, getAccounts(companyId), rows);
 }

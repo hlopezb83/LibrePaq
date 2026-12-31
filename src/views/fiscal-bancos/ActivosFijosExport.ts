@@ -1,19 +1,6 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
-import { sanitizeSpreadsheetText } from '../../shared/date-utils';
+import { sheetLabel as sCell, sheetMoney as nCell } from '../../lib/excel-celdas';
 import type { FixedAssetsResponse } from '../../shared/types';
-
-const sCell = (val: string | number | null | undefined, bold = false) => ({
-  type: String as typeof String,
-  value: sanitizeSpreadsheetText(String(val ?? '')),
-  ...(bold ? { fontWeight: 'bold' as const } : {})
-});
-
-const nCell = (val: number, bold = false) => ({
-  type: Number as typeof Number,
-  value: Number(val.toFixed(2)),
-  format: '$#,##0.00',
-  ...(bold ? { fontWeight: 'bold' as const } : {})
-});
 
 export async function exportFixedAssetsXlsx(params: {
   companyName: string;

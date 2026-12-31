@@ -1,20 +1,12 @@
 import type { CfdiDocument } from '../types';
-import { resolveDrPaidMxnForDiot } from './diot-txt';
+import { resolveDrPaidMxnForDiot } from './diot-pago-amounts';
+import { getCfdiExchangeRate, taxBreakdownBaseCents } from './cash-basis-fiscal.helper';
 import { sumCents, toCents } from './invariants-and-math';
 
-export function getRate(doc: CfdiDocument): number {
-  return doc.moneda && doc.moneda.toUpperCase() !== 'MXN' && (doc.tipoCambio || 1) > 0
-    ? doc.tipoCambio
-    : 1;
-}
-
 export function resolveDocBaseMxnCents(doc: CfdiDocument): number {
-  const tc = getRate(doc);
-  const tb = doc.taxBreakdown as (CfdiDocument['taxBreakdown'] & { baseNoObjeto?: number }) | undefined;
-  if (tb) {
-    const tbBase = tb.base16 + tb.base8 + tb.base0 + tb.baseExento + (tb.baseNoObjeto ?? 0);
-    if (tbBase > 0) return toCents(tbBase * tc);
-  }
+  const tc = getCfdiExchangeRate(doc);
+  const base = taxBreakdownBaseCents(doc, tc);
+  if (base !== null) return base;
   if (doc.tipoComprobante === 'P') {
     const grossCents =
       doc.relatedDocs && doc.relatedDocs.length > 0
@@ -29,7 +21,7 @@ export function resolveDocBaseMxnCents(doc: CfdiDocument): number {
 }
 
 export function resolveDocIvaMxnCents(doc: CfdiDocument): number {
-  const tc = getRate(doc);
+  const tc = getCfdiExchangeRate(doc);
   const tb = doc.taxBreakdown;
   if (tb && (tb.iva16 > 0 || tb.iva8 > 0)) {
     return toCents((tb.iva16 + tb.iva8) * tc);

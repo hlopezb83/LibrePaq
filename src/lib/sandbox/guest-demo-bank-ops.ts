@@ -1,9 +1,10 @@
-import { buildBankLinePolizaPlan, fromCents, toCents } from '../../shared/accounting-engine';
+import { buildBankLinePolizaPlan } from '../../shared/accounting-engine';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { findBankReconciliationMatches } from '../../shared/engine/bank-reconciliation.engine';
 import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
-import type { AccountWithBalance, BankReconciliationResponse } from '../../shared/types';
-import type { ImportBankPdfLineInput } from '../api/bank-n1.api';
+import { demoAccountBalances } from './guest-demo-trial-balance';
+import type { BankReconciliationResponse } from '../../shared/types';
+import { bankPdfLine, validateBankLineAmounts, type ImportBankPdfLineInput, type IncomingBankCsvLine } from '../../shared/engine/bank-statement-import';
 import { assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
 
@@ -19,23 +20,11 @@ export function buildGuestDemoBankOps(
     async addBankStatementLines(payload: {
       companyId: string;
       accountId: string;
-      lines: Array<{ fecha: string; referencia: string; descripcion: string; cargoBanco: number; abonoBanco: number }>;
+      lines: IncomingBankCsvLine[];
     }): Promise<BankReconciliationResponse> {
       const s = getGuestDemoState();
       for (const l of payload.lines) {
-        const rawCargo = Number(l.cargoBanco || 0);
-        const rawAbono = Number(l.abonoBanco || 0);
-        if (!Number.isFinite(rawCargo) || !Number.isFinite(rawAbono) || rawCargo < 0 || rawAbono < 0) {
-          throw new Error('Los importes bancarios de cargo y abono deben ser mayores o iguales a cero.');
-        }
-        const cargoCents = toCents(rawCargo);
-        const abonoCents = toCents(rawAbono);
-        if (cargoCents === 0 && abonoCents === 0) {
-          throw new Error('Cada movimiento bancario debe tener un importe mayor a cero.');
-        }
-        if (cargoCents > 0 && abonoCents > 0) {
-          throw new Error('Un movimiento bancario no puede tener cargo y abono simultáneos.');
-        }
+        const { cargo, abono } = validateBankLineAmounts(l.cargoBanco || 0, l.abonoBanco || 0);
         const { year, month } = parseCalendarDate(l.fecha);
         assertDemoPeriodOpen(payload.companyId, year, month);
         s.bankLines.push({
@@ -47,8 +36,8 @@ export function buildGuestDemoBankOps(
           periodo: month,
           referencia: l.referencia,
           descripcion: l.descripcion,
-          cargoBanco: fromCents(cargoCents),
-          abonoBanco: fromCents(abonoCents),
+          cargoBanco: cargo,
+          abonoBanco: abono,
           matchedMovementId: null,
           matchedPolizaFolio: null
         });
@@ -65,13 +54,7 @@ export function buildGuestDemoBankOps(
       return this.addBankStatementLines({
         companyId,
         accountId,
-        lines: lines.map((l) => ({
-          fecha: l.fecha,
-          referencia: l.referencia || 'MOV-BANCO',
-          descripcion: l.descripcion || 'Movimiento PDF bancario',
-          cargoBanco: Number(l.cargoBanco ?? l.cargo ?? 0),
-          abonoBanco: Number(l.abonoBanco ?? l.abono ?? 0)
-        }))
+        lines: lines.map(bankPdfLine)
       });
     },
 
@@ -132,9 +115,7 @@ export function buildGuestDemoBankOps(
       if (!line) throw new Error('Movimiento bancario no encontrado');
       if (line.matchedMovementId) throw new Error('El movimiento ya se encuentra conciliado');
       assertDemoPeriodOpen(line.companyId, line.ejercicio, line.periodo);
-      const accounts: AccountWithBalance[] = s.accounts
-        .filter((a) => a.companyId === line.companyId)
-        .map((a) => ({ ...a, initialBalanceComputed: a.initialBalance, periodCharges: 0, periodCredits: 0, finalBalance: a.initialBalance }));
+      const accounts = demoAccountBalances(s, line.companyId);
       const plan = buildBankLinePolizaPlan({
         accounts,
         accountId: line.accountId,

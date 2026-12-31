@@ -1,12 +1,22 @@
 import { toCents } from './invariants-and-math';
 import { registerClosingMovementsForTrialBalance, rollUpTrialBalanceAccounts, type ClosingMovementCents } from './financial-reports-rollup';
 import { resolveAccumulatedEarningsAccount } from './financial-reports-helpers';
-import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../types';
+import type { Account, AccountWithBalance, Company, FinancialStatementsResponse } from '../types';
 import { scopeMovementsToSegment } from './financial-reports-segments';
 import { buildFinancialStatementsFromTrialBalance } from './financial-statements-from-balance';
 export { buildFinancialStatementsFromTrialBalance } from './financial-statements-from-balance';
 
 export { rollUpTrialBalanceAccounts };
+
+export function withOpeningBalance(account: Account): AccountWithBalance {
+  return {
+    ...account,
+    initialBalanceComputed: account.initialBalance,
+    periodCharges: 0,
+    periodCredits: 0,
+    finalBalance: account.initialBalance
+  };
+}
 
 export interface JoinedPolizaMovementInput {
   account_id: string;

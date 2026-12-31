@@ -1,16 +1,15 @@
+import { accumulatedDepreciationCents, annualDepreciationRate, resolveFiscalDepreciableMoiCents } from './annual-asset-basis';
 import { bankChoiceRequired, selectableBank } from './add-posting-bank-choice';
 import { isBankAccount } from '../bank-registry';
 import type { Account, CustomInpcEntry, FixedAssetRecord } from '../types';
 import { parseCalendarDate } from '../date-utils';
 import { calculateInpcFactor, getInpcMedioPeriodo } from '../sat-inpc-catalog';
-import { assertAccountingInvariant, fromCents, sumCents, toCents } from './invariants-and-math';
+import { movementBalance } from '../poliza-movements';
+import { assertAccountingInvariant, fromCents, toCents } from './invariants-and-math';
 import { resolveFiscalAccount, type AutoPolizaMovementDraft, type AutoPolizaPlan } from './auto-poliza.engine';
 
 export type CustomInpcLike = Pick<CustomInpcEntry, 'year' | 'month' | 'inpcValue'>;
 export type BajaIvaRatePct = 16 | 8 | 0 | 'EXENTO';
-
-const LISR_ART36_AUTO_COMBUSTION_CAP_CENTS = 17_500_000;
-const LISR_ART36_AUTO_ELECTRICO_CAP_CENTS = 25_000_000;
 
 const CATEGORY_ASSET_CODE: Record<string, string> = {
   EDIFICIOS_5: '152-01-001',
@@ -20,26 +19,6 @@ const CATEGORY_ASSET_CODE: Record<string, string> = {
   MOBILIARIO_10: '155-01-001',
   COMPUTO_30: '156-01-001'
 };
-
-export function resolveFiscalDepreciableMoiCents(asset: FixedAssetRecord, moiCents: number): number {
-  if (asset.categoria !== 'TRANSPORTE_25') return moiCents;
-  const capType = (asset.vehicleCapType ?? '').trim().toUpperCase();
-  if (capType === 'CARGA_EXENTO' || capType === 'NONE') return moiCents;
-  if (capType === 'AUTO_ELECTRICO' || capType === 'ELECTRICO') {
-    return Math.min(moiCents, LISR_ART36_AUTO_ELECTRICO_CAP_CENTS);
-  }
-  if (capType === 'AUTO_COMBUSTION' || capType === 'COMBUSTION') {
-    return Math.min(moiCents, LISR_ART36_AUTO_COMBUSTION_CAP_CENTS);
-  }
-  const nameLower = asset.nombre.toLowerCase();
-  if (nameLower.includes('camión') || nameLower.includes('camion') || nameLower.includes('tracto') || nameLower.includes('montacarga') || nameLower.includes('reparto')) {
-    return moiCents;
-  }
-  const isElectricOrHybrid =
-    nameLower.includes('eléctric') || nameLower.includes('electric') || nameLower.includes('híbrid') ||
-    nameLower.includes('hibrid') || nameLower.includes('phev') || /\bev\b/i.test(nameLower);
-  return Math.min(moiCents, isElectricOrHybrid ? LISR_ART36_AUTO_ELECTRICO_CAP_CENTS : LISR_ART36_AUTO_COMBUSTION_CAP_CENTS);
-}
 
 export interface FixedAssetDisposalSummary {
   depAcumuladaContable: number;
@@ -75,14 +54,14 @@ export function computeFixedAssetDisposalSummary(
   customInpcEntries?: ReadonlyArray<CustomInpcLike>
 ): FixedAssetDisposalSummary {
   const moiCents = Math.max(0, toCents(asset.montoOriginalInversion));
-  const annualRate = Math.max(0, Math.min(100, asset.tasaAnualPct)) / 100;
+  const annualRate = annualDepreciationRate(asset.tasaAnualPct);
   const priorMonths = Math.max(0, Math.floor(asset.mesesDepreciadosPrevios));
-  const depAcumCents = priorMonths > 0 ? Math.min(moiCents, Math.round((moiCents * annualRate * priorMonths) / 12)) : 0;
+  const depAcumCents = accumulatedDepreciationCents(moiCents, annualRate, priorMonths);
   const valorNetoCents = Math.max(0, moiCents - depAcumCents);
   const saleCents = Math.max(0, toCents(precioVenta));
 
   const fiscalMoiCents = resolveFiscalDepreciableMoiCents(asset, moiCents);
-  const depFiscalCents = priorMonths > 0 ? Math.min(fiscalMoiCents, Math.round((fiscalMoiCents * annualRate * priorMonths) / 12)) : 0;
+  const depFiscalCents = accumulatedDepreciationCents(fiscalMoiCents, annualRate, priorMonths);
   const saldoFiscalCents = Math.max(0, fiscalMoiCents - depFiscalCents);
   const bajaDate = parseCalendarDate(fechaBaja);
   const medioMonth = resolveDisposalMedioMonth(asset.fechaAdquisicion, bajaDate.year, bajaDate.month);
@@ -181,15 +160,11 @@ export function buildFixedAssetDisposalPolizaPlan(params: {
   if (ivaCents > 0 && accIva) {
     movements.push({ accountId: accIva.id, accountCode: accIva.code, accountName: accIva.name, referencia: ref, cargo: 0, abono: fromCents(ivaCents), concepto: `IVA trasladado enajenación activo ${asset.codigo}` });
   }
-  const totalCargoCents = sumCents(movements.map((m) => m.cargo));
-  const totalAbonoCents = sumCents(movements.map((m) => m.abono));
   return {
     polizaType: saleCents > 0 ? 'INGRESO' : 'DIARIO',
     polizaConcept: `Baja / Enajenación de Activo Fijo ${asset.codigo} (${asset.nombre})`,
     movements,
-    totalCargo: fromCents(totalCargoCents),
-    totalAbono: fromCents(totalAbonoCents),
-    isBalanced: totalCargoCents > 0 && totalCargoCents === totalAbonoCents,
+    ...movementBalance(movements).totals,
     summary,
     ivaTrasladado: fromCents(ivaCents),
     totalCobro: fromCents(cobroCents)

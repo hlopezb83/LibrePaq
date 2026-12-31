@@ -1,17 +1,8 @@
-import { ArrowRight, CheckCircle2, FileCode2, KeyRound, Landmark, Lock, LockOpen } from 'lucide-react';
-import { Button, StatusBadge } from '../../components/ui';
+import { CheckCircle2 } from 'lucide-react';
+import { StatusBadge } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
-import type { DespachoClientHealthRow, FielTrafficLightStatus } from '../../lib/despacho-monitor.types';
-import { c112, c166, c31, c33, c35, c98 } from '../../components/ui/cls';
-
-export interface DespachoMonitorMobileListProps {
-  rows: DespachoClientHealthRow[];
-  activeCompanyId: string;
-  onSelectCompany: (companyId: string, companyName: string, rfc: string) => void;
-  onDrillDown: (row: DespachoClientHealthRow, target: 'ADD' | 'DIA17' | 'EFIRMA') => void;
-  renderOverallPill: (status: DespachoClientHealthRow['overallTrafficLight']) => React.ReactNode;
-  renderFielBadge: (status: FielTrafficLightStatus, daysRemaining: number | null) => React.ReactNode;
-}
+import { AccionesDespacho, PeriodoDespacho, retencionesDia17, type DespachoMonitorProps } from './IndicadoresDespacho';
+import { c31, c33, c35 } from '../../components/ui/cls';
 
 export function DespachoMonitorMobileList({
   rows,
@@ -20,13 +11,12 @@ export function DespachoMonitorMobileList({
   onDrillDown,
   renderOverallPill,
   renderFielBadge
-}: DespachoMonitorMobileListProps) {
+}: DespachoMonitorProps) {
   return (
     <div className="md:hidden divide-y divide-slate-200">
       {rows.map((row) => {
         const isActive = row.companyId === activeCompanyId;
-        const retenciones = (row.isrRetenidoPorPagar ?? 0) + (row.ivaRetenidoPorPagar ?? 0);
-        const dia17Total = row.isrNetoAPagar + row.ivaNetoAPagar + retenciones;
+        const dia17Total = row.isrNetoAPagar + row.ivaNetoAPagar + retencionesDia17(row);
         return (
           <div
             key={row.companyId}
@@ -48,18 +38,7 @@ export function DespachoMonitorMobileList({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 font-mono tabular-nums text-[11px]">
-              <span className={c112}>
-                P{String(row.periodo).padStart(2, '0')}/{row.ejercicio}
-              </span>
-              {row.periodLockStatus === 'BLOQUEADO_SAT' ? (
-                <StatusBadge tone="amber" shape="tag" icon={<Lock className="w-3 h-3" aria-hidden="true" />}>
-                  Bloqueado SAT
-                </StatusBadge>
-              ) : (
-                <StatusBadge tone="emerald" shape="tag" icon={<LockOpen className="w-3 h-3" aria-hidden="true" />}>
-                  Abierto
-                </StatusBadge>
-              )}
+              <PeriodoDespacho row={row} />
               {renderFielBadge(row.fielStatus, row.fielDaysRemaining)}
             </div>
 
@@ -86,39 +65,7 @@ export function DespachoMonitorMobileList({
             </div>
 
             <div className={c35}>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => onDrillDown(row, 'ADD')}
-                leftIcon={<FileCode2 className={c166} aria-hidden="true" />}
-              >
-                CFDIs
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => onDrillDown(row, 'DIA17')}
-                leftIcon={<Landmark className={c98} aria-hidden="true" />}
-              >
-                Bancos / Día 17
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => onDrillDown(row, 'EFIRMA')}
-                leftIcon={<KeyRound className="w-3 h-3 text-amber-700" aria-hidden="true" />}
-              >
-                e.firma
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => onSelectCompany(row.companyId, row.companyName, row.rfc)}
-                rightIcon={<ArrowRight className="w-3 h-3" aria-hidden="true" />}
-                className="ml-auto bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200 font-bold"
-              >
-                {isActive ? 'En uso' : 'Abrir'}
-              </Button>
+              <AccionesDespacho mobile row={row} isActive={isActive} onDrillDown={onDrillDown} onSelectCompany={onSelectCompany} />
             </div>
           </div>
         );

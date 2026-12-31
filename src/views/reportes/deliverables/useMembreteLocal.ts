@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '../../../context/ToastContext';
 import { toFriendlyErrorMessage } from '../../../lib/friendly-error';
 import { apiClient } from '../../../lib/api-client';
@@ -57,13 +57,20 @@ export function useMembreteLocal(
     };
   }, [company.id, company.organizationId, effectiveYear, effectivePeriod, toast]);
 
-  useEffect(() => {
-    if (isReadOnly || !hasLoadedBrandingRef.current || !isUserDirtyRef.current) return;
-    const serialized = JSON.stringify(cfg);
-    if (serialized === lastPersistedJsonRef.current) return;
-    autoSaveTimerRef.current = setTimeout(() => {
+  const cancelAutoSave = useCallback(() => {
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
       autoSaveTimerRef.current = null;
-      void apiClient.saveDeliverableBranding(company.id, cfg, {
+    }
+  }, []);
+
+  const saveDraft = useCallback((draft: DeliverableBrandingConfig, immediate: boolean) => {
+    if (isReadOnly || !hasLoadedBrandingRef.current || !isUserDirtyRef.current) return;
+    const serialized = JSON.stringify(draft);
+    if (serialized === lastPersistedJsonRef.current) return;
+    const save = () => {
+      autoSaveTimerRef.current = null;
+      void apiClient.saveDeliverableBranding(company.id, draft, {
         isReadOnly,
         organizationId: company.organizationId ?? null,
         year: effectiveYear,
@@ -74,43 +81,24 @@ export function useMembreteLocal(
           if (savedToCloud) isUserDirtyRef.current = false;
         })
         .catch((err) => {
-          toast.error(toFriendlyErrorMessage(err, 'No se pudo autoguardar el membrete.'));
+          const message = immediate
+            ? 'No se pudo guardar el membrete pendiente.'
+            : 'No se pudo autoguardar el membrete.';
+          toast.error(toFriendlyErrorMessage(err, message));
         });
-    }, 600);
-    return () => {
-      if (autoSaveTimerRef.current) {
-        clearTimeout(autoSaveTimerRef.current);
-        autoSaveTimerRef.current = null;
-      }
     };
-  }, [company.id, company.organizationId, effectiveYear, effectivePeriod, cfg, isReadOnly, toast]);
-
-  const flushPendingSave = () => {
-    if (isReadOnly || !hasLoadedBrandingRef.current || !isUserDirtyRef.current) return;
-    const currentCfg = cfgRef.current;
-    const serialized = JSON.stringify(currentCfg);
-    if (serialized === lastPersistedJsonRef.current) return;
-    if (autoSaveTimerRef.current) {
-      clearTimeout(autoSaveTimerRef.current);
-      autoSaveTimerRef.current = null;
+    if (immediate) {
+      cancelAutoSave();
+      save();
+      return;
     }
-    void apiClient.saveDeliverableBranding(company.id, currentCfg, {
-      isReadOnly,
-      organizationId: company.organizationId ?? null,
-      year: effectiveYear,
-      period: effectivePeriod
-    })
-      .then(({ savedToCloud }) => {
-        lastPersistedJsonRef.current = serialized;
-        if (savedToCloud) isUserDirtyRef.current = false;
-      })
-      .catch((err) => {
-        toast.error(toFriendlyErrorMessage(err, 'No se pudo guardar el membrete pendiente.'));
-      });
-  };
+    autoSaveTimerRef.current = setTimeout(save, 600);
+    return cancelAutoSave;
+  }, [company.id, company.organizationId, effectiveYear, effectivePeriod, isReadOnly, toast, cancelAutoSave]);
 
-  return {
-    cfg, updateField, isUserDirtyRef, lastPersistedJsonRef, autoSaveTimerRef,
-    flushPendingSave
-  };
+  useEffect(() => saveDraft(cfg, false), [cfg, saveDraft]);
+
+  const flushPendingSave = () => { saveDraft(cfgRef.current, true); };
+
+  return { cfg, updateField, isUserDirtyRef, lastPersistedJsonRef, cancelAutoSave, flushPendingSave };
 }

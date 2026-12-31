@@ -1,9 +1,9 @@
 import { Hono } from 'hono';
 import { rejectNonStringBodyCompanyId, resolveRequestActor } from '../auth-actor';
 import { batchGenerateAutoPolizasFromCfdiIds, generateAutoPolizaFromCfdiId } from '../db';
-import { getEntityCompanyIdRepo, listDistinctCfdiCompanyIdsRepo } from '../repositories/entity-ownership.repo';
+import { listDistinctCfdiCompanyIdsRepo } from '../repositories/entity-ownership.repo';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
-import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
+import { assertRouteCompanyAccess, authorizeEntityWrite, routeErr } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 
 function parseAutoPolizaOverrides(body: Record<string, unknown>) {
@@ -59,17 +59,14 @@ export function registrarPolizasCfdi(cfdiRoutes: Hono) {
       }
       return c.json(result, 201);
     } catch (err) {
-      const { message, status } = errorStatus(err);
-      return c.json({ error: message }, status);
+      return routeErr(c, err);
     }
   });
 
   cfdiRoutes.post('/cfdis/:id/auto-poliza', async (c) => {
     try {
       const cfdiId = c.req.param('id');
-      const companyId = getEntityCompanyIdRepo('cfdi_documents', cfdiId);
-      if (!companyId) return c.json({ error: 'CFDI no encontrado en el ADD.' }, 404);
-      const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
+      const { denied, companyId } = authorizeEntityWrite(c, 'cfdi_documents', cfdiId);
       if (denied) return denied;
 
       const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
@@ -80,8 +77,7 @@ export function registrarPolizasCfdi(cfdiRoutes: Hono) {
       tryRecordCompanyAuditLog(c, companyId, 'AUTO_POLIZA_CFDI', 'poliza', created.id, { cfdiId });
       return c.json(created, 201);
     } catch (err) {
-      const { message, status } = errorStatus(err);
-      return c.json({ error: message }, status);
+      return routeErr(c, err);
     }
   });
 }

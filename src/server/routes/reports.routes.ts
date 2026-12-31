@@ -1,3 +1,4 @@
+import { anexoCfdiLookup, anexoSources, decemberOpening, uniqueAnexoPolizas } from '../../shared/sat-anexo24-helpers';
 import { Hono } from 'hono';
 import {
   computeTrialBalance,
@@ -14,36 +15,26 @@ import {
   type SatAnexo24Options
 } from '../../shared/sat-anexo24';
 import { getThirdPartiesByCompany } from '../repositories/third-parties.repo';
-import { readQueryCompanyId, resolveRequestActor } from '../auth-actor';
-import { buildSatAnexo24Xml, resolveYearAndPeriod } from '../validators';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { resolveRequestActor } from '../auth-actor';
+import { buildSatAnexo24Xml } from '../validators';
+import { getAuthorizedCompanyForRoute, routeErr, authorizedQueryId, resolveQueryCompany, queryPeriod } from './route-helpers';
 
 export const reportsRoutes = new Hono();
 const enrichSqlitePolizaBankFields = enrichSqlitePolizaBankFieldsRepo;
 
 reportsRoutes.get('/reports', (c) => {
-  const q = readQueryCompanyId(c);
-  if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return denied;
-  const company = getAuthorizedCompanyForRoute(c, q.companyId);
-  if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+  const { err, company } = resolveQueryCompany(c);
+  if (err) return err;
 
-  const { year, period } = resolveYearAndPeriod(
-    c.req.query('year'),
-    c.req.query('period'),
-    company
-  );
+  const { year, period } = queryPeriod(c, company);
 
   const trialBalance = computeTrialBalance(company.id, year, period);
   return c.json(buildFinancialStatementsFromTrialBalance(company, trialBalance, year, period));
 });
 
 reportsRoutes.get('/sat-xml', (c) => {
-  const q = readQueryCompanyId(c);
+  const q = authorizedQueryId(c);
   if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return denied;
   const type = c.req.query('type') || 'balanza';
   const company = getAuthorizedCompanyForRoute(c, q.companyId);
   if (!company) return c.json({ error: 'Empresa no encontrada o no autorizada' }, 404);
@@ -68,30 +59,13 @@ reportsRoutes.get('/sat-xml', (c) => {
     return c.json({ error: 'Formato inválido de NumTramite SAT (10-14 alfanuméricos).' }, 400);
   }
 
-  const { year, period } = resolveYearAndPeriod(
-    c.req.query('year'),
-    c.req.query('period'),
-    company
-  );
+  const { year, period } = queryPeriod(c, company);
   const rawTrialBalance = computeTrialBalance(company.id, year, period);
-  const needsPolizas =
-    type === 'polizas' ||
-    type === 'auxiliar_folios' ||
-    type === 'xf' ||
-    type === 'auxiliar_cuentas' ||
-    type === 'xc';
-  const needsCfdiLookup = type === 'polizas' || type === 'auxiliar_folios' || type === 'xf';
+  const { needsPolizas, needsCfdiLookup, useDecember } = anexoSources(type, period);
 
   let polizas = needsPolizas
     ? period === 13
-      ? Array.from(
-          new Map(
-            [...getPolizas(company.id, year, 12), ...getPolizas(company.id, year, 13)].map((p) => [
-              p.id,
-              p
-            ])
-          ).values()
-        )
+      ? uniqueAnexoPolizas([...getPolizas(company.id, year, 12), ...getPolizas(company.id, year, 13)])
       : getPolizas(company.id, year, period)
     : [];
 
@@ -99,37 +73,16 @@ reportsRoutes.get('/sat-xml', (c) => {
     polizas = enrichSqlitePolizaBankFields(polizas);
   }
 
-  let trialBalance = rawTrialBalance;
-  if ((type === 'auxiliar_cuentas' || type === 'xc') && period === 13) {
-    const decMap = new Map(
-      computeTrialBalance(company.id, year, 12).map((acc) => [acc.id, acc])
-    );
-    trialBalance = rawTrialBalance.map((acc) => {
-      const decAcc = decMap.get(acc.id);
-      return decAcc
-        ? { ...acc, initialBalanceComputed: decAcc.initialBalanceComputed }
-        : acc;
-    });
-  }
+  const trialBalance = useDecember
+    ? decemberOpening(rawTrialBalance, computeTrialBalance(company.id, year, 12))
+    : rawTrialBalance;
 
   let cfdiLookup: Map<string, Anexo24CfdiMetadata> | undefined;
   let thirdParties: ReturnType<typeof getThirdPartiesByCompany> | undefined;
   if (needsCfdiLookup) {
     const cfdis = getCfdiDocuments(company.id);
     thirdParties = getThirdPartiesByCompany(company.id);
-    cfdiLookup = new Map<string, Anexo24CfdiMetadata>();
-    for (const cf of cfdis) {
-      if (cf.uuid) {
-        cfdiLookup.set(cf.uuid.toUpperCase(), {
-          total: cf.total,
-          rfcContraparte: cf.direction === 'EMITIDO' ? cf.receptorRfc : cf.emisorRfc,
-          moneda: cf.moneda,
-          tipoCambio: cf.tipoCambio,
-          formaPago: cf.formaPago,
-          emisorNombre: cf.emisorNombre
-        });
-      }
-    }
+    cfdiLookup = anexoCfdiLookup(cfdis);
   }
 
   const strictParam = c.req.query('strict')?.toLowerCase();
@@ -155,22 +108,13 @@ reportsRoutes.get('/sat-xml', (c) => {
 
 reportsRoutes.get('/diot', (c) => {
   try {
-    const q = readQueryCompanyId(c);
-    if (!q.ok) return q.response;
-    const denied = assertRouteCompanyAccess(c, q.companyId);
-    if (denied) return denied;
-    const company = getAuthorizedCompanyForRoute(c, q.companyId);
-    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+    const { err, company } = resolveQueryCompany(c);
+    if (err) return err;
 
     const { userId, userEmail } = resolveRequestActor(c);
-    const { year, period } = resolveYearAndPeriod(
-      c.req.query('year'),
-      c.req.query('period'),
-      company
-    );
+    const { year, period } = queryPeriod(c, company);
     return c.json(getDiotReport(company.id, year, period, userId, userEmail));
   } catch (err: unknown) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });

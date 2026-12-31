@@ -38,13 +38,33 @@ export function isCiMockSupabaseMode(): boolean {
   return String(activeUrl).includes('ci-mock.supabase.co');
 }
 
-export function isCiMockRpcFallbackError(
-  err: { code?: string; message?: string } | null | undefined
-): boolean {
-  if (!isCiMockSupabaseMode() || !err) return false;
-  return /42883|PGRST202|does not exist|Could not find the function|ENOTFOUND ci-mock\.supabase\.co/i.test(
-    `${err.code ?? ''} ${err.message ?? ''}`
-  );
+type RpcError = { code?: string; message?: string };
+const mockDns = /ENOTFOUND ci-mock\.supabase\.co/i;
+
+export function isMissingRpc(err: RpcError | null | undefined, { allowMockDns = false } = {}): boolean {
+  if (!err) return false;
+  const reason = `${err.code ?? ''} ${err.message ?? ''}`;
+  return /42883|PGRST202|does not exist|Could not find the function/i.test(reason)
+    || (allowMockDns && mockDns.test(reason));
+}
+
+export function isMissingReadRpc(err: RpcError | null | undefined): boolean {
+  return isMissingRpc(err, { allowMockDns: isCiMockSupabaseMode() });
+}
+
+export function isCiMockRpcFallbackError(err: RpcError | null | undefined): boolean {
+  return isCiMockSupabaseMode() && isMissingRpc(err, { allowMockDns: true });
+}
+
+// En segmentos y respaldos los códigos deben ser exactos, no parte del mensaje.
+export function hasMissingRpcCodeOrMessage(error: RpcError): boolean {
+  const msg = (error.message || '').toLowerCase();
+  return error.code === 'PGRST202' || error.code === '42883' ||
+    msg.includes('could not find the function') || msg.includes('does not exist');
+}
+
+export function canRestoreWithoutRpc(error: RpcError): boolean {
+  return isCiMockSupabaseMode() && (hasMissingRpcCodeOrMessage(error) || mockDns.test(error.message || ''));
 }
 
 export function isCloudBackendActive(): boolean {

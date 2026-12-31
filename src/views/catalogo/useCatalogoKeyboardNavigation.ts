@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { AccountWithBalance } from '../../shared/types';
 import { manejarFila } from './atajosFila';
+import { selectSearch } from '../../hooks/useSearchShortcut';
 
 export interface UseCatalogoKeyboardNavigationProps {
   dialogRef: React.RefObject<HTMLDialogElement | null>;
@@ -79,13 +80,7 @@ export function useCatalogoKeyboardNavigation({
 
       // Atajo F3 o / para enfocar el buscador de cuentas contables
       if ((e.key === 'F3' || (e.key === '/' && !isInputActive)) && !isModalOpen) {
-        const searchInput = document.getElementById('search-accounts') as HTMLInputElement | null;
-        if (searchInput) {
-          e.preventDefault();
-          searchInput.focus();
-          searchInput.select();
-          return;
-        }
+        if (selectSearch(e, 'search-accounts')) return;
       }
 
       if (isModalOpen || isInputActive) return;

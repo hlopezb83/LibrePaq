@@ -1,3 +1,4 @@
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,50 +16,23 @@ const ROOT = join(import.meta.dir, '..');
 
 function makeResicoCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r21_resico',
-    rfc: 'RES260101AA1',
-    name: 'Empresa RESICO R21',
-    regimenFiscal: '626',
-    codigoPostal: '06700',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 5,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r21_resico', rfc: 'RES260101AA1', name: 'Empresa RESICO R21',
+    ...empresaDePrueba,
+    regimenFiscal: '626', codigoPostal: '06700', currentPeriod: 5,
     ...overrides
   };
 }
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_r21',
-    companyId: 'comp_r21_resico',
-    uuid: 'AAAA1111-1111-4111-8111-111111111111',
-    fecha: '2026-05-15',
-    tipoComprobante: 'I',
+    id: 'cfdi_r21', companyId: 'comp_r21_resico',
+    uuid: 'AAAA1111-1111-4111-8111-111111111111', fecha: '2026-05-15',
+    ...facturaDeServicios,
     direction: 'EMITIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'RES260101AA1',
-    emisorNombre: 'Empresa RESICO R21',
-    receptorRfc: 'CLI010101AA1',
-    receptorNombre: 'Cliente SA',
-    conceptoPrincipal: 'Servicios',
-    claveProdServ: '81112100',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: 'pol_1',
-    xmlRaw: '',
+    emisorRfc: 'RES260101AA1', emisorNombre: 'Empresa RESICO R21',
+    receptorRfc: 'CLI010101AA1', receptorNombre: 'Cliente SA',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: 'pol_1', xmlRaw: '',
     ...overrides
   };
 }

@@ -1,3 +1,4 @@
+import { useRequestClose } from '../../hooks/useUnsavedChangesGuard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
@@ -93,16 +94,6 @@ export function useReclasificacion({
         confirmImpact)
   );
 
-  const requestClose = () => {
-    if (reclassifyMutation.isPending) return;
-    if (isDirty) {
-      setShowDiscardConfirm(true);
-      return;
-    }
-    setShowDiscardConfirm(false);
-    onClose();
-  };
-
   const minPeriod = Math.min(periodFrom, periodTo);
   const maxPeriod = Math.max(periodFrom, periodTo);
   const lockedPeriodsInRange = useMemo(() => {
@@ -126,6 +117,8 @@ export function useReclasificacion({
     companyId, currentYear, isReadOnlyClient, overlapsLockedPeriod, lockedPeriodsLabel,
     fromAccountId, toAccountId, minPeriod, maxPeriod, onClose, setFormError, submitLock
   });
+
+  const requestClose = useRequestClose(reclassifyMutation.isPending, isDirty, setShowDiscardConfirm, onClose);
 
   const isSubmitDisabled =
     reclassifyMutation.isPending ||

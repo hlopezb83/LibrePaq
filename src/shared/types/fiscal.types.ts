@@ -137,6 +137,8 @@ export interface ThirdPartyRecord {
   updatedAt: string;
 }
 
+export type ThirdPartyInput = Omit<ThirdPartyRecord, 'id' | 'updatedAt'> & { id?: string | null };
+
 export type * from './backup.types';
 
 export type * from './cxc-sat.types';
@@ -146,3 +148,5 @@ export type * from './fiscal-annual.types';
 export type * from './sat-fiel.types';
 
 export type * from './segments-templates.types';
+
+export type PeriodLockInput = Pick<PeriodLock, 'companyId' | 'ejercicio' | 'periodo' | 'isLocked'> & { notes?: string };

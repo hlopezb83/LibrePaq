@@ -37,22 +37,12 @@ export function useDespachoVacio({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const renameBtnRef = useRef<HTMLButtonElement>(null);
   const wasEditingNameRef = useRef(false);
-  const {
-    isEditingName,
-    setIsEditingName,
-    draftName,
-    setDraftName,
-    isSavingName,
-    isRestoring,
-    isProvisioningDemo,
-    handleSaveName,
-    handleProvisionDemo,
-    handleRestoreFile
-  } = useWorkspaceEmptyActions({
+  const acciones = useWorkspaceEmptyActions({
     workspace,
     onRenameWorkspace,
     onCompanyRestored
   });
+  const { isEditingName } = acciones;
 
   useEffect(() => {
     if (isEditingName) {
@@ -65,9 +55,7 @@ export function useDespachoVacio({
 
   return {
     workspace, onOpenNewCompanyWizard, isGuest, openWhatsAppOnboarding, isCreationBlocked,
-    inboundWhatsAppUrl, fileInputRef, renameBtnRef, isEditingName, setIsEditingName,
-    draftName, setDraftName, isSavingName, isRestoring, isProvisioningDemo, handleSaveName,
-    handleProvisionDemo, handleRestoreFile
+    inboundWhatsAppUrl, fileInputRef, renameBtnRef, ...acciones
   };
 }
 

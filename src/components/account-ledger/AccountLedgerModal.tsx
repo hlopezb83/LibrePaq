@@ -1,6 +1,7 @@
 import { useAccountLedger } from './useAccountLedger';
-import { type RangePresetValue } from './rangoAuxiliar';
 import { VistaAuxiliar } from './VistaAuxiliar';
+
+export type RangePresetValue = 'CURRENT' | 'YTD' | 'FULL_YEAR' | 'CUSTOM';
 
 interface AccountLedgerModalProps {
   companyId: string;
@@ -13,32 +14,8 @@ export function useVistaAuxiliar({
   accountId,
   onClose
 }: AccountLedgerModalProps) {
-  const {
-    dialogRef,
-    data,
-    isLoading,
-    isFetching,
-    isError,
-    error,
-    refetch,
-    currentPeriod,
-    mesNombre,
-    periodFrom,
-    setPeriodFrom,
-    periodTo,
-    setPeriodTo,
-    effectiveFrom,
-    effectiveTo,
-    applyRangePreset,
-    ledgerSearch,
-    setLedgerSearch,
-    filteredEntries,
-    isExporting,
-    requestDialogClose,
-    handleGoToPoliza,
-    handleExportCsv,
-    handleExportXlsx
-  } = useAccountLedger(companyId, accountId, onClose);
+  const auxiliar = useAccountLedger(companyId, accountId, onClose);
+  const { currentPeriod, effectiveFrom, effectiveTo } = auxiliar;
 
   const activePreset: RangePresetValue =
     effectiveFrom === currentPeriod && effectiveTo === currentPeriod
@@ -50,10 +27,7 @@ export function useVistaAuxiliar({
       : 'CUSTOM';
 
   return {
-    accountId, dialogRef, data, isLoading, isFetching, isError, error, refetch, currentPeriod,
-    mesNombre, periodFrom, setPeriodFrom, periodTo, setPeriodTo, effectiveFrom, effectiveTo,
-    applyRangePreset, ledgerSearch, setLedgerSearch, filteredEntries, isExporting,
-    requestDialogClose, handleGoToPoliza, handleExportCsv, handleExportXlsx, activePreset
+    accountId, ...auxiliar, activePreset
   };
 }
 

@@ -1,13 +1,14 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
+import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
+import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
   createCompanyRecord,
-  deleteCompanyRecord,
   getTaxParameters,
   initDatabase,
   saveTaxParameters
 } from '../src/server/db';
-import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
 import { computeAnnualProvisionalPayments } from '../src/shared/engine/annual-tax-balances.helper';
 import {
   computeAnnualTaxSummary,
@@ -50,15 +51,9 @@ import type {
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r7_o3',
-    rfc: 'R7O260101AB1',
-    name: 'Empresa Ronda 7 Ola 3 S.A. de C.V.',
-    regimenFiscal: '601',
-    codigoPostal: '06700',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 6,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r7_o3', rfc: 'R7O260101AB1', name: 'Empresa Ronda 7 Ola 3 S.A. de C.V.',
+    ...empresaDePrueba,
+    codigoPostal: '06700', currentPeriod: 6,
     ...overrides
   };
 }
@@ -73,88 +68,36 @@ function makeAcc(
   extra: Partial<AccountWithBalance> = {}
 ): AccountWithBalance {
   return {
-    id: `acc_${code}`,
-    companyId: 'comp_r7_o3',
-    code,
-    name,
-    parentCode: null,
-    type,
-    nature,
-    level: 2,
-    isAffectable: true,
-    satGroupCode,
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
+    id: `acc_${code}`, companyId: 'comp_r7_o3', code, name,
+    parentCode: null, type, nature,
+    level: 2, isAffectable: true, satGroupCode,
+    ...saldosEnCero,
     periodCharges: nature === 'DEUDORA' ? Math.max(0, finalBalance) : 0,
-    periodCredits: nature === 'ACREEDORA' ? Math.max(0, finalBalance) : 0,
-    finalBalance,
+    periodCredits: nature === 'ACREEDORA' ? Math.max(0, finalBalance) : 0, finalBalance,
     ...extra
   };
 }
 
-function makeSeedTrialBalance(companyId = 'comp_r7_o3'): AccountWithBalance[] {
-  return BASE_COMPANY_ACCOUNTS.map((a) => ({
-    ...a,
-    id: `acc_${a.code}`,
-    companyId,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
-  }));
-}
-
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_1',
-    companyId: 'comp_r7_o3',
-    uuid: '11111111-1111-4111-8111-111111111111',
-    fecha: '2026-06-15',
-    tipoComprobante: 'I',
+    id: 'cfdi_1', companyId: 'comp_r7_o3',
+    uuid: '11111111-1111-4111-8111-111111111111', fecha: '2026-06-15',
+    ...facturaDeServicios,
     direction: 'EMITIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'R7O260101AB1',
-    emisorNombre: 'Empresa Ronda 7',
-    receptorRfc: 'CLI010101AA1',
-    receptorNombre: 'Cliente S.A.',
+    emisorRfc: 'R7O260101AB1', emisorNombre: 'Empresa Ronda 7',
+    receptorRfc: 'CLI010101AA1', receptorNombre: 'Cliente S.A.',
     conceptoPrincipal: 'Servicios profesionales',
-    claveProdServ: '81112100',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '<cfdi:Comprobante/>',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '<cfdi:Comprobante/>',
     ...overrides
   };
 }
 
 const createdCompanyIds: string[] = [];
 
-beforeAll(() => {
-  initDatabase();
-});
+beforeAll(initDatabase);
 
-afterAll(() => {
-  for (const id of createdCompanyIds) {
-    try {
-      deleteCompanyRecord(id);
-    } catch {
-      // ignore cleanup
-    }
-  }
-});
+afterAll(() => limpiarEmpresas(createdCompanyIds, { ignorarErrores: true }));
 
 describe('Ronda 7 Ola 3 — INPC Oficial INEGI, Día 17, DyP Art. 20 CFF, DIOT, 69-B, Anexo 24 & Anual', () => {
   test('1. INPC Oficial INEGI 2024/2025/2026 y anclas históricas 2015–2019', () => {

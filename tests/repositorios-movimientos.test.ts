@@ -1,6 +1,10 @@
 import { expect, test } from 'bun:test';
 import { db } from '../src/server/connection';
 import { account, book, withBooks } from './repositorios-escenarios';
+import { getAccountLedger } from '../src/server/repositories/account-ledger.repo';
+import { clearBankMatchesForPolizaTx } from '../src/server/repositories/bank-match-cleanup';
+import { reclassifyAccountMovements } from '../src/server/repositories/polizas-reclassify.repo';
+import { setPeriodLock } from '../src/server/repositories/period-locks.repo';
 import { computeMonthlyTrendFast, computeTrialBalance } from '../src/server/repositories/trial-balance.repo';
 import { getPolizaById, collectPolizaCfdiUuidsRepo, syncPolizaCfdisTx, reconcileRemovedPolizaCfdisTx } from '../src/server/repositories/polizas.repo';
 import { getBankClosureBalanceSqlite, isCompatibleBankMovementSign, upsertBankClosureBalanceSqlite }
@@ -105,5 +109,58 @@ test('La baja de uno de dos vínculos conserva la póliza restante y la última 
       syncPolizaCfdisTx(db, company.id, first.id, ids, []);
       expect(getCfdiById(doc.id)?.polizaId).toBeNull();
     })();
+  });
+});
+
+test('El auxiliar reúne subcuentas con y sin enlaces de catálogo en el mismo orden y sin cuentas ajenas', () => {
+  withBooks(company => {
+    const first = book(company, '102', '401', 31.25, 9);
+    const last = book(company, '601', '102', 12.99);
+    book(company, '105', '401', 25);
+    const parent = computeTrialBalance(company.id, 2026, 9).find(a => a.code === '102-00-000')!;
+    const read = () => getAccountLedger(company.id, parent.id, 2026, 10, 9);
+    const linked = read()!;
+    expect(linked.entries.map(e => [e.polizaId, e.runningBalance])).toEqual([[first.id, 31.25], [last.id, 18.26]]);
+    expect(linked).toMatchObject({ periodo: 9, totalCharges: 31.25, totalCredits: 12.99 });
+    db.prepare("UPDATE accounts SET parent_code = NULL WHERE company_id = ? AND code LIKE '102-%'").run(company.id);
+    expect(read()?.entries).toEqual(linked.entries);
+  });
+});
+
+test('Una conciliación compartida protege los dos periodos al reclasificar o editar y permite reintentar al abrirlos', () => {
+  withBooks(company => {
+    const id = company.id;
+    const sep = book(company, '102', '401', 30, 9);
+    const oct = book(company, '102', '401', 20);
+    const bank = account(company, '102');
+    const line = crypto.randomUUID();
+    db.prepare(`INSERT INTO bank_statement_lines
+      (id, company_id, account_id, fecha, ejercicio, periodo, referencia, descripcion, abono_banco, matched_movement_id)
+      VALUES (?, ?, ?, '2026-09-10', 2026, 9, 'SPEI', 'Dos facturas', 50, ?)`).run(line, id, bank.id, sep.movements[0]!.id);
+    const link = db.prepare(`INSERT INTO bank_statement_matches
+      (id, company_id, bank_line_id, movement_id, poliza_id, matched_amount) VALUES (?, ?, ?, ?, ?, ?)`);
+    for (const p of [sep, oct]) link.run(crypto.randomUUID(), id, line, p.movements[0]!.id, p.id, p.movements[0]!.cargo);
+    const matches = () => db.query('SELECT * FROM bank_statement_matches WHERE bank_line_id = ? ORDER BY id').all(line);
+    const direct = () => db.query('SELECT matched_movement_id FROM bank_statement_lines WHERE id = ?').get(line);
+    const change = () => reclassifyAccountMovements({
+      companyId: id, ejercicio: 2026, periodFrom: 9, periodTo: 9,
+      fromAccountId: bank.id, toAccountId: account(company, '105').id
+    });
+    const bankAccount = (journalId: string) => getPolizaById(journalId)?.movements.find(m => m.cargo > 0)?.accountId;
+    const before = matches();
+    expect(before).toHaveLength(2);
+    setPeriodLock(id, 2026, 10, true);
+    for (const run of [change, () => clearBankMatchesForPolizaTx(db, sep.id)]) {
+      expect(run).toThrow(/Octubre 2026.*CERRADO/i);
+      expect(matches()).toEqual(before);
+      expect(direct()).toEqual({ matched_movement_id: sep.movements[0]!.id });
+      expect(bankAccount(sep.id)).toBe(bank.id);
+    }
+    setPeriodLock(id, 2026, 10, false);
+    expect(change()).toEqual({ updatedMovementsCount: 1, affectedPolizasCount: 1 });
+    expect(matches()).toEqual([]);
+    expect(direct()).toEqual({ matched_movement_id: null });
+    expect(bankAccount(oct.id)).toBe(bank.id);
+    expect(bankAccount(sep.id)).toBe(account(company, '105').id);
   });
 });

@@ -3,7 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { ToastContextType } from '../../context/ToastContext';
-import { setSharedPtuDraft, useSharedPtuDraft, setSharedIvaRetDraft, useSharedIvaRetDraft, parseNonNegative, hasFiscalParamsUserEdits, isFiscalParamsDirty } from './parametrosFiscales';
+import {
+  DEFAULT_FISCAL_SAVED_PARAMS, useSharedPtuDraft, useSharedIvaRetDraft,
+  parseNonNegative, hasFiscalParamsUserEdits, isFiscalParamsDirty
+} from './parametrosFiscales';
 export {
   getSharedPtuDraftKey, getSharedPtuDraft,
   setSharedPtuDraft, useSharedPtuDraft, getSharedIvaRetDraft, setSharedIvaRetDraft,
@@ -53,38 +56,33 @@ export function useAjustesFiscalParams(
     enabled: Boolean(activeCompanyId)
   });
 
-  const [coefUtilidad, setCoefUtilidad] = useState<string>('0.1845');
-  const [tcDof, setTcDof] = useState<string>('0');
-  const [perdidasAnt, setPerdidasAnt] = useState<string>('0');
-  const [pagosAnt, setPagosAnt] = useState<string>('0');
-  const [saldoIvaAnt, setSaldoIvaAnt] = useState<string>('0');
+  const [coefUtilidad, setCoefUtilidad] = useState(String(DEFAULT_FISCAL_SAVED_PARAMS.coeficienteUtilidad));
+  const [tcDof, setTcDof] = useState('0');
+  const [perdidasAnt, setPerdidasAnt] = useState('0');
+  const [pagosAnt, setPagosAnt] = useState('0');
+  const [saldoIvaAnt, setSaldoIvaAnt] = useState('0');
   const [ptuPagada, setPtuPagada] = useSharedPtuDraft(activeCompanyId, currentYear, currentPeriod, 0);
   const [ivaRetEnteradoAnt, setIvaRetEnteradoAnt] = useSharedIvaRetDraft(activeCompanyId, currentYear, currentPeriod, 0);
 
+  function applyParameters(params: FiscalSavedParams) {
+    setCoefUtilidad(String(params.coeficienteUtilidad));
+    setTcDof(String(params.tipoCambioDofCierre));
+    setPerdidasAnt(String(params.perdidasFiscalesPendientes));
+    setPagosAnt(String(params.pagosProvisionalesAnteriores));
+    setSaldoIvaAnt(String(params.saldoFavorIvaAnterior));
+    setPtuPagada(String(params.ptuPagadaEjercicio ?? 0));
+    setIvaRetEnteradoAnt(String(params.ivaRetenidoEnteradoMesAnterior ?? 0));
+  }
 
   React.useEffect(() => {
-    setCoefUtilidad('0.1845');
-    setTcDof('0');
-    setPerdidasAnt('0');
-    setPagosAnt('0');
-    setSaldoIvaAnt('0');
-    setSharedPtuDraft(activeCompanyId, currentYear, currentPeriod, '0');
-    setSharedIvaRetDraft(activeCompanyId, currentYear, currentPeriod, '0');
+    applyParameters(DEFAULT_FISCAL_SAVED_PARAMS);
   }, [activeCompanyId, currentYear, currentPeriod]);
 
   React.useEffect(() => {
-    if (fiscalWp?.parameters) {
-      setCoefUtilidad(String(fiscalWp.parameters.coeficienteUtilidad));
-      setTcDof(String(fiscalWp.parameters.tipoCambioDofCierre));
-      setPerdidasAnt(String(fiscalWp.parameters.perdidasFiscalesPendientes));
-      setPagosAnt(String(fiscalWp.parameters.pagosProvisionalesAnteriores));
-      setSaldoIvaAnt(String(fiscalWp.parameters.saldoFavorIvaAnterior));
-      const ptuStr = String(fiscalWp.parameters.ptuPagadaEjercicio ?? 0);
-      const ivaRetStr = String(fiscalWp.parameters.ivaRetenidoEnteradoMesAnterior ?? 0);
-      setPtuPagada(ptuStr);
-      setIvaRetEnteradoAnt(ivaRetStr);
-    }
+    if (fiscalWp?.parameters) applyParameters(fiscalWp.parameters);
   }, [fiscalWp]);
+
+  const resetFiscalForm = () => applyParameters(fiscalWp?.parameters ?? DEFAULT_FISCAL_SAVED_PARAMS);
 
   const saveFiscalParamsMutation = useMutation({
     mutationFn: () => {
@@ -96,35 +94,25 @@ export function useAjustesFiscalParams(
           'No se pudieron cargar los parámetros fiscales actuales. Reintenta antes de guardar para evitar sobrescribir datos.'
         );
       }
-      const cuNum = Math.min(1, parseNonNegative(coefUtilidad));
-      const tcNum = parseNonNegative(tcDof);
-      const perdidasNum = parseNonNegative(perdidasAnt);
-      const pagosNum = parseNonNegative(pagosAnt);
-      const ivaNum = parseNonNegative(saldoIvaAnt);
-      const ptuNum = parseNonNegative(ptuPagada);
-      const ivaRetNum = parseNonNegative(ivaRetEnteradoAnt);
-      const origParams = fiscalWp?.parameters;
-      const perdidasChanged = origParams ? perdidasNum !== origParams.perdidasFiscalesPendientes : false;
+      const params = {
+        coeficienteUtilidad: Math.min(1, parseNonNegative(coefUtilidad)),
+        tipoCambioDofCierre: parseNonNegative(tcDof),
+        perdidasFiscalesPendientes: parseNonNegative(perdidasAnt),
+        pagosProvisionalesAnteriores: parseNonNegative(pagosAnt),
+        saldoFavorIvaAnterior: parseNonNegative(saldoIvaAnt),
+        ptuPagadaEjercicio: parseNonNegative(ptuPagada)
+      };
+      const saved = fiscalWp?.parameters;
+      const lossesChanged = saved && params.perdidasFiscalesPendientes !== saved.perdidasFiscalesPendientes;
 
-      setCoefUtilidad(String(cuNum));
-      setTcDof(String(tcNum));
-      setPerdidasAnt(String(perdidasNum));
-      setPagosAnt(String(pagosNum));
-      setSaldoIvaAnt(String(ivaNum));
-      setPtuPagada(String(ptuNum));
-      setIvaRetEnteradoAnt(String(ivaRetNum));
-
+      // Ajustes comparte el borrador de IVA retenido con Día 17, pero no lo guarda.
+      applyParameters({ ...params, ivaRetenidoEnteradoMesAnterior: parseNonNegative(ivaRetEnteradoAnt) });
       return apiClient.saveTaxParameters({
         companyId: activeCompanyId,
         ejercicio: currentYear,
         periodo: currentPeriod,
-        coeficienteUtilidad: cuNum,
-        tipoCambioDofCierre: tcNum,
-        perdidasFiscalesPendientes: perdidasNum,
-        pagosProvisionalesAnteriores: pagosNum,
-        saldoFavorIvaAnterior: ivaNum,
-        ptuPagadaEjercicio: ptuNum,
-        overridePerdidasFiscales: perdidasChanged ? true : Boolean(origParams?.overridePerdidasFiscales)
+        ...params,
+        overridePerdidasFiscales: lossesChanged || Boolean(saved?.overridePerdidasFiscales)
       });
     },
     onSuccess: () => {
@@ -139,35 +127,8 @@ export function useAjustesFiscalParams(
   });
 
   const draftSnapshot = { coefUtilidad, tcDof, perdidasAnt, pagosAnt, saldoIvaAnt, ptuPagada, ivaRetEnteradoAnt };
-  const hasUserEdits = isErrorFiscalWp
-    ? false
-    : hasFiscalParamsUserEdits(draftSnapshot, fiscalWp?.parameters);
-  const canSaveFiscalParams = isErrorFiscalWp
-    ? false
-    : isFiscalParamsDirty(draftSnapshot, fiscalWp?.parameters);
-  const isFiscalDirty = hasUserEdits;
-
-  const resetFiscalForm = () => {
-    if (!fiscalWp?.parameters) {
-      setCoefUtilidad('0.1845');
-      setTcDof('0');
-      setPerdidasAnt('0');
-      setPagosAnt('0');
-      setSaldoIvaAnt('0');
-      setPtuPagada('0');
-      setIvaRetEnteradoAnt('0');
-      return;
-    }
-    setCoefUtilidad(String(fiscalWp.parameters.coeficienteUtilidad));
-    setTcDof(String(fiscalWp.parameters.tipoCambioDofCierre));
-    setPerdidasAnt(String(fiscalWp.parameters.perdidasFiscalesPendientes));
-    setPagosAnt(String(fiscalWp.parameters.pagosProvisionalesAnteriores));
-    setSaldoIvaAnt(String(fiscalWp.parameters.saldoFavorIvaAnterior));
-    const ptuStr = String(fiscalWp.parameters.ptuPagadaEjercicio ?? 0);
-    const ivaRetStr = String(fiscalWp.parameters.ivaRetenidoEnteradoMesAnterior ?? 0);
-    setPtuPagada(ptuStr);
-    setIvaRetEnteradoAnt(ivaRetStr);
-  };
+  const isFiscalDirty = !isErrorFiscalWp && hasFiscalParamsUserEdits(draftSnapshot, fiscalWp?.parameters);
+  const canSaveFiscalParams = !isErrorFiscalWp && isFiscalParamsDirty(draftSnapshot, fiscalWp?.parameters);
 
   return {
     fiscalWp,

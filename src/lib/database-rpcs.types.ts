@@ -8,25 +8,33 @@ export type RpcDef<
   Returns: Returns;
 };
 
+type ExerciseRpc<Action extends string> = RpcDef<{
+  p_company: string;
+  p_year: number;
+  p_action: Action;
+  p_data: Record<string, unknown>;
+}>;
+type ReviewRpc = ExerciseRpc<'list' | 'prepare' | 'approve' | 'reject'>;
+
 export type DatabaseFunctions = {
   erp_journal_bank_impact: RpcDef<{p_company:string; p_journal:string; p_actor:string}>;
   erp_add_ratification: RpcDef<{p_company:string; p_journal:string; p_actor:string;
     p_confirm:import('./ratificacion-add').RatificationInput | null}>;
-  exercise_next_access: RpcDef<{p_company:string;p_year:number;p_action:'status'|'list'|'set';p_data:Record<string,unknown>}>;
-  exercise_mixed_services: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;
-  exercise_fees: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;
-  exercise_fee_vat: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;
-  exercise_fee_issuers: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;
-  exercise_journals: RpcDef<{p_company:string;p_year:number;p_action:'preview'|'confirm';p_data:Record<string,unknown>}>;
-  rectify_exercise: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;
-  exercise_version: RpcDef<{p_company:string;p_year:number;p_action:'preview'|'seal'|'review'|'reject'|'activate';p_data:Record<string,unknown>}>;
+  exercise_next_access: ExerciseRpc<'status'|'list'|'set'>;
+  exercise_mixed_services: ReviewRpc;
+  exercise_fees: ReviewRpc;
+  exercise_fee_vat: ReviewRpc;
+  exercise_fee_issuers: ReviewRpc;
+  exercise_journals: ExerciseRpc<'preview'|'confirm'>;
+  rectify_exercise: ReviewRpc;
+  exercise_version: ExerciseRpc<'preview'|'seal'|'review'|'reject'|'activate'>;
   exercise_ledger: RpcDef<{p_company:string;p_year:number;p_generation?:number|null;p_book?:string|null}>;
-  unapply_exercise: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'approve'|'reject';p_data:Record<string,unknown>}>;
-  exercise_posting: RpcDef<{p_company:string;p_year:number;p_action:'list'|'prepare'|'review'|'reject'|'approve';p_data:Record<string,unknown>}>;
+  unapply_exercise: ReviewRpc;
+  exercise_posting: ExerciseRpc<'list'|'prepare'|'review'|'reject'|'approve'>;
   exercise_protected: RpcDef<{p_company:string;p_year:number}>;
   exercise_documents: RpcDef<{p_company:string;p_year:number;p_data:Record<string,unknown>}>;
   exercise_document_open: RpcDef<{p_company:string;p_year:number}>;
-  exercise_next: RpcDef<{p_company:string;p_year:number;p_action:'access'|'list'|'preview'|'prepare'|'review'|'approve'|'reject';p_data:Record<string,unknown>}>;
+  exercise_next: ExerciseRpc<'access'|'list'|'preview'|'prepare'|'review'|'approve'|'reject'>;
   rebuild_exercise: RpcDef<{
     p_company: string; p_year: number;
     p_action: 'read' | 'start' | 'bank' | 'propose' | 'opening' | 'reviewOpening' | 'record'

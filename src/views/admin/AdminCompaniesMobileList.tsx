@@ -1,55 +1,32 @@
 import { Calendar, Check, Copy, Eye } from 'lucide-react';
-import { Button, EmptyState, IconButton, LoadingState, StatusBadge } from '../../components/ui';
+import { Button, IconButton, LoadingState, StatusBadge } from '../../components/ui';
 import { CompanyFielBadge } from './CompanyFielBadge';
 import { CompanyUserOwnerCell } from './CompanyUserOwnerCell';
+import { AdminMobileEmptyState } from '../../components/ui/AdminTableEmptyState';
+import type { useDirectorioEmpresas } from './SuperAdminCompaniesTab';
 import { formatAdminDate } from './adminFormatters';
-import type { EnrichedAdminCompany } from './adminCompaniesHelpers';
 import { c25, c35, c49, c8, c98 } from '../../components/ui/cls';
 
-interface AdminCompaniesMobileListProps {
-  companies: EnrichedAdminCompany[];
-  isLoading: boolean;
-  hasActiveFilters: boolean;
-  onResetFilters: () => void;
-  copiedRfc: string | null;
-  onCopyRfc: (rfc: string, id: string) => void;
-  onOpenDrawer: (companyId: string, triggerEl: HTMLButtonElement | null) => void;
-}
-
 /** Tarjetas en una o dos columnas según el espacio disponible en el directorio. */
-export function AdminCompaniesMobileList({
-  companies,
-  isLoading,
-  hasActiveFilters,
-  onResetFilters,
-  copiedRfc,
-  onCopyRfc,
-  onOpenDrawer
-}: AdminCompaniesMobileListProps) {
+export function AdminCompaniesMobileList(estado: ReturnType<typeof useDirectorioEmpresas>) {
+  const {
+    sortedCompanies, isLoading, emptyState, copiedRfc, copyRfc, openDrawer
+  } = estado;
   if (isLoading) {
     return <div className="@min-[56rem]/directory:hidden"><LoadingState title="Cargando empresas..." /></div>;
   }
 
-  if (companies.length === 0) {
+  if (sortedCompanies.length === 0) {
     return (
       <div className="@min-[56rem]/directory:hidden">
-        <EmptyState
-          variant="dashed"
-          tone="slate"
-          title="No se encontraron empresas con estos filtros."
-          actions={
-            hasActiveFilters ? (
-              <Button size="sm" variant="secondary" onClick={onResetFilters}>Limpiar filtros</Button>
-            ) : undefined
-          }
-        />
+        <AdminMobileEmptyState {...emptyState} />
       </div>
     );
   }
 
   return (
     <ul className="@min-[56rem]/directory:hidden grid grid-cols-1 gap-3 @min-[38rem]/directory:grid-cols-2" aria-label="Directorio de empresas">
-      {companies.map((c) => (
+      {sortedCompanies.map((c) => (
         <li key={c.id} className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <div className={c49}>
@@ -57,7 +34,7 @@ export function AdminCompaniesMobileList({
               <IconButton
                 size="sm"
                 variant="ghost"
-                onClick={() => onCopyRfc(c.rfc, c.id)}
+                onClick={() => void copyRfc(c.rfc, c.id)}
                 ariaLabel={`Copiar RFC ${c.rfc}`}
                 icon={copiedRfc === c.id ? <Check className={c98} aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
               />
@@ -88,7 +65,7 @@ export function AdminCompaniesMobileList({
               variant="secondary"
               size="sm"
               leftIcon={<Eye className={c25} aria-hidden="true" />}
-              onClick={(e) => onOpenDrawer(c.id, e.currentTarget)}
+              onClick={(e) => openDrawer(c.id, e.currentTarget)}
               className="relative min-h-9 w-full text-blue-700 border-blue-200 bg-blue-50 hover:bg-blue-100"
             >
               Inspeccionar<span className="visually-hidden"> {c.name}</span>

@@ -1,4 +1,4 @@
-import type { Account, AccountWithBalance, PolizaType } from '../types';
+import type { Account, AccountWithBalance, PolizaMovementDraft, PolizaType } from '../types';
 import { isResultOfExerciseAccount } from './financial-reports-helpers';
 import { toCents } from './invariants-and-math';
 
@@ -19,16 +19,7 @@ export interface AsambleaTraspasoDraft {
   fecha: string;
   periodo: number;
   concepto: string;
-  movements: Array<{
-    accountId: string;
-    accountCode: string;
-    accountName: string;
-    referencia: string;
-    concepto: string;
-    cargo: number;
-    abono: number;
-    cfdiUuid: null;
-  }>;
+  movements: Array<PolizaMovementDraft & { cfdiUuid: null }>;
 }
 
 export interface AsambleaTraspasoAnalysis {

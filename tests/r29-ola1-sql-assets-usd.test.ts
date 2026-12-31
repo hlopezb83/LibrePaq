@@ -1,8 +1,11 @@
+import { download } from './recorrido-archivos';
+import { limpiarEmpresas } from './repositorios-escenarios';
+import { comprobarFuentes } from './componentes-codigo';
+import { saldosEnCero } from './datos-contables';
 import './setup-test-db';
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { readText } from './codigo-proyecto';
 import { Database } from 'bun:sqlite';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Hono } from 'hono';
@@ -11,7 +14,6 @@ import {
   createCompanyRecord,
   createPolizaTransaction,
   db,
-  deleteCompanyRecord,
   getPolizas,
   initDatabase,
   setPeriodLock
@@ -27,8 +29,9 @@ import { polizasRoutes } from '../src/server/routes/polizas.routes';
 import { buildDepreciationPolizaPlan, computeFixedAssetWithDepreciation } from '../src/shared/engine/fixed-assets.engine';
 import { buildExchangeFluctuationMovements } from '../src/shared/engine/tax-provision-helpers';
 import { sumCents } from '../src/shared/engine/invariants-and-math';
+import { cuentasDeDivisas, papelDeDivisas } from './escenario-divisas';
 import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
-import type { AccountWithBalance, FiscalWorkpaperResponse, PolizaMovement } from '../src/shared/types';
+import type { AccountWithBalance, PolizaMovement } from '../src/shared/types';
 import { supabase } from '../src/lib/supabase';
 import { executeDeleteBankStatementLine } from '../src/lib/supabase/supabase-bank-unmatch';
 import { supabaseClosingAndVerification } from '../src/lib/supabase/supabase-closing-verification';
@@ -42,91 +45,9 @@ import { PolizaMovementAmountCells } from '../src/views/polizas/PolizaMovementAm
 import { downloadCatalogoTemplateCsv, exportCatalogoCsv } from '../src/lib/services/catalogo-csv-export';
 import { parseCatalogoCsvWithReport } from '../src/lib/services/catalogo-csv.service';
 
-const ROOT = join(import.meta.dir, '..');
-const readText = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 const SQL_R29 = readText('supabase/migrations/20261207000001_ronda29_hotfixes_rls_multimoneda.sql');
 
-function makeSeedAccountsWithBalances(): AccountWithBalance[] {
-  return BASE_COMPANY_ACCOUNTS.map((a, idx) => ({
-    ...a,
-    id: `acc-${idx}-${a.code}`,
-    companyId: 'comp_r29_fx',
-    initialBalance: a.initialBalance ?? 0,
-    initialBalanceComputed: a.initialBalance ?? 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: a.initialBalance ?? 0
-  }));
-}
-
-function makeMockWorkpaper(diffMxn: number, saldoUsd: number, tcPromedio = 19, tcDof = 20): FiscalWorkpaperResponse {
-  return {
-    company: {
-      id: 'comp_r29_fx',
-      name: 'FX R29 SA de CV',
-      rfc: 'FXR260101AA1',
-      regimenFiscal: '601',
-      codigoPostal: '06600',
-      maskFormat: 'XXX-XX-XXX',
-      currentYear: 2026,
-      currentPeriod: 10,
-      createdAt: '2026-01-01T00:00:00Z'
-    },
-    ejercicio: 2026,
-    periodo: 10,
-    parameters: {
-      companyId: 'comp_r29_fx',
-      ejercicio: 2026,
-      coeficienteUtilidad: 0.2,
-      perdidasFiscalesPendientes: 0,
-      pagosProvisionalesAnteriores: 0,
-      saldoFavorIvaAnterior: 0,
-      tipoCambioDofCierre: tcDof
-    },
-    isrProvisional: {
-      regimenClave: '601',
-      esResico: false,
-      ingresosPeriodo: 10000,
-      ingresosAcumuladosEjercicio: 10000,
-      deduccionesAutorizadasPeriodo: 0,
-      coeficienteUtilidadAplicado: 0.2,
-      utilidadFiscalEstimada: 2000,
-      perdidasFiscalesAplicadas: 0,
-      baseGravableIsr: 2000,
-      tasaIsrPct: 30,
-      isrCausado: 600,
-      pagosProvisionalesPrevios: 0,
-      isrRetenidoPeriodo: 0,
-      isrNetoAPagar: 600
-    },
-    ivaDefinitivo: {
-      actosGravadosCobrado16: 10000,
-      ivaTrasladadoCobrado: 1600,
-      ivaAcreditablePagado: 0,
-      ivaRetenidoPorPagar: 0,
-      saldoFavorIvaAcreditable: 0,
-      ivaNetoAPagar: 1600,
-      saldoFavorIvaRemanente: 0
-    },
-    fluctuacionCambiaria: {
-      cfdisUsdCount: 2,
-      saldoMonedaExtranjeraUsd: saldoUsd,
-      tipoCambioPromedioRegistro: tcPromedio,
-      tipoCambioDofCierre: tcDof,
-      valuacionLibrosMxn: saldoUsd * tcPromedio,
-      valuacionCierreDofMxn: saldoUsd * tcDof,
-      diferenciaCambiariaMxn: diffMxn,
-      tipoDiferencia: diffMxn >= 0 ? 'UTILIDAD_CAMBIARIA' : 'PERDIDA_CAMBIARIA'
-    },
-    resumenLineaCapturaSat: {
-      isrProvisionalAPagar: 600,
-      ivaDefinitivoAPagar: 1600,
-      retencionesIsrPorEnterar: 0,
-      retencionesIvaPorEnterar: 0,
-      totalEstimadoDia17: 2200
-    }
-  };
-}
+const empresaFX = { id: 'comp_r29_fx', name: 'FX R29 SA de CV', rfc: 'FXR260101AA1' };
 
 describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Catalogo USD', () => {
   initDatabase();
@@ -140,11 +61,7 @@ describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Ca
     }
   });
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      try { deleteCompanyRecord(id); } catch { /* ignore */ }
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds, { ignorarErrores: true }));
 
   test('1. [SQL Migration] 20261207000001 cubre CR-01, CR-02, CR-03, CR-04, AL-02, AL-13 y AL-14', () => {
     expect(SQL_R29).toContain('DROP CONSTRAINT IF EXISTS chk_despacho_branding_scope_key');
@@ -278,7 +195,7 @@ describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Ca
   });
 
   test('3. [CR-04 FX Engine + UI] Valuación NIF B-15 exacta por ME sin prorratear 102 USD ni invertir pasivos; UI captura USD + TC', () => {
-    const baseAccs = makeSeedAccountsWithBalances();
+    const baseAccs = cuentasDeDivisas(empresaFX.id);
     const acc102: AccountWithBalance = {
       id: 'acc_102_usd', companyId: 'comp_r29_fx', code: '102-02-001', name: 'Banco USD',
       parentCode: '102-00-000', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true,
@@ -298,7 +215,7 @@ describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Ca
       periodCharges: 0, periodCredits: 19000, finalBalance: 19000
     };
 
-    const exactRes = buildExchangeFluctuationMovements(makeMockWorkpaper(1500, 1500, 19, 20), [...baseAccs, acc102, acc105, acc201], {
+    const exactRes = buildExchangeFluctuationMovements(papelDeDivisas(empresaFX, 1500, 1500, 'UTILIDAD_CAMBIARIA'), [...baseAccs, acc102, acc105, acc201], {
       movements: [
         { accountId: 'acc_102_usd', cargo: 9500, abono: 0, cargoMe: 500, abonoMe: 0, tipoCambio: 19 },
         { accountId: 'acc_105_usd', cargo: 38000, abono: 0, cargoMe: 2000, abonoMe: 0, tipoCambio: 19 },
@@ -310,7 +227,7 @@ describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Ca
     expect(exactRes.movements.find((m) => m.accountCode === '201-02-001')?.abono).toBe(1000);
     expect(sumCents(exactRes.movements.map((m) => m.cargo))).toBe(sumCents(exactRes.movements.map((m) => m.abono)));
 
-    const noMeRes = buildExchangeFluctuationMovements(makeMockWorkpaper(-500, 0, 19, 20), [
+    const noMeRes = buildExchangeFluctuationMovements(papelDeDivisas(empresaFX, -500, 0, 'PERDIDA_CAMBIARIA'), [
       ...baseAccs,
       acc102,
       { ...acc105, periodCharges: 19000, finalBalance: 19000 },
@@ -469,8 +386,8 @@ describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Ca
       ]);
       const repSpy = spyOn(supabaseReportsAndDashboard, 'getReports').mockResolvedValue({
         trialBalance: [
-          { id: 'ar', companyId: 'comp_pag', code: '305-01-001', name: 'Res', parentCode: '305', type: 'CAPITAL', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '305.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-          { id: 'ai', companyId: 'comp_pag', code: '401-01-001', name: 'Ing', parentCode: '401', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '401.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 100, finalBalance: 100 }
+          { id: 'ar', companyId: 'comp_pag', code: '305-01-001', name: 'Res', parentCode: '305', type: 'CAPITAL', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '305.01', ...saldosEnCero },
+          { id: 'ai', companyId: 'comp_pag', code: '401-01-001', name: 'Ing', parentCode: '401', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '401.01', ...saldosEnCero, periodCredits: 100, finalBalance: 100 }
         ],
         balanceSheet: {} as never,
         incomeStatement: {} as never
@@ -639,8 +556,25 @@ describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Ca
       'Código Cuenta,Nombre de la Cuenta,Código Agrupador SAT,Rubro,Naturaleza,Nivel,Afectable,Saldo Inicial,Cuenta Padre,Moneda\n102-02-001,Banco Dólares,102.02,ACTIVO,DEUDORA,3,Sí,0,102-00-000,USD'
     );
     expect(parsedCsv.rows[0]?.currency).toBe('USD');
-    expect(typeof downloadCatalogoTemplateCsv).toBe('function');
-    expect(typeof exportCatalogoCsv).toBe('function');
+  });
+
+  test('La plantilla CSV se puede volver a importar y la descarga sin periodo conserva sus columnas de saldos', async () => {
+    const template = await download(downloadCatalogoTemplateCsv);
+    expect(template.name).toBe('Plantilla_Catalogo_Cuentas_SAT.csv');
+    const csv = await template.blob.text();
+    const base = 'Código Cuenta,Nombre de la Cuenta,Código Agrupador SAT,Rubro,Naturaleza,Nivel,Afectable,';
+    expect(csv.replace(/^\uFEFF/, '')).toBe(base + 'Saldo Inicial,Cuenta Padre,Moneda\r\n' +
+      '601-00-000,Gastos Generales,601.01,GASTOS,DEUDORA,2,No,0,600-00-000,MXN\r\n' +
+      '601-01-099,Gastos de Publicidad Digital,601.84,GASTOS,DEUDORA,3,Sí,0,601-00-000,MXN');
+    const { rows, skipped } = parseCatalogoCsvWithReport(csv);
+    expect(skipped).toEqual([]);
+    expect(rows.map(r => [r.code, r.isAffectable, r.currency])).toEqual([
+      ['601-00-000', false, 'MXN'], ['601-01-099', true, 'MXN']
+    ]);
+    const empty = await download(() => exportCatalogoCsv([], 'sin-datos'));
+    expect(empty.name).toBe('Catalogo_Cuentas_sin-datos_2026.csv');
+    expect((await empty.blob.text()).replace(/^\uFEFF/, '')).toBe(base +
+      'Saldo Inicial Acumulado,Saldo Apertura Enero,Cargos del Periodo,Abonos del Periodo,Saldo Final,Cuenta Padre,Moneda');
   });
 
   test('6. [Compuertas] Todos los archivos src/ de r29-sql-core cumplen <= 350 líneas y 0 : any', () => {
@@ -675,10 +609,6 @@ describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Ca
       'src/lib/services/catalogo-csv-export.ts',
       'src/views/fiscal-bancos/useInventarioCosto.ts'
     ];
-    for (const file of ownedSrcFiles) {
-      const content = readText(file);
-      expect(content.split('\n').length).toBeLessThanOrEqual(350);
-      expect(/:\s*any\b|\bas\s+any\b/.test(content)).toBe(false);
-    }
+    comprobarFuentes(ownedSrcFiles, readText, /\bas\s+any\b/);
   });
 });

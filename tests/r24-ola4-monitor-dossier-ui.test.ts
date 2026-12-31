@@ -1,5 +1,6 @@
+import { empresaDePrueba } from './datos-contables';
 import { readView } from './vistas-codigo';
-import { readReportComponent } from './reportes-codigo';
+import { comprobarFuentes, readComponent } from './componentes-codigo';
 import { readFiscalAction } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -35,14 +36,9 @@ const readSrc = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_1',
-    name: 'Empresa Demo SA de CV',
-    rfc: 'EMP210101AB1',
-    regimenFiscal: '601 - General de Ley Personas Morales',
-    codigoPostal: '64000',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 10,
+    id: 'comp_1', name: 'Empresa Demo SA de CV', rfc: 'EMP210101AB1',
+    ...empresaDePrueba,
+    regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000',
     createdAt: '2026-01-01T00:00:00.000Z',
     ...overrides
   };
@@ -264,7 +260,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
       (globalThis as { document?: unknown }).document = origDocument;
     }
 
-    const hookSrc = readReportComponent('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
+    const hookSrc = readComponent('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
     const modalSrc = readSrc('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
     expect(hookSrc).toContain('isLoadingSecondary');
     expect(hookSrc).toContain('isErrorData = isErrorReports || partial');
@@ -339,7 +335,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
   test('4. [ALTA-2 & INT-14] Portal Cliente en Dashboard, workspaceId con organizationId y bloqueo Support Impersonation a BILLING_OPS', () => {
     const dashSrc = readView('src/views/DashboardView.tsx', 'TableroFinanciero');
     const dashHeaderSrc = readSrc('src/views/dashboard/DashboardHeaderBar.tsx');
-    const portalSrc = readView('src/views/dashboard/DashboardClientPortalSection.tsx', 'ResumenCliente', 'AccesosCliente');
+    const portalSrc = readView('src/views/dashboard/DashboardClientPortalSection.tsx', 'IndicadoresFinancieros', 'AccesosCliente');
     expect(dashSrc).toContain('isReadOnlyClient ?');
     expect(dashSrc).toContain('<DashboardClientPortalSection');
     expect(dashHeaderSrc).toContain('isReadOnlyClient ?');
@@ -394,7 +390,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     expect(reportesSrc).toContain("activeTab === 'ANUAL' && (");
     expect(reportesSrc).not.toContain("hidden={activeTab !== 'ANUAL'}");
 
-    const inputsCardSrc = readReportComponent('src/views/reportes/DeclaracionAnualInputsCard.tsx');
+    const inputsCardSrc = readComponent('src/views/reportes/DeclaracionAnualInputsCard.tsx');
     expect(inputsCardSrc).toContain('type="text"');
     expect(inputsCardSrc).toContain('inputMode="decimal"');
     expect(inputsCardSrc).toContain('sanitizeDecimalInput');
@@ -407,7 +403,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     expect(readSrc('src/views/fiscal-bancos/NominaImssTab.tsx')).toContain('setConfirmPoliza(false)');
     expect(readView('src/views/CatalogoCuentasView.tsx', 'CatalogoPrincipal')).toContain('setIsReclassifyOpen(false)');
     expect(readView('src/views/catalogo/ReclassifyAccountModal.tsx', 'Reclasificacion', 'useReclasificarMovimientos.ts#useReclasificarMovimientos')).toContain('prevCompanyIdRef');
-    expect(readReportComponent('src/views/reportes/BalanzaTab.tsx')).toContain("setBalanzaSearch('')");
+    expect(readComponent('src/views/reportes/BalanzaTab.tsx')).toContain("setBalanzaSearch('')");
   });
 
   test('6. Invariantes de código: todos los archivos src/ modificados/creados <= 350 líneas y 0 `: any`', () => {
@@ -441,11 +437,6 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
       'src/views/CatalogoCuentasView.tsx',
       'src/views/catalogo/ReclassifyAccountModal.tsx'
     ];
-    for (const rel of ownedSrc) {
-      const content = readSrc(rel);
-      const lines = content.split(/\r?\n/).length;
-      expect(lines).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(ownedSrc, readSrc);
   });
 });

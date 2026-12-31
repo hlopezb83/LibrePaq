@@ -1,5 +1,6 @@
+import { facturaDeServicios } from './datos-contables';
 import { readView } from './vistas-codigo';
-import { readPolizaComponent } from './polizas-codigo';
+import { comprobarFuentes, readComponent } from './componentes-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -62,34 +63,14 @@ function makePoliza(overrides: Partial<Poliza> & { reversedPolizaId?: string | n
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi-1',
-    companyId: 'comp-1',
-    uuid: 'UUID-CANC-1',
-    fecha: '2025-12-15',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
+    id: 'cfdi-1', companyId: 'comp-1',
+    uuid: 'UUID-CANC-1', fecha: '2025-12-15',
+    ...facturaDeServicios,
     folio: '101',
     emisorRfc: 'AAA010101AAA',
-    emisorNombre: 'Proveedor SA',
     receptorRfc: 'BBB010101BBB',
-    receptorNombre: 'Empresa SA',
-    conceptoPrincipal: 'Servicio',
-    claveProdServ: '80101500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    statusSat: 'CANCELADO',
-    polizaId: 'pol-orig-1',
-    xmlRaw: '',
+    conceptoPrincipal: 'Servicio', claveProdServ: '80101500',
+    statusSat: 'CANCELADO', polizaId: 'pol-orig-1', xmlRaw: '',
     ...overrides
   };
 }
@@ -313,7 +294,7 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
     expect(facturaTabSrc).toContain('Cancelación en proceso');
     expect(facturaTabSrc).toContain('/en proceso/i');
 
-    const polMutSrc = readPolizaComponent('src/views/polizas/usePolizasMutations.ts');
+    const polMutSrc = readComponent('src/views/polizas/usePolizasMutations.ts');
     expect(polMutSrc).toContain('apiClient.closeYearPoliza(activeCompanyId, currentYear)');
     expect(POLIZA_INVALIDATION_SCOPES).toContain('polizas');
     expect(POLIZA_INVALIDATION_SCOPES).toContain('fixed-assets');
@@ -354,11 +335,6 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
       'src/views/reportes/DeclaracionAnualInputsCard.tsx',
       'src/views/reportes/EstadoResultadosTab.tsx'
     ];
-    for (const file of ownedSrcFiles) {
-      const content = readFileSync(file, 'utf8');
-      const lineCount = content.split(/\r?\n/).length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(/:\s*any\b/.test(content)).toBe(false);
-    }
+    comprobarFuentes(ownedSrcFiles, file => readFileSync(file, 'utf8'));
   });
 });

@@ -8,6 +8,8 @@ import { reportData } from './reportes-escenarios';
 import { withBooks } from './repositorios-escenarios';
 import { createFixedAssetRecord } from '../src/server/repositories/fixed-assets.repo';
 import { expect, test } from 'bun:test';
+import { parseCatalogoCsvWithReport } from '../src/lib/services/catalogo-csv-lector';
+import { parseContpaqiTxtCatalog } from '../src/lib/services/catalogo-migration-parsers';
 import { parseBankStatementCsv } from '../src/shared/csv-bank-parser';
 import { detectBankCsvMapping,parseRawBankCsv,mapBankCsvRows } from '../src/shared/csv-bank-mapper';
 import { normalizeBankDate, normalizeNonNegativeAmount, parseGeminiBankJson,
@@ -23,6 +25,34 @@ const bankCsv=[
   '2026-02-02,Recibo,AB2,0,26.45',
 ].join('\n');
 const uuid='318087B6-BC5C-47A8-A5E3-AE832B27C00F';
+
+test('El lector bancario reconoce tabulador y barra vertical, pero el mapeador sólo usa coma o punto y coma',()=>{
+  for(const separator of ['\t','|',';',',']) {
+    const row=['2026-01-03','Compra','-17.32'].join(separator);
+    const csv=['2025-01-01;Ignorar;1', ['Fecha','Descripcion','Monto'].join(separator),row].join('\n');
+    expect(parseBankStatementCsv(csv,'')).toMatchObject([{fecha:'2026-01-03',cargoBanco:17.32,abonoBanco:0}]);
+    expect(parseRawBankCsv(row).delimiter).toBe(separator===';'?';':',');
+  }
+  expect(parseRawBankCsv('"a;b;c;d";b,c').delimiter).toBe(',');
+  expect(parseRawBankCsv('"a,b,c,d";b;c').headers).toEqual(['a,b,c,d','b','c']);
+  const rows=parseBankStatementCsv('Reporte de cuenta\n2026-01-03|Cargo|-1.05\n2026-01-04|Abono|2.25','',2);
+  expect(rows.map(r=>[r.cargoBanco,r.abonoBanco])).toEqual([[1.05,0],[0,2.25]]);
+});
+
+test('El catálogo infiere los padres aunque lleguen después y conserva la marca explícita de afectable',()=>{
+  const codes=['102-01-001','102-01-000','102-00-000','102-02-000'];
+  const csv=['Código;Nombre;Afectable;Moneda',...codes.map(c=>c+';"Bancos, caja, efectivo, otros";;USD')].join('\n');
+  const txt=codes.map(c=>'C|'+c+'|Banco|102.01|A|0.00').join('\n');
+  for(const parsed of [parseCatalogoCsvWithReport(csv),parseContpaqiTxtCatalog(txt)]) {
+    expect(parsed.skipped).toEqual([]);
+    expect(parsed.rows.map(r=>[r.code,r.parentCode,r.isAffectable])).toEqual([
+      ['102-01-001','102-01-000',true],['102-01-000','102-00-000',false],
+      ['102-00-000',null,false],['102-02-000','102-00-000',true]
+    ]);
+  }
+  const explicit=parseCatalogoCsvWithReport('Código;Nombre;Afectable;Padre\n102-01-001;Banco;no;102-00-000');
+  expect(explicit.rows[0]).toMatchObject({isAffectable:false,parentCode:'102-00-000'});
+});
 
 test('El mapeador y el lector de estados preservan centavos y sentido del movimiento',()=>{
   const {headers,rows}:ParsedRawBankCsv=parseRawBankCsv(bankCsv);

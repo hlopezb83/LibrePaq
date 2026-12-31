@@ -1,3 +1,4 @@
+import { getCfdiAccountingDate } from './date-utils';
 import { z } from 'zod';
 import type { CfdiDocument } from './types';
 import { isZeroNetCfdi } from './engine/auto-poliza-helpers';
@@ -19,6 +20,5 @@ export function pendingForJournal(doc: PendingDocument) {
 }
 
 export function pendingInPeriod(doc: PendingDocument & Pick<CfdiDocument, 'fechaPago' | 'fecha'>, target: string) {
-  const paid = doc.tipoComprobante === 'P' || doc.tipoComprobante === 'N';
-  return pendingForJournal(doc) && ((paid && doc.fechaPago) || doc.fecha || '').startsWith(target);
+  return pendingForJournal(doc) && (getCfdiAccountingDate(doc) || '').startsWith(target);
 }

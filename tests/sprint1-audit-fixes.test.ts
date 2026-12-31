@@ -1,3 +1,4 @@
+import { saldosEnCero } from './datos-contables';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { toFriendlyErrorMessage } from '../src/lib/friendly-error';
 import { setGuestDemoMode } from '../src/lib/sandbox/guest-demo-mode';
@@ -13,22 +14,10 @@ import { aggregateBankReconciliations } from '../src/lib/services/dashboard.help
 
 function makeBankAccount(id: string, code: string, name: string): AccountWithBalance {
   return {
-    id,
-    companyId: 'comp_1',
-    code,
-    name,
-    parentCode: '102-00-000',
-    type: 'ACTIVO',
-    nature: 'DEUDORA',
-    level: 3,
-    isAffectable: true,
-    satGroupCode: '102.01',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
+    id, companyId: 'comp_1', code, name,
+    parentCode: '102-00-000', type: 'ACTIVO', nature: 'DEUDORA',
+    level: 3, isAffectable: true, satGroupCode: '102.01',
+    ...saldosEnCero
   };
 }
 

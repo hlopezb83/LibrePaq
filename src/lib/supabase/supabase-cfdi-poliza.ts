@@ -9,18 +9,19 @@ import { clampDeductiblePct } from '../../shared/engine/auto-poliza-deductible';
 import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
 import { assertRelatedCfdiAllowedForPoliza, type RelatedCfdiGuardOverrides } from '../../shared/engine/auto-poliza-related-guard';
 import { validateDoubleEntryMovements } from '../../shared/engine/invariants-and-math';
-import { parseCalendarDate } from '../../shared/date-utils';
+import { getCfdiAccountingDate, parseCalendarDate } from '../../shared/date-utils';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { Poliza } from '../../shared/types';
 import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { fetchRelatedCfdiOverrides, mapSupabaseCfdi } from './supabase-cfdi-mappers';
-import { fetchCompanyAccountsForPoliza, fetchSat69BSituacionByRfcWithClient, fetchThirdPartyForCfdiWithClient, stripUndefinedKeys } from './supabase-cfdi-poliza-helpers';
+import { fetchCompanyAccountsFromDb } from './supabase-mappers';
+import { autoMovementRow, fetchSat69BSituacionByRfcWithClient, fetchThirdPartyForCfdiWithClient, stripUndefinedKeys } from './supabase-cfdi-poliza-helpers';
 import { assertSupabasePeriodOpen } from './supabase-polizas-mappers';
-import { isMissingPolizaRpc, isUniqueFolioConflict, persistAutoPolizaWithClient } from './supabase-cfdi-poliza-persist';
+import { isUniqueFolioConflict, persistAutoPolizaWithClient } from './supabase-cfdi-poliza-persist';
 import { type AutoPolizaClientOptions, normalizeMexicoAccountingDate, type AutoPolizaBatchContext, resolveBatchContextThirdParty } from './supabase-cfdi-poliza-context';
 export { type AutoPolizaClientOptions, normalizeMexicoAccountingDate, type AutoPolizaBatchContext, resolveBatchContextThirdParty, preloadAutoPolizaBatchContext } from './supabase-cfdi-poliza-context';
 
-export { isMissingPolizaRpc, isUniqueFolioConflict };
+export { isUniqueFolioConflict };
 
 /**
  * Ejecuta la auto-póliza CFDI sobre un cliente Supabase explícito (útil para tests unitarios e inyección).
@@ -74,7 +75,7 @@ export async function runAutoPolizaFromCfdiWithClient(
       : supabaseAccountingRules.listAccountingRules(cfdi.companyId, client),
     batchContext?.accounts !== undefined
       ? Promise.resolve(batchContext.accounts)
-      : fetchCompanyAccountsForPoliza(cfdi.companyId, client)
+      : fetchCompanyAccountsFromDb(cfdi.companyId, client)
   ]);
 
   // 69-B: DEFINITIVO siempre bloquea; PRESUNTO solo con allowEfos69B; EMITIDO nunca.
@@ -115,11 +116,7 @@ export async function runAutoPolizaFromCfdiWithClient(
   const accMap = new Map(accounts.map((a) => [a.id, a]));
   validateDoubleEntryMovements(plan.movements, accMap);
 
-  const rawAccountingDate =
-    (cfdi.tipoComprobante === 'P' || cfdi.tipoComprobante === 'N') && cfdi.fechaPago
-      ? cfdi.fechaPago
-      : cfdi.fecha;
-  const accountingDate = normalizeMexicoAccountingDate(rawAccountingDate);
+  const accountingDate = normalizeMexicoAccountingDate(getCfdiAccountingDate(cfdi));
   const { year, month: period } = parseCalendarDate(accountingDate);
   const lockKey = `${year}-${period}`;
   if (batchContext?.periodLocks?.has(lockKey)) {
@@ -137,18 +134,7 @@ export async function runAutoPolizaFromCfdiWithClient(
   const now = new Date().toISOString();
   const segmentId = options?.businessSegmentId?.trim() || null;
   const movementsToInsert = plan.movements.map((m, idx) => ({
-    id: `mov_${polizaId}_${idx + 1}`,
-    poliza_id: polizaId,
-    account_id: m.accountId,
-    account_code: m.accountCode,
-    account_name: m.accountName,
-    referencia: m.referencia || '',
-    concepto: m.concepto || plan.polizaConcept,
-    cargo: Number(m.cargo || 0),
-    abono: Number(m.abono || 0),
-    ...(m.cargoMe !== undefined ? { cargo_me: m.cargoMe } : {}),
-    ...(m.abonoMe !== undefined ? { abono_me: m.abonoMe } : {}),
-    ...(m.tipoCambio !== undefined ? { tipo_cambio: m.tipoCambio } : {}),
+    ...autoMovementRow(m, polizaId, idx, plan.polizaConcept),
     cfdi_uuid: cfdi.uuid,
     business_segment_id: segmentId
   }));

@@ -1,8 +1,8 @@
 import type { CfdiDocument, Company } from '../types';
-import { deductIvaRetenidoFromBreakdownCents } from './cash-basis-fiscal.helper';
+import { deductIvaRetenidoFromBreakdownCents, getCfdiExchangeRate } from './cash-basis-fiscal.helper';
 import { toCents } from './invariants-and-math';
 export { isIvaAccount, isMonthlyIvaProvisionPoliza, detectManualIvaCauses } from './three-way-tieout-iva';
-import { getRate, resolveDocBaseMxnCents, resolveDocIvaMxnCents, parseDocYearMonth, isInTargetPeriod, isOnOrBeforeTargetPeriod } from './three-way-tieout-amounts';
+import { resolveDocBaseMxnCents, resolveDocIvaMxnCents, parseDocYearMonth, isInTargetPeriod, isOnOrBeforeTargetPeriod } from './three-way-tieout-amounts';
 export { parseDocYearMonth } from './three-way-tieout-amounts';
 
 export {
@@ -71,7 +71,7 @@ export function computeSatAddPillar(
     if (doc.tipoComprobante === 'N') continue;
     const isCreditNote = doc.tipoComprobante === 'E';
     const sign = isCreditNote ? -1 : 1;
-    const tc = getRate(doc);
+    const tc = getCfdiExchangeRate(doc);
     const baseCents = sign * resolveDocBaseMxnCents(doc);
     const ivaCents = sign * resolveDocIvaMxnCents(doc);
     // IVA acreditable (RECIBIDO) descuenta IVA retenido Art. 5-IV antes de aplicar proporción deducible

@@ -1,3 +1,4 @@
+import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
 import { createAccountRecord } from '../src/server/repositories/accounts.repo';
@@ -58,15 +59,8 @@ import type {
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r9',
-    name: 'Empresa Ronda 9 SA de CV',
-    rfc: 'ER9200101AA1',
-    regimenFiscal: '601',
-    codigoPostal: '06600',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 10,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r9', name: 'Empresa Ronda 9 SA de CV', rfc: 'ER9200101AA1',
+    ...empresaDePrueba,
     ...overrides
   };
 }
@@ -86,35 +80,14 @@ function makeSeedTb(companyId = 'comp_r9'): AccountWithBalance[] {
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_r9_1',
-    companyId: 'comp_r9',
-    uuid: '11111111-1111-4111-8111-111111111111',
-    fecha: '2026-10-15T12:00:00',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
+    id: 'cfdi_r9_1', companyId: 'comp_r9',
+    uuid: '11111111-1111-4111-8111-111111111111', fecha: '2026-10-15T12:00:00',
+    ...facturaDeServicios,
     serie: 'F',
-    folio: '1',
-    emisorRfc: 'PRO010101AA1',
-    emisorNombre: 'Proveedor SA de CV',
-    receptorRfc: 'ER9200101AA1',
-    receptorNombre: 'Empresa Ronda 9 SA de CV',
-    conceptoPrincipal: 'Servicio',
-    claveProdServ: '84111506',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    emisorRfc: 'PRO010101AA1', emisorNombre: 'Proveedor SA de CV',
+    receptorRfc: 'ER9200101AA1', receptorNombre: 'Empresa Ronda 9 SA de CV',
+    conceptoPrincipal: 'Servicio', claveProdServ: '84111506',
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }
@@ -834,22 +807,11 @@ describe('Ronda 9 — Business Logic, Fiscal SAT & Multi-Tenant Security Regress
             : a
       ),
       {
-        id: 'acc-301-02-var',
-        companyId: 'comp_r9',
-        code: '301-02-999',
-        name: 'Capital Variable',
-        satGroupCode: '301.02',
-        type: 'CAPITAL',
-        nature: 'ACREEDORA',
-        level: 3,
-        parentCode: '301-00-000',
-        isAffectable: true,
-        currency: 'MXN',
-        initialBalance: 25_000,
-        initialBalanceComputed: 25_000,
-        periodCharges: 0,
-        periodCredits: 0,
-        finalBalance: 25_000
+        id: 'acc-301-02-var', companyId: 'comp_r9', code: '301-02-999', name: 'Capital Variable',
+        satGroupCode: '301.02', type: 'CAPITAL', nature: 'ACREEDORA',
+        level: 3, parentCode: '301-00-000', isAffectable: true,
+        ...saldosEnCero,
+        initialBalance: 25_000, initialBalanceComputed: 25_000, finalBalance: 25_000
       }
     ];
     const ext = computeExtendedFinancialStatements({

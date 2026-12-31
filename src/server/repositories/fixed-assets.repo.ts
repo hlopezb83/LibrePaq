@@ -1,8 +1,10 @@
+import { annualDepreciationRate, assetDepreciationStatus } from '../../shared/engine/annual-asset-basis';
+import type { CreateFixedAssetInput, FixedAssetChanges } from '../../shared/types/period-assets.types';
 import { assertAssetDates } from '../../shared/asset-dates';
 import { db, type FixedAssetDbRow } from '../connection';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import { parseCalendarDate } from '../../shared/date-utils';
-import type { FixedAssetCategory, FixedAssetRecord, FixedAssetsResponse, VehicleCapType } from '../../shared/types';
+import type { FixedAssetsResponse } from '../../shared/types';
 import { getCompanyById } from './companies.repo';
 import { deleteCustomInpcEntrySqlite, listCustomInpcEntriesSqlite, upsertCustomInpcEntrySqlite } from './fixed-assets-inpc.repo';
 import { generateMonthlyDepreciationPoliza, revertDepreciationForPolizaRepo } from './fixed-assets-history.repo';
@@ -19,41 +21,11 @@ export {
   upsertCustomInpcEntrySqlite
 };
 
-export interface UpdateFixedAssetInput {
-  codigo?: string;
-  nombre?: string;
-  categoria?: FixedAssetCategory;
-  fechaAdquisicion?: string;
-  montoOriginalInversion?: number;
-  tasaAnualPct?: number;
-  mesesDepreciadosPrevios?: number;
-  inpcAdquisicion?: number;
-  inpcMedioPeriodo?: number;
-  estatus?: FixedAssetRecord['estatus'];
-  fechaBaja?: string | null;
-  precioVenta?: number | null;
-  bajaPolizaId?: string | null;
-  vehicleCapType?: VehicleCapType | null;
-}
+export type UpdateFixedAssetInput = FixedAssetChanges;
 
 export function createFixedAssetRecord(
   companyId: string,
-  input: {
-    codigo: string;
-    nombre: string;
-    categoria: FixedAssetCategory;
-    fechaAdquisicion: string;
-    cfdiUuid?: string | null;
-    montoOriginalInversion: number;
-    tasaAnualPct: number;
-    mesesDepreciadosPrevios?: number;
-    inpcAdquisicion?: number;
-    inpcMedioPeriodo?: number;
-    cuentaActivoCode?: string;
-    cuentaDepAcumCode?: string;
-    cuentaGastoDepCode?: string;
-    vehicleCapType?: VehicleCapType | null;
-  },
+  input: Omit<CreateFixedAssetInput, 'companyId'>,
   actor?: { userId?: string | null; userEmail?: string | null }
 ): FixedAssetsResponse {
   const company = getCompanyById(companyId, actor?.userId, actor?.userEmail);
@@ -67,9 +39,7 @@ export function createFixedAssetRecord(
     assertPeriodOpen(companyId, acqYear, acqPeriod);
   }
   const moiCents = Math.max(0, toCents(input.montoOriginalInversion));
-  const annualRate = Math.max(0, Math.min(100, input.tasaAnualPct)) / 100;
-  const priorAccumCents = priorMonths > 0 ? Math.round((moiCents * annualRate * priorMonths) / 12) : 0;
-  const estatus: FixedAssetRecord['estatus'] = moiCents > 0 && priorAccumCents >= moiCents ? 'TOTALMENTE_DEPRECIADO' : 'ACTIVO';
+  const estatus = assetDepreciationStatus(moiCents, annualDepreciationRate(input.tasaAnualPct), priorMonths);
   const id = `fa_${crypto.randomUUID().slice(0, 8)}`;
   const now = new Date().toISOString();
 
@@ -127,10 +97,7 @@ export function updateFixedAssetRecord(
 
   const nextMoi = payload.montoOriginalInversion ?? Number(row.monto_original_inversion);
   const nextRate = payload.tasaAnualPct ?? Number(row.tasa_anual_pct);
-  const nextAccumCents = Math.round((toCents(nextMoi) * (nextRate / 100) * nextMonths) / 12);
-  const autoEstatus: FixedAssetRecord['estatus'] = payload.estatus !== undefined
-    ? payload.estatus
-    : row.estatus === 'BAJA' ? 'BAJA' : toCents(nextMoi) > 0 && nextAccumCents >= toCents(nextMoi) ? 'TOTALMENTE_DEPRECIADO' : 'ACTIVO';
+  const autoEstatus = assetDepreciationStatus(toCents(nextMoi), nextRate / 100, nextMonths, row.estatus, payload.estatus);
 
   db.prepare(`
     UPDATE fixed_assets SET

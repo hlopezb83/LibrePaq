@@ -1,3 +1,4 @@
+import { workpaperLoss } from '../../shared/accounting-rows';
 import { db } from '../connection';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import { isBankIsrRetentionAccount, isPendingCollection113Account } from '../../shared/engine/annual-tax-inflation.helper';
@@ -78,12 +79,7 @@ export function getFiscalLossesForWorkpaper(companyId: string): FiscalLossUpdate
   const rows = db
     .query<Record<string, unknown>, [string]>('SELECT loss_year, remaining_amount, inpc_first_update_month, inpc_last_applied FROM fiscal_loss_carryforwards WHERE company_id = ? ORDER BY loss_year ASC')
     .all(companyId);
-  return rows.map((r) => ({
-    lossYear: Number(r.loss_year),
-    remainingAmount: Number(r.remaining_amount ?? 0),
-    inpcFirstUpdateMonth: r.inpc_first_update_month !== null && r.inpc_first_update_month !== undefined ? Number(r.inpc_first_update_month) : null,
-    inpcLastApplied: r.inpc_last_applied !== null && r.inpc_last_applied !== undefined ? Number(r.inpc_last_applied) : null
-  }));
+  return rows.map(workpaperLoss);
 }
 
 function hasTaxParamIvaRetColumns(): boolean {

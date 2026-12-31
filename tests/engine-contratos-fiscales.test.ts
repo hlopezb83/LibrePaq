@@ -14,7 +14,7 @@ import { computeMonthlyIncomeStatement12Col, buildIncomeStatement12ColCsv } from
 import { extractTipoNomina, extractSubsidioEmpleo } from '../src/shared/engine/payroll-summary-helpers';
 import { computePayrollPeriodSummary } from '../src/shared/engine/payroll-summary.engine';
 import { roundArt20Cff } from '../src/shared/engine/sat-dyp-formatter';
-import { resolveUsdMonetaryTargets } from '../src/shared/engine/fx-monetary-targets';
+import { resolveFxMonetaryAccount, resolveUsdMonetaryTargets } from '../src/shared/engine/fx-monetary-targets';
 import { push118WithCap, type ExchangeFluctuationMovementInput } from '../src/shared/engine/tax-provision-helpers';
 
 const firm: Company = { id:'comp-test',name:'Ejemplo',rfc:'AAA010101AAA',regimenFiscal:'601',codigoPostal:'01000',
@@ -112,4 +112,14 @@ test('el REP conserva el porcentaje deducible de origen y el saldo en moneda ext
   const result = resolveUsdMonetaryTargets([account], 1000, 18, 19, { movements });
   expect(result.usedExactMe).toBe(true);
   expect(result.targets.map(t => t.diffCents)).toEqual([1000]);
+});
+
+test('sin cuenta extranjera 201 se prefiere un pasivo USD, después el proveedor nacional', () => {
+  const nacional = { ...context().accounts[0]!, type: 'PASIVO', currency: 'MXN', name: 'Proveedores nacionales',
+    nature: 'ACREEDORA', code: '201-01-099', satGroupCode: '201.01', isAffectable: true } as const;
+  const pasivo = { ...nacional, id: 'acreedor', code: '205-01', satGroupCode: '205.01', currency: 'USD' } as const;
+  const cuenta201 = { ...pasivo, id: 'preferente', code: '201-02', satGroupCode: '201.02' };
+  expect(resolveFxMonetaryAccount([nacional, pasivo, cuenta201], true)).toBe(cuenta201);
+  expect(resolveFxMonetaryAccount([nacional, pasivo], true)).toBe(pasivo);
+  expect(resolveFxMonetaryAccount([nacional, { ...pasivo, isAffectable: false }], true)).toBe(nacional);
 });

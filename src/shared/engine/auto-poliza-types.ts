@@ -1,21 +1,15 @@
 import type {
   CfdiRelatedDocMeta,
+  PolizaMovementDraft,
   PolizaType,
   ThirdPartyRecord
 } from '../types';
 import type { AccountingRuleRecord } from '../types/accounting-rules.types';
 
-export interface AutoPolizaMovementDraft {
-  accountId: string;
-  accountCode: string;
-  accountName: string;
-  referencia: string;
-  cargo: number;
-  abono: number;
+export interface AutoPolizaMovementDraft extends PolizaMovementDraft {
   cargoMe?: number | null;
   abonoMe?: number | null;
   tipoCambio?: number | null;
-  concepto: string;
 }
 
 export type BatchPolizaGroupingMode = 'PER_CFDI' | 'BY_DAY' | 'BY_RFC' | 'BY_NOMINA';

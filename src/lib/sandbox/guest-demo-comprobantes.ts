@@ -1,6 +1,7 @@
+import type { CreateFixedAssetInput } from '../../shared/types/period-assets.types';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
-import type { CfdiDocument, FixedAssetCategory, FixedAssetsResponse, ThirdPartyRecord, VehicleCapType } from '../../shared/types';
+import type { CfdiDocument, FixedAssetsResponse, ThirdPartyRecord } from '../../shared/types';
 import type { UploadCfdiPayload } from '../data-client.types';
 import { requireDemoCompany, getGuestDemoState } from './guest-demo-store';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
@@ -68,13 +69,7 @@ export function buildGuestDemoDocuments(deps: {
       return record;
     },
 
-    async createFixedAsset(payload: {
-      companyId: string; codigo: string; nombre: string; categoria: FixedAssetCategory;
-      fechaAdquisicion: string; cfdiUuid?: string | null; montoOriginalInversion: number; tasaAnualPct: number;
-      mesesDepreciadosPrevios?: number; inpcAdquisicion?: number; inpcMedioPeriodo?: number;
-      cuentaActivoCode?: string; cuentaDepAcumCode?: string; cuentaGastoDepCode?: string;
-      vehicleCapType?: VehicleCapType | null;
-    }) {
+    async createFixedAsset(payload: CreateFixedAssetInput) {
       const inpcAdq = payload.inpcAdquisicion ?? 132.54;
       const inpcMedio = payload.inpcMedioPeriodo ?? 136.82;
       if (!Number.isFinite(inpcAdq) || inpcAdq <= 0 || !Number.isFinite(inpcMedio) || inpcMedio <= 0) {

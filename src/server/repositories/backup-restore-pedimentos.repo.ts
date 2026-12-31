@@ -1,5 +1,5 @@
 import { db } from '../connection';
-import { sqliteTableExists } from './backup-restore-helpers.repo';
+import { sqliteTableExists } from './backup-restore-guards';
 
 const TABLE = 'poliza_pedimentos';
 

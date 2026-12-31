@@ -1,3 +1,5 @@
+import { isPnlAccount } from './financial-reports-classification';
+import { getCfdiAccountingDate } from '../date-utils';
 import type { AccountWithBalance, CfdiDocument, DashboardSummary, FiscalWorkpaperResponse, Poliza } from '../types';
 import { classifyPnlBucket, getLeafIds, normalizePostCloseP13Accounts } from './financial-reports-helpers';
 import type { ClosingMovementCents } from './financial-reports-rollup';
@@ -62,11 +64,7 @@ export function buildDashboardKpisFromTrialBalance(params: {
         : toCents(acc.periodCharges) - toCents(acc.periodCredits)
       : 0;
 
-  const pnlLeaves = erAccounts.filter(
-    (a) =>
-      (a.type === 'INGRESOS' || a.type === 'COSTOS' || a.type === 'GASTOS') &&
-      erLeafIds.has(a.id)
-  );
+  const pnlLeaves = erAccounts.filter(a => isPnlAccount(a) && erLeafIds.has(a.id));
 
   let ingresosCents = 0;
   let egresosCents = 0;
@@ -133,14 +131,9 @@ export function buildDashboardKpisFromTrialBalance(params: {
     .reduce((sum, a) => sum + (a.nature === 'ACREEDORA' ? 1 : -1) * toCents(a.finalBalance), 0);
 
   const periodPrefix = `${year}-${String(period).padStart(2, '0')}`;
-  const periodCfdis = cfdis.filter((doc) => {
-    if (doc.statusSat === 'CANCELADO') return false;
-    const effectiveDate =
-      (doc.tipoComprobante === 'P' || doc.tipoComprobante === 'N') && doc.fechaPago
-        ? doc.fechaPago
-        : doc.fecha || '';
-    return effectiveDate.startsWith(periodPrefix);
-  });
+  const periodCfdis = cfdis.filter(doc =>
+    doc.statusSat !== 'CANCELADO' && (getCfdiAccountingDate(doc) || '').startsWith(periodPrefix)
+  );
   const pendingCfdis = periodCfdis.filter(pendingForJournal);
 
   const cajaCents = sumGroupBySatPrefix(trialBalance, leafIds, '101', 'DEUDORA');

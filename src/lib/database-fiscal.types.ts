@@ -1,3 +1,4 @@
+import type { SatRequestColumns } from '../shared/sat-request';
 import type { TableDef } from './database-tables.types';
 export type FiscalDatabaseTables = {
   tax_parameters: TableDef<{
@@ -97,22 +98,7 @@ export type FiscalDatabaseTables = {
     has_private_key: boolean;
     encryption_version: string;
   }>;
-  sat_download_requests: TableDef<{
-    id: string;
-    company_id: string;
-    id_solicitud_sat: string;
-    tipo_solicitud: string;
-    fecha_inicial: string;
-    fecha_final: string;
-    estado_solicitud: string;
-    codigo_estado_sat: string;
-    mensaje_sat: string;
-    id_paquete_sat: string | null;
-    cfdis_descargados: number;
-    modo_ejecucion: string;
-    soap_request_xml: string;
-    soap_response_xml: string;
-    created_at: string;
+  sat_download_requests: TableDef<SatRequestColumns & {
     sync_locked_until: string | null;
     retry_count: number | null;
     notified_at: string | null;

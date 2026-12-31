@@ -11,14 +11,16 @@ import {useSelectorCuenta} from '../src/components/account-picker/AccountPickerC
 import {SelectorCuenta} from '../src/components/account-picker/SelectorCuenta';
 import {Input} from '../src/components/ui';
 import {controls} from './fiscal-bancos-elementos';
+import {conPantalla} from './piloto-dom';
 
-test('El árbol virtual distingue cuenta padre, detalle, filtros, sin datos y carga',()=>{
-  const props={filteredAccounts:accounts,isLoading:false,selectedAccountId:ledger.account.id,collapsedCodes:{},
+const props={filteredAccounts:accounts,isLoading:false,selectedAccountId:ledger.account.id,collapsedCodes:{},
     onSelectAccount:noop,onToggleNodeCollapse:noop,onOpenLedger:noop,onOpenCreateSubaccount:noop,
     onOpenEditModal:noop,confirmDeleteId:null,setConfirmDeleteId:noop,onConfirmDelete:noop,onCopyCode:noop,
     onOpenCreateModal:noop,onTriggerImport:noop,onResetFilters:noop};
+const virtualRows=accounts.map((acc,index)=>({key:acc.id,index,start:index*36,end:index*36+36,lane:0,size:36}));
+
+test('El árbol virtual distingue cuenta padre, detalle, filtros, sin datos y carga',()=>{
   const state=screenState(()=>useArbolDeCuentas(props));
-  const virtualRows=accounts.map((acc,index)=>({key:acc.id,index,start:index*36,end:index*36+36,lane:0,size:36}));
   const html=render(<ArbolDeCuentas {...state} virtualRows={virtualRows} paddingTop={36} paddingBottom={72}/>);
   for(const a of accounts)expect(html).toContain('acc-row-'+a.id);
   expect(html).toContain('aria-selected="true"');
@@ -27,6 +29,23 @@ test('El árbol virtual distingue cuenta padre, detalle, filtros, sin datos y ca
   expect(render(<CatalogoTable {...props} filteredAccounts={[]} totalAccountsCount={0}/>)).toContain('está vacío');
   expect(render(<CatalogoTable {...props} filteredAccounts={[]} totalAccountsCount={3}/>)).not.toContain('está vacío');
 });
+
+test('Código y nombre abren el mayor una sola vez, sin activar el clic de la fila',()=>conPantalla(async p=>{
+  const events:string[]=[];
+  const state=screenState(()=>useArbolDeCuentas({...props,
+    onOpenLedger:id=>events.push('mayor '+id), onSelectAccount:id=>events.push('cuenta '+id),
+    onToggleNodeCollapse:code=>events.push('plegar '+code), onCopyCode:code=>events.push('copiar '+code)
+  }));
+  await p.render(<ArbolDeCuentas {...state} virtualRows={virtualRows}/>);
+  const row=p.root.querySelector('#acc-row-padre')!;
+  for(const selector of ['[title^="Ver Tarjeta"]','[aria-label^="Ver Libro Mayor"]']){
+    await p.click(row.querySelector(selector)!);
+    expect(events.splice(0)).toEqual(['cuenta padre','mayor padre']);
+  }
+  await p.click(row.querySelector('[aria-label^="Copiar código"]')!);
+  await p.click(row.querySelector('[aria-label^="Contraer subcuentas"]')!);
+  expect(events).toEqual(['copiar 102-01','plegar 102-01','cuenta padre']);
+}));
 
 test('Las flechas recorren el árbol, el cierre solo permite navegar y abrir el auxiliar',()=>{
   const events:string[]=[];

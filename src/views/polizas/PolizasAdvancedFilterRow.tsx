@@ -45,6 +45,13 @@ export function PolizasAdvancedFilterRow({
     Number.isFinite(maxNum) &&
     minNum > maxNum;
 
+  const showRange = periodScope === 'RANGE' && !!setPeriodFrom && !!setPeriodTo;
+  const periodOptions = showRange && MESES_SAT.map((m) => (
+    <option key={m.periodo} value={m.periodo}>
+      P{String(m.periodo).padStart(2, '0')} {m.nombre.slice(0, 3)}
+    </option>
+  ));
+
   return (
     <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs">
       {setPeriodScope && (
@@ -61,7 +68,7 @@ export function PolizasAdvancedFilterRow({
               { id: 'RANGE', label: 'Rango' }
             ]}
           />
-          {periodScope === 'RANGE' && setPeriodFrom && setPeriodTo && (
+          {showRange && (
             <div className="inline-flex flex-wrap items-center gap-1.5 ml-1">
               <label htmlFor="polizas-period-from" className="visually-hidden">
                 Periodo inicial
@@ -78,11 +85,7 @@ export function PolizasAdvancedFilterRow({
                 }}
                 className={c191}
               >
-                {MESES_SAT.map((m) => (
-                  <option key={m.periodo} value={m.periodo}>
-                    P{String(m.periodo).padStart(2, '0')} {m.nombre.slice(0, 3)}
-                  </option>
-                ))}
+                {periodOptions}
               </Select>
               <span className="text-slate-600">a</span>
               <label htmlFor="polizas-period-to" className="visually-hidden">
@@ -100,11 +103,7 @@ export function PolizasAdvancedFilterRow({
                 }}
                 className={c191}
               >
-                {MESES_SAT.map((m) => (
-                  <option key={m.periodo} value={m.periodo}>
-                    P{String(m.periodo).padStart(2, '0')} {m.nombre.slice(0, 3)}
-                  </option>
-                ))}
+                {periodOptions}
               </Select>
             </div>
           )}

@@ -11,7 +11,6 @@ import {
 } from '../../shared/engine/sueldos-605.types';
 import type { AnnualTaxInputs } from '../../shared/types/annual-tax.types';
 import type { CustomInpcEntry, FixedAssetCategory, FixedAssetRecord } from '../../shared/types/fiscal.types';
-import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
 import type { Account } from '../../shared/types/core.types';
 
 export function normalizeSueldos605Inputs(raw: unknown): Sueldos605ManualInputs | undefined {
@@ -94,27 +93,6 @@ export function mapAnnualAssetRow(row: Record<string, unknown>): FixedAssetRecor
     bajaPolizaId: row.baja_poliza_id ? String(row.baja_poliza_id) : null,
     vehicleCapType: row.vehicle_cap_type ? String(row.vehicle_cap_type) : null,
     createdAt: String(row.created_at ?? '')
-  };
-}
-
-export function mapAnnualFiscalLossRow(row: Record<string, unknown>): FiscalLossCarryforward {
-  return {
-    id: String(row.id),
-    companyId: String(row.company_id),
-    lossYear: Number(row.loss_year),
-    originalAmount: Number(row.original_amount ?? 0),
-    appliedAmount: Number(row.applied_amount ?? 0),
-    remainingAmount: Number(row.remaining_amount ?? 0),
-    inpcFirstUpdateMonth:
-      row.inpc_first_update_month !== null && row.inpc_first_update_month !== undefined
-        ? Number(row.inpc_first_update_month)
-        : null,
-    inpcLastApplied:
-      row.inpc_last_applied !== null && row.inpc_last_applied !== undefined
-        ? Number(row.inpc_last_applied)
-        : null,
-    notes: String(row.notes ?? ''),
-    updatedAt: row.updated_at ? String(row.updated_at) : undefined
   };
 }
 

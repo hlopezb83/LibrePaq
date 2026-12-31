@@ -1,23 +1,15 @@
 import type { SheetData } from 'write-excel-file/browser';
 import { formatBalanceCutoffLabel } from '../shared/date-utils';
-import { fromCents, toCents } from '../shared/engine/invariants-and-math';
+import { pendingReconciliation, reconciliationBalances, type ReconciliationBalances } from '../shared/engine/bank-reconciliation.engine';
+import { toCents } from '../shared/engine/invariants-and-math';
 import type { BankReconciliationResponse, Company } from '../shared/types';
-import { buildSignatureFooterRows, xNum, xStr } from './excel-deliverable-sheets';
+import { buildSignatureFooterRows, xNum, xStr } from './excel-celdas';
 import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
 export { type TopCounterpartyAgingRow, buildTopCounterpartyAging, buildAgingCxcCxpSheetData, buildAgingCxcCxpCsvRows } from './excel-cartera';
 
-export interface DossierBankReconSummary {
+export interface DossierBankReconSummary extends ReconciliationBalances {
   recon: BankReconciliationResponse;
   hasCapturedBankBalance: boolean;
-  saldoEstadoCuenta: number;
-  cargosContablesEnTransito: number;
-  abonosContablesEnTransito: number;
-  saldoConciliadoBanco: number;
-  saldoFinalLibros: number;
-  depositosBancoNoRegistrados: number;
-  cargosBancoNoRegistrados: number;
-  saldoConciliadoLibros: number;
-  diferenciaCuadre: number;
   isCuadrada: boolean;
   pendingBank: BankReconciliationResponse['statementLines'];
   pendingBooks: BankReconciliationResponse['bookMovements'];
@@ -26,35 +18,15 @@ export interface DossierBankReconSummary {
 export function computeDossierBankReconSummary(
   recon: BankReconciliationResponse
 ): DossierBankReconSummary {
-  const pendingBank = recon.statementLines.filter((l) => !l.matchedMovementId);
-  const pendingBooks = recon.bookMovements.filter((b) => !b.isMatched);
-
-  const cargosBancoNoRegCents = pendingBank.reduce((s, l) => s + toCents(l.cargoBanco), 0);
-  const depBancoNoRegCents = pendingBank.reduce((s, l) => s + toCents(l.abonoBanco), 0);
-  const cargosTransitoCents = pendingBooks.reduce((s, b) => s + toCents(b.cargoContable), 0);
-  const abonosTransitoCents = pendingBooks.reduce((s, b) => s + toCents(b.abonoContable), 0);
-
-  const hasCapturedBankBalance =
-    recon.summary.saldoBancoCierre !== null && recon.summary.saldoBancoCierre !== undefined;
-  const saldoBancoCents = toCents(recon.summary.saldoBancoCierre ?? 0);
-  const conciliadoBancoCents = saldoBancoCents + cargosTransitoCents - abonosTransitoCents;
-
-  const saldoLibrosCents = toCents(recon.summary.saldoFinalLibros);
-  const conciliadoLibrosCents = saldoLibrosCents + depBancoNoRegCents - cargosBancoNoRegCents;
-  const diffCents = hasCapturedBankBalance ? conciliadoBancoCents - conciliadoLibrosCents : 0;
-
+  const { pendingBank, pendingBooks, totals } = pendingReconciliation(recon, toCents);
+  const { saldoBancoCierre, saldoFinalLibros } = recon.summary;
+  const hasCapturedBankBalance = saldoBancoCierre != null;
+  const { balances, diffCents } = reconciliationBalances(toCents(saldoBancoCierre), toCents(saldoFinalLibros), totals);
   return {
     recon,
     hasCapturedBankBalance,
-    saldoEstadoCuenta: fromCents(saldoBancoCents),
-    cargosContablesEnTransito: fromCents(cargosTransitoCents),
-    abonosContablesEnTransito: fromCents(abonosTransitoCents),
-    saldoConciliadoBanco: fromCents(conciliadoBancoCents),
-    saldoFinalLibros: fromCents(saldoLibrosCents),
-    depositosBancoNoRegistrados: fromCents(depBancoNoRegCents),
-    cargosBancoNoRegistrados: fromCents(cargosBancoNoRegCents),
-    saldoConciliadoLibros: fromCents(conciliadoLibrosCents),
-    diferenciaCuadre: fromCents(diffCents),
+    ...balances,
+    diferenciaCuadre: hasCapturedBankBalance ? balances.diferenciaCuadre : 0,
     isCuadrada: hasCapturedBankBalance && diffCents === 0,
     pendingBank,
     pendingBooks

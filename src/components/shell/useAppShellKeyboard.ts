@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { Company } from '../../shared/types';
 import type { CommandPaletteNavItem } from '../command-palette/CommandPaletteModal';
 import { parseNavTarget } from './parseNavTarget';
+import { isEditingText } from '../../hooks/useSearchShortcut';
 
 interface UseAppShellKeyboardProps {
   shortcutsDialogRef: React.RefObject<HTMLDialogElement | null>;
@@ -49,71 +50,28 @@ export function useAppShellKeyboard({
   useEffect(() => {
     if (isPublicPage) return;
 
-    const isEditableTarget = () => {
-      const active = document.activeElement as HTMLElement | null;
-      if (!active) return false;
-      const tag = active.tagName.toLowerCase();
-      return tag === 'input' || tag === 'textarea' || tag === 'select' || active.isContentEditable;
-    };
-
-    const hasOtherOpenDialog = (selfDialog?: HTMLDialogElement | null) => {
-      const openDialogs = document.querySelectorAll('dialog[open]');
-      return Array.from(openDialogs).some((d) => d !== selfDialog);
-    };
-
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F1') {
+      function toggleDialog(ref: React.RefObject<HTMLDialogElement | null>, open: () => void, close?: () => void) {
         e.preventDefault();
-        if (hasOtherOpenDialog(shortcutsDialogRef.current)) return;
-        if (!shortcutsDialogRef.current?.open) {
-          openShortcutsModal();
-        } else {
-          closeShortcutsModal?.();
-        }
-        return;
+        if (Array.from(document.querySelectorAll('dialog[open]')).some(d => d !== ref.current)) return;
+        if (ref.current?.open) close?.();
+        else open();
       }
 
-      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (!isEditableTarget()) {
-          e.preventDefault();
-          if (hasOtherOpenDialog(shortcutsDialogRef.current)) return;
-          if (!shortcutsDialogRef.current?.open) {
-            openShortcutsModal();
-          } else {
-            closeShortcutsModal?.();
-          }
-          return;
-        }
+      if (e.key === 'F1' || (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey && !isEditingText())) {
+        return toggleDialog(shortcutsDialogRef, openShortcutsModal, closeShortcutsModal);
       }
-
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         if (disableCommandPalette) return;
-        e.preventDefault();
-        if (hasOtherOpenDialog(cmdDialogRef.current)) return;
-        if (!cmdDialogRef.current?.open) {
-          openCommandPaletteModal();
-        } else {
-          closeCommandPaletteModal?.();
-        }
-        return;
+        return toggleDialog(cmdDialogRef, openCommandPaletteModal, closeCommandPaletteModal);
       }
-
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') {
         if (isOwner) return;
-        if (!isEditableTarget()) {
-          e.preventDefault();
-          if (hasOtherOpenDialog(switcherDialogRef.current)) return;
-          if (!switcherDialogRef.current?.open) {
-            openCompanySwitcherModal();
-          } else {
-            closeCompanySwitcherModal?.();
-          }
-          return;
-        }
+        if (!isEditingText()) return toggleDialog(switcherDialogRef, openCompanySwitcherModal, closeCompanySwitcherModal);
       }
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
-        if (!isEditableTarget()) {
+        if (!isEditingText()) {
           if (document.querySelector('dialog[open]')) return;
           e.preventDefault();
           setSidebarCollapsed((prev) => !prev);
@@ -121,7 +79,7 @@ export function useAppShellKeyboard({
         }
       }
 
-      if (e.altKey && !e.ctrlKey && !e.metaKey && !isEditableTarget()) {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !isEditingText()) {
         if (typeof document !== 'undefined' && document.querySelector('dialog[open]')) {
           return;
         }
@@ -141,16 +99,10 @@ export function useAppShellKeyboard({
           return;
         }
 
-        if (e.key === '[' || e.key === 'PageUp') {
-          if (isOwner) return;
+        const previous = e.key === '[' || e.key === 'PageUp';
+        if (!isOwner && (previous || e.key === ']' || e.key === 'PageDown')) {
           e.preventDefault();
-          stepPeriod(-1);
-          return;
-        }
-        if (e.key === ']' || e.key === 'PageDown') {
-          if (isOwner) return;
-          e.preventDefault();
-          stepPeriod(1);
+          stepPeriod(previous ? -1 : 1);
         }
       }
     };

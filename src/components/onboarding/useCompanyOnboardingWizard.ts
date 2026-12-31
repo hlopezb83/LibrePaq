@@ -25,18 +25,15 @@ export function useCompanyOnboardingWizard({
   const submitLock = useSubmitLock();
 
   const {
-    step, setStep, personType, setPersonType, name, setName, rfc, setRfc, codigoPostal,
-    setCodigoPostal, regimenFiscal, currentYear, setCurrentYear, currentPeriod,
-    setCurrentPeriod, catalogPreset, setCatalogPreset, initialBankName, setInitialBankName,
-    initialBankAccount, setInitialBankAccount, initialBankBalanceDraft,
-    setInitialBankBalanceDraft, createOpeningEntry, setCreateOpeningEntry, initialBankBalance,
-    skipFiel, setSkipFiel, fielCerBase64, fielCerName, fielKeyBase64, fielKeyName,
-    fielPassword, setFielPassword, xmlCandidates, activeXmlRole, creationFlow, errorMessage,
-    setErrorMessage, showModulo11Breakdown, setShowModulo11Breakdown, bypassRfcCheckDigit,
-    setBypassRfcCheckDigit, isRfcValid, isCodigoPostalValid, rfcModulo11, canProceedStep1,
-    isDirty, handleRegimenChange, applyXmlCandidate, handleFileAutofill, handleXmlAutofill,
-    handleCerFileChange, handleKeyFileChange, handleFielDrop
+    setStep, fielCerBase64, fielKeyBase64, creationFlow, bypassRfcCheckDigit, handleRegimenChange,
+    ...borrador
   } = useBorradorDeEmpresa(dialogRef, toast);
+  const {
+    step, name, rfc, codigoPostal, regimenFiscal, currentYear, currentPeriod, catalogPreset,
+    initialBankName, initialBankAccount, createOpeningEntry, initialBankBalance, skipFiel,
+    fielPassword, activeXmlRole, setErrorMessage, setBypassRfcCheckDigit, isCodigoPostalValid,
+    rfcModulo11, canProceedStep1
+  } = borrador;
 
   const createCompanyMutation = useMutation({
     mutationFn: async (flowOverride?: 'express' | 'wizard' | 'xml_autofill') => {
@@ -147,46 +144,7 @@ export function useCompanyOnboardingWizard({
   };
 
   return {
-    step,
-    personType, setPersonType,
-    name, setName,
-    rfc, setRfc,
-    codigoPostal, setCodigoPostal,
-    regimenFiscal,
-    setRegimenFiscal: handleRegimenChange,
-    currentYear, setCurrentYear,
-    currentPeriod, setCurrentPeriod,
-    catalogPreset, setCatalogPreset,
-    initialBankName, setInitialBankName,
-    initialBankAccount, setInitialBankAccount,
-    initialBankBalanceDraft, setInitialBankBalanceDraft,
-    initialBankBalance,
-    createOpeningEntry, setCreateOpeningEntry,
-    skipFiel, setSkipFiel,
-    fielCerName,
-    fielKeyName,
-    fielPassword, setFielPassword,
-    xmlCandidates,
-    activeXmlRole,
-    handleXmlAutofill,
-    handleFileAutofill,
-    applyXmlCandidate,
-    errorMessage, setErrorMessage,
-    showModulo11Breakdown, setShowModulo11Breakdown,
-    setBypassRfcCheckDigit,
-    isRfcValid,
-    isCodigoPostalValid,
-    isDirty,
-    rfcModulo11,
-    canProceedStep1,
-    handleCerFileChange,
-    handleKeyFileChange,
-    handleFielDrop,
-    createCompanyMutation,
-    submitCompany,
-    quickCreateCompany,
-    nextStep,
-    prevStep,
-    goToStep
+    ...borrador, setRegimenFiscal: handleRegimenChange, createCompanyMutation, submitCompany,
+    quickCreateCompany, nextStep, prevStep, goToStep
   };
 }

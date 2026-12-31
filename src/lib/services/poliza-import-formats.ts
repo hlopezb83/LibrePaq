@@ -1,3 +1,4 @@
+import { basicMovement } from '../../shared/poliza-movements';
 import { apiClient } from '../../lib/api-client';
 import { downloadCsvFile } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
@@ -23,14 +24,7 @@ export async function executePolizaImportBatch(params: {
         periodo: pol.periodo,
         concepto: pol.concepto,
         origin: 'MANUAL',
-        movements: pol.movements.map((m) => ({
-          accountId: m.accountId,
-          referencia: m.referencia,
-          concepto: m.concepto,
-          cargo: m.cargo,
-          abono: m.abono,
-          cfdiUuid: m.cfdiUuid
-        }))
+        movements: pol.movements.map(basicMovement)
       });
       createdCount += 1;
       params.onImported(pol.key);

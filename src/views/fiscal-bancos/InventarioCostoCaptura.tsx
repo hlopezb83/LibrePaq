@@ -4,7 +4,7 @@ import { sanitizeDecimalInput } from '../../lib/decimal-input';
 import { formatCurrency } from '../../lib/formatters';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { InventoryMethod } from '../../shared/types/cost-of-sales.types';
-import { parseNonNeg } from './useInventarioCosto';
+import { parseNonNegativeFloat } from '../../shared/number-input';
 import type { usePanelInventario } from './InventarioCostoTab';
 import { c151 } from '../../components/ui/cls';
 
@@ -22,6 +22,28 @@ export function InventarioCostoCaptura({
     purchasesInput, setPurchasesInput, finalInput, setFinalInput, setIsDirty,
     setConfirmPoliza, purchasesFromBalance, hasOverride
   } = estado;
+
+  const amountInput = (id: string, value: string, setAmount: (raw: string) => void, optional = false) => (
+    <Input
+      id={id}
+      type="text"
+      inputMode="decimal"
+      disabled={isLocked}
+      placeholder={optional ? `Balanza: ${formatCurrency(purchasesFromBalance)}` : undefined}
+      value={value}
+      onChange={(e) => {
+        setAmount(sanitizeDecimalInput(e.target.value, 4));
+        setIsDirty(true);
+        setConfirmPoliza(false);
+      }}
+      onBlur={() => {
+        if (optional && !value.trim()) return;
+        setAmount(fromCents(toCents(parseNonNegativeFloat(value))).toFixed(2));
+      }}
+      className="font-mono tabular-nums text-right"
+    />
+  );
+
   return (
     <div className={c151}>
       <FormField
@@ -46,16 +68,7 @@ export function InventarioCostoCaptura({
       </FormField>
 
       <FormField label="Inventario Inicial ($)" htmlFor="inv-initial">
-        <Input
-          id="inv-initial"
-          type="text"
-          inputMode="decimal"
-          disabled={isLocked}
-          value={initialInput}
-          onChange={(e) => { setInitialInput(sanitizeDecimalInput(e.target.value, 4)); setIsDirty(true); setConfirmPoliza(false); }}
-          onBlur={() => setInitialInput(fromCents(toCents(parseNonNeg(initialInput))).toFixed(2))}
-          className="font-mono tabular-nums text-right"
-        />
+        {amountInput('inv-initial', initialInput, setInitialInput)}
       </FormField>
 
       <FormField
@@ -75,30 +88,11 @@ export function InventarioCostoCaptura({
           ) : undefined
         }
       >
-        <Input
-          id="inv-purchases"
-          type="text"
-          inputMode="decimal"
-          disabled={isLocked}
-          placeholder={`Balanza: ${formatCurrency(purchasesFromBalance)}`}
-          value={purchasesInput}
-          onChange={(e) => { setPurchasesInput(sanitizeDecimalInput(e.target.value, 4)); setIsDirty(true); setConfirmPoliza(false); }}
-          onBlur={() => { if (purchasesInput.trim()) setPurchasesInput(fromCents(toCents(parseNonNeg(purchasesInput))).toFixed(2)); }}
-          className="font-mono tabular-nums text-right"
-        />
+        {amountInput('inv-purchases', purchasesInput, setPurchasesInput, true)}
       </FormField>
 
       <FormField label="Inventario Final ($)" htmlFor="inv-final">
-        <Input
-          id="inv-final"
-          type="text"
-          inputMode="decimal"
-          disabled={isLocked}
-          value={finalInput}
-          onChange={(e) => { setFinalInput(sanitizeDecimalInput(e.target.value, 4)); setIsDirty(true); setConfirmPoliza(false); }}
-          onBlur={() => setFinalInput(fromCents(toCents(parseNonNeg(finalInput))).toFixed(2))}
-          className="font-mono tabular-nums text-right"
-        />
+        {amountInput('inv-final', finalInput, setFinalInput)}
       </FormField>
     </div>
   );

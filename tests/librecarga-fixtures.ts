@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { buildLibreCargaProposal as build } from '../src/lib/librecarga/propuesta';
 import { createMockCatalog } from '../src/shared/__tests__/test-helpers';
 import { roleKeys } from '../src/lib/librecarga/cuentas';
@@ -83,35 +84,17 @@ export function context(): PlanContext {
 export function cfdi(p: Proposal, extra: Partial<CfdiDocument> = {}): CfdiDocument {
   const dir = documentDirection(p), received = dir === 'RECIBIDO';
   return {
-    id: 'c',
-    companyId: company,
-    uuid,
-    fecha: day,
-    tipoComprobante: 'I',
-    direction: dir,
-    serie: 'F',
-    folio: '100',
-    emisorRfc: received ? 'BBB010101BBB' : 'AAA010101AAA',
-    emisorNombre: 'Emisor',
-    receptorRfc: received ? 'AAA010101AAA' : 'BBB010101BBB',
-    receptorNombre: 'Receptor',
-    conceptoPrincipal: 'Servicio',
-    claveProdServ: '01010101',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 100,
-    descuento: 0,
-    ivaTrasladado: 16,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 116,
-    metodoPago: 'PPD',
-    formaPago: '99',
-    usoCfdi: 'G03',
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
-    ...extra,
+    id: 'c', companyId: company,
+    uuid, fecha: day,
+    ...facturaDeServicios,
+    direction: dir, serie: 'F', folio: '100',
+    emisorRfc: received ? 'BBB010101BBB' : 'AAA010101AAA', emisorNombre: 'Emisor',
+    receptorRfc: received ? 'AAA010101AAA' : 'BBB010101BBB', receptorNombre: 'Receptor',
+    conceptoPrincipal: 'Servicio', claveProdServ: '01010101',
+    subtotal: 100, ivaTrasladado: 16, total: 116,
+    metodoPago: 'PPD', formaPago: '99',
+    statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
+    ...extra
   };
 }
 export function amount(rows: ReturnType<typeof build>['movements'], id: string) {

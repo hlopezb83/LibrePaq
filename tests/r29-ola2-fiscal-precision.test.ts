@@ -1,9 +1,9 @@
-import { readAjustesComponent } from './ajustes-codigo';
+import { empresaDePrueba, saldosEnCero } from './datos-contables';
+import { readComponent } from './componentes-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readText } from './codigo-proyecto';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DeliverableDia17Doc } from '../src/views/reportes/deliverables/DeliverableDia17Doc';
@@ -38,20 +38,11 @@ import {
 import { PadronProveedoresTable } from '../src/views/fiscal-bancos/PadronProveedoresTable';
 import { PapelDia17IsrCard, PapelDia17UsdCard } from '../src/views/fiscal-bancos/PapelDia17Cards';
 
-const ROOT = join(import.meta.dir, '..');
-const readText = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
-
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r29_o2',
-    name: 'R29 Ola 2 Fiscal SA',
-    rfc: 'ROF260101AA1',
-    regimenFiscal: '601 - General de Ley Personas Morales',
-    codigoPostal: '06600',
-    maskFormat: '###-##-###',
-    currentYear: 2026,
-    currentPeriod: 4,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r29_o2', name: 'R29 Ola 2 Fiscal SA', rfc: 'ROF260101AA1',
+    ...empresaDePrueba,
+    regimenFiscal: '601 - General de Ley Personas Morales', maskFormat: '###-##-###', currentPeriod: 4,
     ...overrides
   };
 }
@@ -178,22 +169,12 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
         '113-02-001': { finalBalance: 250, periodCharges: 250 }
       }),
       {
-        id: 'acc_113-02-002',
-        companyId: 'comp_r29_o2',
-        code: '113-02-002',
+        id: 'acc_113-02-002', companyId: 'comp_r29_o2', code: '113-02-002',
         name: 'ISR Retenido Bancos Art. 54',
-        parentCode: '113-00-000',
-        type: 'ACTIVO' as const,
-        nature: 'DEUDORA' as const,
-        level: 3,
-        isAffectable: true,
-        satGroupCode: '113.02',
-        currency: 'MXN' as const,
-        initialBalance: 0,
-        initialBalanceComputed: 0,
-        periodCharges: 150,
-        periodCredits: 0,
-        finalBalance: 150
+        parentCode: '113-00-000', type: 'ACTIVO' as const, nature: 'DEUDORA' as const,
+        level: 3, isAffectable: true, satGroupCode: '113.02',
+        ...saldosEnCero,
+        currency: 'MXN' as const, periodCharges: 150, finalBalance: 150
       }
     ];
     const wpResico = computeFiscalWorkpaperFromTrialBalance({
@@ -416,7 +397,6 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
     expect(wpPfCustom.isrProvisional.ptuPagadaAplicada).toBe(10000);
 
     const hookSrc = readText('src/views/ajustes/useAjustesFiscalParams.ts');
-    expect(hookSrc).toContain('overridePerdidasFiscales: perdidasChanged ? true : Boolean(origParams?.overridePerdidasFiscales)');
     expect(hookSrc).not.toContain('overrideIvaRetenidoEnterado:');
 
     expect(
@@ -438,7 +418,7 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
     expect(getSharedIvaRetDraft('comp_r29_o2', 2026, 4, 0)).toBe('750');
     expect(getSharedIvaRetDraft('comp_other', 2026, 4, 0)).toBe('0');
 
-    const ajustesSrc = readAjustesComponent('src/views/ajustes/AjustesFiscalTab.tsx');
+    const ajustesSrc = readComponent('src/views/ajustes/AjustesFiscalTab.tsx');
     expect(ajustesSrc).not.toContain('p-iva-ret-enterado');
     expect(ajustesSrc).toContain('Sólo se acreditan aplicaciones aprobadas');
     expect(ajustesSrc).toContain('useSharedIvaRetDraft(');

@@ -1,3 +1,4 @@
+import { opcionesDeCatalogo } from '../../components/Opciones';
 import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, IconButton, Input, Select } from '../../components/ui';
@@ -98,11 +99,7 @@ export function BankLinePolizaMultiLines({
                 className={c191}
               >
                 <option value="">Selecciona la contracuenta</option>
-                {affectable.map((a) => (
-                  <option key={a.id} value={a.code}>
-                    {a.code} — {a.name}
-                  </option>
-                ))}
+                {opcionesDeCatalogo(affectable, 'code')}
               </Select>
             </div>
             <div className="sm:col-span-2">

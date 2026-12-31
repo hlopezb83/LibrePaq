@@ -1,10 +1,9 @@
 import { Lock, RotateCcw, Save } from 'lucide-react';
 import { AlertBanner, Button, Input, SectionCard, StatusBadge } from '../../components/ui';
-import { sanitizeDecimalInput } from '../../lib/decimal-input';
+import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
 import { fromCents } from '../../shared/accounting-engine';
 import { DeclaracionAnualSyncBanners } from './DeclaracionAnualSyncBanners';
 import type { useDatosAnuales } from './DeclaracionAnualInputsCard';
-import { parseDraftNumber } from './camposDeclaracionAnual';
 import { c1, c15, c4, c46 } from '../../components/ui/cls';
 
 export function FormularioAnual(estado: ReturnType<typeof useDatosAnuales>) {
@@ -78,7 +77,7 @@ export function FormularioAnual(estado: ReturnType<typeof useDatosAnuales>) {
         isSyncing={isSaving}
         provisionalSync={provisionalSync}
         onSyncDia17Provisional={onSyncDia17Provisional}
-        showCucaSuggestion={inputs.aportacionesCapital === 0 && parseDraftNumber(drafts.aportacionesCapital) === 0}
+        showCucaSuggestion={inputs.aportacionesCapital === 0 && parseDecimalDraft(drafts.aportacionesCapital) === 0}
         suggestedCucaAportacionesCents={suggestedCucaAportacionesCents}
         onApplyCucaSuggestion={() =>
           setDrafts((prev) => ({
@@ -108,7 +107,7 @@ export function FormularioAnual(estado: ReturnType<typeof useDatosAnuales>) {
           const isInpcInvalid =
             !isPersonaFisica &&
             (field.key === 'inpcCierreAnterior' || field.key === 'inpcCierreActual') &&
-            parseDraftNumber(drafts[field.key], maxDec) <= 0;
+            parseDecimalDraft(drafts[field.key], maxDec) <= 0;
           const effectiveHint = isPersonaFisica && field.pfHint ? field.pfHint : field.hint;
           const noteId = field.exampleNote ? `${inputId}-note` : undefined;
           return (
@@ -131,7 +130,7 @@ export function FormularioAnual(estado: ReturnType<typeof useDatosAnuales>) {
                   setDrafts((prev) => ({ ...prev, [field.key]: nextVal }));
                 }}
                 onBlur={() => {
-                  const parsed = parseDraftNumber(drafts[field.key], maxDec);
+                  const parsed = parseDecimalDraft(drafts[field.key], maxDec);
                   setDrafts((prev) => ({ ...prev, [field.key]: String(parsed) }));
                 }}
                 className={`bg-slate-50/50 focus-visible:bg-white font-mono tabular-nums text-right ${

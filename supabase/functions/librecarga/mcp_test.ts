@@ -19,49 +19,25 @@ const request = (method: string, params = {}, other = {}) =>
   new Request(endpoint, {
     method: "POST",
     headers: { ...headers, ...other },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 11,
-      method,
-      params,
-    }),
+    body: JSON.stringify({ jsonrpc: "2.0", id: 11, method, params }),
   });
+
+const call = (name: string, fields: unknown) =>
+  request("tools/call", { name, arguments: fields });
 
 test("MCP exige el Bearer de LibrePaq, verifica origen, versión y sólo permite POST", async () => {
   assert.equal((await mcp(new Request(endpoint), invoke)).status, 405);
-  assert.equal(
-    (await mcp(
-      request("ping", {}, { authorization: "Bearer " + "f".repeat(64) }),
-      invoke,
-    )).status,
-    401,
-  );
-  assert.equal(
-    (await mcp(
-      request("ping", {}, { origin: "https://other.invalid" }),
-      invoke,
-    )).status,
-    403,
-  );
-  assert.equal(
-    (await mcp(request("ping", {}, { "content-length": "9999999" }), invoke))
-      .status,
-    413,
-  );
-  assert.equal(
-    (await mcp(
-      request("ping"),
-      () => Promise.resolve({ data: null, error: "MCP_ACCESS" }),
-    )).status,
-    401,
-  );
-  assert.equal(
-    (await mcp(
-      request("ping", {}, { "MCP-Protocol-Version": "wrong" }),
-      invoke,
-    )).status,
-    400,
-  );
+  const invalid: [Record<string, string>, number, Invoke?][] = [
+    [{ authorization: "Bearer " + "f".repeat(64) }, 401],
+    [{ origin: "https://other.invalid" }, 403],
+    [{ "content-length": "9999999" }, 413],
+    [{}, 401, () => Promise.resolve({ data: null, error: "MCP_ACCESS" })],
+    [{ "MCP-Protocol-Version": "wrong" }, 400],
+  ];
+  for (const [headers, status, handler = invoke] of invalid) {
+    const response = await mcp(request("ping", {}, headers), handler);
+    assert.equal(response.status, status, Object.keys(headers).join());
+  }
   assert.equal(
     (await mcp(request("initialize", { protocolVersion: "2025-11-25" }), invoke)
       .then((r) => r.json())).result.serverInfo.name,
@@ -116,8 +92,6 @@ test("Las herramientas nunca aprueban, resuelven dictámenes ni aceptan datos de
     requestId: crypto.randomUUID(),
     counterCode: "105.01",
   };
-  const call = (name: string, fields: unknown) =>
-    request("tools/call", { name, arguments: fields });
   for (
     const name of [
       "lp_aprobar",
@@ -169,8 +143,6 @@ test("Las herramientas nunca aprueban, resuelven dictámenes ni aceptan datos de
 
 test("La recepción funciona con lectura y el libro reconstruido exige identificación", async () => {
   const args = { year: 2026, month: 1 };
-  const call = (name: string, fields: unknown) =>
-    request("tools/call", { name, arguments: fields });
   const read: Invoke = (_, action, fields) => {
     if (action === "access") {
       return Promise.resolve({ data: { scope: "read" } });
@@ -244,7 +216,7 @@ test("MCP explica cómo reiniciar la conciliación cuando vence un cursor", asyn
 
   for (const { name, action, args, error, text } of cases) {
     const response = await mcp(
-      request("tools/call", { name, arguments: args }),
+      call(name, args),
       (digest, calledAction, fields) => {
         if (calledAction === "access") {
           return invoke(digest, calledAction, fields);
@@ -344,4 +316,24 @@ test("MCP de estados omite las referencias bancarias también con clave manual",
   );
   const body = await res.text();
   assert.ok(body.includes("l1") && !body.includes("PRIVADO"));
+});
+
+test("La referencia de Bóveda no contiene XML ni enlaces y requiere preparación", async () => {
+  const uuid = crypto.randomUUID().toUpperCase();
+  const name = "lp_preparar_xml_librecarga";
+  const expected = { uuid, referencia: crypto.randomUUID(), folio: "939", vence: "2026-08-04T10:25:00Z" };
+  const response = await mcp(call(name, { uuid }), (hash, action, fields) => {
+    if (action === "access") return invoke(hash, action, fields);
+    assert.deepEqual(fields, { uuid });
+    assert.equal(action, "preparar_xml_librecarga");
+    return Promise.resolve({ data: { ...expected, xml: "<cfdi/>", url: "privada", sello: "omitido" } });
+  });
+  const { result } = await response.json();
+  assert.deepEqual(result.structuredContent, expected);
+  assert.deepEqual(JSON.parse(result.content[0].text), expected);
+  const read: Invoke = () => Promise.resolve({ data: { scope: "read" } });
+  assert.equal((await (await mcp(call(name, { uuid }), read)).json()).error.code, -32602);
+  for (const bad of [{}, { uuid, company: "otra" }, { uuid: "937" }]) {
+    assert.equal((await (await mcp(call(name, bad), invoke)).json()).error.code, -32602);
+  }
 });

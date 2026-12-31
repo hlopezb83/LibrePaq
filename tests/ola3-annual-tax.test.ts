@@ -1,10 +1,11 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
+import { saldosEnCero } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import {
   createCompanyRecord,
   createPolizaTransaction,
   db,
-  deleteCompanyRecord,
   getAccounts,
   initDatabase,
   saveTaxParameters
@@ -34,21 +35,10 @@ function makeAcc(
   satGroupCode?: string
 ): AccountWithBalance {
   return {
-    id: `acc_${code}`,
-    companyId: 'comp_test_3a',
-    code,
-    name,
-    parentCode: null,
-    type,
-    nature,
-    level: 3,
-    isAffectable: true,
-    satGroupCode: satGroupCode ?? code.slice(0, 3),
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
+    id: `acc_${code}`, companyId: 'comp_test_3a', code, name,
+    parentCode: null, type, nature,
+    level: 3, isAffectable: true, satGroupCode: satGroupCode ?? code.slice(0, 3),
+    ...saldosEnCero,
     finalBalance
   };
 }
@@ -88,16 +78,9 @@ function makeUniformMonthlyBalances(
 describe('Ola 3A — Declaración Anual, Ajuste Inflación INPC, CUCA, CUFIN y PTU', () => {
   const createdCompanyIds: string[] = [];
 
-  beforeAll(() => {
-    initDatabase();
-  });
+  beforeAll(initDatabase);
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id, 'owner_3a');
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds, { propietario: 'owner_3a' }));
 
   test('1. Ajuste Anual por Inflación acumulable vs deducible usando INPC oficial', () => {
     const inpc2024Dic = getOfficialInpc(2024, 12)!; // 137.949

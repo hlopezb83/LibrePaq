@@ -1,4 +1,4 @@
-import { escapeXmlAttr } from './cfdi-xml';
+import { escapeXmlAttr } from './xml-utils';
 
 export type SatSolicitudTipo = 'AF' | 'FC' | 'DE' | 'CO';
 

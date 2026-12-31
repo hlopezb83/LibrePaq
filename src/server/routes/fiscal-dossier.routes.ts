@@ -4,7 +4,7 @@ import { manageTeam } from '../repositories/fiscal-team.repo';
 import { runDossierCommand } from '../repositories/fiscal-dossier.repo';
 import { resolveRequestActor } from '../auth-actor';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-company-schema';
-import { resolveBodyCompany, routeErr } from './fiscal-context';
+import { resolveBodyCompany, routeErr } from './route-helpers';
 import { maxPdfBytes } from '../../shared/fiscal-dossier';
 
 export const dossierRoutes = new Hono();
@@ -19,7 +19,7 @@ dossierRoutes.on('POST',['/fiscal-dossier','/fiscal-dossier-team'], bodyLimit({ 
     const body = await c.req.json();
     const team = c.req.path.endsWith('/fiscal-dossier-team');
     const { company,err } = resolveBodyCompany(c, body, team || body.action === 'approve' ? 'CONTADOR' : 'AUXILIAR');
-    if (err || !company) return err!;
+    if (err) return err;
     const result = team ? manageTeam(company.id,actor.userId,actor.userEmail ?? '',body.change)
       : runDossierCommand(company.id,actor.userId,actor.userEmail ?? '',body.month,body);
     if (!result) return c.json({ error: 'Se requiere una asignación activa del despacho para esta empresa.' },403);

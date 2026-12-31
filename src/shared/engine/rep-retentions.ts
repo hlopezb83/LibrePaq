@@ -1,11 +1,20 @@
-import type { Account, CfdiDocument } from '../types';
+import type { Account, CfdiDocument, CfdiRelatedDocMeta } from '../types';
 import { parseXmlRetencionDrByDocUuid } from './auto-poliza-rep-retention-xml';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
 import { computeRepDocBreakdown } from './auto-poliza-related';
 import type { AutoPolizaMovementDraft, AutoPolizaOverrides } from './auto-poliza-types';
 import { clampDeductiblePct } from './auto-poliza-deductible';
 import { toCents } from './invariants-and-math';
-import { makeDraft, toMxnCents, resolveRecibidoIsrRetentionAccount, resolvePendingIvaRetentionAccount, findPendingRetentionAccount } from './rep-accounting-lines';
+import { makeDraft, toMxnCents } from './auto-poliza-movement';
+import { resolveRecibidoIsrRetentionAccount, resolvePendingIvaRetentionAccount, findPendingRetentionAccount } from './rep-accounting-lines';
+
+type Retention = { historical: number; paid: number };
+
+function prorate(amount: number, ratio: number, payScale: number): Retention {
+  // Ambos importes parten del prorrateo sin redondear.
+  const share = toCents(amount) * ratio;
+  return { historical: Math.round(share), paid: Math.round(share * payScale) };
+}
 
 export function appendRepRetentions(
   cfdi: CfdiDocument,
@@ -25,23 +34,25 @@ export function appendRepRetentions(
   let deferredIva = 0;
 
   const pushPair = (
-    resolvePend: () => Account | undefined,
-    resolveTarget: () => Account,
-    hCents: number,
-    pCents: number,
-    label: string,
-    isIsr: boolean,
+    label: 'ISR' | 'IVA',
+    { historical: hCents, paid: pCents }: Retention,
+    meta?: CfdiRelatedDocMeta,
     paidIva = 0,
     pct = 100
   ) => {
     if (hCents <= 0 && pCents <= 0) return;
+    const isIsr = label === 'ISR';
     if (esRecibido && !isIsr) {
       if (pCents > paidIva) throw new Error('La retención excede el IVA asignado al comprobante. Revise el REP.');
       deferredIva += Math.round(paidIva * pct / 100) - Math.round((paidIva - pCents) * pct / 100);
     }
-    const pend = resolvePend();
+    const pend = isIsr ? getPendIsr() : getPendIva();
     if (!pend) return;
-    const payAcc = resolveTarget();
+    const payAcc = isIsr
+      ? esRecibido
+        ? resolveRecibidoIsrRetentionAccount(cfdi, accounts, meta)
+        : resolveFiscalAccount(accounts, 'ISR_ACREDITABLE_RETENIDO')
+      : resolveFiscalAccount(accounts, esRecibido ? 'IVA_RETENIDO_POR_PAGAR' : 'IVA_ACREDITABLE_RETENIDO');
     if (!esRecibido && pend.id === payAcc.id) return;
     if (esRecibido) {
       movements.push(
@@ -91,31 +102,19 @@ export function appendRepRetentions(
       const rawIsrMxn = e.meta?.isrRetenidoMxn ?? 0;
       const rawIvaMxn = e.meta?.ivaRetenidoMxn ?? 0;
       const xr = rawIsrMxn <= 0 && rawIvaMxn <= 0 ? xmlRet.get(e.docUuid) : undefined;
-      const histFromPay = (p: number): number =>
-        e.payMxnCents > 0 ? Math.round(p * (e.histMxnCents / e.payMxnCents)) : p;
-
-      const xmlIsr = xr?.isrCents ?? 0;
-      if (rawIsrMxn > 0 || xmlIsr > 0 || (singleDoc && cfdi.isrRetenido > 0)) {
-        const useCfdi = singleDoc && cfdi.isrRetenido > 0;
-        const p = useCfdi ? toMxnCents(cfdi.isrRetenido, cfdi) : xmlIsr > 0 ? xmlIsr : Math.round(toCents(rawIsrMxn) * docRatio * fxScale);
-        const h = useCfdi && e.payMxnCents > 0 ? histFromPay(p) : xmlIsr > 0 ? histFromPay(p) : Math.round(toCents(rawIsrMxn) * docRatio);
-        pushPair(
-          getPendIsr,
-          () => (esRecibido ? resolveRecibidoIsrRetentionAccount(cfdi, accounts, e.meta) : resolveFiscalAccount(accounts, 'ISR_ACREDITABLE_RETENIDO')),
-          h, p, 'ISR', true
-        );
-      }
-      const xmlIva = xr?.ivaCents ?? 0;
-      if (rawIvaMxn > 0 || xmlIva > 0 || (singleDoc && cfdi.ivaRetenido > 0)) {
-        const useCfdi = singleDoc && cfdi.ivaRetenido > 0;
-        const p = useCfdi ? toMxnCents(cfdi.ivaRetenido, cfdi) : xmlIva > 0 ? xmlIva : Math.round(toCents(rawIvaMxn) * docRatio * fxScale);
-        const h = useCfdi && e.payMxnCents > 0 ? histFromPay(p) : xmlIva > 0 ? histFromPay(p) : Math.round(toCents(rawIvaMxn) * docRatio);
-        pushPair(
-          getPendIva,
-          () => resolveFiscalAccount(accounts, esRecibido ? 'IVA_RETENIDO_POR_PAGAR' : 'IVA_ACREDITABLE_RETENIDO'),
-          h, p, 'IVA', false, e.payIvaCents, e.deductiblePct
-        );
-      }
+      const amounts = (header: number, rawMxn: number, xml = 0): Retention => {
+        const fromHeader = singleDoc && header > 0;
+        if (!fromHeader && !(xml > 0)) {
+          return rawMxn > 0 ? prorate(rawMxn, docRatio, fxScale) : { historical: 0, paid: 0 };
+        }
+        const paid = fromHeader ? toMxnCents(header, cfdi) : xml;
+        const historical = e.payMxnCents > 0
+          ? Math.round(paid * (e.histMxnCents / e.payMxnCents))
+          : xml > 0 ? paid : Math.round(toCents(rawMxn) * docRatio);
+        return { historical, paid };
+      };
+      pushPair('ISR', amounts(cfdi.isrRetenido, rawIsrMxn, xr?.isrCents), e.meta);
+      pushPair('IVA', amounts(cfdi.ivaRetenido, rawIvaMxn, xr?.ivaCents), e.meta, e.payIvaCents, e.deductiblePct);
     }
     if (esRecibido && !singleDoc && cfdi.ivaRetenido > 0 && Math.abs(payIva - toMxnCents(cfdi.ivaRetenido,cfdi)) > 1)
       throw new Error('La retención de IVA por UUID no coincide con el total del REP.');
@@ -132,24 +131,21 @@ export function appendRepRetentions(
   const payScale = counterpartyCents > 0 ? totalCents / counterpartyCents : 1;
   const histScale = totalCents > 0 ? counterpartyCents / totalCents : 1;
 
-  const pIsr = cfdi.isrRetenido > 0 ? toMxnCents(cfdi.isrRetenido, cfdi) : overrides?.relatedPpdIsrRetenido ? Math.round(toCents(overrides.relatedPpdIsrRetenido) * ratio * payScale) : 0;
-  const hIsr = cfdi.isrRetenido > 0 ? Math.round(pIsr * histScale) : overrides?.relatedPpdIsrRetenido ? Math.round(toCents(overrides.relatedPpdIsrRetenido) * ratio) : 0;
-  const pIva = cfdi.ivaRetenido > 0 ? toMxnCents(cfdi.ivaRetenido, cfdi) : overrides?.relatedPpdIvaRetenido ? Math.round(toCents(overrides.relatedPpdIvaRetenido) * ratio * payScale) : 0;
-  const hIva = cfdi.ivaRetenido > 0 ? Math.round(pIva * histScale) : overrides?.relatedPpdIvaRetenido ? Math.round(toCents(overrides.relatedPpdIvaRetenido) * ratio) : 0;
+  const amounts = (header: number, related?: number): Retention => {
+    if (header > 0) {
+      const paid = toMxnCents(header, cfdi);
+      return { historical: Math.round(paid * histScale), paid };
+    }
+    return related ? prorate(related, ratio, payScale) : { historical: 0, paid: 0 };
+  };
 
-  pushPair(
-    getPendIsr,
-    () => (esRecibido ? resolveRecibidoIsrRetentionAccount(cfdi, accounts, singleMeta) : resolveFiscalAccount(accounts, 'ISR_ACREDITABLE_RETENIDO')),
-    hIsr, pIsr, 'ISR', true
-  );
-  if (esRecibido && pIva > 0 && breakdown.entries.length > 1) {
+  const isr = amounts(cfdi.isrRetenido, overrides?.relatedPpdIsrRetenido);
+  const iva = amounts(cfdi.ivaRetenido, overrides?.relatedPpdIvaRetenido);
+  pushPair('ISR', isr, singleMeta);
+  if (esRecibido && iva.paid > 0 && breakdown.entries.length > 1) {
     throw new Error('Falta el desglose de IVA retenido por UUID del REP múltiple.');
   }
-  pushPair(
-    getPendIva,
-    () => resolveFiscalAccount(accounts, esRecibido ? 'IVA_RETENIDO_POR_PAGAR' : 'IVA_ACREDITABLE_RETENIDO'),
-    hIva, pIva, 'IVA', false, breakdown.totalPayIvaCents,
-    clampDeductiblePct(overrides?.deductiblePct ?? singleMeta?.deductiblePct)
-  );
+  pushPair('IVA', iva, singleMeta, breakdown.totalPayIvaCents,
+    clampDeductiblePct(overrides?.deductiblePct ?? singleMeta?.deductiblePct));
   return { histIsr, payIsr, histIva, payIva, deferredIva };
 }

@@ -3,12 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../lib/api-client';
 import { exportEr12ColXlsx } from '../../lib/excel-er12-sheet';
-import { downloadBlobFile } from '../../lib/formatters';
+import { downloadBlobFile, reportSegmentSuffix } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { DeliverableBrandingConfig } from '../../lib/deliverable-branding';
 import { buildIncomeStatement12ColCsv, computeMonthlyIncomeStatement12Col } from '../../shared/engine/income-statement-12m.engine';
 import type { Company } from '../../shared/types';
-import { buildEr12SegmentSlug } from './estadoResultadosHelpers';
 import { ContenidoResultadosMensuales } from './ContenidoResultadosMensuales';
 
 export interface EstadoResultados12ColViewProps {
@@ -54,7 +53,7 @@ export function useResultadosMensuales({
     try {
       const csv = buildIncomeStatement12ColCsv(data12, company, segmentLabel);
       const safeRfc = company.rfc.replace(/[^a-zA-Z0-9]/g, '');
-      const slug = buildEr12SegmentSlug(segmentLabel);
+      const slug = reportSegmentSuffix(segmentLabel);
       downloadBlobFile(`Estado_Resultados_12M_${safeRfc}_${ejercicio}${slug}.csv`, csv, 'text/csv;charset=utf-8;');
       toast.success('Estado de Resultados 12 Columnas exportado en CSV');
     } catch (err) {

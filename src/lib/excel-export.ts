@@ -3,7 +3,9 @@ import { type ExecutiveFinancialRatios } from '../shared/engine/financial-ratios
 import type { BankReconciliationResponse, Company, CxcCxpAgingResponse, FinancialStatementsResponse, FiscalWorkpaperResponse } from '../shared/types';
 import type { ExtendedFinancialStatementsResponse } from '../shared/types/extended-statements.types';
 import { buildAgingCxcCxpSheetData, buildConciliacionBancariaSheetData } from './excel-bancarios-cxc-sheets';
-import { buildBalanceGeneralSheetData, buildBalanzaSheetData, buildDia17SheetData, buildEstadoResultadosSheetData, xStr } from './excel-deliverable-sheets';
+import { buildBalanceGeneralSheetData, buildBalanzaSheetData, buildEstadoResultadosSheetData } from './excel-deliverable-sheets';
+import { buildDia17SheetData } from './excel-dia17-sheet';
+import { xStr } from './excel-celdas';
 import { buildCashFlowSheetData, buildComparativeSheetData, buildEquityChangesSheetData, exportExtendedStatementsXlsx } from './excel-extended-sheets';
 import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
 export { type AccountLedgerData, exportAccountLedgerXlsx } from './excel-auxiliar';
@@ -18,7 +20,7 @@ export interface WorkbookSheetSpec {
   columns: Array<{ width: number }>;
 }
 
-export interface ExportDeliverablesXlsxParams {
+export interface ExportDeliverablesParams {
   reportsData: FinancialStatementsResponse | null | undefined;
   prevMonthIncomeStatement?: FinancialStatementsResponse['incomeStatement'] | null;
   fiscalData: FiscalWorkpaperResponse | null | undefined;
@@ -29,7 +31,6 @@ export interface ExportDeliverablesXlsxParams {
   extendedStatements?: ExtendedFinancialStatementsResponse | null;
   bankReconciliations?: BankReconciliationResponse[] | null;
   agingData?: CxcCxpAgingResponse | null;
-  mesNombre?: string;
   hideZeroAccounts?: boolean;
   includeCoverRatios?: boolean;
   includeBalanza?: boolean;
@@ -38,9 +39,13 @@ export interface ExportDeliverablesXlsxParams {
   includeDia17?: boolean;
   includeNifAging?: boolean;
   branding?: Partial<DeliverableBrandingConfig> | null;
-  kpis?: ExecutiveDeliverableKpis | null;
   ratios?: ExecutiveFinancialRatios | null;
   selectedSegmentLabel?: string | null;
+}
+
+export interface ExportDeliverablesXlsxParams extends ExportDeliverablesParams {
+  mesNombre?: string;
+  kpis?: ExecutiveDeliverableKpis | null;
 }
 
 function withSegmentBanner(data: SheetData, segmentLabel?: string | null, consolidatedOnly = false): SheetData {

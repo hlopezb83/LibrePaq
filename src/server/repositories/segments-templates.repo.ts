@@ -1,22 +1,13 @@
+import type { BusinessSegmentInput } from '../../shared/types/segments-templates.types';
 import { db, mapAccountRow, type AccountDbRow } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
-import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
-import type { AccountWithBalance, BusinessSegment, FinancialStatementsResponse } from '../../shared/types';
+import { computeFinancialStatementsData, withOpeningBalance, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
+import type { BusinessSegment, FinancialStatementsResponse, MovementExtraFields } from '../../shared/types';
 import { getCompanyById } from './companies.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 export { listPolizaTemplatesRepo, createPolizaTemplateRepo, updatePolizaTemplateRepo, deletePolizaTemplateRepo } from './poliza-templates';
 
-export interface MovementExtraFields {
-  paymentMethodSat?: string | null;
-  bankCodeOri?: string | null;
-  accountOri?: string | null;
-  bankCodeDest?: string | null;
-  accountDest?: string | null;
-  beneficiaryName?: string | null;
-  beneficiaryRfc?: string | null;
-  chequeNum?: string | null;
-  businessSegmentId?: string | null;
-}
+export type { MovementExtraFields };
 
 const optStr = (v: unknown): string | null => {
   if (typeof v !== 'string') return null;
@@ -60,13 +51,7 @@ export function listBusinessSegmentsRepo(companyId: string): BusinessSegment[] {
   return rows.map(mapSegmentRow);
 }
 
-export function createBusinessSegmentRepo(input: {
-  companyId: string;
-  code: string;
-  name: string;
-  parentId?: string | null;
-  isActive?: boolean;
-}): BusinessSegment {
+export function createBusinessSegmentRepo(input: BusinessSegmentInput): BusinessSegment {
   const code = (input.code || '').trim().toUpperCase();
   const name = (input.name || '').trim();
   assertAccountingInvariant(Boolean(code && name), 'INVALID_SEGMENT', 'Código y nombre del segmento son obligatorios.');
@@ -83,12 +68,7 @@ export function createBusinessSegmentRepo(input: {
 export function updateBusinessSegmentRepo(
   id: string,
   companyId: string,
-  input: {
-    code: string;
-    name: string;
-    parentId?: string | null;
-    isActive?: boolean;
-  }
+  input: Omit<BusinessSegmentInput, 'companyId'>
 ): BusinessSegment | null {
   const code = (input.code || '').trim().toUpperCase();
   const name = (input.name || '').trim();
@@ -150,16 +130,7 @@ export function getSegmentFinancialStatementsRepo(
   const accRows = db
     .query<AccountDbRow, [string]>('SELECT * FROM accounts WHERE company_id = ? ORDER BY code ASC')
     .all(companyId);
-  const accounts: AccountWithBalance[] = accRows.map((r) => {
-    const base = mapAccountRow(r);
-    return {
-      ...base,
-      initialBalanceComputed: base.initialBalance,
-      periodCharges: 0,
-      periodCredits: 0,
-      finalBalance: base.initialBalance
-    };
-  });
+  const accounts = accRows.map(r => withOpeningBalance(mapAccountRow(r)));
 
   const movRows = db
     .query<{

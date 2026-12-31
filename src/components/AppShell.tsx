@@ -6,7 +6,7 @@ import { MESES_SAT } from '../shared/sat-constants';
 import { useToast } from '../context/ToastContext';
 import type { Company } from '../shared/types';
 import { getCompanyTheme } from './company-switcher/companyThemes';
-import { useAuth, checkIsSuperAdmin } from '../context/AuthContext';
+import { useAuth, checkIsSuperAdmin, useSignOut } from '../context/AuthContext';
 import { useSupportSession } from '../lib/support-impersonation';
 import { readStorageItem, writeStorageItem } from '../lib/storage';
 import { filterNavItemsForRole } from './shell/AppShellSidebar';
@@ -30,11 +30,13 @@ export function useNavegacion({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
 
   const {
-    wizardDialogRef, switcherDialogRef, cmdDialogRef, cmdInputRef, shortcutsDialogRef, authDialogRef,
-    cmdQuery, setCmdQuery, globalLedgerAccountId, openLedger, closeLedger, isCommandPaletteOpen,
-    openCompanySwitcherModal, openShortcutsModal, openNewCompanyModal, openAuthModal,
-    closeAllModals, openCommandPaletteModal, closeShortcutsModal, closeCommandPaletteModal, closeCompanySwitcherModal
+    isCommandPaletteOpen, closeShortcutsModal, closeCommandPaletteModal, closeCompanySwitcherModal,
+    ...accesos
   } = useAccesosGlobales(currentPath);
+  const {
+    switcherDialogRef, cmdDialogRef, shortcutsDialogRef, openCompanySwitcherModal,
+    openShortcutsModal, closeAllModals, openCommandPaletteModal
+  } = accesos;
   const reopenDialogRef = useRef<HTMLDialogElement>(null);
   const [isReopenConfirmOpen, setIsReopenConfirmOpen] = useState(false);
 
@@ -44,7 +46,7 @@ export function useNavegacion({ children }: { children: React.ReactNode }) {
 
   const [lastSwitchedCompany, setLastSwitchedCompany] = useState<Company | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isSigningOut, setIsSigningOut] = useState(false);
+  const { isSigningOut, handleSignOut } = useSignOut(signOut);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     return (
       (readStorageItem('librepaq_sidebar_collapsed') ??
@@ -64,7 +66,7 @@ export function useNavegacion({ children }: { children: React.ReactNode }) {
 
 
   const isPublicPage = ['/landing', '/privacy', '/terms', '/reset-password'].includes(currentPath) || (!user && currentPath === '/');
-  const { accounts, polizas, periodLock, pendingCfdisCount, unreconciledBankLinesCount, preLockCheck, togglePeriodLockMutation, togglePeriodLock } = useAppShellData({
+  const resumen = useAppShellData({
     activeCompanyId, activeYear, activePeriod, isPublicPage, hasOpenedCmd: isCommandPaletteOpen, toast
   });
   const hasPlatformRole = hasAdminAccess || checkIsSuperAdmin(user);
@@ -134,30 +136,14 @@ export function useNavegacion({ children }: { children: React.ReactNode }) {
     }
   }, [authLoading, user, isPublicPage, navigate]);
 
-  const handleSignOut = useCallback(async () => {
-    if (isSigningOut) return;
-    setIsSigningOut(true);
-    try {
-      await signOut();
-    } finally {
-      setIsSigningOut(false);
-    }
-  }, [isSigningOut, signOut]);
-
   return {
     children, workspace, renameWorkspace, companies, activeCompany, activeCompanyId,
-    setActiveCompanyId, updatePeriod, companiesLoading, isReadOnlySupportMode,
-    isReadOnlyClient, effectiveCompanyRole, currentPath, wizardDialogRef, switcherDialogRef,
-    cmdDialogRef, cmdInputRef, shortcutsDialogRef, authDialogRef, reopenDialogRef,
-    isReopenConfirmOpen, setIsReopenConfirmOpen, user, supportSession, toast,
-    lastSwitchedCompany, setLastSwitchedCompany, mobileMenuOpen, setMobileMenuOpen,
-    isSigningOut, sidebarCollapsed, setSidebarCollapsed, cmdQuery, setCmdQuery,
-    globalLedgerAccountId, openLedger, closeLedger, closeAllModals, currentTheme,
-    openCompanySwitcherModal, openShortcutsModal, openNewCompanyModal, openAuthModal,
-    openCommandPaletteModal, isPublicPage, accounts, polizas, periodLock, pendingCfdisCount,
-    unreconciledBankLinesCount, preLockCheck, togglePeriodLockMutation, togglePeriodLock, isOwner, navItems,
-    isWorkspaceEmpty, canTogglePeriodLock, isExitingSupport, handleExitSupportMode,
-    navigateTarget, stepPeriod, handleSignOut
+    setActiveCompanyId, updatePeriod, companiesLoading, isReadOnlySupportMode, isReadOnlyClient,
+    effectiveCompanyRole, currentPath, ...accesos, reopenDialogRef, isReopenConfirmOpen,
+    setIsReopenConfirmOpen, user, supportSession, toast, lastSwitchedCompany, setLastSwitchedCompany,
+    mobileMenuOpen, setMobileMenuOpen, isSigningOut, sidebarCollapsed, setSidebarCollapsed,
+    currentTheme, isPublicPage, ...resumen, isOwner, navItems, isWorkspaceEmpty, canTogglePeriodLock,
+    isExitingSupport, handleExitSupportMode, navigateTarget, stepPeriod, handleSignOut
   };
 }
 

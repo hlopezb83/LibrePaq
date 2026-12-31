@@ -1,6 +1,6 @@
 import type { Account, CfdiDocument } from '../types';
 import type { AutoPolizaMovementDraft } from './auto-poliza-types';
-import { makeDraft, toMxnCents } from './auto-poliza-helpers';
+import { makeDraft, toMxnCents } from './auto-poliza-movement';
 import { toCents } from './invariants-and-math';
 
 function findRateAccount(accounts: readonly Account[], pfx: string, satGroups: readonly string[], nameRe: RegExp): Account | undefined {

@@ -1,9 +1,9 @@
+import { ruleCriteria, rulePriority } from '../../shared/engine/auto-poliza-rule-matching';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { logCompanyAuditEvent } from './audit-logger';
 import { fetchAllRows } from './supabase-pagination';
 import type {
-  AccountingRuleDirection,
   AccountingRuleRecord,
   UpsertAccountingRulePayload
 } from '../../shared/types/accounting-rules.types';
@@ -28,11 +28,6 @@ function mapSupabaseAccountingRule(row: Record<string, unknown>): AccountingRule
     createdAt: String(row.created_at ?? new Date().toISOString()),
     updatedAt: String(row.updated_at ?? new Date().toISOString())
   };
-}
-
-function normalizeUpperOrNull(val?: string | null): string | null {
-  const clean = val?.trim().toUpperCase() || '';
-  return clean.length > 0 ? clean : null;
 }
 
 export const supabaseAccountingRules = {
@@ -60,20 +55,13 @@ export const supabaseAccountingRules = {
   ): Promise<AccountingRuleRecord> {
     if (!supabase) throw new Error('Supabase no disponible');
 
-    const matchRfc = normalizeUpperOrNull(payload.matchRfc);
-    const matchClave = normalizeUpperOrNull(payload.matchClaveProdServ);
-    const matchUso = normalizeUpperOrNull(payload.matchUsoCfdi);
-    if (!matchRfc && !matchClave && !matchUso) {
+    const { matchRfc, matchClaveProdServ, matchUsoCfdi, direction } = ruleCriteria(payload);
+    if (!matchRfc && !matchClaveProdServ && !matchUsoCfdi) {
       throw new Error('Debes especificar al menos RFC, ClaveProdServ o Uso CFDI.');
     }
 
-    const direction: AccountingRuleDirection =
-      payload.direction === 'EMITIDO' ? 'EMITIDO' : 'RECIBIDO';
     const deductiblePct = Math.max(0, Math.min(100, Number(payload.deductiblePct ?? 100)));
-    const priority =
-      payload.priority !== undefined && Number.isFinite(Number(payload.priority))
-        ? Math.round(Number(payload.priority))
-        : 10;
+    const priority = rulePriority(payload.priority);
     const now = new Date().toISOString();
     let id = payload.id?.trim() || '';
     if (!id) {
@@ -87,11 +75,11 @@ export const supabaseAccountingRules = {
       existingQuery = matchRfc
         ? existingQuery.eq('match_rfc', matchRfc)
         : existingQuery.is('match_rfc', null);
-      existingQuery = matchClave
-        ? existingQuery.eq('match_clave_prod_serv', matchClave)
+      existingQuery = matchClaveProdServ
+        ? existingQuery.eq('match_clave_prod_serv', matchClaveProdServ)
         : existingQuery.is('match_clave_prod_serv', null);
-      existingQuery = matchUso
-        ? existingQuery.eq('match_uso_cfdi', matchUso)
+      existingQuery = matchUsoCfdi
+        ? existingQuery.eq('match_uso_cfdi', matchUsoCfdi)
         : existingQuery.is('match_uso_cfdi', null);
 
       const { data: existingRule, error: findErr } = await existingQuery.limit(1).maybeSingle();
@@ -100,7 +88,7 @@ export const supabaseAccountingRules = {
     }
     const name =
       payload.name?.trim() ||
-      [matchRfc, matchClave, matchUso].filter(Boolean).join(' · ') ||
+      [matchRfc, matchClaveProdServ, matchUsoCfdi].filter(Boolean).join(' · ') ||
       `Regla ${payload.operationAccountCode}`;
 
     const { data, error } = await supabase
@@ -111,8 +99,8 @@ export const supabaseAccountingRules = {
           company_id: payload.companyId,
           name,
           match_rfc: matchRfc,
-          match_clave_prod_serv: matchClave,
-          match_uso_cfdi: matchUso,
+          match_clave_prod_serv: matchClaveProdServ,
+          match_uso_cfdi: matchUsoCfdi,
           direction,
           operation_account_code: payload.operationAccountCode.trim(),
           counter_account_code: payload.counterAccountCode?.trim() || null,

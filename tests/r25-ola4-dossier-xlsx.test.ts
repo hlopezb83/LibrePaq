@@ -1,4 +1,6 @@
-import { readReportComponent } from './reportes-codigo';
+import { cellVal } from './recorrido-archivos';
+import { empresaDePrueba } from './datos-contables';
+import { readComponent } from './componentes-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -36,14 +38,9 @@ import { EstadoResultadosTab } from '../src/views/reportes/EstadoResultadosTab';
 import { printDiarioOrAuxiliarReport } from '../src/views/reportes/auxiliaresDiarioExport';
 
 const COMPANY: Company = {
-  id: 'comp_r25_ola4',
-  name: 'COMERCIALIZADORA R25 S.A. DE C.V.',
-  rfc: 'CRV250101AB1',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
+  id: 'comp_r25_ola4', name: 'COMERCIALIZADORA R25 S.A. DE C.V.', rfc: 'CRV250101AB1',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000',
   createdAt: '2026-01-01T00:00:00.000Z'
 };
 
@@ -270,11 +267,6 @@ function makeFixture() {
   };
   return { reportsData, fiscalData, extendedStatements, bankReconciliations, agingData };
 }
-
-const cellVal = (c: unknown): string =>
-  typeof c === 'object' && c !== null && 'value' in c
-    ? String((c as { value?: unknown }).value ?? '')
-    : String(c ?? '');
 
 describe('Ronda 25 - Ola 4: Dossier PDF/XLSX/CSV/WhatsApp, Branding, Diario UUID y Dashboard', () => {
   test('1. Todas las 10 hojas del Dossier Excel incluyen membrete y firmas con branding, y fallback LIBREPAQ PRO ERP sin branding', () => {
@@ -589,7 +581,7 @@ describe('Ronda 25 - Ola 4: Dossier PDF/XLSX/CSV/WhatsApp, Branding, Diario UUID
     }
 
     // 5c. EstadoResultadosTab tiene toast.success en exportación CSV inline vía useToast()
-    const erTabSrc = readReportComponent('src/views/reportes/EstadoResultadosTab.tsx');
+    const erTabSrc = readComponent('src/views/reportes/EstadoResultadosTab.tsx');
     expect(erTabSrc).toContain('toast.success(msg)');
     const qc = new QueryClient();
     const erHtml = renderToStaticMarkup(

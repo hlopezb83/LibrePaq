@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { Buffer } from 'node:buffer';
+import type { EdgeTelemetry } from './edge-telemetry.ts';
 
 export const ALLOWED_ORIGINS = new Set([
   'https://librepaq.com',
@@ -21,6 +22,18 @@ export function corsHeaders(origin: string | null, extraAllowHeaders = ''): Reco
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin'
   };
+}
+
+export function jsonHeaders(req: Request, extraAllowHeaders = '') {
+  return { ...corsHeaders(req.headers.get('Origin'), extraAllowHeaders), 'Content-Type': 'application/json' };
+}
+
+export function preparePost(req: Request, telemetry: EdgeTelemetry, extraAllowHeaders = '') {
+  const headers = jsonHeaders(req, extraAllowHeaders);
+  if (req.method === 'POST') return headers;
+  if (req.method === 'OPTIONS') return new Response('ok', { headers });
+  telemetry.logComplete(405);
+  return jsonResponse({ ok: false, error: 'Método no permitido' }, 405, headers);
 }
 
 /** Serializa una respuesta JSON con código de estado y encabezados CORS. */

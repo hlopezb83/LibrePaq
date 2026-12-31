@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { unzipSync, strFromU8 } from 'fflate';
 import { buildDossierClosingZipBytes } from '../src/views/reportes/deliverables/deliverableDossierExport';
@@ -18,14 +19,9 @@ import type { FiscalLossCarryforward } from '../src/shared/types/fiscal-annual.t
 describe('Sprint 2 — Audit Workflows (Dossier ZIP, Bank CSV Mapper, Dia 17 <-> Annual Sync)', () => {
   test('buildDossierClosingZipBytes packages CSVs and Anexo 24 CT + BN XMLs', () => {
     const company: Company = {
-      id: 'comp_s2',
-      name: 'EMPRESA PRUEBA SA DE CV',
-      rfc: 'EPR210101AA1',
-      regimenFiscal: '601 - General de Ley Personas Morales',
-      codigoPostal: '64000',
-      maskFormat: 'XXX-XX-XXX',
-      currentYear: 2026,
-      currentPeriod: 10,
+      id: 'comp_s2', name: 'EMPRESA PRUEBA SA DE CV', rfc: 'EPR210101AA1',
+      ...empresaDePrueba,
+      regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000',
       createdAt: '2026-01-01T00:00:00.000Z'
     };
     const reportsData: FinancialStatementsResponse = {

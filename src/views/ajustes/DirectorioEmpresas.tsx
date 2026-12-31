@@ -16,6 +16,11 @@ export function DirectorioEmpresas(estado: ReturnType<typeof useDirectorioEmpres
     filteredCompanies, handleSelectCompany
   } = estado;
 
+  function closeDeleteDialog() {
+    setConfirmDeleteCompany(false);
+    setCompanyPendingDelete(null);
+  }
+
   return (
     <section className="space-y-5">
       <SectionCard as="div" bodyClassName="mt-0!">
@@ -153,18 +158,8 @@ export function DirectorioEmpresas(estado: ReturnType<typeof useDirectorioEmpres
       <ConfirmDeleteCompanyModal
         targetCompany={targetDeleteCompany}
         isDeleting={deleteCompanyMutation.isPending}
-        onClose={() => {
-          setConfirmDeleteCompany(false);
-          setCompanyPendingDelete(null);
-        }}
-        onConfirmDelete={(companyId) => {
-          deleteCompanyMutation.mutate(companyId, {
-            onSuccess: () => {
-              setConfirmDeleteCompany(false);
-              setCompanyPendingDelete(null);
-            }
-          });
-        }}
+        onClose={closeDeleteDialog}
+        onConfirmDelete={companyId => deleteCompanyMutation.mutate(companyId, { onSuccess: closeDeleteDialog })}
       />
     </section>
   );

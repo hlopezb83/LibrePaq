@@ -1,18 +1,24 @@
+import { buildTaxProvisionPlan, type ProvisionPlan } from '../../shared/engine/tax-provision.engine';
 import { db } from '../connection';
-import {
-  assertAccountingInvariant,
-  buildExchangeFluctuationMovements,
-  buildTaxProvisionMovements,
-  fromCents,
-  toCents
-} from '../../shared/accounting-engine';
+import { assertAccountingInvariant, buildExchangeFluctuationMovements } from '../../shared/accounting-engine';
 import { getDefaultDateForPeriod } from '../../shared/date-utils';
-import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
+import { usdMovementBalances } from '../../shared/engine/fx-monetary-targets';
+import { isExchangePoliza, isTaxProvisionPoliza, provisionJobKey, type ProvisionKind } from '../../shared/engine/tax-provision-detect.helper';
 import type { Poliza } from '../../shared/types';
 import { createPolizaTransaction, getPolizas } from './polizas.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 import { getFiscalWorkpaperReport } from './fiscal.repo';
 import { computeTrialBalance } from './trial-balance.repo';
+
+function saveProvision(companyId: string, ejercicio: number, periodo: number, kind: ProvisionKind, plan: ProvisionPlan) {
+  return createPolizaTransaction({
+    companyId, ejercicio, periodo, tipo: 'DIARIO',
+    fecha: getDefaultDateForPeriod(ejercicio, periodo),
+    concepto: plan.concept, cfdiUuid: null, origin: 'MANUAL',
+    systemJobKey: provisionJobKey(kind, ejercicio, periodo),
+    movements: plan.movements
+  });
+}
 
 export function generateExchangeFluctuationPoliza(
   companyId: string,
@@ -22,14 +28,7 @@ export function generateExchangeFluctuationPoliza(
   assertPeriodOpen(companyId, ejercicio, periodo);
 
   const existing = getPolizas(companyId, ejercicio, periodo);
-  const hasExchangePoliza = existing.some((p) => {
-    const lower = p.concepto.toLowerCase();
-    return (
-      lower.includes('fluctuación cambiaria') ||
-      lower.includes('fluctuacion cambiaria') ||
-      p.movements.some((m) => m.referencia.startsWith('TC-DOF-'))
-    );
-  });
+  const hasExchangePoliza = existing.some(isExchangePoliza);
   assertAccountingInvariant(
     !hasExchangePoliza,
     'DUPLICATE_EXCHANGE_POLIZA',
@@ -38,18 +37,15 @@ export function generateExchangeFluctuationPoliza(
 
   const wp = getFiscalWorkpaperReport(companyId, ejercicio, periodo);
   const accounts = computeTrialBalance(companyId, ejercicio, periodo);
-  const usdAccById = new Map(
-    accounts.filter((a) => a.isAffectable && a.currency === 'USD').map((a) => [a.id, a])
-  );
-  const meBalancesByAccountId = new Map<string, number>();
-  if (usdAccById.size > 0) {
-    const placeholders = Array.from(usdAccById.keys()).map(() => '?').join(', ');
+  const usd = usdMovementBalances(accounts);
+  if (usd.accountIds.length > 0) {
+    const placeholders = usd.accountIds.map(() => '?').join(', ');
     const rows = db
       .query<{
-      account_id: string;
-      sum_cargo_me: number;
-      sum_abono_me: number;
-    }, [string, number, number, number, ...string[]]>(
+        account_id: string;
+        sum_cargo_me: number;
+        sum_abono_me: number;
+      }, [string, number, number, number, ...string[]]>(
         `
         SELECT m.account_id, COALESCE(SUM(m.cargo_me), 0) AS sum_cargo_me, COALESCE(SUM(m.abono_me), 0) AS sum_abono_me
         FROM poliza_movements m
@@ -61,31 +57,11 @@ export function generateExchangeFluctuationPoliza(
         GROUP BY m.account_id
       `
       )
-      .all(companyId, ejercicio, ejercicio, periodo, ...usdAccById.keys());
-    for (const r of rows) {
-      const acc = usdAccById.get(r.account_id);
-      if (!acc) continue;
-      const cargoCents = toCents(Number(r.sum_cargo_me || 0));
-      const abonoCents = toCents(Number(r.sum_abono_me || 0));
-      const netCents = acc.nature === 'ACREEDORA' ? abonoCents - cargoCents : cargoCents - abonoCents;
-      meBalancesByAccountId.set(r.account_id, fromCents(netCents));
-    }
+      .all(companyId, ejercicio, ejercicio, periodo, ...usd.accountIds);
+    for (const r of rows) usd.add(r.account_id, r.sum_cargo_me || 0, r.sum_abono_me || 0);
   }
-  const plan = buildExchangeFluctuationMovements(wp, accounts, { meBalancesByAccountId });
-  const fecha = getDefaultDateForPeriod(ejercicio, periodo);
-
-  return createPolizaTransaction({
-    companyId,
-    ejercicio,
-    periodo,
-    tipo: 'DIARIO',
-    fecha,
-    concepto: plan.concept,
-    cfdiUuid: null,
-    origin: 'MANUAL',
-    systemJobKey: `EXCHANGE_FLUCTUATION:${ejercicio}-${String(periodo).padStart(2, '0')}`,
-    movements: plan.movements
-  });
+  const plan = buildExchangeFluctuationMovements(wp, accounts, { meBalancesByAccountId: usd.balances() });
+  return saveProvision(companyId, ejercicio, periodo, 'EXCHANGE_FLUCTUATION', plan);
 }
 
 export function generateTaxProvisionPoliza(
@@ -105,21 +81,6 @@ export function generateTaxProvisionPoliza(
 
   const wp = getFiscalWorkpaperReport(companyId, ejercicio, periodo);
   const accounts = computeTrialBalance(companyId, ejercicio, periodo);
-  const movements = buildTaxProvisionMovements(wp, accounts, periodo, ejercicio, {
-    roundArt20Cff: true
-  });
-  const fecha = getDefaultDateForPeriod(ejercicio, periodo);
-
-  return createPolizaTransaction({
-    companyId,
-    ejercicio,
-    periodo,
-    tipo: 'DIARIO',
-    fecha,
-    concepto: `Póliza de Provisión de Impuestos Federales ISR e IVA (${periodo}/${ejercicio})`,
-    cfdiUuid: null,
-    origin: 'MANUAL',
-    systemJobKey: `TAX_PROVISION:${ejercicio}-${String(periodo).padStart(2, '0')}`,
-    movements
-  });
+  const plan = buildTaxProvisionPlan(wp, accounts, ejercicio, periodo);
+  return saveProvision(companyId, ejercicio, periodo, 'TAX_PROVISION', plan);
 }

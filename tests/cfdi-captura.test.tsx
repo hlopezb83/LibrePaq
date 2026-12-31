@@ -1,3 +1,5 @@
+import { conPantalla } from './piloto-dom';
+import { CfdiSimulatorAmountsSection } from '../src/views/cfdi/CfdiSimulatorAmountsSection';
 import { consultarDofCaptura, useCapturaExtranjero } from '../src/views/cfdi/useCapturaExtranjero';
 import { expect, test } from 'bun:test';
 import { exercise } from './fiscal-bancos-transiciones';
@@ -91,3 +93,50 @@ test('El DOF tardío respeta la edición manual y descarta las respuestas de la 
   expect(displayed).toEqual([18.2345,19.4567]);
   expect(updated).toEqual([18.2345]);
 });
+
+test('Los importes del simulador conservan sus campos, decimales y opciones según la modalidad', () =>
+  conPantalla(async ({ render, root, cambiar, click }) => {
+    const cambios: unknown[] = [];
+    const importes = {
+      tipoCambio: 18, tipoCambioDisplay: '18.0000', subtotalDisplay: '15.30', ivaDisplay: '1.20',
+      dofRateInfo: { source: 'DOF_DIARIO' as const, rate: 18.5, referenceLabel: 'DOF marzo' },
+      onApplyDofRate: () => cambios.push('DOF'), onMonedaChange: (m: string) => cambios.push(m),
+      deductiblePct: 50, onDeductiblePctChange: (n: number) => cambios.push(n),
+      onDecimalChange: (f: string, v: string) => cambios.push([f, v]),
+      onDecimalBlur: (f: string) => cambios.push(f),
+      fieldErrors: { tipoCambio: 'Paridad', subtotal: 'Importe', ivaTrasladado: 'Aduana' },
+      requiresReview: false,
+    };
+    const opciones = () => [...root.querySelectorAll('#foreign-deductible option')].map(o => o.textContent);
+    await render(<CfdiSimulatorAmountsSection {...importes} moneda="USD" mode="EXTRANJERO" />);
+    expect(opciones()).toEqual(['100%', '50%', '0% (No Ded.)']);
+    expect(root.textContent).not.toContain('DOF marzo · editable');
+    await click(root.querySelector('button')!);
+    for (const [campo, nombre, valor, error] of [
+      ['tc', 'tipoCambio', '18.0000', 'Paridad'], ['subtotal', 'subtotal', '15.30', 'Importe'],
+      ['iva', 'ivaTrasladado', '1.20', 'Aduana'],
+    ] as const) {
+      const input = root.querySelector<HTMLInputElement>('#foreign-' + campo)!;
+      expect([input.name, input.value, input.type, input.getAttribute('inputmode')]).toEqual([nombre, valor, 'text', 'decimal']);
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(root.querySelector('#' + input.getAttribute('aria-describedby'))?.textContent).toBe(error);
+      input.focus();
+      await cambiar(input, '7.65');
+      input.blur();
+    }
+    await cambiar(root.querySelector('#foreign-moneda')!, 'EUR');
+    await cambiar(root.querySelector('#foreign-deductible')!, '100');
+    expect(cambios).toEqual(['DOF', ['tc', '7.65'], 'tc', ['subtotal', '7.65'], 'subtotal', ['iva', '7.65'], 'iva', 'EUR', 100]);
+    await render(<CfdiSimulatorAmountsSection {...importes} moneda="USD" mode="EXTRANJERO" fieldErrors={{}} />);
+    expect(root.textContent).toContain('DOF marzo · editable');
+    await render(<CfdiSimulatorAmountsSection {...importes} moneda="MXN" mode="EXTRANJERO" requiresReview />);
+    expect(root.querySelector<HTMLInputElement>('#foreign-tc')?.disabled).toBe(true);
+    expect(root.textContent).toContain('Dictamen fiscal pendiente');
+    expect(root.querySelector('#foreign-deductible')).toBeNull();
+    await render(<CfdiSimulatorAmountsSection {...importes} moneda="MXN" mode="GASTO_SIN_CFDI" fieldErrors={{}} />);
+    expect(root.textContent).toContain('Importe Total (MXN)');
+    expect(opciones()).toEqual(['0% (No Deducible)', '50%', '100%']);
+    expect([...root.querySelectorAll('input')].map(i => i.id)).toEqual(['foreign-subtotal']);
+    expect(root.querySelector<HTMLInputElement>('#foreign-subtotal')?.required).toBe(true);
+    expect(root.querySelector('#foreign-subtotal')?.hasAttribute('aria-describedby')).toBe(false);
+  }));

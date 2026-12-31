@@ -98,3 +98,26 @@ test('La limpieza simulada sólo elimina registros de la empresa y se detiene si
     for(const url of calls)expect(url.searchParams.get('company_id')).toBe('eq.'+companyId);
   });
 });
+
+test('La restauración tolera una tabla opcional ausente, pero detiene los cierres ante una escritura denegada', async () => {
+  const calls: string[] = [];
+  let missing = true;
+  await withLocalQueries(url => {
+    const table = url.pathname.split('/').at(-1)!;
+    calls.push(table);
+    if (table !== 'annual_tax_snapshots') return Response.json([]);
+    return missing
+      ? Response.json({ code: '42P01', message: 'Tabla ausente' }, { status: 404 })
+      : Response.json({ code: '42501', message: 'Acceso denegado' }, { status: 403 });
+  }, async () => {
+    const restore = () => restoreBackupChildTables(getRequiredSupabase(), companyId, bundle, importAccounts);
+    await restore();
+    expect(calls).toContain('annual_tax_snapshots');
+    expect(calls.at(-1)).toBe('period_locks');
+    calls.length = 0;
+    missing = false;
+    await expect(restore()).rejects.toThrow('[Restore annual_tax_snapshots] Error: Acceso denegado');
+    expect(calls.at(-1)).toBe('annual_tax_snapshots');
+    expect(calls).not.toContain('period_locks');
+  });
+});

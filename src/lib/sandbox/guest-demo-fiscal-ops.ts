@@ -1,3 +1,4 @@
+import type { PeriodLockInput } from '../../shared/types/fiscal.types';
 import {
   computeCxcCxpAging,
   computeFiscalWorkpaperFromTrialBalance,
@@ -117,7 +118,7 @@ export const guestDemoFiscalOps = {
     });
   },
 
-  async setPeriodLock(payload: { companyId: string; ejercicio: number; periodo: number; isLocked: boolean; notes?: string }): Promise<PeriodLock> {
+  async setPeriodLock(payload: PeriodLockInput): Promise<PeriodLock> {
     const s = getGuestDemoState();
     s.periodLocks = s.periodLocks.filter((l) => !(l.companyId === payload.companyId && l.ejercicio === payload.ejercicio && l.periodo === payload.periodo));
     const lock: PeriodLock = { companyId: payload.companyId, ejercicio: payload.ejercicio, periodo: payload.periodo, isLocked: payload.isLocked, lockedAt: payload.isLocked ? new Date().toISOString() : null, notes: payload.notes || '' };

@@ -1,3 +1,4 @@
+import { downloadBlobFile } from '../../lib/formatters';
 import type { CfdiDocument } from '../../shared/types';
 import { sanitizeSpreadsheetText } from '../../shared/date-utils';
 
@@ -87,10 +88,5 @@ export function vaultCsvPart(cfdis: CfdiDocument[], first: boolean) {
 
 export function downloadVaultCsv(parts: BlobPart[], rfcOrId: string, year: number, period: number) {
   const blob = new Blob(parts, { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `Boveda_ADD_CFDI_${rfcOrId}_${year}_P${String(period).padStart(2, '0')}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadBlobFile(`Boveda_ADD_CFDI_${rfcOrId}_${year}_P${String(period).padStart(2, '0')}.csv`, blob);
 }

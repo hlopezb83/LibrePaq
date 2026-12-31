@@ -74,42 +74,20 @@ export async function reconcileRemovedPolizaCfdiLinks(
   if (!supabase || removedUuids.length === 0) return;
 
   const remainingByUuid = new Map<string, string>();
+  // Da prioridad al primer vínculo explícito. La cabecera sólo resuelve los UUID restantes.
   for (const uuidChunk of chunkArray(removedUuids, 100)) {
-    const linkRows = polizaLinks.parse(await fetchAllRows(async (from, to) =>
-      getRequiredSupabase()
-        .from('poliza_cfdis')
-        .select('cfdi_uuid, poliza_id')
-        .eq('company_id', compId)
-        .neq('poliza_id', polizaId)
-        .in('cfdi_uuid', uuidChunk)
-        .order('id', { ascending: true })
-        .range(from, to)
-    ));
-
-    for (const row of linkRows) {
-      const u = row.cfdi_uuid?.trim().toUpperCase();
-      const pid = row.poliza_id?.trim();
-      if (u && pid && !remainingByUuid.has(u)) {
-        remainingByUuid.set(u, pid);
-      }
-    }
-
-    const headerRows = polizaLinks.parse(await fetchAllRows(async (from, to) =>
-      getRequiredSupabase()
-        .from('polizas')
-        .select('id, cfdi_uuid')
-        .eq('company_id', compId)
-        .neq('id', polizaId)
-        .in('cfdi_uuid', uuidChunk)
-        .order('id', { ascending: true })
-        .range(from, to)
-    ));
-
-    for (const row of headerRows) {
-      const u = row.cfdi_uuid?.trim().toUpperCase();
-      const pid = row.id?.trim();
-      if (u && pid && !remainingByUuid.has(u)) {
-        remainingByUuid.set(u, pid);
+    for (const source of ['poliza_cfdis', 'polizas'] as const) {
+      const rows = polizaLinks.parse(await fetchAllRows<{ cfdi_uuid: string | null }>(async (from, to) => {
+        const db = getRequiredSupabase();
+        const query = source === 'poliza_cfdis'
+          ? db.from(source).select('cfdi_uuid, poliza_id').eq('company_id', compId).neq('poliza_id', polizaId)
+          : db.from(source).select('id, cfdi_uuid').eq('company_id', compId).neq('id', polizaId);
+        return query.in('cfdi_uuid', uuidChunk).order('id', { ascending: true }).range(from, to);
+      }));
+      for (const row of rows) {
+        const uuid = row.cfdi_uuid?.trim().toUpperCase();
+        const id = (source === 'poliza_cfdis' ? row.poliza_id : row.id)?.trim();
+        if (uuid && id && !remainingByUuid.has(uuid)) remainingByUuid.set(uuid, id);
       }
     }
   }

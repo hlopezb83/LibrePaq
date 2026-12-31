@@ -1,3 +1,4 @@
+import { cellVal } from './recorrido-archivos';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -149,11 +150,6 @@ const POLIZAS: Poliza[] = [
     { accountId: 'bancos', cargo: 9999, abono: 0 }
   ], { ejercicio: 2025 })
 ];
-
-const cellVal = (c: unknown): string =>
-  typeof c === 'object' && c !== null && 'value' in c
-    ? String((c as { value?: unknown }).value ?? '')
-    : String(c ?? '');
 
 describe('Ronda 26 - Ola 1: Estado de Resultados 12 Columnas (Ene-Dic)', () => {
   test('1. Acumula en centavos por mes (1..12), maneja contranaturaleza 402/502 y excluye cierre/P13', () => {

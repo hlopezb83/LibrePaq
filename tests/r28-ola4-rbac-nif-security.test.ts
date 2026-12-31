@@ -1,5 +1,7 @@
+import { empresaDePrueba } from './datos-contables';
+import { cuentaCaja } from './cuentas-prueba';
 import { readView } from './vistas-codigo';
-import { readReportComponent } from './reportes-codigo';
+import { readComponent } from './componentes-codigo';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -45,39 +47,13 @@ const ROOT = resolve(import.meta.dir, '..');
 const readRepo = (rel: string) => readFileSync(resolve(ROOT, rel), 'utf8');
 
 const COMPANY: Company = {
-  id: 'comp-r28-test',
-  name: 'Industrial Regia S.A. de C.V.',
-  rfc: 'IRE200101XY9',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01T00:00:00Z',
+  id: 'comp-r28-test', name: 'Industrial Regia S.A. de C.V.', rfc: 'IRE200101XY9',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000',
   organizationId: 'org-r28-1'
 };
 
-function makeAcc(overrides: Partial<AccountWithBalance>): AccountWithBalance {
-  return {
-    id: 'acc-1',
-    companyId: COMPANY.id,
-    code: '101-01-001',
-    name: 'Caja',
-    parentCode: null,
-    type: 'ACTIVO',
-    nature: 'DEUDORA',
-    level: 3,
-    isAffectable: true,
-    satGroupCode: '101.01',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0,
-    ...overrides
-  };
-}
+const makeAcc = cuentaCaja.bind(null, COMPANY.id);
 
 describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitizer/Filters)', () => {
   const spies: Array<{ mockRestore: () => void }> = [];
@@ -116,7 +92,7 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
     expect(partnerHeaderHtml).not.toContain('id="report-tab-ANUAL"');
     expect(partnerHeaderHtml).not.toContain('id="report-tab-ANEXO24"');
 
-    const mgrSrc = readReportComponent('src/views/reportes/useReportesManager.ts');
+    const mgrSrc = readComponent('src/views/reportes/useReportesManager.ts');
     expect(mgrSrc).toContain("enabled: Boolean(activeCompanyId && activeTab === 'ANEXO24' && !isReadOnlyClient)");
     expect(mgrSrc).toContain('PARTNER_ALLOWED_REPORT_TABS');
 
@@ -384,7 +360,7 @@ describe('Ronda 28 Ola 4: CR-04, AL-15 (NIF/305/Notas/12M) y AL-16 (RBAC/Sanitiz
     const p11 = await loadDeliverableBranding(COMPANY.id, { year: 2026, period: 11 });
     expect(p11.accountantNotes).toBe('Nota general fallback');
 
-    const hookSrc = readReportComponent('src/views/reportes/deliverables/useDeliverableBranding.ts');
+    const hookSrc = readComponent('src/views/reportes/deliverables/useDeliverableBranding.ts');
     expect(hookSrc).toContain('year?: number');
     expect(hookSrc).toContain('period?: number');
   });

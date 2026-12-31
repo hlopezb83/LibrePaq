@@ -1,3 +1,4 @@
+import { saldosEnCero } from './datos-contables';
 import { afterEach, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -352,76 +353,28 @@ describe('Ronda 7 — Ola 1: Seguridad Multi-Tenant, RBAC Despacho, Edge Functio
   test('6. supabase-cfdi-poliza valida partida doble, reintenta 23505, usa guarda atómica y contexto batch', async () => {
     const accounts: AccountWithBalance[] = [
       {
-        id: 'acc_gasto',
-        companyId: 'comp_1',
-        code: '601-01-001',
-        name: 'Gastos Generales',
-        parentCode: '601-01',
-        type: 'GASTOS',
-        nature: 'DEUDORA',
-        level: 3,
-        isAffectable: true,
-        satGroupCode: '601.01',
-        currency: 'MXN',
-        initialBalance: 0,
-        initialBalanceComputed: 0,
-        periodCharges: 0,
-        periodCredits: 0,
-        finalBalance: 0
+        id: 'acc_gasto', companyId: 'comp_1', code: '601-01-001', name: 'Gastos Generales',
+        parentCode: '601-01', type: 'GASTOS', nature: 'DEUDORA',
+        level: 3, isAffectable: true, satGroupCode: '601.01',
+        ...saldosEnCero
       },
       {
-        id: 'acc_iva',
-        companyId: 'comp_1',
-        code: '118-01-001',
-        name: 'IVA Acreditable Pagado',
-        parentCode: '118-01',
-        type: 'ACTIVO',
-        nature: 'DEUDORA',
-        level: 3,
-        isAffectable: true,
-        satGroupCode: '118.01',
-        currency: 'MXN',
-        initialBalance: 0,
-        initialBalanceComputed: 0,
-        periodCharges: 0,
-        periodCredits: 0,
-        finalBalance: 0
+        id: 'acc_iva', companyId: 'comp_1', code: '118-01-001', name: 'IVA Acreditable Pagado',
+        parentCode: '118-01', type: 'ACTIVO', nature: 'DEUDORA',
+        level: 3, isAffectable: true, satGroupCode: '118.01',
+        ...saldosEnCero
       },
       {
-        id: 'acc_prov',
-        companyId: 'comp_1',
-        code: '201-01-001',
-        name: 'Proveedores Nacionales',
-        parentCode: '201-01',
-        type: 'PASIVO',
-        nature: 'ACREEDORA',
-        level: 3,
-        isAffectable: true,
-        satGroupCode: '201.01',
-        currency: 'MXN',
-        initialBalance: 0,
-        initialBalanceComputed: 0,
-        periodCharges: 0,
-        periodCredits: 0,
-        finalBalance: 0
+        id: 'acc_prov', companyId: 'comp_1', code: '201-01-001', name: 'Proveedores Nacionales',
+        parentCode: '201-01', type: 'PASIVO', nature: 'ACREEDORA',
+        level: 3, isAffectable: true, satGroupCode: '201.01',
+        ...saldosEnCero
       },
       {
-        id: 'acc_bank',
-        companyId: 'comp_1',
-        code: '102-01-001',
-        name: 'Bancos Nacionales',
-        parentCode: '102-01',
-        type: 'ACTIVO',
-        nature: 'DEUDORA',
-        level: 3,
-        isAffectable: true,
-        satGroupCode: '102.01',
-        currency: 'MXN',
-        initialBalance: 0,
-        initialBalanceComputed: 0,
-        periodCharges: 0,
-        periodCredits: 0,
-        finalBalance: 0
+        id: 'acc_bank', companyId: 'comp_1', code: '102-01-001', name: 'Bancos Nacionales',
+        parentCode: '102-01', type: 'ACTIVO', nature: 'DEUDORA',
+        level: 3, isAffectable: true, satGroupCode: '102.01',
+        ...saldosEnCero
       }
     ];
 

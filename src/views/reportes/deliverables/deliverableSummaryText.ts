@@ -1,4 +1,4 @@
-import { sumCashAndBanks101To103 } from '../../../lib/excel-deliverable-sheets';
+import { sumCashAndBanks101To103 } from '../../../shared/engine/deliverables-financial-statements';
 import { formatCurrency } from '../../../lib/formatters';
 import type {
   Company,

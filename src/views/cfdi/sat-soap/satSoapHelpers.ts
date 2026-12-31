@@ -1,3 +1,4 @@
+import { downloadBlobFile } from '../../../lib/formatters';
 import { apiClient } from '../../../lib/api-client';
 import { isSupabaseConfigured } from '../../../lib/cloud-session';
 import type { CfdiDocument, SatDownloadRequestRecord } from '../../../shared/types';
@@ -151,11 +152,5 @@ export function triggerDownloadBase64File(filename: string, base64Content: strin
   for (let i = 0; i < binary.length; i += 1) {
     bytes[i] = binary.charCodeAt(i);
   }
-  const blob = new Blob([bytes], { type: 'application/octet-stream' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadBlobFile(filename, bytes);
 }

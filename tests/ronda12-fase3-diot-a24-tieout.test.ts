@@ -1,7 +1,8 @@
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
+import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
-import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
 import { computeDiotReportData } from '../src/shared/engine/diot.engine';
 import { buildDiot54BatchLine, resolveDiotDocAmounts } from '../src/shared/engine/diot-txt';
 import { computeThreeWayTieout } from '../src/shared/engine/three-way-tieout.engine';
@@ -19,7 +20,6 @@ import {
   upsertThirdPartyRecord
 } from '../src/server/db';
 import type {
-  AccountWithBalance,
   CfdiDocument,
   Company,
   Poliza,
@@ -28,62 +28,23 @@ import type {
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r12_f3',
-    rfc: 'R12260101AA1',
-    name: 'Empresa Ronda 12 Fase 3 S.A. de C.V.',
-    regimenFiscal: '601',
-    codigoPostal: '06700',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 6,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r12_f3', rfc: 'R12260101AA1', name: 'Empresa Ronda 12 Fase 3 S.A. de C.V.',
+    ...empresaDePrueba,
+    codigoPostal: '06700', currentPeriod: 6,
     ...overrides
   };
 }
 
-function makeSeedTb(companyId = 'comp_r12_f3'): AccountWithBalance[] {
-  return BASE_COMPANY_ACCOUNTS.map((a) => ({
-    ...a,
-    id: `acc_${a.code}`,
-    companyId,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
-  }));
-}
-
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_r12_1',
-    companyId: 'comp_r12_f3',
-    uuid: '11111111-1111-4111-8111-111111111111',
-    fecha: '2026-06-15',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'PRO010101AA1',
-    emisorNombre: 'Proveedor Nacional S.A.',
-    receptorRfc: 'R12260101AA1',
-    receptorNombre: 'Empresa Ronda 12',
+    id: 'cfdi_r12_1', companyId: 'comp_r12_f3',
+    uuid: '11111111-1111-4111-8111-111111111111', fecha: '2026-06-15',
+    ...facturaDeServicios,
+    emisorRfc: 'PRO010101AA1', emisorNombre: 'Proveedor Nacional S.A.',
+    receptorRfc: 'R12260101AA1', receptorNombre: 'Empresa Ronda 12',
     conceptoPrincipal: 'Servicios generales',
-    claveProdServ: '81112100',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1_000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1_160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: 'pol_1',
-    xmlRaw: '',
+    subtotal: 1_000, total: 1_160,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: 'pol_1', xmlRaw: '',
     ...overrides
   };
 }
@@ -162,7 +123,7 @@ describe('Ronda 12 Fase 3 — Regresiones DIOT 54, Anexo 24 v1.3 y Amarre 3-Vía
       periodo: 6,
       cfdis,
       polizaIdsInPeriod: new Set(['p1', 'p2', 'p3', 'p4']),
-      trialBalance: makeSeedTb(company.id),
+      trialBalance: makeSeedTrialBalance(company.id),
       thirdParties: [tpImport],
       prorationFactor: 0.8
     });
@@ -241,7 +202,7 @@ describe('Ronda 12 Fase 3 — Regresiones DIOT 54, Anexo 24 v1.3 y Amarre 3-Vía
       periodo: 6,
       cfdis,
       polizaIdsInPeriod: new Set(['p1', 'p2']),
-      trialBalance: makeSeedTb(company.id),
+      trialBalance: makeSeedTrialBalance(company.id),
       thirdParties: [tp],
       prorationFactor: 0.8
     });
@@ -328,7 +289,7 @@ describe('Ronda 12 Fase 3 — Regresiones DIOT 54, Anexo 24 v1.3 y Amarre 3-Vía
     ];
 
     // Bug 6: 208-01-001 neteado a 0 pero 213-01-001 solo tiene periodCharges > 0 (pago mes anterior, periodCredits = 0)
-    const tbPaidPrev = makeSeedTb(company.id).map((a) => {
+    const tbPaidPrev = makeSeedTrialBalance(company.id).map((a) => {
       if (a.code === '208-01-001') return { ...a, periodCredits: 1_600, periodCharges: 1_600 };
       if (a.code === '213-01-001') return { ...a, periodCharges: 3_000, periodCredits: 0 };
       return a;
@@ -374,7 +335,7 @@ describe('Ronda 12 Fase 3 — Regresiones DIOT 54, Anexo 24 v1.3 y Amarre 3-Vía
 
   test('Bug 3, 7, 8, 9: Anexo 24 RFC con &, pagos explícitos/CtaOri/c_Banco, P12+P13 NumUnIdenPol único, N2/omitZero/801-* y CompExt/TaxID', () => {
     const companyAmp = makeCompany({ rfc: 'S&M010101AA1' });
-    const tb = makeSeedTb(companyAmp.id).map((a) => {
+    const tb = makeSeedTrialBalance(companyAmp.id).map((a) => {
       if (a.code === '102-01-001') return { ...a, initialBalanceComputed: 10_000, finalBalance: 10_000 };
       if (a.code === '801-01-002') return { ...a, periodCharges: 500, finalBalance: 500 };
       return a;
@@ -611,7 +572,7 @@ describe('Ronda 12 Fase 3 — Regresiones DIOT 54, Anexo 24 v1.3 y Amarre 3-Vía
       polizaId: 'pol_jan'
     });
 
-    const tb = makeSeedTb(company.id).map((a) => {
+    const tb = makeSeedTrialBalance(company.id).map((a) => {
       if (a.code === '801-01-002') return { ...a, periodCharges: 3_000, finalBalance: 3_000 };
       if (a.code === '601-01-006') return { ...a, periodCharges: 1_500, finalBalance: 1_500 }; // depreciación: excluir
       if (a.code === '154-01-001') return { ...a, periodCharges: 0, periodCredits: 40_000 };    // baja activo: excluir abono

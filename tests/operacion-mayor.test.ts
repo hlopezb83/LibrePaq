@@ -50,6 +50,31 @@ test('El auxiliar normaliza el rango, ordena por periodo y folio y cuadra al cen
   }
 });
 
+test('El auxiliar respeta el orden original de fechas antes de truncarlas y redondea cada movimiento al centavo', async () => {
+  const parent = { ...account, id: 'padre', code: '205-00-000', level: 2, is_affectable: false };
+  const rows = [movement('a', 10, 1, '0', '0.005'), movement('z', 10, 2, '10.075', '0')];
+  rows[0]!.polizas.fecha += 'T20:00:00';
+  rows[1]!.polizas.fecha += 'T08:00:00';
+  let reads = 0;
+  await withLocalQueries(url => {
+    if (url.pathname.endsWith('/companies')) return Response.json([company]);
+    if (url.pathname.endsWith('/accounts')) return Response.json([account, parent]);
+    if (url.pathname.endsWith('/rpc/get_company_movement_summary_rpc')) return Response.json([]);
+    if (url.pathname.endsWith('/poliza_movements')) { reads++; return Response.json(rows); }
+    throw Error(url.pathname);
+  }, async () => {
+    const noChildren = await ledger.getAccountLedger(company.id, parent.code);
+    expect(noChildren).toMatchObject({ entries: [], totalCharges: 0, totalCredits: 0 });
+    expect(reads).toBe(0);
+    const result = await ledger.getAccountLedger(company.id, account.id, 2026, 9, 10);
+    expect(result).toMatchObject({ totalCharges: 10.08, totalCredits: 0.01, finalBalance: 100 });
+    expect(result!.entries.map(e => [e.movementId, e.fecha, e.cargo, e.abono, e.runningBalance])).toEqual([
+      ['z', '2026-10-01', 10.08, 0, 110.08], ['a', '2026-10-01', 0, 0.01, 110.07]
+    ]);
+    expect(reads).toBe(1);
+  });
+});
+
 test('El remanente fiscal se actualiza por empresa y año de pérdida, con ambos periodos de cierre abiertos',async()=>{
   let saved:Record<string,unknown>|undefined;
   const locks:string[]=[];

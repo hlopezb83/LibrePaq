@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -27,35 +28,13 @@ const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi-r24-1',
-    companyId: 'comp-r24',
-    uuid: 'AAAA1111-1111-4111-8111-111111111111',
-    fecha: '2026-05-15',
-    tipoComprobante: 'E',
-    direction: 'RECIBIDO',
-    serie: 'NC',
-    folio: '1',
-    emisorRfc: 'PROV010101AA1',
-    emisorNombre: 'Proveedor SA',
-    receptorRfc: 'EMP260101AA1',
-    receptorNombre: 'Empresa SA',
-    conceptoPrincipal: 'Devolución',
-    claveProdServ: '84111506',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
+    id: 'cfdi-r24-1', companyId: 'comp-r24',
+    uuid: 'AAAA1111-1111-4111-8111-111111111111', fecha: '2026-05-15',
+    ...facturaDeServicios,
+    tipoComprobante: 'E', serie: 'NC',
+    conceptoPrincipal: 'Devolución', claveProdServ: '84111506',
     usoCfdi: 'G02',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }

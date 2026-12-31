@@ -8,8 +8,17 @@ import { c153 } from '../../components/ui/cls';
 export const catalogoTableFeatures = tableFeatures({});
 export const columnHelper = createColumnHelper<typeof catalogoTableFeatures, AccountWithBalance>();
 
-export function columnaCodigo({ collapsedCodes, copiedCode, onToggleNodeCollapse, onSelectAccount, onOpenLedger, onCopyCode }: Pick<UseCatalogoColumnsProps,
-  'collapsedCodes' | 'copiedCode' | 'onToggleNodeCollapse' | 'onSelectAccount' | 'onOpenLedger' | 'onCopyCode'>) {
+type LedgerActions = Pick<UseCatalogoColumnsProps, 'onSelectAccount' | 'onOpenLedger'>;
+
+function abrirMayor(event: React.MouseEvent, accountId: string, { onSelectAccount, onOpenLedger }: LedgerActions) {
+  event.stopPropagation();
+  onSelectAccount(accountId);
+  onOpenLedger(accountId);
+}
+
+export function columnaCodigo(props: LedgerActions & Pick<UseCatalogoColumnsProps,
+  'collapsedCodes' | 'copiedCode' | 'onToggleNodeCollapse' | 'onCopyCode'>) {
+  const { collapsedCodes, copiedCode, onToggleNodeCollapse, onSelectAccount, onCopyCode } = props;
   return columnHelper.accessor('code', {
     header: 'Código Cuenta',
     cell: (info) => {
@@ -79,11 +88,7 @@ export function columnaCodigo({ collapsedCodes, copiedCode, onToggleNodeCollapse
 
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelectAccount(row.id);
-              onOpenLedger(row.id);
-            }}
+            onClick={e => abrirMayor(e, row.id, props)}
             title="Ver Tarjeta Auxiliar / Libro Mayor"
             className="min-h-[24px] inline-flex items-center font-mono text-xs text-blue-800 hover:text-blue-950 underline decoration-dotted underline-offset-2 cursor-pointer font-semibold whitespace-nowrap tabular-nums"
           >
@@ -114,7 +119,7 @@ export function columnaCodigo({ collapsedCodes, copiedCode, onToggleNodeCollapse
   });
 }
 
-export function columnaNombre({ onSelectAccount, onOpenLedger }: Pick<UseCatalogoColumnsProps, 'onSelectAccount' | 'onOpenLedger'>) {
+export function columnaNombre(props: LedgerActions) {
   return columnHelper.accessor('name', {
     header: 'Nombre de la Cuenta',
     cell: (info) => {
@@ -124,11 +129,7 @@ export function columnaNombre({ onSelectAccount, onOpenLedger }: Pick<UseCatalog
           type="button"
           title={row.name}
           aria-label={`Ver Libro Mayor de ${row.code} ${row.name}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelectAccount(row.id);
-            onOpenLedger(row.id);
-          }}
+          onClick={e => abrirMayor(e, row.id, props)}
           className={`min-h-[24px] inline-flex items-center text-left hover:text-blue-800 cursor-pointer max-w-[125px] lg:max-w-[135px] xl:max-w-[165px] 2xl:max-w-[300px] ${
             row.level === 1
               ? 'font-bold text-slate-900 uppercase tracking-tight text-xs'

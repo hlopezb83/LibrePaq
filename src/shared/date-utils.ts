@@ -1,3 +1,4 @@
+import type { CfdiDocument } from './types';
 export { getFirstDateForPeriod, getLastDateForPeriod, getDefaultDateForPeriod, formatBalanceCutoffLabel, formatIncomePeriodLabel } from './date-period-labels';
 
 export interface CalendarDateParts {
@@ -56,21 +57,18 @@ export function resolvePolizaYearPeriod(
   fallbackYear = 2026,
   fallbackMonth = 10
 ): { ejercicio: number; periodo: number; isoDate: string } {
-  const parts = parseCalendarDate(fecha, fallbackYear, fallbackMonth);
-  // Ronda 16 (P1-11): el Mes 13 (Ajuste/Cierre Anual) solo existe para fechas de diciembre.
-  // Si la fecha editada/importada cae en otro mes, la póliza regresa a su periodo calendario.
-  if (explicitPeriodo === 13 && parts.month === 12) {
-    return {
-      ejercicio: parts.year,
-      periodo: 13,
-      isoDate: parts.isoDate
-    };
-  }
-  return {
-    ejercicio: parts.year,
-    periodo: parts.month,
-    isoDate: parts.isoDate
-  };
+  const { year, month, isoDate } = parseCalendarDate(fecha, fallbackYear, fallbackMonth);
+  // El periodo 13 de ajuste o cierre solo corresponde a diciembre.
+  const periodo = explicitPeriodo === 13 && month === 12 ? 13 : month;
+  return { ejercicio: year, periodo, isoDate };
+}
+
+export function getCfdiAccountingDate(
+  cfdi: Pick<CfdiDocument, 'tipoComprobante' | 'fecha' | 'fechaPago'>
+): string {
+  return (cfdi.tipoComprobante === 'P' || cfdi.tipoComprobante === 'N') && cfdi.fechaPago
+    ? cfdi.fechaPago
+    : cfdi.fecha;
 }
 
 export const MEXICO_TIMEZONE = 'America/Mexico_City';
@@ -93,28 +91,13 @@ const MEXICO_PARTS_FORMATTER = new Intl.DateTimeFormat('en-CA', {
   timeZone: MEXICO_TIMEZONE,
   year: 'numeric',
   month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23'
+  day: '2-digit'
 });
 
-function getMexicoDateParts(date: Date = new Date()): {
-  year: string;
-  month: string;
-  day: string;
-  hour: string;
-  minute: string;
-} {
+function getMexicoDateParts(date: Date) {
   const parts = MEXICO_PARTS_FORMATTER.formatToParts(date);
   const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
-  return {
-    year: get('year'),
-    month: get('month'),
-    day: get('day'),
-    hour: get('hour'),
-    minute: get('minute')
-  };
+  return { year: get('year'), month: get('month'), day: get('day') };
 }
 
 /**
@@ -173,9 +156,8 @@ export function calculateDia17Deadline(year: number, period: number): {
   formattedSpanish: string;
 } {
   const clampedPeriod = Math.max(1, Math.min(12, Math.floor(period || 1)));
-  const nextMonthIndex = clampedPeriod;
   const nextYear = clampedPeriod === 12 ? year + 1 : year;
-  const targetDate = new Date(nextYear, nextMonthIndex % 12, 17);
+  const targetDate = new Date(nextYear, clampedPeriod % 12, 17);
   const dayOfWeek = targetDate.getDay();
   if (dayOfWeek === 6) {
     targetDate.setDate(19);

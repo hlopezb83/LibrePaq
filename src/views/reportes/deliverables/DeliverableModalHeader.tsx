@@ -1,3 +1,4 @@
+import type { DeliverableTabId } from '../../../context/UIModalContext';
 import {
   Check,
   Copy,
@@ -13,7 +14,7 @@ import {
 import { Button, TabBar, type TabBarItem } from '../../../components/ui';
 import { c24, c26 } from '../../../components/ui/cls';
 
-export type DeliverableTabId = 'DOSSIER' | 'BALANZA' | 'RESULTADOS' | 'BALANCE' | 'DIA17' | 'CONFIG';
+export type { DeliverableTabId };
 
 interface DeliverableHeaderActionsProps {
   copiedSummary: boolean;

@@ -1,4 +1,5 @@
-import { readPolizaComponent } from './polizas-codigo';
+import { saldosEnCero } from './datos-contables';
+import { readComponent } from './componentes-codigo';
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -163,7 +164,7 @@ describe('Ronda 25 Ola 3 — Asamblea LGSM, Cierre 305.02, Paridad Bancos/Póliz
     expect(lossRes.suggestedDraft?.movements.find((m) => m.accountCode === '305-02-001')?.abono).toBe(25_000);
     expect(lossRes.suggestedDraft?.movements.find((m) => m.accountCode === '301-02-001')?.cargo).toBe(25_000);
 
-    const modalSrc = readPolizaComponent(join(ROOT, 'src/views/polizas/AsambleaTraspasoModal.tsx').replaceAll('\\','/'));
+    const modalSrc = readComponent(join(ROOT, 'src/views/polizas/AsambleaTraspasoModal.tsx').replaceAll('\\','/'));
     expect(modalSrc).toContain('Separar 5% a Reserva Legal (Art. 20 LGSM → 303-01-001)');
     expect(modalSrc).toContain('currentPeriod >= 1 && currentPeriod <= 4 ? currentPeriod : 1');
     expect(modalSrc).toContain('analysis.isAsambleaWindow');
@@ -211,9 +212,10 @@ describe('Ronda 25 Ola 3 — Asamblea LGSM, Cierre 305.02, Paridad Bancos/Póliz
         ]),
         spyOn(supabaseBank, 'getBankReconciliation').mockResolvedValue({
           account: {
-            id: 'acc_bank', companyId: 'comp_1', code: '102-01-001', name: 'Bancos', parentCode: '102-00-000',
-            type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '102.01',
-            currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0
+            id: 'acc_bank', companyId: 'comp_1', code: '102-01-001', name: 'Bancos',
+            parentCode: '102-00-000', type: 'ACTIVO', nature: 'DEUDORA',
+            level: 3, isAffectable: true, satGroupCode: '102.01',
+            ...saldosEnCero
           },
           ejercicio: 2025,
           periodo: 12,

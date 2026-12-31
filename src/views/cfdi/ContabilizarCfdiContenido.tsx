@@ -1,3 +1,4 @@
+import { opcionesDeCatalogo } from '../../components/Opciones';
 import { ShieldAlert, Sparkles } from 'lucide-react';
 import { AlertBanner, Button, Checkbox, FormField, ModalShell, Select } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
@@ -166,9 +167,7 @@ export function ContabilizarCfdiContenido(estado: ReturnType<typeof useContabili
                 onChange={(e) => setBusinessSegmentId(e.target.value)}
               >
                 <option value="">-- Sin segmento --</option>
-                {activeSegments.map((s) => (
-                  <option key={s.id} value={s.id}>{s.code} — {s.name}</option>
-                ))}
+                {opcionesDeCatalogo(activeSegments, 'id')}
               </Select>
             </FormField>
           )}

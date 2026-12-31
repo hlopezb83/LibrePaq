@@ -1,7 +1,7 @@
 import type { Account, AccountWithBalance, FiscalWorkpaperResponse } from '../types';
 import { assertAccountingInvariant, toCents } from './invariants-and-math';
 import { resolveFiscalAccount } from './auto-poliza.engine';
-import { capIvaRetenidoFavorCents, computeIsrProvisionApplication } from './tax-provision-isr.helper';
+import { capIvaRetenidoFavorCents, computeIsrProvisionApplication, hasBookActivity } from './tax-provision-isr.helper';
 import { resolveIvaCobradoAccounts, resolveIvaPagadoAccounts, type Iva118SubaccountSlot } from './tax-provision-helpers';
 
 export interface TaxProvisionOptions {
@@ -49,13 +49,7 @@ export function prepareProvision(
       ? Math.max(0, toCents(accIvaFavorBal.finalBalance))
       : Number.MAX_SAFE_INTEGER;
 
-  const has118Activity = ivaPagadoAccounts.some((a) => {
-    const b = a as Account & Partial<AccountWithBalance>;
-    return (
-      typeof b.finalBalance === 'number' &&
-      (b.finalBalance > 0 || (b.periodCharges ?? 0) > 0 || (b.periodCredits ?? 0) > 0)
-    );
-  });
+  const has118Activity = ivaPagadoAccounts.some(hasBookActivity);
   const enforce118Cap = Boolean(options?.capIva118ToBookBalance) || has118Activity;
   const slots118: Iva118SubaccountSlot[] = ivaPagadoAccounts.map((a) => {
     const b = a as Account & Partial<AccountWithBalance>;

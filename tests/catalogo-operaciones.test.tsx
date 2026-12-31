@@ -1,11 +1,13 @@
 import * as React from 'react';
 import {MutationObserver} from '@tanstack/react-query';
 import {test,expect,spyOn} from 'bun:test';
-import {accounts,ledger,noop,catalogClient} from './catalogo-escenarios';
+import {accounts,ledger,noop,catalogClient,editor} from './catalogo-escenarios';
 import {company} from './fiscal-bancos-escenarios';
 import {exercise} from './fiscal-bancos-transiciones';
 import {screenState} from './fiscal-bancos-render';
 import {useBorradorCuenta} from '../src/views/catalogo/useBorradorCuenta';
+import {conPantalla} from './piloto-dom';
+import {useEdicionDeCuenta} from '../src/views/catalogo/AccountEditorModal';
 import {useCatalogoManager} from '../src/views/catalogo/useCatalogoManager';
 import {useReclasificarMovimientos} from '../src/views/catalogo/useReclasificarMovimientos';
 import {useSubmitLock} from '../src/hooks/useSubmitLock';
@@ -29,6 +31,36 @@ function focusScope<T>(work:()=>T){
     else Reflect.deleteProperty(globalThis,'requestAnimationFrame');
   }
 }
+
+test('El editor de cuentas conserva el borrador al cerrar, confirma el descarte e impide salir durante el guardado',()=>conPantalla(async p=>{
+  let closes=0;
+  let state!:ReturnType<typeof useEdicionDeCuenta>;
+  function Editor({name,isSaving,grouped}:{name:string;isSaving:boolean;grouped:boolean}){
+    const props={...editor,name,isSaving,onClose:()=>{closes++;}};
+    state=useEdicionDeCuenta(grouped?{dialogRef:editor.dialogRef,isOpen:true,draftState:props,context:props,actions:props}:props);
+    return null;
+  }
+  for(const grouped of [false,true]){
+    const show=(name:string,isSaving=false)=>p.render(<Editor name={name} isSaving={isSaving} grouped={grouped}/>);
+    await show('Gastos');
+    expect(state.isDirty).toBe(false);
+    await show('Gastos de viaje',true);
+    expect(state.isDirty).toBe(true);
+    await React.act(async()=>state.requestClose());
+    expect(state.showDiscardConfirm).toBe(false);
+    await show('Gastos de viaje');
+    await React.act(async()=>state.requestClose());
+    expect(state.showDiscardConfirm).toBe(true);
+    expect(state.name).toBe('Gastos de viaje');
+    expect(closes).toBe(0);
+    await show('Gastos');
+    await React.act(async()=>state.requestClose());
+    expect(state.showDiscardConfirm).toBe(false);
+    expect(closes).toBe(1);
+    closes=0;
+    await p.render(null);
+  }
+}));
 
 test('Crear, editar y cerrar cuentas conserva nivel, moneda y accionamiento del periodo',async()=>{
   const states=focusScope(()=>exercise(useDraft,[

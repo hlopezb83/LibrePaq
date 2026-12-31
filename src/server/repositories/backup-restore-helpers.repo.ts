@@ -1,54 +1,8 @@
 import { db } from '../connection';
 import { ensureDatabaseSchemaOnce } from '../db-ddl';
 import { fromCents, normalizeAccountInitialBalance, toCents, validateDoubleEntryMovements } from '../../shared/accounting-engine';
-import type { Account, CompanyBackupBundle, Poliza } from '../../shared/types';
+import type { Account, Poliza } from '../../shared/types';
 import { assertNoCrossTenantRowId, assertNoCrossTenantMovementId } from './backup-restore-guards';
-export { sqliteTableExists, assertNoCrossTenantRowId } from './backup-restore-guards';
-export { restoreSqliteCfdis, restoreSqliteThirdPartiesAndBank } from './backup-restore-documents';
-
-export interface SqliteExtendedBackupBundle extends CompanyBackupBundle {
-  polizaPedimentos?: Array<Record<string, unknown>>;
-  payrollPeriodSettings?: Array<{
-    companyId: string; ejercicio: number; periodo: number; stateCode: string;
-    isnRate: number; imssPatronal: number; rcv: number; infonavit: number; updatedAt?: string;
-  }>;
-  polizaCfdis?: Array<{
-    id: string;
-    companyId: string;
-    polizaId: string;
-    cfdiUuid: string;
-    createdAt?: string;
-  }>;
-  bankReconciliationClosures?: Array<{
-    id: string;
-    companyId: string;
-    accountId: string;
-    ejercicio: number;
-    periodo: number;
-    saldoBancoCierre: number;
-    updatedAt?: string;
-  }>;
-  deliverableBranding?: Array<{
-    id: string;
-    scopeKey: string;
-    companyId?: string | null;
-    organizationId?: string | null;
-    firmName: string;
-    preparerName: string;
-    auditorName: string;
-    auditorCedula: string;
-    legalRepName: string;
-    legalRepTitle: string;
-    issuanceCity: string;
-    logoDataUrl?: string | null;
-    notesText: string;
-    updatedAt?: string;
-  }>;
-}
-
-export function ensureExtendedSqliteBackupTables(): void {
-  ensureDatabaseSchemaOnce(db);
-}
 
 export function ensureBackupSqliteColumns(): void {
   // created_at column migration (ADD COLUMN created_at TEXT) consolidated in db-migrations.ts

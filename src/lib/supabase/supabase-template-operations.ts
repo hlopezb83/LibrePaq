@@ -1,7 +1,8 @@
+import type { PolizaTemplateInput } from '../../shared/types/segments-templates.types';
 import { readTemplateMovements } from '../../shared/accounting-json';
 import { isCloudBackendActive, supabase } from '../supabase';
 import { fetchWithTimeout, handleResponse } from '../api/api-helpers';
-import type { PolizaTemplate, PolizaTemplateMovement, PolizaType } from '../../shared/types';
+import type { PolizaTemplate, PolizaType } from '../../shared/types';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
 import { createDemoPolizaTemplate, deleteDemoPolizaTemplate, listDemoPolizaTemplates, updateDemoPolizaTemplate } from '../sandbox/guest-demo-templates';
 
@@ -42,7 +43,7 @@ export const templates = {
     return handleResponse<PolizaTemplate[]>(res);
   },
 
-  async createPolizaTemplate(payload: { companyId: string; name: string; tipo: PolizaType; conceptoDefault: string; movementsJson: PolizaTemplateMovement[] }): Promise<PolizaTemplate> {
+  async createPolizaTemplate(payload: PolizaTemplateInput): Promise<PolizaTemplate> {
     if (isGuestDemoMode()) return createDemoPolizaTemplate(payload);
     if (useCloudSegmentsTemplates() && supabase) {
       const id = `ptpl_${crypto.randomUUID().slice(0, 10)}`;
@@ -73,7 +74,7 @@ export const templates = {
     return handleResponse<PolizaTemplate>(res);
   },
 
-  async updatePolizaTemplate(id: string, payload: { companyId: string; name: string; tipo: PolizaType; conceptoDefault: string; movementsJson: PolizaTemplateMovement[] }): Promise<PolizaTemplate> {
+  async updatePolizaTemplate(id: string, payload: PolizaTemplateInput): Promise<PolizaTemplate> {
     if (isGuestDemoMode()) return updateDemoPolizaTemplate(id, payload);
     if (useCloudSegmentsTemplates() && supabase) {
       const { data, error } = await supabase

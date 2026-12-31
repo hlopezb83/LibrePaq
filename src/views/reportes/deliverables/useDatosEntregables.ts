@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { queryKeys } from '../../../lib/query-keys';
 import { apiClient } from '../../../lib/api-client';
 import { MESES_SAT } from '../../../shared/sat-constants';
 import { calculateDia17Deadline, getLastDateForPeriod } from '../../../shared/date-utils';
@@ -8,14 +9,26 @@ import { computeExtendedFinancialStatements } from '../../../shared/engine/exten
 import { computeExecutiveFinancialRatios } from '../../../shared/engine/financial-ratios.engine';
 import { type useOpcionesEntregables } from './useOpcionesEntregables';
 
-export function useDatosEntregables(opciones: ReturnType<typeof useOpcionesEntregables>) {
+type Opciones = ReturnType<typeof useOpcionesEntregables>;
+
+function useReports({ company, selectedSegmentId, isOpen }: Opciones, year: number, period: number, eligible = true) {
+  return useQuery({
+    queryKey: queryKeys.reports(company.id, year, period, selectedSegmentId),
+    queryFn: () => selectedSegmentId
+      ? apiClient.getSegmentFinancialStatements(company.id, year, period, selectedSegmentId)
+      : apiClient.getReports(company.id, year, period),
+    enabled: isOpen && eligible
+  });
+}
+
+export function useDatosEntregables(opciones: Opciones) {
   const {
     company, year, period, isOpen, activeTab, selectedSegmentId, includeCoverRatios,
     includeResultados, includeNifAging, includeDia17
   } = opciones;
 
   const { data: segments = [] } = useQuery({
-    queryKey: ['business-segments', company.id],
+    queryKey: queryKeys.businessSegments(company.id),
     queryFn: () => apiClient.listBusinessSegments(company.id),
     enabled: isOpen && Boolean(company.id)
   });
@@ -29,14 +42,7 @@ export function useDatosEntregables(opciones: ReturnType<typeof useOpcionesEntre
   const {
     data: currentReports, isLoading: isLoadingReports, isError: isErrorReports,
     error: reportsError, refetch: refetchReports
-  } = useQuery({
-    queryKey: ['reports', company.id, year, period, ...(selectedSegmentId ? [selectedSegmentId] : [])],
-    queryFn: () =>
-      selectedSegmentId
-        ? apiClient.getSegmentFinancialStatements(company.id, year, period, selectedSegmentId)
-        : apiClient.getReports(company.id, year, period),
-    enabled: isOpen
-  });
+  } = useReports(opciones, year, period);
 
   const prevMonthTarget = useMemo(
     () => resolveDeliverablePrevMonthTarget(year, period),
@@ -44,24 +50,10 @@ export function useDatosEntregables(opciones: ReturnType<typeof useOpcionesEntre
   );
 
   const { data: priorMonth, isLoading: isLoadingPrevMonthReports,
-    isError: failedPrevMonthReports, refetch: retryPrevMonthReports } = useQuery({
-    queryKey: ['reports', company.id, prevMonthTarget.year, prevMonthTarget.period, ...(selectedSegmentId ? [selectedSegmentId] : [])],
-    queryFn: () =>
-      selectedSegmentId
-        ? apiClient.getSegmentFinancialStatements(company.id, prevMonthTarget.year, prevMonthTarget.period, selectedSegmentId)
-        : apiClient.getReports(company.id, prevMonthTarget.year, prevMonthTarget.period),
-    enabled: isOpen && prevMonthTarget.year > 2000
-  });
+    isError: failedPrevMonthReports, refetch: retryPrevMonthReports } = useReports(opciones, prevMonthTarget.year, prevMonthTarget.period, prevMonthTarget.year > 2000);
 
   const { data: prevReportsData, isLoading: isLoadingPrevReports,
-    isError: failedPrevReports, refetch: retryPrevReports } = useQuery({
-    queryKey: ['reports', company.id, year - 1, 13, ...(selectedSegmentId ? [selectedSegmentId] : [])],
-    queryFn: () =>
-      selectedSegmentId
-        ? apiClient.getSegmentFinancialStatements(company.id, year - 1, 13, selectedSegmentId)
-        : apiClient.getReports(company.id, year - 1, 13),
-    enabled: isOpen && year > 2000
-  });
+    isError: failedPrevReports, refetch: retryPrevReports } = useReports(opciones, year - 1, 13, year > 2000);
 
   // Los tres cortes alimentan el dossier. Una simulación no puede convertirse en un comparativo oficial.
   const wrongBook = Boolean(currentReports?.simulation || priorMonth?.simulation || prevReportsData?.simulation);

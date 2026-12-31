@@ -1,98 +1,33 @@
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
+import { cuentaFiscal, makeParams } from './cuentas-prueba';
 import { describe, expect, test } from 'bun:test';
 import { computeDiotReportData } from '../src/shared/engine/diot.engine';
 import { buildDiot54BatchLine, resolveDiotDocAmounts, validateDiotBatchLines } from '../src/shared/engine/diot-txt';
 import { computeFiscalWorkpaperFromTrialBalance } from '../src/shared/engine/fiscal-trial-balance.engine';
 import { buildSatDypCasillas, formatSatDypWorkpaperText } from '../src/shared/engine/sat-dyp-formatter';
-import type { AccountWithBalance, CfdiDocument, Company, Poliza, TaxParametersRecord } from '../src/shared/types';
+import type { AccountWithBalance, CfdiDocument, Company, Poliza } from '../src/shared/types';
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp-ola2',
-    name: 'Empresa Ola 2 SA de CV',
-    rfc: 'EO2260101AA1',
-    regimenFiscal: '626',
-    codigoPostal: '06600',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 5,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp-ola2', name: 'Empresa Ola 2 SA de CV', rfc: 'EO2260101AA1',
+    ...empresaDePrueba,
+    regimenFiscal: '626', currentPeriod: 5,
     ...overrides
   };
 }
 
-function makeParams(companyId = 'comp-ola2'): TaxParametersRecord {
-  return {
-    companyId,
-    ejercicio: 2026,
-    coeficienteUtilidad: 0.2,
-    perdidasFiscalesPendientes: 0,
-    ptuPagadaEjercicio: 0,
-    saldoFavorIvaAnterior: 0,
-    pagosProvisionalesAnteriores: 0,
-    tipoCambioDofCierre: 19.85
-  };
-}
-
-function makeAccount(
-  code: string,
-  name: string,
-  type: AccountWithBalance['type'],
-  nature: AccountWithBalance['nature'],
-  satGroupCode: string,
-  periodCharges = 0,
-  periodCredits = 0
-): AccountWithBalance {
-  const finalBalance = nature === 'DEUDORA' ? periodCharges - periodCredits : periodCredits - periodCharges;
-  return {
-    id: `acc-${code}`,
-    companyId: 'comp-ola2',
-    code,
-    name,
-    type,
-    nature,
-    parentCode: null,
-    level: 3,
-    isAffectable: true,
-    satGroupCode,
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges,
-    periodCredits,
-    finalBalance
-  };
-}
+const makeAccount = cuentaFiscal.bind(null, 'comp-ola2');
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: crypto.randomUUID(),
-    companyId: 'comp-ola2',
-    uuid: crypto.randomUUID().toUpperCase(),
-    fecha: '2026-05-10',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
-    folio: '1',
+    id: crypto.randomUUID(), companyId: 'comp-ola2',
+    uuid: crypto.randomUUID().toUpperCase(), fecha: '2026-05-10',
+    ...facturaDeServicios,
     emisorRfc: 'PRO010101AA1',
-    emisorNombre: 'Proveedor SA',
-    receptorRfc: 'EO2260101AA1',
-    receptorNombre: 'Empresa Ola 2 SA de CV',
-    conceptoPrincipal: 'Servicios profesionales',
-    claveProdServ: '80101500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    statusSat: 'VIGENTE',
-    polizaId: 'pol-1',
-    xmlRaw: '',
+    receptorRfc: 'EO2260101AA1', receptorNombre: 'Empresa Ola 2 SA de CV',
+    conceptoPrincipal: 'Servicios profesionales', claveProdServ: '80101500',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    statusSat: 'VIGENTE', polizaId: 'pol-1', xmlRaw: '',
     ...overrides
   };
 }

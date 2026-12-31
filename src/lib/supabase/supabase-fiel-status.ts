@@ -1,3 +1,4 @@
+import { emptyFielStatus } from '../../shared/fiel-status';
 import type { FielCredentialStatus, SatAutoSyncFrequency } from '../../shared/types';
 import { supabase } from '../supabase';
 
@@ -89,23 +90,6 @@ export const statusReader = {
     }
 
     // Solo generateTestFiel deposita aquí un ejemplo local. Las lecturas remotas no se almacenan.
-    const cached = fielStatusCache.get(companyId);
-    if (cached) {
-      return cached;
-    }
-
-    return {
-      companyId,
-      hasCredentials: false,
-      rfcTitular: null,
-      nombreTitular: null,
-      numeroSerieCertificado: null,
-      validFrom: null,
-      validTo: null,
-      isExpired: false,
-      sha1Fingerprint: null,
-      certificateBase64: null,
-      updatedAt: null
-    };
+    return fielStatusCache.get(companyId) ?? emptyFielStatus(companyId);
   },
 };

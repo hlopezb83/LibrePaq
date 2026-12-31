@@ -1,7 +1,7 @@
 import { getRequiredSupabase } from '../supabase';
 import type { CustomInpcEntry } from '../../shared/types/fiscal.types';
 import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.types';
-import { mapSupabaseCompany } from './supabase-mappers';
+import { fetchAccountRows, mapSupabaseCompany } from './supabase-mappers';
 import { hydrateCfdiXml } from './supabase-cfdi-xml';
 import { fetchAllRows } from './supabase-pagination';
 import { supabaseAccountingRules } from './supabase-accounting-rules';
@@ -15,9 +15,7 @@ export async function loadAnnualInputs(
   listFiscalLosses: (companyId: string) => Promise<FiscalLossCarryforward[]>
 ) {
   const [rawAccounts, movs, nextJanMovs, snapRes, taxRes, rawAssets, rawCfdis, rules, lossCarryforwards, thirdParties, customInpcRes] = await Promise.all([
-    fetchAllRows(async (from, to) =>
-      sb.from('accounts').select('*').eq('company_id', company.id).order('code', { ascending: true }).order('id', { ascending: true }).range(from, to)
-    ),
+    fetchAccountRows(company.id, 'code,id', sb),
     fetchAllRows(async (from, to) =>
       sb.from('poliza_movements')
         .select('poliza_id, account_id, cargo, abono, referencia, concepto, polizas!inner(company_id, ejercicio, periodo, origin)')

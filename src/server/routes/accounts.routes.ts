@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { readBodyCompanyId, readQueryCompanyId, rejectNonStringBodyCompanyId } from '../auth-actor';
+import { rejectNonStringBodyCompanyId } from '../auth-actor';
 import {
   batchImportAccountsCatalog,
   computeTrialBalance,
@@ -8,13 +8,11 @@ import {
   getAccountLedger,
   updateAccountRecord
 } from '../db';
-import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import {
-  resolveYearAndPeriod,
   validateAccountCreatePayload,
   validateAccountUpdatePayload
 } from '../validators';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess, authorizeEntityWrite, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId, authorizedWriteId, resolveQueryCompany, queryPeriod } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { replaceCompanyCatalogAtomic } from '../repositories/accounts.repo';
 import { accountImports, catalogReplacement } from './accounting-import';
@@ -22,35 +20,21 @@ import { accountImports, catalogReplacement } from './accounting-import';
 export const accountsRoutes = new Hono();
 
 accountsRoutes.get('/accounts', (c) => {
-  const q = readQueryCompanyId(c);
+  const q = authorizedQueryId(c);
   if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return denied;
   const company = getAuthorizedCompanyForRoute(c, q.companyId);
   if (!company) return c.json([], 404);
 
-  const { year, period } = resolveYearAndPeriod(
-    c.req.query('year'),
-    c.req.query('period'),
-    company
-  );
+  const { year, period } = queryPeriod(c, company);
   return c.json(computeTrialBalance(company.id, year, period));
 });
 
 accountsRoutes.get('/accounts/:id/ledger', (c) => {
   const accountId = c.req.param('id');
-  const q = readQueryCompanyId(c);
-  if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return denied;
-  const company = getAuthorizedCompanyForRoute(c, q.companyId);
-  if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+  const { err, company } = resolveQueryCompany(c);
+  if (err) return err;
 
-  const { year, period } = resolveYearAndPeriod(
-    c.req.query('year'),
-    c.req.query('period'),
-    company
-  );
+  const { year, period } = queryPeriod(c, company);
   const rawPeriodTo = c.req.query('periodTo');
   const parsedTo = rawPeriodTo ? Number(rawPeriodTo) : undefined;
   const periodTo =
@@ -74,8 +58,7 @@ accountsRoutes.post('/accounts', async (c) => {
     tryRecordCompanyAuditLog(c, payload.companyId, 'CREATE_ACCOUNT', 'account', created.id, { code: created.code, name: created.name });
     return c.json(created, 201);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -85,9 +68,7 @@ accountsRoutes.put('/accounts/:id', async (c) => {
     const raw = (await c.req.json()) as Record<string, unknown>;
     const nonStr = rejectNonStringBodyCompanyId(c, raw);
     if (nonStr) return nonStr;
-    const companyId = getEntityCompanyIdRepo('accounts', id);
-    if (!companyId) return c.json({ error: 'Cuenta no encontrada.' }, 404);
-    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
+    const { denied, companyId } = authorizeEntityWrite(c, 'accounts', id);
     if (denied) return denied;
 
     const payload = validateAccountUpdatePayload(raw);
@@ -96,16 +77,13 @@ accountsRoutes.put('/accounts/:id', async (c) => {
     tryRecordCompanyAuditLog(c, companyId, 'UPDATE_ACCOUNT', 'account', id);
     return c.json({ updated: true });
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
 accountsRoutes.delete('/accounts/:id', (c) => {
   const id = c.req.param('id');
-  const companyId = getEntityCompanyIdRepo('accounts', id);
-  if (!companyId) return c.json({ error: 'Cuenta no encontrada.' }, 404);
-  const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
+  const { denied } = authorizeEntityWrite(c, 'accounts', id);
   if (denied) return denied;
 
   try {
@@ -139,26 +117,22 @@ accountsRoutes.delete('/accounts/:id', (c) => {
     }
     return c.json({ deleted: true });
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
 accountsRoutes.post('/accounts/batch-import', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
-    const cid = readBodyCompanyId(c, body);
+    const cid = authorizedWriteId(c, body, { minRole: 'CONTADOR' });
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
-    if (denied) return denied;
 
     const rows = accountImports.safeParse(body.rows).data;
     if (!rows) return c.json({ error: 'Catálogo de cuentas inválido.' }, 400);
     const res = batchImportAccountsCatalog(cid.companyId, rows);
     return c.json(res, 201);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -175,7 +149,6 @@ accountsRoutes.put('/companies/:id/accounts/catalog', async (c) => {
     tryRecordCompanyAuditLog(c, companyId, 'REPLACE_ACCOUNT_CATALOG', 'account', null, result);
     return c.json(result);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });

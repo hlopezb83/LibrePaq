@@ -1,39 +1,17 @@
 import React from 'react';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
-import type { BusinessSegment, Poliza, PolizaReviewStatus } from '../../shared/types';
+import type { PolizaCardControls } from './PolizaCardActions';
+import type { BusinessSegment } from '../../shared/types';
 import { collectPolizaUniqueUuids } from './filterPolizas';
 import { FichaPolizaContenido } from './FichaPolizaContenido';
 
-export interface PolizaCardItemProps {
-  pol: Poliza;
+export interface PolizaCardItemProps extends PolizaCardControls {
   isExpanded: boolean;
   compactMode: boolean;
   isExactMatch: boolean;
-  isPeriodLocked: boolean;
-  isCurrentPeriodLocked?: boolean;
-  currentPeriod?: number;
   showPeriodPrefix?: boolean;
   isReadOnlyClient?: boolean;
-  effectiveCompanyRole?: string | null;
-  isDeleting?: boolean;
-  isReversing?: boolean;
-  isUpdatingReview?: boolean;
-  copiedPolizaId: string | null;
-  confirmDeleteId: string | null;
-  confirmReverseId?: string | null;
   onToggleExpand: (id: string) => void;
-  onCopyPoliza: (pol: Poliza) => void;
-  onPrintPoliza?: (pol: Poliza) => void;
-  onDuplicate: (pol: Poliza) => void;
-  onReverse?: (pol: Poliza) => void;
-  onConfirmReverse?: (pol: Poliza) => void;
-  onCancelReverse?: () => void;
-  onRequestReverse?: (id: string) => void;
-  onEdit: (pol: Poliza) => void;
-  onConfirmDelete: (id: string) => void;
-  onCancelDelete: () => void;
-  onRequestDelete: (id: string) => void;
-  onTransitionReviewStatus?: (pol: Poliza, reviewStatus: PolizaReviewStatus) => void;
   onOpenLedger: (accountId: string) => void;
   businessSegments?: BusinessSegment[];
 }

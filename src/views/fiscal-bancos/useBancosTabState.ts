@@ -4,7 +4,7 @@ import { bankEligible } from '../../shared/bank-registry';
 import { bankChoiceRequired, selectableBank } from '../../shared/engine/add-posting-bank-choice';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiClient, invalidateAccountingQueries } from '../../lib/api-client';
+import { apiClient, invalidateAccountingQueries, RECON_INVALIDATION_SCOPES } from '../../lib/api-client';
 import { getDefaultDateForPeriod } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { useToast } from '../../context/ToastContext';
@@ -91,11 +91,7 @@ export function useBancosTabState(params: {
       return apiClient.autoMatchBankReconciliation(activeCompanyId, effectiveBankId, currentYear, currentPeriod);
     },
     onSuccess: (res) => {
-      invalidateAccountingQueries(
-        queryClient,
-        ['bank-reconciliation', 'dashboard', 'fiscal-workpaper', 'diot', 'auxiliares-diario', 'annual-tax', 'sat-xml'],
-        activeCompanyId
-      );
+      invalidateAccountingQueries(queryClient, RECON_INVALIDATION_SCOPES, activeCompanyId);
       if (res.matchedCount > 0) {
         toast.success(
           'Conciliación automática completada',
@@ -141,11 +137,7 @@ export function useBancosTabState(params: {
       return apiClient.unmatchBankLine(lineId);
     },
     onSuccess: () => {
-      invalidateAccountingQueries(
-        queryClient,
-        ['bank-reconciliation', 'dashboard', 'fiscal-workpaper', 'diot', 'auxiliares-diario', 'annual-tax', 'sat-xml'],
-        activeCompanyId
-      );
+      invalidateAccountingQueries(queryClient, RECON_INVALIDATION_SCOPES, activeCompanyId);
       toast.info('Movimiento bancario desconciliado. Disponible para nueva correspondencia.');
     },
     onError: (err: Error) => {

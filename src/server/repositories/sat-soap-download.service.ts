@@ -1,18 +1,13 @@
-import { db, mapCompanyRow, type CompanyDbRow } from '../connection';
+import { db } from '../connection';
 import { AccountingInvariantError, assertAccountingInvariant } from '../../shared/accounting-engine';
 import { buildSatAutenticaSoapXml, buildSatSolicitaDescargaSoapXml } from '../sat-soap';
-import type { CfdiDocument, Company, SatDownloadRequestRecord } from '../../shared/types';
+import type { CfdiDocument, SatDownloadRequestRecord } from '../../shared/types';
 import { batchUploadCfdiXmlStrings } from './cfdi.repo';
 import { syncThirdPartiesFromCfdis } from './third-parties.repo';
 import { generateMonthlyCfdiBatchXmls } from '../../shared/sat-monthly-batch';
-import { decryptFielPrivateKeyPem, type FielDbRow } from './fiel-credentials.repo';
+import { decryptFielPrivateKeyPem, findFielCompany, type FielDbRow } from './fiel-credentials.repo';
 import { getSatDownloadRequests } from './sat-soap-history';
 export { type SatRequestDbRow, getSatDownloadRequests, verifyCfdiStatusViaSatSoap } from './sat-soap-history';
-
-function findCompany(companyId: string): Company | null {
-  const row = db.query('SELECT * FROM companies WHERE id = ?').get(companyId) as CompanyDbRow | null;
-  return row ? mapCompanyRow(row) : null;
-}
 
 export async function executeSatSoapMassiveDownload(
   companyId: string,
@@ -26,7 +21,7 @@ export async function executeSatSoapMassiveDownload(
   requestRecord: SatDownloadRequestRecord;
   downloadedCfdis: CfdiDocument[];
 }> {
-  const company = findCompany(companyId);
+  const company = findFielCompany(companyId);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
 
   const fielRow = db

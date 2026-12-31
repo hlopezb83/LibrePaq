@@ -1,9 +1,9 @@
+import { comprobarFuentes } from './componentes-codigo';
 import { readView } from './vistas-codigo';
 import './setup-test-db';
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { readText, fnBody } from './codigo-proyecto';
 import { Database } from 'bun:sqlite';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { createElement, createRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Hono } from 'hono';
@@ -36,8 +36,8 @@ import { validateAccountCreatePayload, validateAccountUpdatePayload } from '../s
 import { computeFixedAssetWithDepreciation, resolveMesesDepreciadosAlCorte } from '../src/shared/engine/fixed-assets.engine';
 import { buildExchangeFluctuationMovements } from '../src/shared/engine/tax-provision-helpers';
 import { sumCents, toCents } from '../src/shared/engine/invariants-and-math';
-import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
-import type { AccountWithBalance, FiscalWorkpaperResponse } from '../src/shared/types';
+import { cuentasDeDivisas, papelDeDivisas } from './escenario-divisas';
+import type { AccountWithBalance } from '../src/shared/types';
 import { supabase } from '../src/lib/supabase';
 import { supabaseCompaniesAndAccounts } from '../src/lib/supabase/supabase-companies-accounts';
 import { supabaseFiscalAndAssets } from '../src/lib/supabase/supabase-fiscal-assets';
@@ -47,99 +47,9 @@ import {
   buildUpdateCatalogoAccountPayload
 } from '../src/views/catalogo/catalogoAccountPayload';
 
-const ROOT = join(import.meta.dir, '..');
-const readText = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 const SQL_R28 = readText('supabase/migrations/20261206000001_ronda28_integrity_usd_and_assets.sql');
 
-function fnBody(sql: string, name: string): string {
-  const start = sql.lastIndexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
-  expect(start).toBeGreaterThan(-1);
-  const end = sql.indexOf('\n$$;', start);
-  expect(end).toBeGreaterThan(start);
-  return sql.slice(start, end);
-}
-
-function makeSeedAccountsWithBalances(): AccountWithBalance[] {
-  return BASE_COMPANY_ACCOUNTS.map((a, idx) => ({
-    ...a,
-    id: `acc-${idx}-${a.code}`,
-    companyId: 'comp_fx_test',
-    initialBalance: a.initialBalance ?? 0,
-    initialBalanceComputed: a.initialBalance ?? 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: a.initialBalance ?? 0
-  }));
-}
-
-function makeMockWorkpaper(diffMxn: number, saldoUsd: number): FiscalWorkpaperResponse {
-  return {
-    company: {
-      id: 'comp_fx_test',
-      name: 'FX Test SA de CV',
-      rfc: 'FXT260101AA1',
-      regimenFiscal: '601',
-      codigoPostal: '06600',
-      maskFormat: 'XXX-XX-XXX',
-      currentYear: 2026,
-      currentPeriod: 10,
-      createdAt: '2026-01-01T00:00:00Z'
-    },
-    ejercicio: 2026,
-    periodo: 10,
-    parameters: {
-      companyId: 'comp_fx_test',
-      ejercicio: 2026,
-      coeficienteUtilidad: 0.2,
-      perdidasFiscalesPendientes: 0,
-      pagosProvisionalesAnteriores: 0,
-      saldoFavorIvaAnterior: 0,
-      tipoCambioDofCierre: 20
-    },
-    isrProvisional: {
-      regimenClave: '601',
-      esResico: false,
-      ingresosPeriodo: 10000,
-      ingresosAcumuladosEjercicio: 10000,
-      deduccionesAutorizadasPeriodo: 0,
-      coeficienteUtilidadAplicado: 0.2,
-      utilidadFiscalEstimada: 2000,
-      perdidasFiscalesAplicadas: 0,
-      baseGravableIsr: 2000,
-      tasaIsrPct: 30,
-      isrCausado: 600,
-      pagosProvisionalesPrevios: 0,
-      isrRetenidoPeriodo: 0,
-      isrNetoAPagar: 600
-    },
-    ivaDefinitivo: {
-      actosGravadosCobrado16: 10000,
-      ivaTrasladadoCobrado: 1600,
-      ivaAcreditablePagado: 0,
-      ivaRetenidoPorPagar: 0,
-      saldoFavorIvaAcreditable: 0,
-      ivaNetoAPagar: 1600,
-      saldoFavorIvaRemanente: 0
-    },
-    fluctuacionCambiaria: {
-      cfdisUsdCount: 2,
-      saldoMonedaExtranjeraUsd: saldoUsd,
-      tipoCambioPromedioRegistro: 19,
-      tipoCambioDofCierre: 20,
-      valuacionLibrosMxn: saldoUsd * 19,
-      valuacionCierreDofMxn: saldoUsd * 20,
-      diferenciaCambiariaMxn: diffMxn,
-      tipoDiferencia: diffMxn > 0 ? 'UTILIDAD_CAMBIARIA' : 'PERDIDA_CAMBIARIA'
-    },
-    resumenLineaCapturaSat: {
-      isrProvisionalAPagar: 600,
-      ivaDefinitivoAPagar: 1600,
-      retencionesIsrPorEnterar: 0,
-      retencionesIvaPorEnterar: 0,
-      totalEstimadoDia17: 2200
-    }
-  };
-}
+const empresaFX = { id: 'comp_fx_test', name: 'FX Test SA de CV', rfc: 'FXT260101AA1' };
 
 describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre Anual & Asset Dep History', () => {
   const createdCompanyIds: string[] = [];
@@ -302,18 +212,18 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
       initialBalance: 0
     });
 
+    const changeToMxn = () => updateAccountRecord(createdUsd.id, {
+      name: 'BBVA USD',
+      satGroupCode: '102.02',
+      nature: 'DEUDORA',
+      type: 'ACTIVO',
+      currency: 'MXN',
+      initialBalance: 0
+    });
+
     // Con periodo cerrado bloquea cambio de moneda
     setPeriodLock(company.id, 2026, 9, true, 'Cerrado');
-    expect(() =>
-      updateAccountRecord(createdUsd.id, {
-        name: 'BBVA USD',
-        satGroupCode: '102.02',
-        nature: 'DEUDORA',
-        type: 'ACTIVO',
-        currency: 'MXN',
-        initialBalance: 0
-      })
-    ).toThrow(/CERRADO|PERIOD_LOCKED/i);
+    expect(changeToMxn).toThrow(/CERRADO|PERIOD_LOCKED/i);
     setPeriodLock(company.id, 2026, 9, false, '');
 
     // Con movimientos bloquea cambio de moneda
@@ -332,16 +242,7 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
         { accountId: accCap.id, cargo: 0, abono: 1000 }
       ]
     });
-    expect(() =>
-      updateAccountRecord(createdUsd.id, {
-        name: 'BBVA USD',
-        satGroupCode: '102.02',
-        nature: 'DEUDORA',
-        type: 'ACTIVO',
-        currency: 'MXN',
-        initialBalance: 0
-      })
-    ).toThrow(/movimientos/i);
+    expect(changeToMxn).toThrow(/movimientos/i);
 
     // batchImport & replaceCompanyCatalogAtomic soportan currency USD
     const compFresh = createCompanyRecord({
@@ -716,7 +617,7 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
     expect(histRowAfter.meses_depreciados_previos).toBe(1);
 
     // NIF B-15: líneas separadas con mezcla ACTIVO + PASIVO USD y balance exacto
-    const baseAccs = makeSeedAccountsWithBalances();
+    const baseAccs = cuentasDeDivisas(empresaFX.id);
     const usdBank: AccountWithBalance = {
       id: 'acc_102_usd', companyId: 'comp_fx_test', code: '102-02-001', name: 'Banco USD',
       parentCode: '102-00-000', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true,
@@ -736,7 +637,7 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
       periodCharges: 0, periodCredits: 19000, finalBalance: 19000
     };
     const fxMixed = buildExchangeFluctuationMovements(
-      makeMockWorkpaper(2000, 2000),
+      papelDeDivisas(empresaFX, 2000, 2000, 'UTILIDAD_CAMBIARIA'),
       [...baseAccs, usdBank, usdCli, usdProv]
     );
     expect(fxMixed.movements.some((m) => m.accountCode === '102-02-001')).toBe(false);
@@ -838,11 +739,6 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
       'src/shared/engine/fixed-assets.engine.ts',
       'src/shared/engine/tax-provision-helpers.ts'
     ];
-    for (const file of ownedSrcFiles) {
-      const content = readText(file);
-      const lineCount = content.split('\n').length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(/:\s*any\b|\bas\s+any\b/.test(content)).toBe(false);
-    }
+    comprobarFuentes(ownedSrcFiles, readText, /\bas\s+any\b/);
   });
 });

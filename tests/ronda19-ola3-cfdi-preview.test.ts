@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -23,12 +24,7 @@ const OWNED_SRC_FILES = [
 
 describe('Ronda 19 Ola 3 — CFDI Preview, XML Viewer, Simulator & Contabilizar Modal', () => {
   test('0. Guardrails: todos los archivos src/ propios <= 350 líneas y sin `: any`', () => {
-    for (const file of OWNED_SRC_FILES) {
-      const content = readSrc(file);
-      const lineCount = content.split('\n').length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(OWNED_SRC_FILES, readSrc);
   });
 
   test('1. [UI-C04 & UI-A07] CfdiInvoicePreviewModal & CfdiPolizaTab: póliza real guardada, link a Libros, xmlError + Reintentar y loading en descarga', () => {

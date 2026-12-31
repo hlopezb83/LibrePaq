@@ -9,31 +9,16 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import {
   authenticateActiveUser,
-  corsHeaders,
   hasOnlyReadOnlyMemberships,
   jsonResponse
 } from '../_shared/admin-edge-auth.ts';
+import { documentReplies } from '../_shared/document-replies.ts';
 import { createEdgeTelemetry } from '../_shared/edge-telemetry.ts';
-import { extractCsfFields, validateCsfRequest, type CsfFailureCode } from './handler.ts';
-
-const STATUS_BY_CODE: Record<CsfFailureCode | 'UNAUTHORIZED' | 'FORBIDDEN', number> = {
-  UNAUTHORIZED: 401,
-  FORBIDDEN: 403,
-  INVALID_INPUT: 400,
-  FILE_TOO_LARGE: 413,
-  NOT_A_CSF: 422,
-  AI_UNAVAILABLE: 503,
-  AI_NOT_CONFIGURED: 500
-};
+import { extractCsfFields, validateCsfRequest } from './handler.ts';
 
 Deno.serve(async (req: Request) => {
   const telemetry = createEdgeTelemetry('extract-csf', req);
-  const headers = { ...corsHeaders(req.headers.get('Origin')), 'Content-Type': 'application/json' };
-  const fail = (code: CsfFailureCode | 'UNAUTHORIZED' | 'FORBIDDEN', error?: string) => {
-    const status = STATUS_BY_CODE[code];
-    telemetry.logComplete(status, { code });
-    return jsonResponse({ ok: false, code, ...(error ? { error } : {}) }, status, headers);
-  };
+  const { headers, fail, complete } = documentReplies(req, telemetry, 'CSF');
 
   if (req.method === 'OPTIONS') return new Response('ok', { headers });
   if (req.method !== 'POST') return fail('INVALID_INPUT');
@@ -75,17 +60,7 @@ Deno.serve(async (req: Request) => {
       body.mimeType as string,
       Deno.env.get('GEMINI_API_KEY')
     );
-    if (!result.ok) {
-      if (result.code === 'AI_UNAVAILABLE' || result.code === 'AI_NOT_CONFIGURED') {
-        await telemetry.captureException(new Error(`CSF extraction failed: ${result.code}`), {
-          status: STATUS_BY_CODE[result.code],
-          code: result.code
-        });
-      }
-      return fail(result.code);
-    }
-    telemetry.logComplete(200);
-    return jsonResponse(result, 200, headers);
+    return await complete(result);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error interno en extract-csf';
     await telemetry.captureException(err, { status: 500 });

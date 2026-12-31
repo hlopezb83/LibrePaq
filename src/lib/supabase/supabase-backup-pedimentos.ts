@@ -1,7 +1,7 @@
 import { readRows, readRowId } from './validated-rows';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { chunkArray } from './supabase-pagination';
-import { isMissingTableError } from './supabase-backup-optional-types';
+import { isMissingTableError } from './supabase-backup-tables';
 
 const TABLE = 'poliza_pedimentos';
 

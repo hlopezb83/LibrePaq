@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { strFromU8, unzipSync } from 'fflate';
 import { computeDiotReportData, generateDiotTxt } from '../src/shared/engine/diot.engine';
@@ -26,15 +27,9 @@ import type {
 } from '../src/shared/types';
 
 const mockCompany: Company = {
-  id: 'comp_ola2',
-  name: 'COMERCIALIZADORA OLA 2 SA DE CV',
-  rfc: 'COL260101AB1',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '06700',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01'
+  id: 'comp_ola2', name: 'COMERCIALIZADORA OLA 2 SA DE CV', rfc: 'COL260101AB1',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '06700', createdAt: '2026-01-01'
 };
 
 function makeCfdi(overrides: Partial<CfdiDocument> & Pick<CfdiDocument, 'id' | 'uuid'>): CfdiDocument {

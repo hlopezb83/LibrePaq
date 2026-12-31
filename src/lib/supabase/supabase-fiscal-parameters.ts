@@ -1,3 +1,4 @@
+import type { SaveTaxParametersPayload } from '../../shared/types/workpaper.types';
 import { supabase } from '../supabase';
 import { fromCents, toCents } from '../../shared/accounting-engine';
 import { buildPersistableTaxParams } from '../../shared/engine/fiscal-params-carryforward.helper';
@@ -17,22 +18,7 @@ export const taxPeriods = {
     return resolveSupabaseTaxParams(companyId, ejercicio, periodo, byPeriod);
   },
 
-  async saveTaxParameters(payload: {
-    companyId: string;
-    ejercicio: number;
-    periodo?: number;
-    coeficienteUtilidad?: number;
-    perdidasFiscalesPendientes?: number;
-    pagosProvisionalesAnteriores?: number;
-    saldoFavorIvaAnterior?: number;
-    tipoCambioDofCierre?: number;
-    ptuPagadaEjercicio?: number;
-    overridePagosAnteriores?: boolean;
-    overrideSaldoFavorIva?: boolean;
-    overridePerdidasFiscales?: boolean;
-    ivaRetenidoEnteradoMesAnterior?: number;
-    overrideIvaRetenidoEnterado?: boolean;
-  }): Promise<TaxParametersRecord> {
+  async saveTaxParameters(payload: SaveTaxParametersPayload): Promise<TaxParametersRecord> {
     if (!supabase) throw new Error('Supabase no disponible');
     const targetPeriod = payload.periodo ?? 0;
     if (targetPeriod > 0) {

@@ -7,28 +7,38 @@ function isForbiddenMsg(msg?: string): boolean {
   return upper.includes('FORBIDDEN') || upper.includes('UNAUTHORIZED');
 }
 
-/** Invoca una Edge Function administrativa y distingue indisponibilidad de errores de negocio. */
+type EdgeResult<T> = {
+  data: T | null;
+  error: { message?: string; context?: Response } | null;
+};
+
+export async function readEdgeResult<T>(fnName: string, { data, error }: EdgeResult<T>): Promise<T | null> {
+  if (error) {
+    let msg = error.message || `Error en Edge Function ${fnName}`;
+    try {
+      const json = (await error.context?.json()) as { error?: string } | undefined;
+      if (json?.error) msg = json.error;
+    } catch { /* conserva el mensaje si la respuesta no contiene JSON */ }
+    throw new Error(msg);
+  }
+  if (data && typeof data === 'object' && 'error' in data && data.error && !('ok' in data && data.ok)) {
+    throw new Error(String(data.error));
+  }
+  return data;
+}
+
+/** Sólo administración permite respaldo cuando la función no está disponible. */
 export async function invokeAdminEdge<T>(
   fnName: string,
   body: Record<string, unknown>
 ): Promise<{ data: T | null; unavailable: boolean }> {
   if (!supabase) throw new Error('Supabase no disponible');
-  const { data, error } = await supabase.functions.invoke<T & { ok?: boolean; error?: string }>(fnName, { body });
-  if (error) {
-    const ctx = (error as { context?: Response }).context;
-    const status = ctx?.status;
+  const result: EdgeResult<T> = await supabase.functions.invoke<T>(fnName, { body });
+  if (result.error) {
+    const status = result.error.context?.status;
     if (!status || status === 404 || status === 502 || status === 503) return { data: null, unavailable: true };
-    let msg = error.message || `Error en Edge Function ${fnName}`;
-    try {
-      const json = (await ctx?.json()) as { error?: string } | undefined;
-      if (json?.error) msg = json.error;
-    } catch { /* ignore */ }
-    throw new Error(msg);
   }
-  if (data && typeof data === 'object' && 'error' in data && data.error && !data.ok) {
-    throw new Error(String(data.error));
-  }
-  return { data: (data as T) ?? null, unavailable: false };
+  return { data: (await readEdgeResult(fnName, result)) ?? null, unavailable: false };
 }
 
 export type AdminPaginatedRpcName =

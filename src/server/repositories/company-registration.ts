@@ -1,6 +1,7 @@
 import { db, mapCompanyRow, type CompanyDbRow } from '../connection';
 import { seedAccountsForCompanyOnDb } from '../seed-data';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
+import type { CompanyRegistration } from '../../shared/types/chart.types';
 import type { Company } from '../../shared/types';
 import { createPolizaTransaction } from './polizas.repo';
 import { saveFielCredentialsForCompany } from './fiel-credentials.repo';
@@ -40,23 +41,10 @@ export function getCompanyById(
   return mapCompanyRow(row);
 }
 
-export function createCompanyRecord(input: {
-  name: string;
-  rfc: string;
-  regimenFiscal: string;
-  codigoPostal: string;
-  currentYear?: number;
-  currentPeriod?: number;
-  catalogPreset?: 'SAT_STANDARD' | 'RESICO_SIMPLIFIED' | 'CUSTOM';
-  initialBankName?: string;
-  initialBankAccount?: string;
-  initialBankBalance?: number;
-  createOpeningEntry?: boolean;
-  fielCerBase64?: string;
-  fielKeyBase64?: string;
-  fielPassword?: string;
-  userId?: string | null;
-}, mode: 'legacy' | 'onboarding' = 'legacy'): Company {
+export function createCompanyRecord(
+  input: CompanyRegistration & { userId?: string | null },
+  mode: 'legacy' | 'onboarding' = 'legacy'
+): Company {
   const onboarding = mode === 'onboarding';
   const bank = input.initialBankName?.trim();
   const number = input.initialBankAccount?.replace(/[ -]/g, '');

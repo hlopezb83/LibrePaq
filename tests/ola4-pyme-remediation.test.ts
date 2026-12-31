@@ -1,3 +1,4 @@
+import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { computeFiscalWorkpaperFromTrialBalance } from '../src/shared/engine/fiscal-trial-balance.engine';
 import {
@@ -35,15 +36,9 @@ import type {
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_ola4',
-    name: 'Empresa PyME Ola 4 S.A. de C.V.',
-    rfc: 'EPO240101AB1',
-    regimenFiscal: '601 - General de Ley Personas Morales',
-    codigoPostal: '06000',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 10,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_ola4', name: 'Empresa PyME Ola 4 S.A. de C.V.', rfc: 'EPO240101AB1',
+    ...empresaDePrueba,
+    regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '06000',
     ...overrides
   };
 }
@@ -59,56 +54,25 @@ function makeAccount(
   periodCredits = 0
 ): AccountWithBalance {
   return {
-    id,
-    companyId: 'comp_ola4',
-    code,
-    name,
-    parentCode: null,
-    type,
-    nature,
-    level: 3,
-    isAffectable: true,
-    satGroupCode,
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges,
-    periodCredits,
+    id, companyId: 'comp_ola4', code, name,
+    parentCode: null, type, nature,
+    level: 3, isAffectable: true, satGroupCode,
+    ...saldosEnCero,
+    periodCharges, periodCredits,
     finalBalance: nature === 'ACREEDORA' ? periodCredits - periodCharges : periodCharges - periodCredits
   };
 }
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_1',
-    companyId: 'comp_ola4',
-    uuid: 'UUID-1',
-    fecha: '2026-10-15',
-    tipoComprobante: 'I',
+    id: 'cfdi_1', companyId: 'comp_ola4',
+    uuid: 'UUID-1', fecha: '2026-10-15',
+    ...facturaDeServicios,
     direction: 'EMITIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'EPO240101AB1',
-    emisorNombre: 'EMPRESA',
-    receptorRfc: 'CLI010101AA1',
-    receptorNombre: 'CLIENTE',
-    conceptoPrincipal: 'Servicio',
-    claveProdServ: '84111506',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    emisorRfc: 'EPO240101AB1', emisorNombre: 'EMPRESA',
+    receptorRfc: 'CLI010101AA1', receptorNombre: 'CLIENTE',
+    conceptoPrincipal: 'Servicio', claveProdServ: '84111506',
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }

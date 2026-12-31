@@ -1,3 +1,4 @@
+import { useRequestClose } from '../../hooks/useUnsavedChangesGuard';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Gauge } from 'lucide-react';
 import { InlineConfirm, ModalShell } from '../../components/ui';
@@ -29,15 +30,7 @@ export function AdminUserQuotaModal({ target, canEdit = true, onClose }: AdminUs
     if (!state.isDirty || state.isSaving) setShowDiscardConfirm(false);
   }, []);
 
-  const requestClose = useCallback(() => {
-    if (isSaving) return;
-    if (isDirty) {
-      setShowDiscardConfirm(true);
-      return;
-    }
-    setShowDiscardConfirm(false);
-    onClose();
-  }, [isSaving, isDirty, onClose]);
+  const requestClose = useRequestClose(isSaving, isDirty, setShowDiscardConfirm, onClose);
 
   const confirmDiscardAndClose = () => {
     setShowDiscardConfirm(false);

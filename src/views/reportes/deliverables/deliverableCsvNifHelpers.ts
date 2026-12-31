@@ -1,23 +1,8 @@
 import { buildTopCounterpartyAging } from '../../../lib/excel-bancarios-cxc-sheets';
 import { resolveCashFlowOperatingSection } from '../../../lib/excel-extended-sheets';
-import { sanitizeSpreadsheetText } from '../../../shared/date-utils';
+import type { CsvRow } from '../../../shared/csv';
 import type { CxcCxpAgingResponse } from '../../../shared/types';
 import type { ExtendedFinancialStatementsResponse } from '../../../shared/types/extended-statements.types';
-
-export type CsvRow = Array<string | number | null | undefined>;
-
-export function buildCsvContent(headers: string[], rows: CsvRow[]): string {
-  const escapeCell = (val: string | number | null | undefined): string => {
-    if (val === null || val === undefined) return '';
-    const str = typeof val === 'number' ? String(val) : sanitizeSpreadsheetText(String(val));
-    if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  };
-  const lines = [headers.map(escapeCell).join(','), ...rows.map((r) => r.map(escapeCell).join(','))];
-  return '\uFEFF' + lines.join('\r\n');
-}
 
 export function buildFlujosNifB2Csv(data: ExtendedFinancialStatementsResponse): { headers: string[]; rows: CsvRow[] } {
   const cf = data.cashFlow;

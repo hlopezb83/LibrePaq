@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { initDatabase } from '../schema';
-import { createCompanyRecord, deleteCompanyRecord } from '../repositories/companies.repo';
+import { describe, expect, test } from 'bun:test';
+import { empresaDeOctubre } from './empresaDeOctubre';
 import {
   createPolizaTransaction,
   deletePolizaTransaction,
@@ -12,23 +11,11 @@ import { AccountingInvariantError } from '../../shared/accounting-engine';
 describe('repositories — Pólizas Contables & Candados de Periodo', () => {
   let testCompanyId = '';
 
-  beforeAll(() => {
-    initDatabase();
-    const created = createCompanyRecord({
-      name: 'POLIZAS TEST SA DE CV',
-      rfc: 'POL2001019K2',
-      regimenFiscal: '601',
-      codigoPostal: '64000',
-      currentYear: 2026,
-      currentPeriod: 10
-    });
-    testCompanyId = created.id;
-  });
-
-  afterAll(() => {
-    if (testCompanyId) {
-      deleteCompanyRecord(testCompanyId);
-    }
+  empresaDeOctubre({
+    name: 'POLIZAS TEST SA DE CV',
+    rfc: 'POL2001019K2'
+  }, empresa => {
+    testCompanyId = empresa.id;
   });
 
   test('creates balanced journal entry and automatically assigns folio 1', () => {

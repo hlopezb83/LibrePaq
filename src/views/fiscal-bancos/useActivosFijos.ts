@@ -21,14 +21,11 @@ export function useActivosFijos(params: Parameters<typeof useDatosActivosFijos>[
     affectableAccounts, loadingAssets, isErrorAssets, errorAssets, refetchAssets,
     customInpcEntries, hasDepPolizaThisPeriod, fixedAssetsData, resicoCapResult
   } = datos;
+  const { resetForm, ...captura } = useCapturaActivo(datos);
   const {
-    editingAssetId, bajaModalAsset, setBajaModalAsset, assetCode, setAssetCode, assetName,
-    setAssetName, assetCat, setAssetCat, vehicleCapType, setVehicleCapType, assetDate,
-    assetMoi, setAssetMoi, assetRate, setAssetRate, mesesDepreciadosPrevios,
-    setMesesDepreciadosPrevios, assetStatus, setAssetStatus, assetInpcAdq, assetInpcUso,
-    isInpcModalOpen, setIsInpcModalOpen, confirmDepPoliza, setConfirmDepPoliza,
-    setAssetInpcAdq, setAssetInpcUso, resetForm, handleDateChange, startEditAsset
-  } = useCapturaActivo(datos);
+    editingAssetId, setBajaModalAsset, assetCode, assetName, assetCat, vehicleCapType, assetDate,
+    assetMoi, assetRate, mesesDepreciadosPrevios, assetStatus, assetInpcAdq, assetInpcUso
+  } = captura;
 
   const invalidateAssetSideEffects = (scopes: ReadonlyArray<'fixed-assets' | 'annual-tax' | 'fiscal-workpaper'>) => {
     invalidateAccountingQueries(queryClient, scopes, companyId);
@@ -147,13 +144,9 @@ export function useActivosFijos(params: Parameters<typeof useDatosActivosFijos>[
   });
 
   return {
-    activePeriod, hasDepPolizaThisPeriod, fixedAssetsData, resicoCapResult, loadingAssets, isErrorAssets, errorAssets, refetchAssets,
-    editingAssetId, startEditAsset, cancelEditAsset: resetForm,
-    assetCode, setAssetCode, assetName, setAssetName, assetCat, setAssetCat, vehicleCapType, setVehicleCapType,
-    customInpcEntries, bajaModalAsset, setBajaModalAsset, assetDate, handleDateChange,
-    assetMoi, setAssetMoi, assetRate, setAssetRate, mesesDepreciadosPrevios, setMesesDepreciadosPrevios,
-    assetStatus, setAssetStatus, assetInpcAdq, setAssetInpcAdq, assetInpcUso, setAssetInpcUso,
-    isInpcModalOpen, setIsInpcModalOpen, confirmDepPoliza, setConfirmDepPoliza,
-    createAssetMutation, updateAssetMutation, retireAssetMutation, deleteAssetMutation, genDepPolizaMutation
+    activePeriod, hasDepPolizaThisPeriod, fixedAssetsData, resicoCapResult, loadingAssets,
+    isErrorAssets, errorAssets, refetchAssets, ...captura, cancelEditAsset: resetForm,
+    customInpcEntries, createAssetMutation, updateAssetMutation, retireAssetMutation,
+    deleteAssetMutation, genDepPolizaMutation
   };
 }

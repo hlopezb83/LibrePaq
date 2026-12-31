@@ -43,6 +43,22 @@ export function isContpaqiCatalogTxt(text: string): boolean {
   return lines.some((l) => /^C(?:\t|\|| +)[A-Za-z0-9-]{3,}/i.test(l));
 }
 
+export function completeCatalogHierarchy(tempRows: ParsedCatalogoCsvRow[]) {
+  const knownCodes = new Set(tempRows.map((r) => r.code));
+  const withParents = tempRows.map((r) => ({
+    ...r,
+    parentCode: r.parentCode !== undefined ? r.parentCode : inferParentCodeFromSet(r.code, knownCodes)
+  }));
+  const parentSet = new Set(withParents.map((r) => r.parentCode).filter((p): p is string => Boolean(p)));
+  return withParents.map((r) => {
+    const level = r.level ?? 1;
+    return {
+      ...r,
+      isAffectable: r.isAffectable ?? (level >= 3 || (level === 2 && !parentSet.has(r.code)))
+    };
+  });
+}
+
 export function parseContpaqiTxtCatalog(text: string): CatalogoMigrationParseResult {
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
   const tempRows: ParsedCatalogoCsvRow[] = [];
@@ -122,16 +138,5 @@ export function parseContpaqiTxtCatalog(text: string): CatalogoMigrationParseRes
     });
   }
 
-  const knownCodes = new Set(tempRows.map((r) => r.code));
-  const withParents = tempRows.map((r) => ({
-    ...r,
-    parentCode: r.parentCode !== undefined ? r.parentCode : inferParentCodeFromSet(r.code, knownCodes)
-  }));
-  const parentSet = new Set(withParents.map((r) => r.parentCode).filter((p): p is string => Boolean(p)));
-  const rows = withParents.map((r) => ({
-    ...r,
-    isAffectable: (r.level ?? 1) >= 3 || ((r.level ?? 1) === 2 && !parentSet.has(r.code))
-  }));
-
-  return { format: 'CONTPAQI_TXT', rows, skipped };
+  return { format: 'CONTPAQI_TXT', rows: completeCatalogHierarchy(tempRows), skipped };
 }

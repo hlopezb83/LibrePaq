@@ -1,61 +1,19 @@
-export interface CfdiTaxBreakdown {
-  base16: number;
-  iva16: number;
-  base8: number;
-  iva8: number;
-  base0: number;
-  baseExento: number;
-  baseNoObjeto?: number;
-  ieps: number;
-  objetoImp?: string;
-  isSyntheticFallback?: boolean;
-  localRetenido?: number;
-  localTrasladado?: number;
-}
+import type { PagoReader } from '../_shared/cfdi-pago-impuestos.ts';
+import type { CfdiFields, CfdiTaxBreakdown, RelatedPayment } from '../_shared/cfdi-types.ts';
+import { decodeXmlEntities } from '../_shared/xml-entities.ts';
 
-export interface CfdiRelatedDoc {
-  idDocumento: string;
-  numParcialidad: number;
-  impSaldoAnt: number;
-  impPagado: number;
-  impSaldoInsoluto: number;
+export { decodeXmlEntities };
+
+export type { CfdiTaxBreakdown };
+
+export interface CfdiRelatedDoc extends RelatedPayment {
   fechaPago?: string;
-  monedaDr?: string;
-  equivalenciaDr?: number;
-  equivalenciaDrInvalida?: boolean;
-  saldoInsolutoInconsistente?: boolean;
-  pagoMoneda?: string;
-  pagoTipoCambio?: number;
 }
 
-export interface ParsedCfdiFull {
-  uuid: string;
-  fecha: string;
-  fechaPago?: string | null;
+export interface ParsedCfdiFull extends CfdiFields {
   tipoComprobante: string;
-  serie: string;
-  folio: string;
-  emisorRfc: string;
-  emisorNombre: string;
-  receptorRfc: string;
-  receptorNombre: string;
-  conceptoPrincipal: string;
-  claveProdServ: string;
-  moneda: string;
-  tipoCambio: number;
-  tipoCambioInvalido?: boolean;
-  subtotal: number;
-  descuento: number;
-  ivaTrasladado: number;
-  isrRetenido: number;
-  ivaRetenido: number;
-  total: number;
   metodoPago: string;
-  formaPago: string;
-  usoCfdi: string;
   uuidRelacionado: string | null;
-  uuidsRelacionados?: string[];
-  otrosPagosNomina?: number;
   taxBreakdown: CfdiTaxBreakdown | null;
   relatedDocs: CfdiRelatedDoc[] | null;
   exportacion?: '01' | '02' | '03' | '04';
@@ -76,28 +34,6 @@ export interface XmlElementNode {
 }
 
 export const round2 = (n: number): number => Math.round((Number.isFinite(n) ? n : 0) * 100) / 100;
-
-export function decodeXmlEntities(value: string): string {
-  if (!value || !value.includes('&')) return value;
-  return value
-    .replace(/&#(\d+);/g, (_m, dec) => {
-      const code = Number(dec);
-      return Number.isInteger(code) && code > 0 && code <= 0x10ffff
-        ? String.fromCodePoint(code)
-        : _m;
-    })
-    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => {
-      const code = parseInt(hex, 16);
-      return Number.isInteger(code) && code > 0 && code <= 0x10ffff
-        ? String.fromCodePoint(code)
-        : _m;
-    })
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
-}
 
 function parseAttributes(attrText: string): Record<string, string> {
   const attrs: Record<string, string> = {};
@@ -198,4 +134,11 @@ export const attr = (node: XmlElementNode | null, key: string): string =>
 export const numAttr = (node: XmlElementNode | null, key: string): number => {
   const val = parseFloat(attr(node, key));
   return Number.isFinite(val) ? val : 0;
+};
+
+export const xmlReader: PagoReader<XmlElementNode> = {
+  getAttr: attr, numAttr, findNodes: findAll, findNode: findFirst, round2,
+  // Edge elige el primer importe distinto de cero y entrega impuestos solo en el encabezado.
+  taxNumber: (node, name) => numAttr(node, name + 'P') || numAttr(node, name + 'DR') || numAttr(node, name),
+  mode: 'edge'
 };

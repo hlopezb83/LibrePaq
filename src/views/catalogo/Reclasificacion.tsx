@@ -1,3 +1,4 @@
+import { opcionesDeCatalogo } from '../../components/Opciones';
 import { ArrowRightLeft } from 'lucide-react';
 import { AlertBanner, Button, Checkbox, FormField, InlineConfirm, ModalShell, Select } from '../../components/ui';
 import { MESES_SAT } from '../../shared/sat-constants';
@@ -88,11 +89,7 @@ export function Reclasificacion(estado: ReturnType<typeof useReclasificacion>) {
             }}
             className="font-mono"
           >
-            {affectableAccounts.map((acc) => (
-              <option key={acc.id} value={acc.id}>
-                {acc.code} — {acc.name}
-              </option>
-            ))}
+            {opcionesDeCatalogo(affectableAccounts, 'id')}
           </Select>
         </FormField>
 
@@ -103,13 +100,7 @@ export function Reclasificacion(estado: ReturnType<typeof useReclasificacion>) {
             onChange={(e) => setToAccountId(e.target.value)}
             className="font-mono"
           >
-            {affectableAccounts
-              .filter((acc) => acc.id !== fromAccountId)
-              .map((acc) => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.code} — {acc.name}
-                </option>
-              ))}
+            {opcionesDeCatalogo(affectableAccounts.filter((acc) => acc.id !== fromAccountId), 'id')}
           </Select>
         </FormField>
 

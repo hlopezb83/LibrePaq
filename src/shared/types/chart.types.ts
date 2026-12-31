@@ -1,3 +1,5 @@
+import type { CatalogPreset } from '../catalogs/base-accounts.seed';
+
 export type AccountType =
   | 'ACTIVO'
   | 'PASIVO'
@@ -26,8 +28,27 @@ export interface Company {
   organizationId?: string | null;
 }
 
-export interface Account {
-  id: string;
+export interface CompanySetupOptions {
+  catalogPreset?: CatalogPreset;
+  initialBankName?: string;
+  initialBankAccount?: string;
+  initialBankBalance?: number;
+  createOpeningEntry?: boolean;
+  fielCerBase64?: string;
+  fielKeyBase64?: string;
+  fielPassword?: string;
+}
+
+export interface CompanyRegistration extends CompanySetupOptions {
+  name: string;
+  rfc: string;
+  regimenFiscal: string;
+  codigoPostal: string;
+  currentYear?: number;
+  currentPeriod?: number;
+}
+
+export interface AccountFields {
   companyId: string;
   code: string;
   name: string;
@@ -39,6 +60,10 @@ export interface Account {
   satGroupCode: string;
   currency: 'MXN' | 'USD';
   initialBalance: number;
+}
+
+export interface Account extends AccountFields {
+  id: string;
   /** Present only when this company enforces its bank registry. */
   bankEligibility?: 'verified' | 'unverified' | 'suspended';
   bankValidFrom?: string;
@@ -54,4 +79,31 @@ export interface AccountWithBalance extends Account {
   periodCharges: number;
   periodCredits: number;
   finalBalance: number;
+}
+
+export type CatalogImportRow = {
+  code: string;
+  name: string;
+  parentCode?: string | null;
+  satGroupCode?: string;
+  type?: AccountType;
+  nature?: AccountNature;
+  level?: number;
+  isAffectable?: boolean;
+  initialBalance?: number;
+  currency?: 'MXN' | 'USD';
+};
+
+export type ReclassifyAccountInput = {
+  companyId: string;
+  fromAccountId: string;
+  toAccountId: string;
+  ejercicio: number;
+  periodFrom?: number;
+  periodTo?: number;
+};
+
+export interface ReclassifyAccountResult {
+  updatedMovementsCount: number;
+  affectedPolizasCount: number;
 }

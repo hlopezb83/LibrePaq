@@ -1,8 +1,8 @@
-import {withApprovalLock} from './rebuild-approval';
+import {
+  canSend, matchesReceipt, reviewRpc, reviewSteps, sameScope, step, type MatchScope, type MatchStep
+} from './rebuild-fee-review';
 import { z } from 'zod';
 import { cents } from './rebuild-fx';
-import { canReadExerciseReports } from './rebuild-year';
-import { getRequiredSupabase } from './supabase';
 
 const id=z.guid(),day=z.iso.date(),value=z.string().regex(/^\d{1,16}\.\d{2}$/),count=z.int().positive();
 const digest=z.string().regex(/^[a-f0-9]{64}$/),text=z.string().min(1);
@@ -15,7 +15,6 @@ const invoice=z.object({
   id:text,uuid:id,digest,day,issuer:text,name:text,folio:z.string(),base:value,vat:value,
   items:z.array(z.object({n:count,description:text,base:value,vat:value,other:z.literal(true).optional()})).min(1)
 });
-const step=z.enum(['prepare','approve','reject']);
 const detail=z.object({invoice,items:z.array(z.object({n:count,fee})).min(1).max(100),issuerPacket:id.optional(),release:id.optional()});
 const header=z.object({company:text,year:z.int(),book:id,revision:z.int().nonnegative(),simulation:z.literal(true)});
 const response=header.extend({step,request:id,packet:id});
@@ -28,18 +27,14 @@ const state=header.extend({
     reason:text,release:z.boolean(),uuid:id,count})),
   pending:z.object({packet:id,reason:text,detail,mine:z.boolean(),stale:z.boolean()}).nullable()
 });
-export type MatchScope={company:string;year:number;book:string};
+export type { MatchScope, MatchStep } from './rebuild-fee-review';
 export type MatchView=z.infer<typeof state>;
 export type MatchDetail=z.infer<typeof detail>;
 export type BankInvoice=z.infer<typeof invoice>;
-export type MatchStep=z.infer<typeof step>;
 export type Selection={packet:string;n:number};
 const unique=(ids:string[])=>new Set(ids).size===ids.length;
 function check(ok:unknown):asserts ok {
   if(!ok) throw Error('Revisa el cotejo, el libro activo y los permisos del despacho.');
-}
-function checkScope(x:MatchScope,s:MatchScope) {
-  check(x.company===s.company && x.year===s.year && x.book===s.book);
 }
 export function totals(x:MatchView,d:BankInvoice,extra:Selection[]=[]){
   const used=x.links.filter(l=>l.detail.invoice.id===d.id && l.valid).flatMap(l=>l.detail.items);
@@ -78,16 +73,10 @@ export function canAssign(x:MatchView,d:BankInvoice,items:Selection[]) {
       l.detail.invoice.digest!==d.digest || !accounts.has(i.fee.bankId??'')))))) return false;
   return totals(x,d,items).every(i=>i.leftVat>=0n && i.leftBase>=i.leftVat);
 }
-export function matchSteps(x:MatchView):MatchStep[]{
-  if(x.pending){
-    if(x.permission!=='review'||x.pending.mine) return [];
-    return x.blocked||x.pending.stale?['reject']:['approve','reject'];
-  }
-  return !x.owner && !x.blocked && x.permission==='prepare'?['prepare']:[];
-}
+export const matchSteps: (x: MatchView) => MatchStep[] = reviewSteps;
 export function readFees(raw:unknown,s:MatchScope) {
   const x=state.parse(raw);
-  checkScope(x,s);
+  check(sameScope(x,s));
   check(x.history.length===x.revision && x.history.every((e,i)=>e.revision===x.revision-i) &&
     unique(x.fees.map(f=>f.packet)) && unique(x.invoices.map(d=>d.id)) &&
     unique(x.invoices.map(d=>d.uuid.toUpperCase())) && unique(x.links.map(l=>l.packet)) &&
@@ -117,22 +106,14 @@ export function readFees(raw:unknown,s:MatchScope) {
   }
   return x;
 }
-async function rpc(s:MatchScope,action:MatchStep|'list',extra:Record<string,unknown>) {
-  check(canReadExerciseReports());
-  const {data,error}=await withApprovalLock(action,()=>getRequiredSupabase().rpc('exercise_fees',{
-    p_company:s.company,p_year:s.year,p_action:action,p_data:{book:s.book,...extra}
-  }));
-  check(!error);
-  return data;
-}
+const rpc = reviewRpc('exercise_fees', check);
 export async function loadFees(s:MatchScope){
   return readFees(await rpc(s,'list',{}),s);
 }
 export async function sendMatch(x:MatchView,action:MatchStep,reason:string,verified:boolean,cmd?:{
   invoice:string;items:Selection[]
 }|{release:string}) {
-  check(matchSteps(x).includes(action) && reason.trim().length>=12 && reason.length<=400 &&
-    (action==='reject'||verified));
+  check(canSend(x,action,reason,verified));
   const request=crypto.randomUUID();
   let data:Record<string,unknown>;
   if(action==='prepare'){
@@ -151,8 +132,6 @@ export async function sendMatch(x:MatchView,action:MatchStep,reason:string,verif
   }
   const result=response.parse(await rpc(x,action,{...data,request,reason,verified:action!=='reject',
     digest:x.digest,revision:x.revision}));
-  checkScope(result,x);
-  check(result.revision===x.revision+1 && result.request===request &&
-    result.packet===(action==='prepare'?request:x.pending?.packet) && result.step===action);
+  check(matchesReceipt(x,result,action,request));
   return result;
 }

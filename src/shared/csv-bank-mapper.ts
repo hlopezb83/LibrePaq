@@ -1,9 +1,19 @@
 import { buildHeaderColumnMap } from './csv-bank-columns';
-import { type BankCsvPresetId, type BankCsvAmountMode, type BankCsvColumnMapping } from './bank-csv-layout';
+import { type NormalizedBankCsvRow, type BankCsvPresetId, type BankCsvAmountMode, type BankCsvColumnMapping } from './bank-csv-layout';
 export { type BankCsvPresetId, type BankCsvPreset, BANK_CSV_PRESETS, type BankCsvAmountMode, type BankCsvColumnMapping, type ParsedRawBankCsv, type NormalizedBankCsvRow } from './bank-csv-layout';
 import { hasNegativeSample } from './bank-csv-amount';
 export { mapBankCsvRows } from './bank-csv-amount';
-export { parseRawBankCsv } from './bank-csv-source';
+export { parseRawBankCsv, readBankCsv } from './bank-csv-source';
+
+export function toBankStatementLine(row: NormalizedBankCsvRow) {
+  return {
+    fecha: row.fecha,
+    referencia: row.referencia,
+    descripcion: row.descripcion,
+    cargoBanco: row.cargo,
+    abonoBanco: row.abono
+  };
+}
 
 function normalizeHeader(raw: string): string {
   return raw

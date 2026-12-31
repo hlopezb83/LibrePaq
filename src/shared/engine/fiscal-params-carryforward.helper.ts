@@ -1,79 +1,46 @@
 import type { FiscalWorkpaperResponse, TaxParametersRecord } from '../types';
 import { advanceCarryforwardTaxParameters } from './fiscal.engine';
 export { type FiscalLossUpdateInput, type CustomInpcLossInput, computeUpdatedFiscalLossesCents, applyInpcFiscalLossesIfUnset } from './fiscal-loss-indexation';
-import { mergeSavedTaxParamsOntoCarryforward } from './fiscal-parameter-snapshot';
+import { baseTaxParameters, mergeSavedTaxParamsOntoCarryforward } from './fiscal-parameter-snapshot';
 export { mergeSavedTaxParamsOntoCarryforward, buildPersistableTaxParams } from './fiscal-parameter-snapshot';
 
-/**
- * Ejecuta el ciclo de arrastre dinámico de P01 hasta `targetPeriod` (sincronizado entre SQLite y Cloud).
- */
-export async function resolveDynamicTaxParametersAsync(params: {
-  periodo: number;
-  byPeriod: ReadonlyMap<number, TaxParametersRecord>;
-  fallback0: TaxParametersRecord;
-  hasActivity: boolean;
-  computeMonthWp: (m: number, paramsForMonth: TaxParametersRecord) => Promise<FiscalWorkpaperResponse>;
-}): Promise<TaxParametersRecord> {
-  const { periodo, byPeriod, fallback0, hasActivity, computeMonthWp } = params;
-  if (periodo <= 0) return byPeriod.get(0) ?? fallback0;
-  const p1 = mergeSavedTaxParamsOntoCarryforward(
-    { ...fallback0, periodo: 1 },
-    byPeriod.get(1),
-    1
-  );
-  if (periodo === 1) return p1;
-
-  const cutoff = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo - 1));
-  let carried: TaxParametersRecord = p1;
-
-  if (!hasActivity) {
-    for (let m = 2; m <= cutoff; m += 1) {
-      carried = mergeSavedTaxParamsOntoCarryforward(carried, byPeriod.get(m), m);
-    }
-    return mergeSavedTaxParamsOntoCarryforward(carried, byPeriod.get(periodo), periodo);
-  }
-
-  for (let m = 1; m <= cutoff; m += 1) {
-    const monthParams = m === 1 ? p1 : mergeSavedTaxParamsOntoCarryforward(carried, byPeriod.get(m), m);
-    const wpM = await computeMonthWp(m, monthParams);
-    carried = advanceCarryforwardTaxParameters(monthParams, wpM, m + 1);
-  }
-  return mergeSavedTaxParamsOntoCarryforward(carried, byPeriod.get(periodo), periodo);
+export function mapTaxParamRow(
+  companyId: string,
+  ejercicio: number,
+  periodo: number,
+  row?: Record<string, unknown> | null
+): TaxParametersRecord {
+  return {
+    ...baseTaxParameters(companyId, ejercicio, periodo, row),
+    overridePagosAnteriores: Boolean(row?.override_pagos_anteriores),
+    overrideSaldoFavorIva: Boolean(row?.override_saldo_favor_iva),
+    overridePerdidasFiscales: Boolean(row?.override_perdidas_fiscales),
+    ivaRetenidoEnteradoMesAnterior: Number(row?.iva_retenido_enterado_mes_anterior ?? 0),
+    overrideIvaRetenidoEnterado: Boolean(row?.override_iva_retenido_enterado)
+  };
 }
 
-/**
- * Versión síncrona del ciclo de arrastre dinámico de P01 hasta `targetPeriod` (SQLite).
- */
-export function resolveDynamicTaxParametersSync(params: {
+export function carryforwardCutoff(periodo: number): number {
+  return Math.max(1, Math.min(12, periodo - 1));
+}
+
+/** Los dos modos cargan los datos antes de calcular. Sin actividad solo se arrastran los parámetros guardados. */
+export function resolveDynamicTaxParameters({
+  periodo, byPeriod, fallback0, computeMonthWp
+}: {
   periodo: number;
   byPeriod: ReadonlyMap<number, TaxParametersRecord>;
   fallback0: TaxParametersRecord;
-  hasActivity: boolean;
-  computeMonthWp: (m: number, paramsForMonth: TaxParametersRecord) => FiscalWorkpaperResponse;
+  computeMonthWp?: (m: number, paramsForMonth: TaxParametersRecord) => FiscalWorkpaperResponse;
 }): TaxParametersRecord {
-  const { periodo, byPeriod, fallback0, hasActivity, computeMonthWp } = params;
   if (periodo <= 0) return byPeriod.get(0) ?? fallback0;
-  const p1 = mergeSavedTaxParamsOntoCarryforward(
-    { ...fallback0, periodo: 1 },
-    byPeriod.get(1),
-    1
-  );
-  if (periodo === 1) return p1;
+  let carried = mergeSavedTaxParamsOntoCarryforward({ ...fallback0, periodo: 1 }, byPeriod.get(1), 1);
+  if (periodo === 1) return carried;
 
-  const cutoff = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo - 1));
-  let carried: TaxParametersRecord = p1;
-
-  if (!hasActivity) {
-    for (let m = 2; m <= cutoff; m += 1) {
-      carried = mergeSavedTaxParamsOntoCarryforward(carried, byPeriod.get(m), m);
-    }
-    return mergeSavedTaxParamsOntoCarryforward(carried, byPeriod.get(periodo), periodo);
-  }
-
-  for (let m = 1; m <= cutoff; m += 1) {
-    const monthParams = m === 1 ? p1 : mergeSavedTaxParamsOntoCarryforward(carried, byPeriod.get(m), m);
-    const wpM = computeMonthWp(m, monthParams);
-    carried = advanceCarryforwardTaxParameters(monthParams, wpM, m + 1);
+  const cutoff = carryforwardCutoff(periodo);
+  for (let m = 1; m <= cutoff; m++) {
+    if (m > 1) carried = mergeSavedTaxParamsOntoCarryforward(carried, byPeriod.get(m), m);
+    if (computeMonthWp) carried = advanceCarryforwardTaxParameters(carried, computeMonthWp(m, carried), m + 1);
   }
   return mergeSavedTaxParamsOntoCarryforward(carried, byPeriod.get(periodo), periodo);
 }

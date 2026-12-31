@@ -1,3 +1,5 @@
+import { annualDepreciationRate, assetDepreciationStatus } from '../../shared/engine/annual-asset-basis';
+import type { CreateFixedAssetInput, RetireFixedAssetInput } from '../../shared/types/period-assets.types';
 import { assertAssetDates } from '../../shared/asset-dates';
 import { supabase } from '../supabase';
 import { assertSupabasePeriodOpen, supabasePolizas } from './supabase-polizas';
@@ -9,8 +11,7 @@ import { getDefaultDateForPeriod } from '../formatters';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { applySupabaseAssetPostDepreciationUpdates, executeSupabaseFixedAssetBaja, executeSupabaseFixedAssetUpdate, fetchSupabaseDepreciationHistoryMap, revertSupabaseDepreciationForPoliza, type UpdateFixedAssetPayload } from './supabase-fiscal-assets-dep';
 import { tryDepreciationPolizaAtomicRpc } from './supabase-fiscal-assets-rpc';
-import type { FixedAssetCategory, FixedAssetRecord, FixedAssetsResponse, Poliza, VehicleCapType } from '../../shared/types';
-import type { BajaIvaRatePct } from '../../shared/engine/fixed-assets.engine';
+import type { FixedAssetsResponse, Poliza } from '../../shared/types';
 import { fetchSupabaseCustomInpcEntries, saveThirdPartyWithClient } from './supabase-fiscal-assets-helpers';
 import { periodLocks, assetQueries } from './supabase-asset-queries';
 import { assetRemoval } from './supabase-asset-removal';
@@ -22,23 +23,7 @@ export type { UpdateFixedAssetPayload };
 export const supabaseFiscalAndAssets = {
   ...assetQueries,
 
-  async createFixedAsset(payload: {
-    companyId: string;
-    codigo: string;
-    nombre: string;
-    categoria: FixedAssetCategory;
-    fechaAdquisicion: string;
-    cfdiUuid?: string | null;
-    montoOriginalInversion: number;
-    tasaAnualPct: number;
-    mesesDepreciadosPrevios?: number;
-    inpcAdquisicion?: number;
-    inpcMedioPeriodo?: number;
-    cuentaActivoCode?: string;
-    cuentaDepAcumCode?: string;
-    cuentaGastoDepCode?: string;
-    vehicleCapType?: VehicleCapType | null;
-  }): Promise<FixedAssetsResponse> {
+  async createFixedAsset(payload: CreateFixedAssetInput): Promise<FixedAssetsResponse> {
     if (!supabase) throw new Error('Supabase no disponible');
     const { data: comp } = await supabase
       .from('companies')
@@ -55,10 +40,7 @@ export const supabaseFiscalAndAssets = {
       await assertSupabasePeriodOpen(payload.companyId, acq.year, acq.month);
     }
     const moiCents = Math.max(0, toCents(payload.montoOriginalInversion));
-    const annualRate = Math.max(0, Math.min(100, payload.tasaAnualPct)) / 100;
-    const priorAccumCents = priorMonths > 0 ? Math.round((moiCents * annualRate * priorMonths) / 12) : 0;
-    const estatus: FixedAssetRecord['estatus'] =
-      moiCents > 0 && priorAccumCents >= moiCents ? 'TOTALMENTE_DEPRECIADO' : 'ACTIVO';
+    const estatus = assetDepreciationStatus(moiCents, annualDepreciationRate(payload.tasaAnualPct), priorMonths);
 
     const inpcAdq = payload.inpcAdquisicion ?? 132.54;
     const inpcMedio = payload.inpcMedioPeriodo ?? 136.82;
@@ -108,7 +90,7 @@ export const supabaseFiscalAndAssets = {
 
   async retireFixedAsset(
     assetId: string,
-    payload: { fechaBaja: string; precioVenta: number; generatePoliza?: boolean; cuentaCobroCode?: string; ivaRatePct?: BajaIvaRatePct }
+    payload: RetireFixedAssetInput
   ): Promise<{ assets: FixedAssetsResponse; poliza: Poliza | null }> {
     if (!supabase) throw new Error('Supabase no disponible');
     const { companyId, effYear, effPeriod, poliza } = await executeSupabaseFixedAssetBaja(assetId, payload);

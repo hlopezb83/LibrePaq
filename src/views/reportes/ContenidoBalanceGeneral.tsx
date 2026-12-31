@@ -1,11 +1,12 @@
 import { Scale } from 'lucide-react';
 import { AlertBanner, KpiCard, SectionCard, StatusBadge } from '../../components/ui';
+import { FirmasEstado } from './deliverables/DeliverableLayout';
 import { formatCurrency } from '../../lib/formatters';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { ReportSegmentFilterBar } from './ReportSegmentFilterBar';
 import type { useBalanceGeneral } from './BalanceGeneralTab';
 import { PasivoYCapital } from './PasivoYCapital';
-import { c0, c1, c12, c213, c237, c31, c38, c57, c66, c88 } from '../../components/ui/cls';
+import { c0, c1, c12, c213, c237, c31, c57, c66 } from '../../components/ui/cls';
 
 export function ContenidoBalanceGeneral(estado: ReturnType<typeof useBalanceGeneral>) {
   const {
@@ -111,16 +112,7 @@ export function ContenidoBalanceGeneral(estado: ReturnType<typeof useBalanceGene
       </div>
 
       <SectionCard as="div" className="p-6! print-signatures" bodyClassName="grid grid-cols-1 sm:grid-cols-3 gap-8 text-center text-xs text-slate-600">
-        {[
-          { name: sig.preparerName, role: 'Elaboró' },
-          { name: sig.auditorName, role: `Revisó (${sig.auditorCedula})` },
-          { name: sig.legalRepName || company.name, role: `Autorizó (${sig.legalRepTitle})` }
-        ].map((item) => (
-          <div key={item.role} className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full">
-            <div className={c38}>{item.name}</div>
-            <div className={c88}>{item.role}</div>
-          </div>
-        ))}
+        <FirmasEstado sig={sig} companyName={company.name} />
       </SectionCard>
     </div>
   );

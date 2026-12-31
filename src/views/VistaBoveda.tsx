@@ -1,5 +1,6 @@
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { Button, EmptyState, SectionCard } from '../components/ui';
+import { openSatDownload } from './cfdi/useAddCfdiViewActions';
 import { CfdiAlertsBanners } from './cfdi/CfdiAlertsBanners';
 import { CfdiBatchActionBar } from './cfdi/CfdiBatchActionBar';
 import { CfdiDropzoneBar } from './cfdi/CfdiDropzoneBar';
@@ -171,14 +172,7 @@ export function VistaBoveda(estado: ReturnType<typeof useVistaBoveda>) {
             countInCurrentYear={countInCurrentYear}
             onViewAllYear={() => setPeriodScope('ALL')}
             onResetFilters={resetFilters}
-            onOpenSatDownload={() => {
-              setShowSoapFielPanel(true);
-              requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                  document.getElementById('sat-soap-fiel-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
-              });
-            }}
+            onOpenSatDownload={() => openSatDownload(setShowSoapFielPanel)}
             onUploadXmlClick={() => fileInputRef.current?.click()}
           />
         )}

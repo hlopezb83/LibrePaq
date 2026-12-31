@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
 import {
@@ -9,15 +10,9 @@ import { computeDiotReportData } from '../src/shared/engine/diot.engine';
 import type { CfdiDocument, Company, TaxParametersRecord } from '../src/shared/types';
 
 const companyResico: Company = {
-  id: 'comp-ronda3-b1',
-  name: 'DESPACHO FISCAL PRUEBA SA',
-  rfc: 'LORA880515AA1',
-  regimenFiscal: '626 - Régimen Simplificado de Confianza',
-  codigoPostal: '06700',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01'
+  id: 'comp-ronda3-b1', name: 'DESPACHO FISCAL PRUEBA SA', rfc: 'LORA880515AA1',
+  ...empresaDePrueba,
+  regimenFiscal: '626 - Régimen Simplificado de Confianza', codigoPostal: '06700', createdAt: '2026-01-01'
 };
 
 const taxParams: TaxParametersRecord = {

@@ -17,6 +17,15 @@ export const balanzaTableFeatures = tableFeatures({
 });
 const columnHelper = createColumnHelper<typeof balanzaTableFeatures, AccountWithBalance>();
 
+function periodAmount(info: { getValue(): number }) {
+  const amount = info.getValue();
+  return (
+    <div className="text-right font-mono tabular-nums whitespace-nowrap text-slate-900">
+      {amount > 0 ? formatCurrency(amount) : '$0.00'}
+    </div>
+  );
+}
+
 export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) {
   return useMemo(
     () =>
@@ -92,19 +101,11 @@ export function useBalanzaColumns(onSelectAccount: (accountId: string) => void) 
       }),
       columnHelper.accessor('periodCharges', {
         header: () => <div className={c132} title="Cargos (Debe)">Cargos</div>,
-        cell: (info) => (
-          <div className="text-right font-mono tabular-nums whitespace-nowrap text-slate-900">
-            {info.getValue() > 0 ? formatCurrency(info.getValue()) : '$0.00'}
-          </div>
-        )
+        cell: periodAmount
       }),
       columnHelper.accessor('periodCredits', {
         header: () => <div className={c132} title="Abonos (Haber)">Abonos</div>,
-        cell: (info) => (
-          <div className="text-right font-mono tabular-nums whitespace-nowrap text-slate-900">
-            {info.getValue() > 0 ? formatCurrency(info.getValue()) : '$0.00'}
-          </div>
-        )
+        cell: periodAmount
       }),
       columnHelper.accessor('finalBalance', {
         header: () => <div className={c132}>Saldo Final</div>,

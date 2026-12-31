@@ -3,9 +3,11 @@ import { isCiMockSupabaseMode } from '../supabase';
 import { getCurrentFiscalPeriod } from '../../shared/date-utils';
 import type { CompanyBackupBundle } from '../../shared/types';
 import { chunkArray } from './supabase-pagination';
-import { clearOptionalBackupTables, restoreOptionalBackupTables, type ExtendedBackupBundle } from './supabase-backup-optional';
+import { OPTIONAL_BACKUP_TABLES, type ExtendedBackupBundle } from '../../shared/backup-tables';
+import { isMissingTableError } from './supabase-backup-tables';
+import { restoreOptionalBackupTables } from './supabase-backup-optional';
 import { clearPolizaPedimentos, restorePolizaPedimentos } from './supabase-backup-pedimentos';
-import { clearExtraBackupTables, restoreExtraBackupTables } from './supabase-backup-extras';
+import { restoreExtraBackupTables } from './supabase-backup-extras';
 import { type UpsertRow, assertTableUpsert, restoreFiscalRecords } from './supabase-restore-documents';
 
 export async function clearCompanyChildTables(
@@ -19,8 +21,10 @@ export async function clearCompanyChildTables(
   const { error: lockErr } = await client.from('period_locks').delete().eq('company_id', companyId);
   if (lockErr) throw new Error(`[Clear period_locks] ${lockErr.message}`);
 
-  await clearOptionalBackupTables(client, companyId);
-  await clearExtraBackupTables(client, companyId);
+  for (const table of OPTIONAL_BACKUP_TABLES) {
+    const { error } = await client.from(table).delete().eq('company_id', companyId);
+    if (error && !isMissingTableError(error)) throw new Error(`[Clear ${table}] ${error.message}`);
+  }
   await clearPolizaPedimentos(client, companyId);
   const tables = [
     'bank_statement_lines',
@@ -39,7 +43,7 @@ export async function clearCompanyChildTables(
 export async function restoreBackupChildTables(
   client: SupabaseClient,
   companyId: string,
-  bundle: CompanyBackupBundle,
+  bundle: ExtendedBackupBundle,
   batchImportAccounts: (
     cid: string,
     accounts: CompanyBackupBundle['accounts']
@@ -128,7 +132,7 @@ export async function restoreBackupChildTables(
 
   await restorePolizaPedimentos(
     client,
-    (bundle as ExtendedBackupBundle).polizaPedimentos,
+    bundle.polizaPedimentos,
     (bundle.polizas || []).map((p) => p.id)
   );
 

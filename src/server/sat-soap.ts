@@ -1,6 +1,11 @@
 import type { EmbeddedTestCerEnvelope } from './fiel-demo-credentials';
 import { X509Certificate, createHash, createPrivateKey, createPublicKey, createSign } from 'node:crypto';
 import { readTestCer } from '../shared/embedded-test-cer';
+import { escapeXmlAttr } from '../shared/xml-utils';
+import { buildSignedDownload, decodeSatSerialNumber, SAT_TEST_FIEL_RFC, type SatDownloadRequest } from '../../supabase/functions/_shared/sat-soap';
+export { decodeSatSerialNumber, SAT_TEST_FIEL_RFC };
+export { buildSatAutenticaSoapXml } from '../../supabase/functions/_shared/sat-soap';
+export { querySatCfdiStatusSoap } from '../lib/sat-cfdi-status-client';
 export { generateTestFielCredentials } from './fiel-demo-credentials';
 
 export interface ParsedFielCertificate {
@@ -15,23 +20,8 @@ export interface ParsedFielCertificate {
   privateKeyPem: string;
 }
 
-/** RFC de la e.firma de prueba/demo (envoltorio JSON LIBRE_CONTPAQ_SAT_FIEL_CER_V1). */
-export const SAT_TEST_FIEL_RFC = 'CEJ2106158A0';
-
 function isTestFielAllowed(): boolean {
   return (process.env.ALLOW_SAT_TEST_FIEL || '').trim().toLowerCase() === 'true';
-}
-
-export function decodeSatSerialNumber(serial: string): string {
-  if (serial.length === 40 && /^3[0-9]/.test(serial)) {
-    try {
-      const decoded = Buffer.from(serial, 'hex').toString('ascii');
-      if (/^\d{20}$/.test(decoded)) return decoded;
-    } catch {
-      // fallback
-    }
-  }
-  return serial;
 }
 
 function normalizeBase64Input(input: string): Buffer {
@@ -184,8 +174,12 @@ export function parseAndValidateFielCredentials(params: {
   };
 }
 
-export {
-  buildSatAutenticaSoapXml,
-  buildSatSolicitaDescargaSoapXml,
-  querySatCfdiStatusSoap
-} from './sat-soap-envelopes';
+export function buildSatSolicitaDescargaSoapXml(params: SatDownloadRequest) {
+  return buildSignedDownload(params, {
+    rfc: escapeXmlAttr(params.rfcSolicitante.toUpperCase()),
+    fechaFinalIso: escapeXmlAttr(params.fechaFinal) + 'T23:59:59',
+    fechaInicialIso: escapeXmlAttr(params.fechaInicial) + 'T00:00:00',
+    estadoComprobante: 'Vigente',
+    format: 'CFDI'
+  });
+}

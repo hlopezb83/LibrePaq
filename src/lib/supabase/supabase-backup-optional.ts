@@ -1,32 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import {
-  isMissingTableError,
-  upsertOptionalChunks,
-  type ExtendedBackupBundle
-} from './supabase-backup-optional-types';
-export { exportOptionalBackupTables } from './supabase-backup-export-optional';
-
-export { isMissingTableError, type ExtendedBackupBundle };
-
-export async function clearOptionalBackupTables(client: SupabaseClient, companyId: string): Promise<void> {
-  // Orden FK: bank_statement_matches referencia bank_statement_lines
-  const optionalTables = [
-    'bank_statement_matches',
-    'bank_reconciliation_closures',
-    'despacho_deliverable_branding',
-    'poliza_cfdis',
-    'payroll_period_settings',
-    'accounting_rules',
-    'annual_tax_snapshots',
-    'inventory_periods'
-  ];
-  for (const table of optionalTables) {
-    const { error } = await client.from(table).delete().eq('company_id', companyId);
-    if (error && !isMissingTableError(error)) {
-      throw new Error(`[Clear ${table}] ${error.message}`);
-    }
-  }
-}
+import type { ExtendedBackupBundle } from '../../shared/backup-tables';
+import { upsertOptionalChunks } from './supabase-backup-tables';
 
 export async function restoreOptionalBackupTables(
   client: SupabaseClient,

@@ -1,4 +1,5 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
+import { sheetText as sCell } from './excel-celdas';
 import { getFirstDateForPeriod, sanitizeSpreadsheetText } from '../shared/date-utils';
 
 interface AccountLedgerEntry {
@@ -23,11 +24,6 @@ export interface AccountLedgerData {
   account: { code: string; name: string };
   entries: AccountLedgerEntry[];
 }
-
-const sCell = (val: string | null | undefined) => ({
-  type: String,
-  value: sanitizeSpreadsheetText(val ?? '')
-});
 
 export function buildLedgerSheet(
   data: AccountLedgerData,

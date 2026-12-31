@@ -147,6 +147,15 @@ export async function resolveRequestActorAsync(c: Context): Promise<ResolvedActo
   return syncActor;
 }
 
+export async function resolveActiveActor(c: Context) {
+  const actor = await resolveRequestActorAsync(c);
+  if (actor.authError) return { actor, denied: c.json({ error: actor.authError }, 401) };
+  if (isUserSuspended(actor.userId, actor.userEmail)) {
+    return { actor, denied: c.json({ error: 'USER_SUSPENDED: Tu cuenta ha sido suspendida por un administrador.' }, 403) };
+  }
+  return { actor, denied: null };
+}
+
 export function isUserSuspended(userId?: string | null, userEmail?: string | null): boolean {
   const uid = (userId || '').trim();
   const email = (userEmail || '').trim().toLowerCase();

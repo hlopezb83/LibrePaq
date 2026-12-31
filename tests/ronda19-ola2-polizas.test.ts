@@ -1,5 +1,8 @@
-import { readPolizaComponent } from './polizas-codigo';
-import { describe, expect, test } from 'bun:test';
+import { comprobarFuentes, readComponent } from './componentes-codigo';
+import { describe, expect, spyOn, test } from 'bun:test';
+import { toast } from 'sonner';
+import { exercise } from './fiscal-bancos-transiciones';
+import { useDraftPolizaMovements } from '../src/views/polizas/useDraftPolizaMovements';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { formatDecimalOnBlur, parseDecimalDraft, sanitizeDecimalInput } from '../src/lib/decimal-input';
@@ -25,7 +28,7 @@ describe('Ronda 19 Ola 2 — Pólizas Contables UX', () => {
     expect(next[1]!.abono).toBe(0);
     expect(next[1]!.referencia).toBe('FAC-1');
 
-    const src = readPolizaComponent('src/views/polizas/PolizaMovementAmountCells.tsx');
+    const src = readComponent('src/views/polizas/PolizaMovementAmountCells.tsx');
     expect(src).toContain('type="text"');
     expect(src).toContain('inputMode="decimal"');
     expect(src).not.toContain('type="number"');
@@ -38,23 +41,34 @@ describe('Ronda 19 Ola 2 — Pólizas Contables UX', () => {
   });
 
   test('2. [UI-C07] useDraftPolizaMovements wraps resolveFiscalAccount in try/catch with toast.warning', () => {
-    const src = readPolizaComponent('src/views/polizas/useDraftPolizaMovements.ts');
-    expect(src).toContain('tryResolveAccount');
-    expect(src).toContain('try {');
-    expect(src).toContain('catch');
-    expect(src).toContain('toast.warning');
-    expect(src).toContain("accountId: defaultAcc?.id ?? ''");
-    expect(src).toContain("accountId: ivaAcc?.id ?? ''");
-    expect(src).toContain("return acc?.id ?? ''");
+    readComponent('src/views/polizas/useDraftPolizaMovements.ts');
+    const warning = spyOn(toast, 'warning').mockReturnValue('aviso');
+    try {
+      const [,template,,tax,balanced] = exercise(() => useDraftPolizaMovements([],1,()=>{},()=>{}), [
+        s => s.applyQuickTemplate('GASTO_16'),
+        s => s.setMovements([{accountId:'',referencia:'01',concepto:'Gasto',cargo:100,abono:0}]),
+        s => s.addIva16Line(0),
+        s => s.autoBalanceDifference()
+      ]);
+      expect(template!.movements.map(m=>m.accountId)).toEqual(['','','']);
+      expect(tax!.movements[1]).toMatchObject({accountId:'',cargo:16,abono:0});
+      expect(balanced!.movements[2]).toMatchObject({accountId:'',cargo:0,abono:116});
+      expect(balanced!.isBalanced).toBe(true);
+      expect(warning.mock.calls.map(([title])=>title)).toEqual([
+        'Plantilla aplicada con cuentas faltantes',
+        'Línea de IVA 16% agregada sin cuenta',
+        'Partida de cuadre sin cuenta automática'
+      ]);
+    } finally { warning.mockRestore(); }
   });
 
   test('3. [UI-A03 & UI-B02 & UI-B03] PolizaEditorModal, PolizaEditorFooter & PolizaCardMovementsTable', () => {
-    const modalSrc = readPolizaComponent('src/views/polizas/PolizaEditorModal.tsx');
+    const modalSrc = readComponent('src/views/polizas/PolizaEditorModal.tsx');
     expect(modalSrc).toContain('pendingQuickTemplate');
     expect(modalSrc).toContain('computeIsDirty()');
     expect(modalSrc).toContain('[role="alertdialog"] button');
 
-    const footerSrc = readPolizaComponent('src/views/polizas/PolizaEditorFooter.tsx');
+    const footerSrc = readComponent('src/views/polizas/PolizaEditorFooter.tsx');
     expect(footerSrc).toContain('Captura al menos dos partidas mayores a $0.00');
     expect(footerSrc).toContain('handleSaveTemplate');
     expect(footerSrc).toContain('try {');
@@ -66,19 +80,19 @@ describe('Ronda 19 Ola 2 — Pólizas Contables UX', () => {
   });
 
   test('4. [UI-A11 & UI-M03] PolizasView, FilterBar, CardItem, HeaderActions & ToolsMenuItems', () => {
-    const viewSrc = readPolizaComponent('src/views/PolizasView.tsx');
+    const viewSrc = readComponent('src/views/PolizasView.tsx');
     expect(viewSrc).toContain('periodLocksMap');
     expect(viewSrc).toContain("m.periodScope !== 'CURRENT'");
     expect(viewSrc).toContain('periodLocksMap[pol.periodo]');
 
-    const filterSrc = readPolizaComponent('src/views/polizas/PolizasFilterBar.tsx');
+    const filterSrc = readComponent('src/views/polizas/PolizasFilterBar.tsx');
     expect(filterSrc).toContain("id: 'ORDEN'");
 
-    const cardSrc = readPolizaComponent('src/views/polizas/PolizaCardItem.tsx');
+    const cardSrc = readComponent('src/views/polizas/PolizaCardItem.tsx');
     expect(cardSrc).toContain("pol.tipo === 'ORDEN'");
     expect(cardSrc).toContain("'purple'");
 
-    const headerSrc = readPolizaComponent('src/views/polizas/PolizasHeaderActions.tsx');
+    const headerSrc = readComponent('src/views/polizas/PolizasHeaderActions.tsx');
     expect(headerSrc).toContain('wasClosePendingRef');
     expect(headerSrc).toContain('if (!isCloseYearPending) setConfirmCloseYear(false)');
 
@@ -105,18 +119,18 @@ describe('Ronda 19 Ola 2 — Pólizas Contables UX', () => {
   });
 
   test('5. [UI-A10 & UI-A03 & UI-M03] PolizaImportModal, PedimentoEditorModal, PolizaTemplatesModal & SavedList', () => {
-    const importSrc = readPolizaComponent('src/views/polizas/PolizaImportModal.tsx');
+    const importSrc = readComponent('src/views/polizas/PolizaImportModal.tsx');
     expect(importSrc).toContain('isCheckingLocks');
     expect(importSrc).toContain('importedKeys');
     expect(importSrc).toContain('importErrors');
     expect(importSrc).toContain('AlertBanner');
 
-    const pedSrc = readPolizaComponent('src/views/polizas/PedimentoEditorModal.tsx');
+    const pedSrc = readComponent('src/views/polizas/PedimentoEditorModal.tsx');
     expect(pedSrc).toContain('deferClose={true}');
     expect(pedSrc).toContain('confirmDiscard');
     expect(pedSrc).toContain('InlineConfirm');
 
-    const tplModalSrc = readPolizaComponent('src/views/polizas/PolizaTemplatesModal.tsx');
+    const tplModalSrc = readComponent('src/views/polizas/PolizaTemplatesModal.tsx');
     expect(tplModalSrc).toContain('deferClose={true}');
     expect(tplModalSrc).toContain('confirmDiscard');
     expect(tplModalSrc).toContain('<option value="ORDEN">ORDEN</option>');
@@ -150,11 +164,6 @@ describe('Ronda 19 Ola 2 — Pólizas Contables UX', () => {
       'src/views/polizas/PolizaTemplatesSavedList.tsx'
     ];
 
-    for (const file of ownedSrcFiles) {
-      const content = readSrc(file);
-      const lines = content.split(/\r?\n/).length;
-      expect(lines).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(ownedSrcFiles, readSrc);
   });
 });

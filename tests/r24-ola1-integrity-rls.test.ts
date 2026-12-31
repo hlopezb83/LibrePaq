@@ -1,13 +1,12 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readText, fnBody } from './codigo-proyecto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Hono } from 'hono';
 import {
   createCompanyRecord,
   createPolizaTransaction,
   db,
-  deleteCompanyRecord,
   getAccounts,
   initDatabase,
   setPeriodLock
@@ -24,18 +23,7 @@ import { bankN1Routes } from '../src/server/routes/bank-n1.routes';
 import { executeDeleteBankStatementLine } from '../src/lib/supabase/supabase-bank-unmatch';
 import { batchImportAccountsWithClient } from '../src/lib/supabase/supabase-backup-accounts';
 
-const ROOT = join(import.meta.dir, '..');
-const readText = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
-
 const SQL_R24 = readText('supabase/migrations/20261204000001_ronda24_integrity_and_rls_hardening.sql');
-
-function fnBody(sql: string, name: string): string {
-  const start = sql.lastIndexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
-  expect(start).toBeGreaterThan(-1);
-  const end = sql.indexOf('\n$$;', start);
-  expect(end).toBeGreaterThan(start);
-  return sql.slice(start, end);
-}
 
 describe('Ronda 24 / Ola 1 — Migración SQL, Integridad Contable BD/SQLite y Seguridad Multi-RFC', () => {
   const createdCompanyIds: string[] = [];
@@ -45,12 +33,7 @@ describe('Ronda 24 / Ola 1 — Migración SQL, Integridad Contable BD/SQLite y S
     ensureBankN1MatchesTable(db);
   });
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id, 'owner_r24');
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds, { propietario: 'owner_r24' }));
 
   test('1. [INT-01 & INT-10 SQL] upsert_poliza_atomic preserva origin/reversed_poliza_id/system_job_key y recorre componente conexa', () => {
     const body = fnBody(SQL_R24, 'upsert_poliza_atomic');
@@ -536,7 +519,7 @@ describe('Ronda 24 / Ola 1 — Migración SQL, Integridad Contable BD/SQLite y S
     // 8d. Verificar límites <= 350L y triggers SQL inventory_periods
     expect(SQL_R24).toContain('trg_cleanup_poliza_inventory_periods');
     expect(readText('src/lib/supabase/supabase-polizas.ts')).toContain("from('inventory_periods')");
-    expect(readText('src/lib/supabase/supabase-backup-accounts.ts')).toContain('SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL');
+    expect(readText('src/shared/catalogs/catalog-import.ts')).toContain('SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL');
     expect(readText('src/lib/supabase/supabase-backup-accounts.ts')).toContain('assertNoLockedPeriodsInSupabase');
   });
 });

@@ -1,4 +1,6 @@
 import {expect,spyOn,test} from 'bun:test';
+import { invokeAdminEdge } from '../src/lib/supabase/supabase-edge-helper';
+import { supabaseWorkspaceMembers as members } from '../src/lib/supabase/supabase-workspace-members';
 import {getRequiredSupabase} from '../src/lib/supabase';
 import {supabaseAdminEnterpriseApi as enterprise} from '../src/lib/supabase/supabase-admin-enterprise';
 import {supabaseAdminOpsApi as ops} from '../src/lib/supabase/supabase-admin-ops';
@@ -89,4 +91,24 @@ test('Las alertas se filtran por estado y la bitácora conserva el destino de ca
     expect(actions[1]).toMatchObject({action:'RESOLVE_PLATFORM_ALERT',alertId:'alerta-1',status:'resolved'});
     expect(actions[2]).toMatchObject({action:'RECORD_AUDIT',auditAction:'REVIEW',targetId:'empresa'});
   });
+});
+
+test('Sólo administración permite respaldo por indisponibilidad. Los errores de negocio siempre se propagan', async () => {
+  const paths: string[] = [];
+  let status = 200;
+  await withLocalQueries(url => {
+    paths.push(url.pathname);
+    return Response.json({ ok: false, error: 'Respuesta de prueba' }, { status });
+  }, async () => {
+    for (status of [200, 403, 404, 500, 502, 503, 504]) {
+      const adminCall = invokeAdminEdge('admin-ops', { action: 'CLEAR_BROADCAST' });
+      if ([404, 502, 503].includes(status)) {
+        expect(await adminCall).toEqual({ data: null, unavailable: true });
+      } else {
+        await expect(adminCall).rejects.toThrow('Respuesta de prueba');
+      }
+      await expect(members.acceptPendingInvites()).rejects.toThrow('Respuesta de prueba');
+    }
+  });
+  expect(paths).toEqual(Array(7).fill(['/functions/v1/admin-ops', '/functions/v1/workspace-invites']).flat());
 });

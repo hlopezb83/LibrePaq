@@ -1,3 +1,4 @@
+import type { PagoReader } from '../../supabase/functions/_shared/cfdi-pago-impuestos';
 import { SAFETY_BOUNDS } from './sat-constants';
 import { decodeXmlEntities } from './xml-utils';
 
@@ -86,3 +87,12 @@ export function findNodes(node: unknown, targetTag: string): XmlNode[] {
   recurse(node, 0);
   return results;
 }
+
+export const xmlReader: PagoReader<XmlNode> = {
+  findNodes, findNode, getAttr, round2,
+  numAttr: (node: XmlNode | null, key: string) => parseFloat(getAttr(node, key)) || 0,
+  // En la app el primer atributo presente prevalece incluso si contiene "0".
+  taxNumber: (node, name) =>
+    parseFloat(getAttr(node, name + 'P') || getAttr(node, name + 'DR') || getAttr(node, name)) || 0,
+  mode: 'app'
+};

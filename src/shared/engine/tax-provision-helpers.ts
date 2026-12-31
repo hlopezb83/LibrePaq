@@ -74,17 +74,21 @@ export function appendIvaNoAcreditableMovements(
   }
 }
 
-export function pushRoundedIvaPayable(
-  movements: AutoPolizaMovementDraft[], accounts: readonly Account[], accIvaPorPagar: Account,
-  rawCents: number, applyArt20: boolean, referencia: string, concepto: string
-): void {
-  if (rawCents <= 0) return;
-  const payableCents = applyArt20 ? roundArt20Cff(rawCents, { isCents: true }) * 100 : rawCents;
+export function computeTaxPayable(rawCents: number, applyArt20: boolean) {
+  const payableCents = applyArt20 && rawCents > 0 ? roundArt20Cff(rawCents, { isCents: true }) * 100 : rawCents;
   const roundingDiff = payableCents - rawCents;
   assertAccountingInvariant(Math.abs(roundingDiff) <= 50, 'ART20_ROUNDING_EXCEEDED', 'Ajuste por redondeo Art. 20 CFF fuera de rango ±$0.50.');
-  if (payableCents > 0) pushMov(movements, accIvaPorPagar, referencia, concepto, 0, payableCents);
+  return { payableCents, roundingDiff };
+}
+
+export function pushTaxPayable(
+  movements: AutoPolizaMovementDraft[], accounts: readonly Account[], account: Account,
+  { payableCents, roundingDiff }: ReturnType<typeof computeTaxPayable>, tax: 'ISR' | 'IVA', referencia: string, concepto: string
+): void {
+  if (payableCents > 0) pushMov(movements, account, referencia, concepto, 0, payableCents);
   if (roundingDiff !== 0) {
     const accRound = resolveFiscalAccount(accounts, 'GASTO_NO_DEDUCIBLE');
-    pushMov(movements, accRound, referencia, 'Ajuste por redondeo fiscal Art. 20 CFF (IVA)', roundingDiff > 0 ? roundingDiff : 0, roundingDiff < 0 ? Math.abs(roundingDiff) : 0);
+    pushMov(movements, accRound, referencia, `Ajuste por redondeo fiscal Art. 20 CFF (${tax})`,
+      roundingDiff > 0 ? roundingDiff : 0, roundingDiff < 0 ? Math.abs(roundingDiff) : 0);
   }
 }

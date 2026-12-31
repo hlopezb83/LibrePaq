@@ -1,28 +1,11 @@
+import type { BatchImportAccountRowPayload } from '../data-client-payloads.types';
 import { periods } from './query-contracts';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { normalizeAccountInitialBalance } from '../../shared/accounting-engine';
-import {
-  inferAccountNatureFromCode,
-  inferAccountTypeFromCode,
-  normalizeParentCode,
-  validateAccountParentGraph
-} from '../../shared/catalogs/account-classification';
-import { MESES_SAT, SAFETY_BOUNDS } from '../../shared/sat-constants';
-import type { AccountNature, AccountType } from '../../shared/types';
+import { replacementCatalog } from '../../shared/catalogs/catalog-import';
+import { validateAccountParentGraph } from '../../shared/catalogs/account-classification';
+import { MESES_SAT } from '../../shared/sat-constants';
 
-export interface ReplaceCatalogRowInput {
-  id?: string;
-  code: string;
-  name: string;
-  parentCode?: string | null;
-  type?: string;
-  nature?: string;
-  level?: number;
-  satGroupCode?: string;
-  isAffectable?: boolean;
-  currency?: 'MXN' | 'USD';
-  initialBalance?: number;
-}
+export type ReplaceCatalogRowInput = BatchImportAccountRowPayload;
 
 export async function checkCatalogReplaceEligibilityInSupabase(
   client: SupabaseClient,
@@ -54,71 +37,14 @@ export async function checkCatalogReplaceEligibilityInSupabase(
 export function buildAtomicReplaceCatalogPayload(
   companyId: string,
   rows: ReadonlyArray<ReplaceCatalogRowInput>
-) {
-  const parentSet = new Set<string>();
-  for (const r of rows) {
-    const p = normalizeParentCode(r?.code?.trim() ?? '', r?.parentCode);
-    if (p) parentSet.add(p);
-  }
-
-  const deduped = new Map<string, Record<string, unknown>>();
-  for (const r of rows.slice(0, SAFETY_BOUNDS.MAX_CSV_ROWS)) {
-    if (!r || !r.code || !r.name) continue;
-    const code = r.code.trim();
-    const rawSat = r.satGroupCode?.trim() || undefined;
-    const type: AccountType = (r.type as AccountType) || inferAccountTypeFromCode(code, undefined, rawSat);
-    const nature: AccountNature = inferAccountNatureFromCode(type, r.nature, code, rawSat);
-    const segments = code.split('-');
-    const inferredLevel =
-      segments.length <= 1
-        ? 1
-        : Math.max(
-            1,
-            Math.min(
-              SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL,
-              segments.filter((seg) => !/^0+$/.test(seg)).length
-            )
-          );
-    const level =
-      r.level !== undefined && Number.isInteger(r.level) && r.level >= 1 && r.level <= SAFETY_BOUNDS.MAX_ACCOUNT_LEVEL
-        ? r.level
-        : inferredLevel;
-    const isAffectable = parentSet.has(code)
-      ? false
-      : r.isAffectable !== undefined
-        ? Boolean(r.isAffectable)
-        : level >= 3;
-    const parentCode = normalizeParentCode(code, r.parentCode);
-    const initialBalance = normalizeAccountInitialBalance(Number(r.initialBalance ?? 0), type);
-
-    deduped.set(code, {
-      id: r.id || `${companyId}_${code}`,
-      code,
-      name: r.name.trim(),
-      parentCode,
-      type,
-      nature,
-      level,
-      isAffectable,
-      satGroupCode: rawSat || code.slice(0, 3),
-      currency: r.currency === 'USD' ? 'USD' : 'MXN',
-      initialBalance
-    });
-  }
-
-  const issues = validateAccountParentGraph(
-    Array.from(deduped.values()).map((d) => ({
-      code: String(d.code),
-      parentCode: d.parentCode as string | null,
-      level: d.level as number
-    })),
-    { requireKnownParent: true }
-  );
+): Record<string, unknown>[] {
+  const accounts = replacementCatalog(companyId, rows);
+  const issues = validateAccountParentGraph(accounts, { requireKnownParent: true });
   if (issues.length > 0) {
     throw new Error(`Jerarquía de cuentas inválida: ${issues.map((x) => x.message).join(' ')}`);
   }
 
-  return Array.from(deduped.values());
+  return accounts;
 }
 
 export async function replaceCompanyCatalogInSupabase(

@@ -1,6 +1,6 @@
 import { readBreakdown, readRelated } from './cfdi-json';
 import { pendingForJournal } from '../workspace-count';
-import { cfdiCalendarDay, parseCalendarDate } from '../date-utils';
+import { cfdiCalendarDay, getCfdiAccountingDate, parseCalendarDate } from '../date-utils';
 import { resolveCfdiPaymentDate } from '../xml-utils';
 import type { CfdiDocument, CfdiRelatedDoc } from '../types';
 import {
@@ -131,8 +131,7 @@ export function accumulateCompanyCfdisForMonitor(
     const isRep = doc.tipoComprobante === 'P';
     if (!c.tipo_cambio_invalido && pendingForJournal(doc)) acc.pendingCfdisCount += 1;
 
-    const effDate = (isRep || doc.tipoComprobante === 'N') ? doc.fechaPago || doc.fecha : doc.fecha;
-    const cal = parseValidMonitorCalendarDate(effDate);
+    const cal = parseValidMonitorCalendarDate(getCfdiAccountingDate(doc));
     if (!cal || cal.year !== ejercicio || cal.month > periodo) continue;
 
     const isCurrentPeriod = cal.month === periodo;

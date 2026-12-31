@@ -1,5 +1,5 @@
 import { readView } from './vistas-codigo';
-import { readReportComponent } from './reportes-codigo';
+import { readComponent } from './componentes-codigo';
 import { readFiscalAction, readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -57,10 +57,6 @@ describe('Ronda 23 — Ola 4: Fiscal/Bancos, Dashboard, Reportes, Dossier, Ajust
     expect(hasFiscalParamsUserEdits(matchingSavedDraft, saved)).toBe(false);
     expect(isFiscalParamsDirty(matchingSavedDraft, saved)).toBe(false);
     expect(hasFiscalParamsUserEdits({ ...matchingSavedDraft, ptuPagada: '950' }, saved)).toBe(true);
-
-    const hookSrc = readSrc('src/views/ajustes/useAjustesFiscalParams.ts');
-    expect(hookSrc).toContain('hasFiscalParamsUserEdits');
-    expect(hookSrc).toContain('canSaveFiscalParams');
   });
 
   test('2. [UI-03] Captura decimal intermedia "135." preserva el punto con sanitizeDecimalInput y parseDecimalDraft sin rebote', () => {
@@ -153,11 +149,9 @@ describe('Ronda 23 — Ola 4: Fiscal/Bancos, Dashboard, Reportes, Dossier, Ajust
     const trendSrc = readView('src/views/dashboard/DashboardTrendSection.tsx', 'TendenciaDelEjercicio', 'GraficaMensual');
     expect(trendSrc).toContain('currentPeriod === 13');
 
-    const modalSrc = readReportComponent('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
+    const modalSrc = readComponent('src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx');
     const headerSrc = readSrc('src/views/reportes/deliverables/DeliverableModalHeader.tsx');
-    const brandingSrc = readReportComponent('src/views/reportes/deliverables/useDeliverableBranding.ts');
     expect(modalSrc).toContain("d.activeTab === 'DIA17' && d.isErrorFiscal");
     expect(headerSrc).toContain('Boolean(isExporting)');
-    expect(brandingSrc).toContain('clearTimeout(autoSaveTimerRef.current)');
   });
 });

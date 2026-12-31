@@ -1,7 +1,8 @@
 import { SAFETY_BOUNDS } from './sat-constants';
 import { buildHeaderColumnMap, netCargoAbono, type BankCsvColumnMap } from './csv-bank-columns';
 import { isBankSummaryRow, parseBankCsvDate, type ParsedBankStatementRow, parseCleanMoney, parseCargoAbonoFlag, buildIndicatorOrSignedRow, buildSignedAmountRow } from './bank-csv-values';
-export { parseBankCsvDate, decodeBankCsvBytes, type ParsedBankStatementRow } from './bank-csv-values';
+export { decodeCsvBytes as decodeBankCsvBytes } from './csv';
+export { parseBankCsvDate, type ParsedBankStatementRow } from './bank-csv-values';
 
 export type BankCsvDelimiter = ',' | ';' | '\t' | '|';
 
@@ -50,7 +51,7 @@ export function splitCsvLine(line: string, delimiter: BankCsvDelimiter = ','): s
   return cells;
 }
 
-function detectCsvDelimiter(sampleLine: string): BankCsvDelimiter {
+export function detectCsvDelimiter(sampleLine: string, format: 'bank' | 'csv' = 'bank'): BankCsvDelimiter {
   let commas = 0; let semicolons = 0; let tabs = 0; let pipes = 0; let inQuotes = false;
   for (let i = 0; i < sampleLine.length; i += 1) {
     const ch = sampleLine[i];
@@ -62,8 +63,10 @@ function detectCsvDelimiter(sampleLine: string): BankCsvDelimiter {
       else if (ch === '|') pipes += 1;
     }
   }
-  if (pipes >= tabs && pipes >= commas && pipes >= semicolons && pipes > 0) return '|';
-  if (tabs >= commas && tabs >= semicolons && tabs > 0) return '\t';
+  if (format === 'bank') {
+    if (pipes >= tabs && pipes >= commas && pipes >= semicolons && pipes > 0) return '|';
+    if (tabs >= commas && tabs >= semicolons && tabs > 0) return '\t';
+  }
   return semicolons > commas ? ';' : ',';
 }
 
@@ -83,33 +86,27 @@ export function parseBankStatementCsv(
   if (rawLines.length === 0) return [];
 
   const scanLimit = Math.min(rawLines.length, 25);
-  let delimiter: BankCsvDelimiter = detectCsvDelimiter(rawLines[0] ?? '');
+  let delimiter: BankCsvDelimiter = ',';
   let colMap: BankCsvColumnMap | null = null;
   let startIdx = 0;
+  let foundDate = false;
 
+  // El encabezado tiene prioridad sobre la primera fila fechada, incluso si aparece después.
   for (let idx = 0; idx < scanLimit; idx += 1) {
     const line = rawLines[idx]!;
-    const candDelim = detectCsvDelimiter(line);
-    const cols = splitCsvLine(line, candDelim);
-    const candMap = buildHeaderColumnMap(cols);
-    if (candMap) {
-      delimiter = candDelim;
-      colMap = candMap;
+    const separator = detectCsvDelimiter(line);
+    const cols = splitCsvLine(line, separator);
+    colMap = buildHeaderColumnMap(cols);
+    if (colMap) {
+      delimiter = separator;
       startIdx = idx + 1;
       break;
     }
-  }
-
-  if (!colMap) {
-    for (let idx = 0; idx < scanLimit; idx += 1) {
-      const line = rawLines[idx]!;
-      const candDelim = detectCsvDelimiter(line);
-      const cols = splitCsvLine(line, candDelim);
-      if (cols.length >= 3 && parseBankCsvDate(cols[0], '') !== '') {
-        delimiter = candDelim;
-        startIdx = idx;
-        break;
-      }
+    if (idx === 0) delimiter = separator;
+    if (!foundDate && cols.length >= 3 && parseBankCsvDate(cols[0], '')) {
+      delimiter = separator;
+      startIdx = idx;
+      foundDate = true;
     }
   }
 

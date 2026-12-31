@@ -2,7 +2,7 @@ import { pilot2027 } from '../../shared/pilot2027';
 import { FormField, Input, Select } from '../../components/ui';
 import type { DofRateLookupResult } from '../../lib/dof-rates';
 import type { ForeignNoCfdiMode } from '../../shared/cfdi-xml-foreign';
-import type { SimulatorFieldErrors } from './cfdiSimulatorHelpers';
+import { SIMULATOR_FIELD_IDS, type SimulatorFieldErrors } from './cfdiSimulatorHelpers';
 
 interface CfdiSimulatorAmountsSectionProps {
   requiresReview?: boolean;
@@ -39,41 +39,63 @@ export function CfdiSimulatorAmountsSection({
   onDecimalBlur,
   fieldErrors
 }: CfdiSimulatorAmountsSectionProps) {
-  if (mode !== 'EXTRANJERO') {
-    return (
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
-        <FormField label="Importe Total (MXN)" htmlFor="foreign-subtotal" required error={fieldErrors.subtotal} className="sm:col-span-6">
-          <Input
-            id="foreign-subtotal"
-            name="subtotal"
-            type="text"
-            inputMode="decimal"
-            required
-            value={subtotalDisplay}
-            placeholder="0.00"
-            onChange={(e) => onDecimalChange('subtotal', e.target.value)}
-            onBlur={() => onDecimalBlur('subtotal')}
-            aria-invalid={fieldErrors.subtotal ? 'true' : 'false'}
-            aria-describedby={fieldErrors.subtotal ? 'foreign-subtotal-error' : undefined}
-            className="font-mono tabular-nums text-right"
-          />
-        </FormField>
+  const foreign = mode === 'EXTRANJERO';
 
-        {requiresReview ? <p>Dictamen fiscal pendiente del despacho</p> : <FormField label="% Deducible" htmlFor="foreign-deductible" className="sm:col-span-6">
-          <Select
-            id="foreign-deductible"
-            name="deductiblePct"
-            value={deductiblePct}
-            onChange={(e) => onDeductiblePctChange(Number(e.target.value))}
-            className="font-mono"
-          >
-            <option value={0}>0% (No Deducible)</option>
-            <option value={50}>50%</option>
-            <option value={100}>100%</option>
-          </Select>
-        </FormField>}
-      </div>
+  function decimal(name: 'tipoCambio' | 'subtotal' | 'ivaTrasladado', value: string) {
+    const id = SIMULATOR_FIELD_IDS[name];
+    const field = name === 'tipoCambio' ? 'tc' : name === 'ivaTrasladado' ? 'iva' : 'subtotal';
+    const error = fieldErrors[name];
+    return (
+      <Input
+        id={id}
+        name={name}
+        type="text"
+        inputMode="decimal"
+        disabled={field === 'tc' && moneda === 'MXN'}
+        required={field === 'subtotal'}
+        value={value}
+        placeholder={field === 'tc' ? '20.0000' : '0.00'}
+        onChange={(e) => onDecimalChange(field, e.target.value)}
+        onBlur={() => onDecimalBlur(field)}
+        aria-invalid={error ? 'true' : 'false'}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className="font-mono tabular-nums text-right"
+      />
     );
+  }
+
+  const subtotal = (
+    <FormField
+      label={foreign ? `Subtotal (${moneda})` : 'Importe Total (MXN)'}
+      htmlFor={SIMULATOR_FIELD_IDS.subtotal}
+      required
+      error={fieldErrors.subtotal}
+      className={foreign ? 'col-span-1 sm:col-span-3' : 'sm:col-span-6'}
+    >
+      {decimal('subtotal', subtotalDisplay)}
+    </FormField>
+  );
+
+  const deductible = requiresReview ? <p>Dictamen fiscal pendiente del despacho</p> : (
+    <FormField label="% Deducible" htmlFor="foreign-deductible" className={foreign ? 'col-span-2 sm:col-span-2' : 'sm:col-span-6'}>
+      <Select
+        id="foreign-deductible"
+        name="deductiblePct"
+        value={deductiblePct}
+        onChange={(e) => onDeductiblePctChange(Number(e.target.value))}
+        className="font-mono"
+      >
+        {(foreign ? [100, 50, 0] : [0, 50, 100]).map(pct => (
+          <option key={pct} value={pct}>
+            {pct ? `${pct}%` : foreign ? '0% (No Ded.)' : '0% (No Deducible)'}
+          </option>
+        ))}
+      </Select>
+    </FormField>
+  );
+
+  if (!foreign) {
+    return <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">{subtotal}{deductible}</div>;
   }
 
   return (
@@ -96,7 +118,7 @@ export function CfdiSimulatorAmountsSection({
 
       <FormField
         label="Tipo Cambio"
-        htmlFor="foreign-tc"
+        htmlFor={SIMULATOR_FIELD_IDS.tipoCambio}
         error={fieldErrors.tipoCambio}
         hint={
           moneda === 'USD' && dofRateInfo
@@ -118,68 +140,14 @@ export function CfdiSimulatorAmountsSection({
         }
         className="col-span-1 sm:col-span-2"
       >
-        <Input
-          id="foreign-tc"
-          name="tipoCambio"
-          type="text"
-          inputMode="decimal"
-          disabled={moneda === 'MXN'}
-          value={tipoCambioDisplay}
-          placeholder="20.0000"
-          onChange={(e) => onDecimalChange('tc', e.target.value)}
-          onBlur={() => onDecimalBlur('tc')}
-          aria-invalid={fieldErrors.tipoCambio ? 'true' : 'false'}
-          aria-describedby={fieldErrors.tipoCambio ? 'foreign-tc-error' : undefined}
-          className="font-mono tabular-nums text-right"
-        />
+        {decimal('tipoCambio', tipoCambioDisplay)}
       </FormField>
 
-      <FormField label={`Subtotal (${moneda})`} htmlFor="foreign-subtotal" required error={fieldErrors.subtotal} className="col-span-1 sm:col-span-3">
-        <Input
-          id="foreign-subtotal"
-          name="subtotal"
-          type="text"
-          inputMode="decimal"
-          required
-          value={subtotalDisplay}
-          placeholder="0.00"
-          onChange={(e) => onDecimalChange('subtotal', e.target.value)}
-          onBlur={() => onDecimalBlur('subtotal')}
-          aria-invalid={fieldErrors.subtotal ? 'true' : 'false'}
-          aria-describedby={fieldErrors.subtotal ? 'foreign-subtotal-error' : undefined}
-          className="font-mono tabular-nums text-right"
-        />
+      {subtotal}
+      <FormField label="IVA Aduana/Otro" htmlFor={SIMULATOR_FIELD_IDS.ivaTrasladado} error={fieldErrors.ivaTrasladado} className="col-span-1 sm:col-span-3">
+        {decimal('ivaTrasladado', ivaDisplay)}
       </FormField>
-
-      <FormField label="IVA Aduana/Otro" htmlFor="foreign-iva" error={fieldErrors.ivaTrasladado} className="col-span-1 sm:col-span-3">
-        <Input
-          id="foreign-iva"
-          name="ivaTrasladado"
-          type="text"
-          inputMode="decimal"
-          value={ivaDisplay}
-          placeholder="0.00"
-          onChange={(e) => onDecimalChange('iva', e.target.value)}
-          onBlur={() => onDecimalBlur('iva')}
-          aria-invalid={fieldErrors.ivaTrasladado ? 'true' : 'false'}
-          aria-describedby={fieldErrors.ivaTrasladado ? 'foreign-iva-error' : undefined}
-          className="font-mono tabular-nums text-right"
-        />
-      </FormField>
-
-      {requiresReview ? <p>Dictamen fiscal pendiente del despacho</p> : <FormField label="% Deducible" htmlFor="foreign-deductible" className="col-span-2 sm:col-span-2">
-        <Select
-          id="foreign-deductible"
-          name="deductiblePct"
-          value={deductiblePct}
-          onChange={(e) => onDeductiblePctChange(Number(e.target.value))}
-          className="font-mono"
-        >
-          <option value={100}>100%</option>
-          <option value={50}>50%</option>
-          <option value={0}>0% (No Ded.)</option>
-        </Select>
-      </FormField>}
+      {deductible}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { collectCancelledWithPolizaTargets, reverseCancelledCfdiPolizas } from '../lib/services/cfdi-reversal.service';
 import { useVaultDialogs } from './cfdi/useVaultDialogs';
 import { useAddCfdiManager } from './cfdi/useAddCfdiManager';
-import { useAddCfdiKeyboardShortcuts } from './cfdi/useAddCfdiViewActions';
+import { scrollToVaultSection, useAddCfdiKeyboardShortcuts } from './cfdi/useAddCfdiViewActions';
 import { useSubmitLock } from '../hooks/useSubmitLock';
 import { useToast } from '../context/ToastContext';
 import { useCompany } from '../context/CompanyContext';
@@ -37,33 +37,14 @@ export function useVistaBoveda() {
   const [isBatchPreviewOpen, setIsBatchPreviewOpen] = useState(false);
 
   const {
-    activeCompany, activeCompanyId, currentYear, currentPeriod,
-    isPeriodLocked, isReadOnlyClient,
-    xmlModalRef, contabilizarModalRef, simModalRef, fileInputRef,
-    tab, setTab, tipoFilter, setTipoFilter, metodoFilter, setMetodoFilter,
-    statusSatFilter, setStatusSatFilter, formaPagoFilter, setFormaPagoFilter,
-    searchQuery, setSearchQuery,
-    contabilizarCfdi, setContabilizarCfdi, xmlViewerCfdi, setXmlViewerCfdi,
-    isSimulatorOpen, setIsSimulatorOpen,
-    operationAccountCode, setOperationAccountCode, counterAccountCode, setCounterAccountCode,
-    selectedCfdiIds, setSelectedCfdiIds, previewInvoiceCfdi, setPreviewInvoiceCfdi,
-    isDragging, setIsDragging, isUploadingFiles, uploadBatchProgress, isExportingZip, copiedUuid,
-    confirmDeleteCfdiId, setConfirmDeleteCfdiId, hasActiveFilters, hasSecondaryFilters, resetFilters,
-    showSoapFielPanel, setShowSoapFielPanel, periodScope, setPeriodScope,
-    sortField, sortDir, toggleSort,
-    cfdis, countInCurrentPeriod, countInCurrentYear, accounts, affectableAccounts, pendingCfdis,
-    isLoading, isError, error, refetch, verifyingCfdiId,
-    uploadXmlMutation, autoPolizaMutation, deleteCfdiMutation,
-    batchContabilizarMutation, batchDeleteMutation, verifySatMutation,
-    verifySatBatchMutation, satBatchAlert, dismissSatBatchAlert,
-    batchPartialAlert, dismissBatchPartialAlert,
-    handleFileUpload, handleDrop, openContabilizarModal, openXmlViewer,
-    handleCopyUuid, handleDownloadSelectedXml, previewMovements,
-    filteredCfdis, filteredTotals, toggleSelectAll, toggleSelectOne,
-    handleExportCsv, handleExportZipSelected, handleSimulateSubmit, onSoapDownloadSuccess, batchProgress,
-    batchGroupingMode, setBatchGroupingMode, batchSegmentId, setBatchSegmentId, businessSegments,
-    scopedCfdis, emitidosCount, recibidosCount
+    isWriteBlocked: _isWriteBlocked, processXmlFiles: _processXmlFiles, sortedCfdis: _sortedCfdis,
+    ...boveda
   } = manager;
+  const {
+    activeCompanyId, currentYear, currentPeriod, isPeriodLocked, isReadOnlyClient, fileInputRef,
+    setStatusSatFilter, setSearchQuery, setIsSimulatorOpen, selectedCfdiIds, resetFilters,
+    setPeriodScope, cfdis, satBatchAlert, dismissSatBatchAlert, scopedCfdis
+  } = boveda;
 
   const dialogs = useVaultDialogs(activeCompanyId, manager.vaultWindow, selectedCfdiIds, isBatchPreviewOpen, isSatMetadataOpen);
   useAddCfdiKeyboardShortcuts({ fileInputRef, isReadOnlyClient: isReadOnlyClient || isPeriodLocked, setIsSimulatorOpen });
@@ -129,45 +110,19 @@ export function useVistaBoveda() {
     setPeriodScope('ALL');
     setStatusSatFilter('CANCELADO_CON_POLIZA');
     setSearchQuery(alert.cancelledWithPolizaCount === 1 ? firstCancelled.uuid : '');
-    requestAnimationFrame(() => {
-      document.getElementById('cfdi-table-wrapper')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    scrollToVaultSection('cfdi-table-wrapper');
   };
 
   const handleLocateInvalidExchangeRate = () => {
     resetFilters();
     setStatusSatFilter('TC_INVALIDO');
-    requestAnimationFrame(() => {
-      document.getElementById('cfdi-table-wrapper')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    scrollToVaultSection('cfdi-table-wrapper');
   };
 
   return {
-    dialogs, consultaPago: manager.consultaPago, addPilot: manager.addPilot, vaultIndex: manager.vaultIndex, vaultWindow: manager.vaultWindow,
-    toast, isReversingCancelled, isSatMetadataOpen, setIsSatMetadataOpen, isBatchPreviewOpen,
-    setIsBatchPreviewOpen, activeCompany, activeCompanyId, currentYear, currentPeriod,
-    isPeriodLocked, isReadOnlyClient, xmlModalRef, contabilizarModalRef, simModalRef,
-    fileInputRef, tab, setTab, tipoFilter, setTipoFilter, metodoFilter, setMetodoFilter,
-    statusSatFilter, setStatusSatFilter, formaPagoFilter, setFormaPagoFilter, searchQuery,
-    setSearchQuery, contabilizarCfdi, setContabilizarCfdi, xmlViewerCfdi, setXmlViewerCfdi,
-    isSimulatorOpen, setIsSimulatorOpen, operationAccountCode, setOperationAccountCode,
-    counterAccountCode, setCounterAccountCode, selectedCfdiIds, setSelectedCfdiIds,
-    previewInvoiceCfdi, setPreviewInvoiceCfdi, isDragging, setIsDragging, isUploadingFiles,
-    uploadBatchProgress, isExportingZip, copiedUuid, confirmDeleteCfdiId,
-    setConfirmDeleteCfdiId, hasActiveFilters, hasSecondaryFilters, resetFilters,
-    showSoapFielPanel, setShowSoapFielPanel, periodScope, setPeriodScope, sortField, sortDir,
-    toggleSort, cfdis, countInCurrentPeriod, countInCurrentYear, accounts, affectableAccounts,
-    pendingCfdis, isLoading, isError, error, refetch, verifyingCfdiId, uploadXmlMutation,
-    autoPolizaMutation, deleteCfdiMutation, batchContabilizarMutation, batchDeleteMutation,
-    verifySatMutation, verifySatBatchMutation, satBatchAlert, dismissSatBatchAlert,
-    batchPartialAlert, dismissBatchPartialAlert, handleFileUpload, handleDrop,
-    openContabilizarModal, openXmlViewer, handleCopyUuid, handleDownloadSelectedXml,
-    previewMovements, filteredCfdis, filteredTotals, toggleSelectAll, toggleSelectOne,
-    handleExportCsv, handleExportZipSelected, handleSimulateSubmit, onSoapDownloadSuccess,
-    batchProgress, batchGroupingMode, setBatchGroupingMode, batchSegmentId, setBatchSegmentId,
-    businessSegments, scopedCfdis, emitidosCount, recibidosCount, cancelledWithPolizaCfdis,
-    handleDismissCancelledAlert, handleReverseCancelledPoliza, handleLocateCancelled,
-    handleLocateInvalidExchangeRate
+    dialogs, ...boveda, toast, isReversingCancelled, isSatMetadataOpen, setIsSatMetadataOpen,
+    isBatchPreviewOpen, setIsBatchPreviewOpen, cancelledWithPolizaCfdis, handleDismissCancelledAlert,
+    handleReverseCancelledPoliza, handleLocateCancelled, handleLocateInvalidExchangeRate
   };
 }
 

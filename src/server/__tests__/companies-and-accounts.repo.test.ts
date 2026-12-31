@@ -1,6 +1,6 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { initDatabase } from '../schema';
-import { createCompanyRecord, deleteCompanyRecord, getCompanies, getCompanyById, updateCompanyPeriodRecord, updateCompanyRecord } from '../repositories/companies.repo';
+import { describe, expect, test } from 'bun:test';
+import { empresaDeOctubre } from './empresaDeOctubre';
+import { getCompanies, getCompanyById, updateCompanyPeriodRecord, updateCompanyRecord } from '../repositories/companies.repo';
 import { batchImportAccountsCatalog, getAccounts } from '../repositories/accounts.repo';
 import { getAccountLedger } from '../repositories/account-ledger.repo';
 import { computeMonthlyTrendFast, computeTrialBalance } from '../repositories/trial-balance.repo';
@@ -9,27 +9,16 @@ import { probarMantenimientoCuentas } from './mantenimientoCuentas';
 describe('repositories — Companies & Accounts Catalog', () => {
   let testCompanyId = '';
 
-  beforeAll(() => {
-    initDatabase();
-    const created = createCompanyRecord({
-      name: 'TEST HOLDING CONTABLE SA DE CV',
-      rfc: 'THC2001019K2',
-      regimenFiscal: '601 - General de Ley Personas Morales',
-      codigoPostal: '64000',
-      currentYear: 2026,
-      currentPeriod: 10,
-      initialBankName: 'Santander Select',
-      initialBankAccount: '998877',
-      initialBankBalance: 0,
-      createOpeningEntry: false
-    });
-    testCompanyId = created.id;
-  });
-
-  afterAll(() => {
-    if (testCompanyId) {
-      deleteCompanyRecord(testCompanyId);
-    }
+  empresaDeOctubre({
+    name: 'TEST HOLDING CONTABLE SA DE CV',
+    rfc: 'THC2001019K2',
+    regimenFiscal: '601 - General de Ley Personas Morales',
+    initialBankName: 'Santander Select',
+    initialBankAccount: '998877',
+    initialBankBalance: 0,
+    createOpeningEntry: false
+  }, empresa => {
+    testCompanyId = empresa.id;
   });
 
   test('creates company and auto-seeds standard SAT accounts catalog', () => {

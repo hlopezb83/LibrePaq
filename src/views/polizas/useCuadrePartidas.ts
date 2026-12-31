@@ -80,24 +80,12 @@ export function useCuadrePartidas(state: ReturnType<typeof useEstadoPartidas>) {
         if (idx !== rowIndex) return m;
         const otherCargos = prevCargos - toCents(m.cargo);
         const otherAbonos = prevAbonos - toCents(m.abono);
-        let nextCargo = 0;
-        let nextAbono = 0;
-        if (targetType === 'cargo') {
-          const desiredCargo = otherAbonos - otherCargos;
-          if (desiredCargo >= 0) {
-            nextCargo = fromCents(desiredCargo);
-          } else {
-            nextAbono = fromCents(Math.abs(desiredCargo));
-          }
-        } else {
-          const desiredAbono = otherCargos - otherAbonos;
-          if (desiredAbono >= 0) {
-            nextAbono = fromCents(desiredAbono);
-          } else {
-            nextCargo = fromCents(Math.abs(desiredAbono));
-          }
-        }
-        return cuadrarImportes(m, accounts, nextCargo, nextAbono);
+        const debit = targetType === 'cargo';
+        const remaining = debit ? otherAbonos - otherCargos : otherCargos - otherAbonos;
+        const amount = fromCents(Math.abs(remaining));
+        // Si el importe solicitado resulta negativo, cuadra en el lado contrario.
+        const asDebit = remaining >= 0 ? debit : !debit;
+        return cuadrarImportes(m, accounts, asDebit ? amount : 0, asDebit ? 0 : amount);
       });
     });
     toast.success('Fila Cuadrada', `Se ajustó la diferencia de ${formatCurrency(absDiff)}.`);

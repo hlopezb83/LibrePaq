@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { db } from '../src/server/connection';
 import { getSqliteDepreciationHistoryMap, type DepreciationHistoryLookup }
   from '../src/server/repositories/fixed-assets-history.repo';
 import { getInventoryPeriodRepo } from '../src/server/repositories/inventory.repo';
@@ -58,6 +59,23 @@ test('Dos restauraciones conservan el corte bancario, nómina y personalización
   });
 });
 
+test('El alta y los cambios de meses conservan el estado contable del activo en SQLite', () => {
+  withBooks(({ id }) => {
+    const [activo] = createFixedAssetRecord(id, {
+      codigo: 'EQ-40', nombre: 'Equipo', categoria: 'COMPUTO_30', fechaAdquisicion: '2023-01-01',
+      montoOriginalInversion: 12500.01, tasaAnualPct: 30, mesesDepreciadosPrevios: 40
+    }).assets;
+    expect(activo?.estatus).toBe('TOTALMENTE_DEPRECIADO');
+    const estado = (meses: number, estatus?: 'ACTIVO' | 'BAJA') =>
+      updateFixedAssetRecord(activo!.id, { mesesDepreciadosPrevios: meses, estatus })?.assets[0]?.estatus;
+    expect(estado(39)).toBe('ACTIVO');
+    expect(estado(40)).toBe('TOTALMENTE_DEPRECIADO');
+    expect(estado(40, 'BAJA')).toBe('BAJA');
+    expect(estado(39)).toBe('BAJA');
+    expect(estado(40, 'ACTIVO')).toBe('ACTIVO');
+  });
+});
+
 test('Edición y reversión de depreciación actualizan sólo el activo correspondiente', () => {
   withBooks(company => {
     const created = createFixedAssetRecord(company.id, {
@@ -77,8 +95,46 @@ test('Edición y reversión de depreciación actualizan sólo el activo correspo
     expect(getFixedAssetsResponse(company.id).assets[0]?.mesesDepreciadosPrevios).toBe(0);
   });
 });
+
+test('El respaldo distingue cero de un porcentaje vacío y conserva bajas de activos sin importe de venta', () => {
+  withBooks(({ id }) => {
+    db.prepare(`INSERT INTO third_parties (id, company_id, rfc, nombre, cuenta_operacion_code,
+      cuenta_contrapartida_code, region_fronteriza, deductible_pct, updated_at)
+      VALUES ('tercero-' || ?, ?, 'FIR151222RF5', 'Empresa', '601', '201', 'sur', 0, '2026-10-01')`).run(id, id);
+    db.prepare(`INSERT INTO fixed_assets (id, company_id, codigo, nombre, categoria, fecha_adquisicion,
+      monto_original_inversion, tasa_anual_pct, created_at, fecha_baja, precio_venta, baja_poliza_id, vehicle_cap_type)
+      VALUES ('activo-' || ?, ?, 'A1', 'Equipo', 'COMPUTO_30', '2025-01-01', 300, 30, '2025-01-01', '2026-10-01', 0, '', '')`).run(id, id);
+    const exportar = () => exportCompanyBackupBundle(id);
+    const data = exportar();
+    expect(data.thirdParties[0]).toMatchObject({ deductiblePct: 0, regionFronteriza: 'SUR' });
+    expect(data.fixedAssets[0]).toMatchObject({ fechaBaja: '2026-10-01', precioVenta: 0, bajaPolizaId: null, vehicleCapType: null });
+    db.prepare("UPDATE third_parties SET deductible_pct = '' WHERE company_id = ?").run(id);
+    expect(exportar).toThrow('Falta el porcentaje deducible del tercero.');
+  });
+});
+
 test('El inventario usa el periodo de la empresa cuando no hay un periodo de consulta', () => {
   withBooks(company => {
     expect(getInventoryPeriodRepo(company.id)).toMatchObject({ ejercicio: 2026, periodo: 10 });
+  });
+});
+
+test('El corte de activos separa meses previos, pólizas ausentes y el periodo de cierre', () => {
+  withBooks(({ id }) => {
+    const asset = createFixedAssetRecord(id, {
+      codigo: 'DEP-CORTE', nombre: 'Equipo', categoria: 'COMPUTO_30', fechaAdquisicion: '2024-01-01',
+      montoOriginalInversion: 12000, tasaAnualPct: 30
+    }).assets[0]!;
+    const entry = db.prepare(`INSERT INTO fixed_asset_depreciation_entries
+      (id, company_id, asset_id, ejercicio, periodo, poliza_id) VALUES (?, ?, ?, ?, ?, ?)`);
+    for (const [year, month] of [[2025, 12], [2026, 9], [2026, 10], [2026, 12], [2026, 13], [2027, 1]] as const) {
+      entry.run(crypto.randomUUID(), id, asset.id, year, month, month === 10 ? 'ausente' : null);
+    }
+    const assets = [{ id: asset.id, mesesDepreciadosPrevios: 8 }, { id: 'sin-historia', mesesDepreciadosPrevios: 3.5 }];
+    for (const [period, months, posted] of [[9, 5, true], [10, 5, false], [12, 6, true], [13, 6, true]] as const) {
+      const history = getSqliteDepreciationHistoryMap(id, assets, 2026, period);
+      expect([...history.mesesAlCorteByAssetId]).toEqual([[asset.id, months], ['sin-historia', 3]]);
+      expect([...history.depreciatedAssetIdsInPeriod]).toEqual(posted ? [asset.id] : []);
+    }
   });
 });

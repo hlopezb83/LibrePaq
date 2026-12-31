@@ -1,5 +1,8 @@
 import type { AccountWithBalance } from '../types';
-import { backOutClosingMovementsFromAccounts, getRegisteredClosingMovements, isClosingTargetCapitalAccount, type ClosingMovementCents } from './financial-reports-rollup';
+import { backOutClosingMovementsFromAccounts, getRegisteredClosingMovements, recalculateParentBalances, type ClosingMovementCents } from './closing-movements';
+import { isClosingTargetCapitalAccount } from './financial-reports-rollup';
+import { isPnlAccount } from './financial-reports-classification';
+import { indexAccountChildren } from './ledger-descendants';
 import { fromCents, toCents } from './invariants-and-math';
 
 export function getLeafIds(accounts: readonly AccountWithBalance[]): Set<string> {
@@ -42,11 +45,7 @@ export function normalizePostCloseP13Accounts(
     }
   }
 
-  const pnl = accounts.filter(
-    (a) =>
-      (a.type === 'INGRESOS' || a.type === 'COSTOS' || a.type === 'GASTOS') &&
-      (a.isAffectable || a.level >= 2)
-  );
+  const pnl = accounts.filter(a => isPnlAccount(a) && (a.isAffectable || a.level >= 2));
   if (pnl.length === 0) return { isPreCloseP13: false, accounts: [...accounts] };
 
   const allClosed = pnl.every((a) => toCents(a.finalBalance) === 0);
@@ -60,26 +59,19 @@ export function normalizePostCloseP13Accounts(
 
   const leafIds = getLeafIds(accounts);
   const adjusted = accounts.map((a) => {
-    if (a.type === 'INGRESOS' || a.type === 'COSTOS' || a.type === 'GASTOS') {
+    if (isPnlAccount(a)) {
       const initCents = toCents(a.initialBalanceComputed);
       const chgCents = toCents(a.periodCharges);
       const credCents = toCents(a.periodCredits);
-      if (a.nature === 'ACREEDORA') {
-        const normalSign = initCents >= 0;
-        const preCloseCents = normalSign ? initCents + credCents : initCents;
-        return {
-          ...a,
-          periodCharges: normalSign ? 0 : fromCents(chgCents),
-          periodCredits: normalSign ? fromCents(credCents) : 0,
-          finalBalance: fromCents(preCloseCents)
-        };
-      }
+      const credit = a.nature === 'ACREEDORA';
       const normalSign = initCents >= 0;
-      const preCloseCents = normalSign ? initCents + chgCents : initCents;
+      // Con saldo inicial negativo se conserva la columna contraria, sin sumarla al saldo.
+      const keepCredits = normalSign ? credit : !credit;
+      const preCloseCents = normalSign ? initCents + (credit ? credCents : chgCents) : initCents;
       return {
         ...a,
-        periodCharges: normalSign ? fromCents(chgCents) : 0,
-        periodCredits: normalSign ? 0 : fromCents(credCents),
+        periodCharges: keepCredits ? 0 : fromCents(chgCents),
+        periodCredits: keepCredits ? fromCents(credCents) : 0,
         finalBalance: fromCents(preCloseCents)
       };
     }
@@ -92,33 +84,15 @@ export function normalizePostCloseP13Accounts(
 
   // Recalcular padres de resultados desde hojas si existen hojas afectables
   const byCode = new Map(adjusted.map((a) => [a.code, { ...a }]));
+  const childrenByParent = indexAccountChildren(byCode.values());
   const pnlParents = [...byCode.values()]
-    .filter(
-      (a) =>
-        (a.type === 'INGRESOS' || a.type === 'COSTOS' || a.type === 'GASTOS') &&
-        !leafIds.has(a.id)
-    )
+    .filter(a => isPnlAccount(a) && !leafIds.has(a.id))
     .sort((a, b) => b.level - a.level);
 
   for (const parent of pnlParents) {
-    const children = [...byCode.values()].filter((c) => c.parentCode === parent.code);
-    if (children.length === 0) continue;
-    let initC = 0;
-    let chgC = 0;
-    let credC = 0;
-    let finC = 0;
-    for (const child of children) {
-      const sign = parent.nature === child.nature ? 1 : -1;
-      initC += sign * toCents(child.initialBalanceComputed);
-      chgC += toCents(child.periodCharges);
-      credC += toCents(child.periodCredits);
-      finC += sign * toCents(child.finalBalance);
-    }
-    parent.initialBalanceComputed = fromCents(initC);
-    parent.periodCharges = fromCents(chgC);
-    parent.periodCredits = fromCents(credC);
-    parent.finalBalance = fromCents(finC);
-    byCode.set(parent.code, parent);
+    // Sin detalle de cierre, la estimación histórica sí incorpora todas las subcuentas.
+    const children = childrenByParent.get(parent.code);
+    if (children) recalculateParentBalances(parent, children);
   }
 
   return {

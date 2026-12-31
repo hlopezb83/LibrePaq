@@ -1,6 +1,6 @@
 import { pickMostConclusive69B } from './sat-69b-precedence';
 import { parseCsvRecords } from './sat-69b-csv';
-export { decodeSat69BCsvBytes } from './sat-69b-csv';
+export { decodeCsvBytes as decodeSat69BCsvBytes } from './csv';
 import { type Sat69BRecord, resolveSituacionAndStatus, type Sat69BHeaderColumns, detectHeaderColumns, extractDofAndOficio } from './sat-69b-columns';
 export { type Sat69BRecord } from './sat-69b-columns';
 

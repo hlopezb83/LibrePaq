@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import { readView } from './vistas-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -257,11 +258,6 @@ describe('Ola 3 Worker 4 — UI, Modals, Router Zod, Context Boundary & Database
       'src/views/catalogo/account-editor.types.ts',
       'src/views/catalogo/AccountEditorModal.tsx'
     ];
-    for (const file of ownedFiles) {
-      const content = readSrc(file);
-      const lines = content.split(/\r?\n/).length;
-      expect(lines).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b|\bas\s+any\b/);
-    }
+    comprobarFuentes(ownedFiles, readSrc, /\bas\s+any\b/);
   });
 });

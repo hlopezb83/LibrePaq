@@ -1,4 +1,5 @@
-import type { Account, Poliza, PolizaType } from '../../shared/types';
+import type { Account, Poliza, PolizaMovementWriteInput, PolizaType } from '../../shared/types';
+import { copyMovementExtras } from '../../shared/poliza-movements';
 import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 import type { DraftMovement } from './poliza-editor.types';
 
@@ -7,26 +8,7 @@ export interface PolizaEditorSnapshot {
   fecha: string;
   concepto: string;
   cfdiUuids: string[];
-  movements: Array<{
-    accountId: string;
-    referencia: string;
-    concepto: string;
-    cargo: number;
-    abono: number;
-    cargoMe: number | null;
-    abonoMe: number | null;
-    tipoCambio: number | null;
-    cfdiUuid: string | null;
-    paymentMethodSat: string | null;
-    bankCodeOri: string | null;
-    accountOri: string | null;
-    bankCodeDest: string | null;
-    accountDest: string | null;
-    beneficiaryName: string | null;
-    beneficiaryRfc: string | null;
-    chequeNum: string | null;
-    businessSegmentId: string | null;
-  }>;
+  movements: Required<PolizaMovementWriteInput>[];
 }
 
 const normStr = (v?: string | null): string | null => {
@@ -140,14 +122,15 @@ export function isValidSatUuid(raw: string): boolean {
   return SAT_UUID_REGEX.test(raw.trim());
 }
 
+export function blankDraftMovement(_rowId: string, accountId = ''): DraftMovement {
+  return { _rowId, accountId, referencia: 'REF-01', concepto: '', cargo: 0, abono: 0 };
+}
+
 export function buildInitialPolizaMovements(affectableAccounts: Account[]): DraftMovement[] {
   const blank = bankChoiceRequired(affectableAccounts);
   const defaultAcc1 = blank ? '' : affectableAccounts[0]?.id || '';
   const defaultAcc2 = blank ? '' : affectableAccounts[1]?.id || defaultAcc1;
-  return [
-    { _rowId: crypto.randomUUID(), accountId: defaultAcc1, referencia: 'REF-01', concepto: '', cargo: 0, abono: 0 },
-    { _rowId: crypto.randomUUID(), accountId: defaultAcc2, referencia: 'REF-01', concepto: '', cargo: 0, abono: 0 }
-  ];
+  return [defaultAcc1, defaultAcc2].map(id => blankDraftMovement(crypto.randomUUID(), id));
 }
 
 /** Appends a blank movement inheriting the previous row's reference and concept. */
@@ -184,14 +167,6 @@ export function mapPolizaMovementsToDraft(pol: Poliza, preserveIds: boolean): Dr
     abonoMe: m.abonoMe ?? null,
     tipoCambio: m.tipoCambio ?? null,
     ...(preserveIds ? { cfdiUuid: m.cfdiUuid ?? null } : {}),
-    paymentMethodSat: m.paymentMethodSat ?? null,
-    bankCodeOri: m.bankCodeOri ?? null,
-    accountOri: m.accountOri ?? null,
-    bankCodeDest: m.bankCodeDest ?? null,
-    accountDest: m.accountDest ?? null,
-    beneficiaryName: m.beneficiaryName ?? null,
-    beneficiaryRfc: m.beneficiaryRfc ?? null,
-    chequeNum: m.chequeNum ?? null,
-    businessSegmentId: m.businessSegmentId ?? null
+    ...copyMovementExtras(m)
   }));
 }

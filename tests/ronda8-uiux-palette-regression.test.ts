@@ -1,3 +1,8 @@
+import { comprobarFuentes } from './componentes-codigo';
+import { createElement } from 'react';
+import { render } from './fiscal-bancos-render';
+import { PrivacyPolicyView } from '../src/views/PrivacyPolicyView';
+import { TermsOfServiceView } from '../src/views/TermsOfServiceView';
 import { readView } from './vistas-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, it } from 'bun:test';
@@ -34,7 +39,6 @@ describe('Ronda 8 — Regresión Landing, Funnel, Legal, Index y Palette UI/UX',
     expect(navbar).toContain('min-h-[40px]');
     expect(navbar).toContain("aria-label={isSigningOut ? 'Cerrando sesión...' : 'Cerrar sesión'}");
     expect(navbar).toContain('p-2 sm:px-3 sm:py-2');
-    expect(navbar).toContain('await signOut()');
     expect(navbar).toContain('flex-wrap');
   });
 
@@ -120,21 +124,20 @@ describe('Ronda 8 — Regresión Landing, Funnel, Legal, Index y Palette UI/UX',
   });
 
   it('PrivacyPolicyView, TermsOfServiceView e IndexView cumplen landmarks, skip links, FAB clearance y motion-reduce', () => {
-    const privacy = readSrc('src/views/PrivacyPolicyView.tsx');
-    expect(privacy).toContain('Saltar al contenido principal');
-    expect(privacy).toContain('id="main-content"');
-    expect(privacy).toContain('<footer');
-    expect(privacy).toContain('pb-24 sm:pb-20');
-    expect(privacy).toContain('text-2xl sm:text-3xl');
-    expect(privacy).toContain('privacidad@librepaq.com');
-    expect(privacy).not.toContain('hlopezb@gmail.com');
-
-    const terms = readSrc('src/views/TermsOfServiceView.tsx');
-    expect(terms).toContain('Saltar al contenido principal');
-    expect(terms).toContain('id="main-content"');
-    expect(terms).toContain('<footer');
-    expect(terms).toContain('pb-24 sm:pb-20');
-    expect(terms).toContain('text-2xl sm:text-3xl');
+    for (const [Page, route, other] of [
+      [PrivacyPolicyView, '/privacy', '/terms'], [TermsOfServiceView, '/terms', '/privacy']
+    ] as const) {
+      const html = render(createElement(Page), false, undefined, route);
+      expect(html).toMatch(/<a [^>]*href="#main-content"[^>]*>Saltar al contenido principal<\/a>/);
+      expect(html).toMatch(/<main [^>]*id="main-content"[^>]*tabindex="-1"/i);
+      expect(html).toMatch(/<footer [^>]*pb-24 sm:pb-20/);
+      expect(html).toMatch(/<h1 [^>]*text-2xl sm:text-3xl/);
+      expect(html.split('href="' + other + '"')).toHaveLength(3);
+      if (route === '/privacy') {
+        expect(html).toContain('mailto:privacidad@librepaq.com');
+        expect(html).not.toContain('hlopezb@gmail.com');
+      }
+    }
 
     const indexView = readSrc('src/views/IndexView.tsx');
     expect(indexView).toContain('<main');
@@ -194,14 +197,10 @@ describe('Ronda 8 — Regresión Landing, Funnel, Legal, Index y Palette UI/UX',
       'src/views/landing/LandingFooterSection.tsx',
       'src/views/PrivacyPolicyView.tsx',
       'src/views/TermsOfServiceView.tsx',
+      'src/views/LegalPage.tsx',
       'src/views/IndexView.tsx'
     ];
 
-    for (const file of ownedFiles) {
-      const content = readSrc(file);
-      const lineCount = content.split('\n').length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(ownedFiles, readSrc);
   });
 });

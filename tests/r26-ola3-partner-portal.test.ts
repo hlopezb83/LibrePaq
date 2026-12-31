@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import { readView } from './vistas-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
@@ -101,7 +102,7 @@ describe('Ronda 26 — Ola 3: Portal del Socio (CLIENTE_LECTURA) CxC/CxP y Cédu
   });
 
   test('4. DashboardClientPortalSection, router.tsx y DiotBancosView protegen el flujo de solo lectura', () => {
-    const portalSrc = readView('src/views/dashboard/DashboardClientPortalSection.tsx', 'ResumenCliente', 'AccesosCliente');
+    const portalSrc = readView('src/views/dashboard/DashboardClientPortalSection.tsx', 'IndicadoresFinancieros', 'AccesosCliente');
     expect(portalSrc).toContain("tab: 'CXC_CXP'");
     expect(portalSrc).toContain("tab: 'PAPEL_DIA_17'");
     expect(portalSrc).toContain('Cartera CxC / CxP');
@@ -162,11 +163,6 @@ describe('Ronda 26 — Ola 3: Portal del Socio (CLIENTE_LECTURA) CxC/CxP y Cédu
       'src/views/fiscal-bancos/CxcCxpTab.tsx',
       'src/router.tsx'
     ];
-    for (const rel of ownedSrc) {
-      const content = readSrc(rel);
-      const lines = content.split(/\r?\n/).length;
-      expect(lines).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(ownedSrc, readSrc);
   });
 });

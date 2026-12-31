@@ -1,7 +1,9 @@
+import type { ReclassifyAccountInput, ReclassifyAccountResult } from '../../shared/types/chart.types';
 import type { Poliza } from '../../shared/types';
 import { resolveCloseYearPolizaArgs, type CloseYearPolizaOptions } from '../close-year-args';
 import type { CreatePolizaPayload, UpdatePolizaPayload } from '../data-client.types';
-import { buildPeriodQuery, fetchWithTimeout, handleResponse } from './api-helpers';
+import { buildPeriodQuery } from './api-helpers';
+import { jsonBody, request } from './api-request';
 export const polizasApi = {
   getPolizas: (companyId: string, year?: number, period?: number | 'ALL', polizaId?: string) => {
     const qs =
@@ -9,34 +11,23 @@ export const polizasApi = {
         ? `${buildPeriodQuery(companyId, year, undefined)}&period=ALL`
         : buildPeriodQuery(companyId, year, period);
     const exact = polizaId ? `&polizaId=${encodeURIComponent(polizaId)}` : '';
-    return fetchWithTimeout(`/api/polizas?${qs}${exact}`).then((r) => handleResponse<Poliza[]>(r));
+    return request<Poliza[]>(`/api/polizas?${qs}${exact}`);
   },
 
   createPoliza: (payload: CreatePolizaPayload) =>
-    fetchWithTimeout('/api/polizas', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then((r) => handleResponse<Poliza>(r)),
+    request<Poliza>('/api/polizas', jsonBody('POST', payload)),
 
   updatePoliza: (polizaId: string, payload: UpdatePolizaPayload) =>
-    fetchWithTimeout(`/api/polizas/${encodeURIComponent(polizaId)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then((r) => handleResponse<{ updated: boolean }>(r)),
+    request<{ updated: boolean }>(`/api/polizas/${encodeURIComponent(polizaId)}`, jsonBody('PUT', payload)),
 
   deletePoliza: (polizaId: string, _opts?: { skipAssetRevert?: boolean; actorRole?: string | null }) =>
-    fetchWithTimeout(`/api/polizas/${encodeURIComponent(polizaId)}`, {
-      method: 'DELETE'
-    }).then((r) => handleResponse<{ deleted: boolean }>(r)),
+    request<{ deleted: boolean }>(`/api/polizas/${encodeURIComponent(polizaId)}`, { method: 'DELETE' }),
 
   transitionPolizaReviewStatus: (_companyId: string, polizaId: string, reviewStatus: 'BORRADOR' | 'REVISADA' | 'APROBADA') =>
-    fetchWithTimeout(`/api/polizas/${encodeURIComponent(polizaId)}/review-status`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reviewStatus })
-    }).then((r) => handleResponse<{ id: string; companyId: string; reviewStatus: string }>(r)),
+    request<{ id: string; companyId: string; reviewStatus: string }>(
+      `/api/polizas/${encodeURIComponent(polizaId)}/review-status`,
+      jsonBody('PATCH', { reviewStatus })
+    ),
 
   closeYearPoliza: (
     companyId: string,
@@ -52,29 +43,15 @@ export const polizasApi = {
       ...(ejercicio !== undefined ? { ejercicio } : {}),
       ...(hasExplicitSwitch ? { switchToPeriod13 } : {})
     };
-    return fetchWithTimeout('/api/polizas/close-year', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    }).then((r) =>
-      handleResponse<{ closed: boolean; polizaId: string; utilidadTraspasada: number }>(r)
+    return request<{ closed: boolean; polizaId: string; utilidadTraspasada: number }>(
+      '/api/polizas/close-year',
+      jsonBody('POST', body)
     );
   },
 
-  reclassifyAccountMovements: (payload: {
-    companyId: string;
-    fromAccountId: string;
-    toAccountId: string;
-    ejercicio: number;
-    periodFrom?: number;
-    periodTo?: number;
-  }) =>
-    fetchWithTimeout('/api/polizas/reclassify-account', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then((r) =>
-      handleResponse<{ updatedMovementsCount: number; affectedPolizasCount: number }>(r)
-    ),
-
+  reclassifyAccountMovements: (payload: ReclassifyAccountInput) =>
+    request<ReclassifyAccountResult>(
+      '/api/polizas/reclassify-account',
+      jsonBody('POST', payload)
+    )
 };

@@ -1,18 +1,13 @@
+import { empresaDePrueba, saldosEnCero } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { buildSatAnexo24Xml, type Anexo24CfdiMetadata } from '../src/shared/sat-anexo24';
 import { fmtAnexoAmount, normalizeMetPago, resolveMontoTotalMxn } from '../src/shared/sat-anexo24-helpers';
 import type { AccountWithBalance, Company, Poliza, PolizaMovement } from '../src/shared/types';
 
 const company: Company = {
-  id: 'c1',
-  name: 'EMPRESA PRUEBA SA DE CV',
-  rfc: 'CAN2001019K2',
-  regimenFiscal: '601',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01'
+  id: 'c1', name: 'EMPRESA PRUEBA SA DE CV', rfc: 'CAN2001019K2',
+  ...empresaDePrueba,
+  codigoPostal: '64000', createdAt: '2026-01-01'
 };
 
 const UUID_NAL = 'A1234567-89AB-CDEF-0123-456789ABCDEF';
@@ -58,22 +53,11 @@ function poliza(movements: PolizaMovement[], extra: Partial<Poliza> = {}): Poliz
 
 function acc(code: string, overrides: Partial<AccountWithBalance> = {}): AccountWithBalance {
   return {
-    id: `acc_${code}`,
-    companyId: 'c1',
-    code,
-    name: `Cuenta ${code}`,
-    parentCode: null,
-    type: 'ACTIVO',
-    nature: 'DEUDORA',
-    level: 1,
-    isAffectable: true,
-    satGroupCode: '101.01',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 10,
-    periodCharges: 5,
-    periodCredits: 0,
-    finalBalance: 15,
+    id: `acc_${code}`, companyId: 'c1', code, name: `Cuenta ${code}`,
+    parentCode: null, type: 'ACTIVO', nature: 'DEUDORA',
+    level: 1, isAffectable: true, satGroupCode: '101.01',
+    ...saldosEnCero,
+    initialBalanceComputed: 10, periodCharges: 5, finalBalance: 15,
     ...overrides
   };
 }

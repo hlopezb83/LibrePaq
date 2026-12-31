@@ -1,6 +1,6 @@
 import { readRows } from './validated-rows';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { type CatalogPreset } from '../../shared/catalogs/base-accounts.seed';
+import type { CreateCompanyPayload } from '../data-client-payloads.types';
 import type { Company } from '../../shared/types';
 import { isCiMockRpcFallbackError } from '../supabase';
 import { resolveActiveOrganizationId } from './supabase-accounts-helpers';
@@ -66,24 +66,7 @@ export async function seedCompanyDefaultsInSupabase(
   await persistOnboardingFielInSupabase(input);
 }
 
-export interface CreateCompanyPayloadInput {
-  name: string;
-  rfc: string;
-  regimenFiscal: string;
-  codigoPostal: string;
-  currentYear?: number;
-  currentPeriod?: number;
-  catalogPreset?: CatalogPreset;
-  replaceBaseCatalog?: boolean;
-  initialBankName?: string;
-  initialBankAccount?: string;
-  initialBankBalance?: number;
-  createOpeningEntry?: boolean;
-  fielCerBase64?: string;
-  fielKeyBase64?: string;
-  fielPassword?: string;
-  organizationId?: string | null;
-}
+export type CreateCompanyPayloadInput = CreateCompanyPayload;
 
 export async function createCompanyWithSeedInSupabase(
   client: SupabaseClient,

@@ -1,3 +1,4 @@
+import type { DeliverableTabId } from '../../../context/UIModalContext';
 import { useEffect, useRef, useState } from 'react';
 import { useCompany } from '../../../context/CompanyContext';
 import { useToast } from '../../../context/ToastContext';
@@ -5,7 +6,7 @@ import type { Company } from '../../../shared/types';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 import { useDeliverableBranding } from './useDeliverableBranding';
 
-export type DeliverableTabId = 'DOSSIER' | 'BALANZA' | 'RESULTADOS' | 'BALANCE' | 'DIA17' | 'CONFIG';
+export type { DeliverableTabId };
 
 interface UseExecutiveDeliverablesParams {
   company: Company;

@@ -1,3 +1,4 @@
+import type { BusinessSegmentInput } from '../../shared/types/segments-templates.types';
 import { supabase } from '../supabase';
 import { fetchWithTimeout, handleResponse } from '../api/api-helpers';
 import type { BusinessSegment } from '../../shared/types';
@@ -36,7 +37,7 @@ export const segments = {
     return handleResponse<BusinessSegment[]>(res);
   },
 
-  async createBusinessSegment(payload: { companyId: string; code: string; name: string; parentId?: string | null; isActive?: boolean }): Promise<BusinessSegment> {
+  async createBusinessSegment(payload: BusinessSegmentInput): Promise<BusinessSegment> {
     if (isGuestDemoMode()) return createDemoBusinessSegment(payload);
     if (useCloudSegmentsTemplates() && supabase) {
       const id = `seg_${crypto.randomUUID().slice(0, 10)}`;
@@ -68,13 +69,7 @@ export const segments = {
 
   async updateBusinessSegment(
     id: string,
-    payload: {
-      companyId: string;
-      code: string;
-      name: string;
-      parentId?: string | null;
-      isActive?: boolean;
-    }
+    payload: BusinessSegmentInput
   ): Promise<BusinessSegment> {
     if (isGuestDemoMode()) return updateDemoBusinessSegment(id, payload);
     if (useCloudSegmentsTemplates() && supabase) {

@@ -1,7 +1,8 @@
+import type { PolizaTemplateInput } from '../../shared/types/segments-templates.types';
 import { readTemplateMovements } from '../../shared/accounting-json';
 import { db } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
-import type { PolizaTemplate, PolizaTemplateMovement, PolizaType } from '../../shared/types';
+import type { PolizaTemplate, PolizaType } from '../../shared/types';
 
 function mapTemplateRow(r: Record<string, unknown>): PolizaTemplate {
   const movs = readTemplateMovements(r.movements_json);
@@ -25,13 +26,7 @@ export function listPolizaTemplatesRepo(companyId: string): PolizaTemplate[] {
   return rows.map(mapTemplateRow);
 }
 
-export function createPolizaTemplateRepo(input: {
-  companyId: string;
-  name: string;
-  tipo: PolizaType;
-  conceptoDefault: string;
-  movementsJson: PolizaTemplateMovement[];
-}): PolizaTemplate {
+export function createPolizaTemplateRepo(input: PolizaTemplateInput): PolizaTemplate {
   assertAccountingInvariant(Boolean(input.name?.trim()), 'INVALID_TEMPLATE', 'El nombre de la plantilla es obligatorio.');
   assertAccountingInvariant(Array.isArray(input.movementsJson) && input.movementsJson.length > 0, 'INVALID_TEMPLATE', 'La plantilla debe incluir al menos una partida.');
   const id = `ptpl_${crypto.randomUUID().slice(0, 10)}`;
@@ -47,12 +42,7 @@ export function createPolizaTemplateRepo(input: {
 export function updatePolizaTemplateRepo(
   id: string,
   companyId: string,
-  input: {
-    name: string;
-    tipo: PolizaType;
-    conceptoDefault: string;
-    movementsJson: PolizaTemplateMovement[];
-  }
+  input: Omit<PolizaTemplateInput, 'companyId'>
 ): PolizaTemplate | null {
   assertAccountingInvariant(Boolean(input.name?.trim()), 'INVALID_TEMPLATE', 'El nombre de la plantilla es obligatorio.');
   const now = new Date().toISOString();

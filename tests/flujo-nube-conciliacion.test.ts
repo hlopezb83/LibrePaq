@@ -73,16 +73,17 @@ test('Un movimiento conciliado en otro periodo no se reaplica y el candado de or
   }
 });
 
-test('Una denegación del RPC atómico no dispara escrituras cliente de respaldo',async()=>{
+test.each([
+  ['Una denegación del RPC atómico no dispara escrituras cliente de respaldo', {message:'Permiso denegado'}, 403],
+  ['La conciliación N:M sólo interpreta el mensaje cuando falta el RPC', {code:'PGRST202',message:'Sin función'}, 404]
+] as const)('%s', async (_,error,status)=>{
   const writes:string[]=[];
   await simulate(()=>withLocalQueries((url,init)=>{
-    if(init?.method!=='GET'){
-      writes.push(url.pathname);
-      return Response.json({message:'Permiso denegado'},{status:403});
-    }
-    return Response.json(url.pathname.endsWith('/poliza_movements')?verified:[]);
+    if(init?.method==='GET')return Response.json(url.pathname.endsWith('/poliza_movements')?verified:[]);
+    writes.push(url.pathname);
+    return Response.json(error,{status});
   },async()=>{
-    await expect(matching.applyBankNmMatches(companyId,accountId,[pairs],2026,10)).rejects.toThrow('Permiso denegado');
+    await expect(matching.applyBankNmMatches(companyId,accountId,[pairs],2026,10)).rejects.toThrow(error.message);
     expect(writes).toEqual(['/rest/v1/rpc/apply_bank_nm_matches_atomic']);
   }));
 });

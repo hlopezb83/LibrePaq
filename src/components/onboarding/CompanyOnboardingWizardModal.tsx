@@ -45,23 +45,11 @@ export function useAsistenteDeAlta({
     onCompanyCreated(companyId, company);
   };
 
-  const {
-    step, personType, setPersonType, name, setName, rfc, setRfc,
-    codigoPostal, setCodigoPostal, regimenFiscal, setRegimenFiscal,
-    currentYear, setCurrentYear, currentPeriod, setCurrentPeriod,
-    catalogPreset, setCatalogPreset, initialBankName, setInitialBankName,
-    initialBankAccount, setInitialBankAccount, initialBankBalanceDraft, setInitialBankBalanceDraft,
-    initialBankBalance, createOpeningEntry, setCreateOpeningEntry,
-    skipFiel, setSkipFiel, fielCerName, fielKeyName, fielPassword, setFielPassword,
-    xmlCandidates, activeXmlRole, handleXmlAutofill, handleFileAutofill, applyXmlCandidate,
-    errorMessage, setErrorMessage, showModulo11Breakdown, setShowModulo11Breakdown,
-    setBypassRfcCheckDigit, isRfcValid, isDirty, rfcModulo11, canProceedStep1,
-    handleCerFileChange, handleKeyFileChange, handleFielDrop,
-    createCompanyMutation, submitCompany, quickCreateCompany, nextStep, prevStep, goToStep
-  } = useCompanyOnboardingWizard({
+  const { isCodigoPostalValid: _isCodigoPostalValid, ...alta } = useCompanyOnboardingWizard({
     dialogRef,
     onCompanyCreated: (cid, comp) => handleWrappedCompanyCreated(cid, comp)
   });
+  const { step, catalogPreset, createOpeningEntry, errorMessage, isDirty, createCompanyMutation } = alta;
 
   catalogPresetRef.current = catalogPreset;
   replaceBaseCatalogRef.current = replaceBaseCatalog;
@@ -119,19 +107,8 @@ export function useAsistenteDeAlta({
   };
 
   return {
-    dialogRef, isOpen, replaceBaseCatalog, setReplaceBaseCatalog, step, personType,
-    setPersonType, name, setName, rfc, setRfc, codigoPostal, setCodigoPostal, regimenFiscal,
-    setRegimenFiscal, currentYear, setCurrentYear, currentPeriod, setCurrentPeriod,
-    catalogPreset, setCatalogPreset, initialBankName, setInitialBankName, initialBankAccount,
-    setInitialBankAccount, initialBankBalanceDraft, setInitialBankBalanceDraft,
-    initialBankBalance, createOpeningEntry, setCreateOpeningEntry, skipFiel, setSkipFiel,
-    fielCerName, fielKeyName, fielPassword, setFielPassword, xmlCandidates, activeXmlRole,
-    handleXmlAutofill, handleFileAutofill, applyXmlCandidate, errorMessage, setErrorMessage,
-    showModulo11Breakdown, setShowModulo11Breakdown, setBypassRfcCheckDigit, isRfcValid,
-    isDirty, rfcModulo11, canProceedStep1, handleCerFileChange, handleKeyFileChange,
-    handleFielDrop, createCompanyMutation, submitCompany, quickCreateCompany, nextStep,
-    prevStep, goToStep, errorAlertRef, confirmDiscardRef, confirmDiscard, setConfirmDiscard,
-    forceClose, handleRequestClose
+    dialogRef, isOpen, replaceBaseCatalog, setReplaceBaseCatalog, ...alta, errorAlertRef,
+    confirmDiscardRef, confirmDiscard, setConfirmDiscard, forceClose, handleRequestClose
   };
 }
 

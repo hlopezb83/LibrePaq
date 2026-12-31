@@ -18,6 +18,17 @@ export function legacyLedgerPrefix(acc: Pick<AccountWithBalance, 'code' | 'level
   return acc.code;
 }
 
+export function indexAccountChildren(accounts: Iterable<AccountWithBalance>) {
+  const children = new Map<string, AccountWithBalance[]>();
+  for (const acc of accounts) {
+    if (acc.parentCode === null) continue;
+    const list = children.get(acc.parentCode) ?? [];
+    list.push(acc);
+    children.set(acc.parentCode, list);
+  }
+  return children;
+}
+
 /**
  * Resuelve las cuentas afectables (ids y códigos) que alimentan el auxiliar de una cuenta:
  * la propia cuenta si es afectable, o todos sus descendientes (por parentCode y, de faltar,
@@ -39,13 +50,7 @@ export function collectLedgerDescendants(
     return { ids, codes };
   }
 
-  const childrenByParent = new Map<string, AccountWithBalance[]>();
-  for (const acc of trialBalance) {
-    if (!acc.parentCode) continue;
-    const list = childrenByParent.get(acc.parentCode) ?? [];
-    list.push(acc);
-    childrenByParent.set(acc.parentCode, list);
-  }
+  const childrenByParent = indexAccountChildren(trialBalance);
 
   const visited = new Set<string>();
   const queue: AccountWithBalance[] = [targetAcc];
@@ -55,6 +60,7 @@ export function collectLedgerDescendants(
     if (!curr || visited.has(curr.code)) continue;
     visited.add(curr.code);
     if (curr.isAffectable) add(curr);
+    if (!curr.code) continue;
     for (const ch of childrenByParent.get(curr.code) ?? []) {
       if (ch.type === 'ORDEN' && curr.type !== 'ORDEN') continue;
       if (!visited.has(ch.code)) queue.push(ch);

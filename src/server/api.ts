@@ -4,8 +4,10 @@
 // ============================================================================
 
 import { Hono } from 'hono';
-import { isUserSuspended, resolveRequestActorAsync } from './auth-actor';
-import { companyExistsById, db, ensureDatabaseInitialized } from './db';
+import { resolveActiveActor } from './auth-actor';
+import { isWriteMethod } from './routes/route-helpers';
+import { companyExistsById, ensureDatabaseInitialized } from './db';
+import { getEntityCompanyIdRepo, type OwnedEntityTable } from './repositories/entity-ownership.repo';
 import { resolveCallerPlatformRoleRepo } from './repositories/admin-enterprise.helpers';
 import { getEffectiveCompanyRoleRepo } from './repositories/workspace-members.repo';
 import { companiesRoutes } from './routes/companies.routes';
@@ -28,7 +30,7 @@ const MAX_MIDDLEWARE_JSON_PEEK_BYTES = 256 * 1024;
 
 export const api = new Hono().basePath('/api');
 
-const ENTITY_TABLE_PREFIXES: Array<[RegExp, string, Set<string>?]> = [
+const ENTITY_TABLE_PREFIXES: Array<[RegExp, OwnedEntityTable, Set<string>?]> = [
   [/^\/api\/accounts\/([^/]+)/, 'accounts', new Set(['batch-import'])],
   [/^\/api\/polizas\/([^/]+)/, 'polizas', new Set(['close-year'])],
   [/^\/api\/cfdis\/([^/]+)/, 'cfdi_documents', new Set(['upload', 'batch-upload', 'batch-auto-poliza'])],
@@ -44,24 +46,12 @@ api.use('*', async (c, next) => {
     return next();
   }
 
-  const actor = await resolveRequestActorAsync(c);
-  if (actor.authError) {
-    return c.json({ error: actor.authError }, 401);
-  }
-  if (isUserSuspended(actor.userId, actor.userEmail)) {
-    return c.json(
-      { error: 'USER_SUSPENDED: Tu cuenta ha sido suspendida por un administrador.' },
-      403
-    );
-  }
+  const { actor, denied } = await resolveActiveActor(c);
+  if (denied) return denied;
 
-  const isWriteMethod =
-    c.req.method === 'POST' ||
-    c.req.method === 'PUT' ||
-    c.req.method === 'PATCH' ||
-    c.req.method === 'DELETE';
+  const isWrite = isWriteMethod(c.req.method);
   if (
-    isWriteMethod &&
+    isWrite &&
     !path.startsWith('/api/auth') &&
     resolveCallerPlatformRoleRepo(actor.userId || '', actor.userEmail || '') === 'SUPPORT_READONLY'
   ) {
@@ -80,12 +70,7 @@ api.use('*', async (c, next) => {
   for (const [regex, table, excluded] of ENTITY_TABLE_PREFIXES) {
     const m = regex.exec(path);
     if (m?.[1] && !excluded?.has(m[1])) {
-      const row = db
-        .query(`SELECT company_id FROM ${table} WHERE id = ?`)
-        .get(m[1]) as { company_id?: string } | null;
-      if (row?.company_id) {
-        targetCompanyId = row.company_id;
-      }
+      targetCompanyId = getEntityCompanyIdRepo(table, m[1]) || '';
       break;
     }
   }
@@ -96,7 +81,7 @@ api.use('*', async (c, next) => {
 
   if (
     !targetCompanyId &&
-    (c.req.method === 'POST' || c.req.method === 'PUT' || c.req.method === 'PATCH')
+    isWrite && c.req.method !== 'DELETE'
   ) {
     const ct = c.req.header('content-type') || '';
     const contentLength = Number(c.req.header('content-length') || 0);
@@ -123,11 +108,6 @@ api.use('*', async (c, next) => {
     if (!eff.role) {
       return c.json({ error: 'No tienes autorización sobre esta empresa' }, 403);
     }
-    const isWrite =
-      c.req.method === 'POST' ||
-      c.req.method === 'PUT' ||
-      c.req.method === 'PATCH' ||
-      c.req.method === 'DELETE';
     if (isWrite && !eff.canWrite) {
       return c.json(
         { error: `Tu rol (${eff.role}) es de solo lectura y no permite modificar datos de esta empresa.` },

@@ -1,21 +1,12 @@
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { formatCurrency } from '../../../lib/formatters';
 import { formatBalanceCutoffLabel } from '../../../shared/date-utils';
-import type { Company, AccountWithBalance } from '../../../shared/types';
+import type { AccountWithBalance } from '../../../shared/types';
 import { TableShell } from '../../../components/ui';
-import { DeliverableSignaturesBlock } from './DeliverableSignaturesBlock';
-import { c105, c107, c115, c158, c197, c30, c32, c37, c38, c42, c47, c77, c8 } from '../../../components/ui/cls';
+import { DeliverableHeader, DeliverableSignaturesBlock, type DeliverableInfo } from './DeliverableLayout';
+import { c197, c32, c42 } from '../../../components/ui/cls';
 
-interface DeliverableBalanzaDocProps {
-  company: Company;
-  year: number;
-  period: number;
-  mesNombre: string;
-  firmName: string;
-  preparerName?: string;
-  logoDataUrl?: string;
-  issuanceCity?: string;
-  issuanceDate: string;
+interface DeliverableBalanzaDocProps extends DeliverableInfo {
   hideZeroAccounts?: boolean;
   trialBalance: AccountWithBalance[];
   totals: {
@@ -26,18 +17,10 @@ interface DeliverableBalanzaDocProps {
     finalDeudor: number;
     finalAcreedor?: number;
   };
-  auditorName: string;
-  auditorCedula: string;
-  legalRepName: string;
-  legalRepTitle: string;
-  selectedSegmentLabel?: string | null;
 }
 
-export function DeliverableBalanzaDoc({
-  company, year, period, mesNombre, firmName, preparerName, logoDataUrl,
-  issuanceCity, issuanceDate, hideZeroAccounts = false, trialBalance, totals,
-  auditorName, auditorCedula, legalRepName, legalRepTitle, selectedSegmentLabel
-}: DeliverableBalanzaDocProps) {
+export function DeliverableBalanzaDoc(props: DeliverableBalanzaDocProps) {
+  const { company, year, period, mesNombre, hideZeroAccounts = false, trialBalance, totals } = props;
   const affectableAcreedor = trialBalance.filter((r) => r.isAffectable && r.nature === 'ACREEDORA');
   const initialAcreedor =
     totals.initialAcreedor ?? affectableAcreedor.reduce((s, r) => s + r.initialBalanceComputed, 0);
@@ -65,42 +48,25 @@ export function DeliverableBalanzaDoc({
 
   return (
     <article className={c32}>
-      <div className={c30}>
-        <div className={c115}>
-          {logoDataUrl && (
-            <img src={logoDataUrl} alt={`Logo ${firmName}`} width={160} height={48} loading="lazy" className={c105} />
-          )}
-          <div className="min-w-0 flex-1">
-            <div className={c47}>{firmName}</div>
-            <h2 className={c37}>{company.name}</h2>
-            <div className={c158}>
-              RFC: <span className={c38}>{company.rfc}</span> • {company.regimenFiscal} • CP {company.codigoPostal}
-            </div>
-            <div className={c107}>
-              Balanza de Comprobación (Anexo 24 R.M.F. / NIF B-1)
-            </div>
-            <div className={c8}>
-              Periodo Contable: <strong>{periodLabel}</strong> • Cifras en Pesos Mexicanos (MXN)
-              {selectedSegmentLabel && <> • <strong className="text-blue-900">Segmento: {selectedSegmentLabel}</strong></>}
-            </div>
+      <DeliverableHeader
+        info={props}
+        code="BAL"
+        title="Balanza de Comprobación (Anexo 24 R.M.F. / NIF B-1)"
+        afterRfc={<>{company.regimenFiscal} • CP {company.codigoPostal}</>}
+        detail={<>Periodo Contable: <strong>{periodLabel}</strong> • Cifras en Pesos Mexicanos (MXN)</>}
+      >
+        {isBalanced ? (
+          <div className="inline-flex items-center gap-1 text-emerald-800 font-bold mt-1">
+            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Sumas Iguales (3/3)</span>
           </div>
-        </div>
-        <div className={c77}>
-          <div>Folio: DOC-BAL-{year}-{String(period).padStart(2, '0')}</div>
-          <div>{issuanceCity ? `${issuanceCity}, ` : ''}{issuanceDate}</div>
-          {isBalanced ? (
-            <div className="inline-flex items-center gap-1 text-emerald-800 font-bold mt-1">
-              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Sumas Iguales (3/3)</span>
-            </div>
-          ) : (
-            <div className="inline-flex items-center gap-1 text-amber-800 font-bold mt-1">
-              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Diferencia: {formatCurrency(maxPairDiff)}</span>
-            </div>
-          )}
-        </div>
-      </div>
+        ) : (
+          <div className="inline-flex items-center gap-1 text-amber-800 font-bold mt-1">
+            <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Diferencia: {formatCurrency(maxPairDiff)}</span>
+          </div>
+        )}
+      </DeliverableHeader>
 
       <TableShell
         caption={`Balanza de Comprobación de ${company.name} — ${periodLabel}`}
@@ -158,13 +124,7 @@ export function DeliverableBalanzaDoc({
         </tfoot>
       </TableShell>
 
-      <DeliverableSignaturesBlock
-        preparerName={preparerName}
-        auditorName={auditorName}
-        auditorCedula={auditorCedula}
-        legalRepName={legalRepName}
-        legalRepTitle={legalRepTitle}
-      />
+      <DeliverableSignaturesBlock {...props} />
     </article>
   );
 }

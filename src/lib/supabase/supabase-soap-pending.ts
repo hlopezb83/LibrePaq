@@ -1,18 +1,10 @@
+import type { VerifyPendingSatResult } from '../../shared/types/sat-fiel.types';
 import { summarizeSatVerification, type SatVerificationItem } from '../../shared/sat-download-feedback';
 import { supabase } from '../supabase';
 import { extractSoapEdgeErrorMessage } from './supabase-soap-errors';
 
 export const pendingRequests = {
-  async verifyPendingSatRequests(companyId: string): Promise<{
-    ok: boolean;
-    updatedCount: number;
-    downloadedCount: number;
-    rejectedCount?: number;
-    partialCount?: number;
-    pendingCount?: number;
-    message: string;
-    details?: string;
-  }> {
+  async verifyPendingSatRequests(companyId: string): Promise<VerifyPendingSatResult> {
     if (!supabase) {
       return { ok: false, updatedCount: 0, downloadedCount: 0, message: 'Supabase no conectado' };
     }

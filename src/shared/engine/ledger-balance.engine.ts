@@ -1,5 +1,5 @@
 import { parseCalendarDate } from '../date-utils';
-import type { AccountNature, AccountWithBalance, Poliza } from '../types';
+import type { AccountLedgerEntry, AccountLedgerResponse, AccountNature, AccountWithBalance, Poliza } from '../types';
 import { fromCents, toCents } from './invariants-and-math';
 
 export interface ProgressiveLedgerEntryInput {
@@ -36,6 +36,7 @@ export function computeProgressiveLedgerEntries<T extends ProgressiveLedgerEntry
   nature: AccountNature;
   entries: readonly T[];
   sortChronologically?: boolean;
+  roundAmounts?: boolean;
 }): {
   entries: Array<T & { runningBalance: number }>;
   totalCharges: number;
@@ -56,7 +57,12 @@ export function computeProgressiveLedgerEntries<T extends ProgressiveLedgerEntry
     totalChargesCents += cargoCents;
     totalCreditsCents += abonoCents;
     runningCents += isDeudora ? cargoCents - abonoCents : abonoCents - cargoCents;
-    return { ...e, runningBalance: fromCents(runningCents) };
+    const entry = { ...e, runningBalance: fromCents(runningCents) };
+    if (params.roundAmounts) {
+      entry.cargo = fromCents(cargoCents);
+      entry.abono = fromCents(abonoCents);
+    }
+    return entry;
   });
 
   return {
@@ -64,6 +70,34 @@ export function computeProgressiveLedgerEntries<T extends ProgressiveLedgerEntry
     totalCharges: fromCents(totalChargesCents),
     totalCredits: fromCents(totalCreditsCents),
     finalBalance: fromCents(runningCents)
+  };
+}
+
+interface LedgerPeriod {
+  account: AccountWithBalance;
+  ejercicio: number;
+  periodo: number;
+  isRange: boolean;
+  finalBalance: number;
+  sortChronologically?: boolean;
+  roundAmounts?: boolean;
+}
+
+export function buildAccountLedger(
+  { account, ejercicio, periodo, isRange, finalBalance, sortChronologically = true, roundAmounts = true }: LedgerPeriod,
+  movements?: readonly Omit<AccountLedgerEntry, 'runningBalance'>[]
+): AccountLedgerResponse {
+  const initialBalance = account.initialBalanceComputed;
+  // Sin subcuentas afectables, el auxiliar queda en cero aunque la balanza tenga saldos.
+  const calculated = movements && computeProgressiveLedgerEntries({
+    initialBalance, nature: account.nature, entries: movements, sortChronologically, roundAmounts
+  });
+  return {
+    account, ejercicio, periodo, initialBalance,
+    totalCharges: !calculated ? 0 : isRange ? calculated.totalCharges : account.periodCharges,
+    totalCredits: !calculated ? 0 : isRange ? calculated.totalCredits : account.periodCredits,
+    finalBalance,
+    entries: calculated?.entries ?? []
   };
 }
 

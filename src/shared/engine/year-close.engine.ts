@@ -1,4 +1,5 @@
-import type { AccountWithBalance } from '../types';
+import { isPnlAccount } from './financial-reports-classification';
+import type { AccountWithBalance, PolizaMovementDraft } from '../types';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
 import {
   assertAccountingInvariant,
@@ -7,15 +8,7 @@ import {
   validateDoubleEntryMovements
 } from './invariants-and-math';
 
-export interface YearCloseMovementDraft {
-  accountId: string;
-  accountCode: string;
-  accountName: string;
-  referencia: string;
-  concepto: string;
-  cargo: number;
-  abono: number;
-}
+export type YearCloseMovementDraft = PolizaMovementDraft;
 
 /**
  * Construye la póliza de cierre anual (Periodo 13) saldando cuentas de resultados
@@ -29,7 +22,7 @@ export function buildYearCloseMovements(
   const resultAccounts = tb13.filter(
     (a) =>
       a.isAffectable &&
-      (a.type === 'INGRESOS' || a.type === 'COSTOS' || a.type === 'GASTOS') &&
+      isPnlAccount(a) &&
       Math.abs(toCents(a[balanceField])) >= 1
   );
 

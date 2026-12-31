@@ -1,3 +1,5 @@
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
+import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
 import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
@@ -22,29 +24,11 @@ import type {
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r11_s2',
-    rfc: 'R11260101BB2',
-    name: 'Anexo 24 y Anual S.A. de C.V.',
-    regimenFiscal: '601',
-    codigoPostal: '06700',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 6,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r11_s2', rfc: 'R11260101BB2', name: 'Anexo 24 y Anual S.A. de C.V.',
+    ...empresaDePrueba,
+    codigoPostal: '06700', currentPeriod: 6,
     ...overrides
   };
-}
-
-function makeSeedTb(companyId = 'comp_r11_s2'): AccountWithBalance[] {
-  return BASE_COMPANY_ACCOUNTS.map((a) => ({
-    ...a,
-    id: `acc_${a.code}`,
-    companyId,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
-  }));
 }
 
 describe('Ronda 11 Suite 2 — Anexo 24 v1.3, Amarre 3-Vías PM 601 y Declaración Anual LISR', () => {
@@ -53,7 +37,7 @@ describe('Ronda 11 Suite 2 — Anexo 24 v1.3, Amarre 3-Vías PM 601 y Declaraci�
     expect(SAT_GROUP_CODES.some((c) => invalidRoots.includes(c.code))).toBe(false);
 
     const company = makeCompany();
-    const tb = makeSeedTb(company.id).map((a) => {
+    const tb = makeSeedTrialBalance(company.id).map((a) => {
       if (a.code === '102-01-001') return { ...a, initialBalanceComputed: 50_000, periodCharges: 10_000, periodCredits: 5_000, finalBalance: 55_000 };
       if (a.code === '102-00-000') return { ...a, initialBalanceComputed: 50_000, periodCharges: 10_000, periodCredits: 5_000, finalBalance: 55_000 };
       return a;
@@ -221,38 +205,19 @@ describe('Ronda 11 Suite 2 — Anexo 24 v1.3, Amarre 3-Vías PM 601 y Declaraci�
   test('2. Amarre 3-Vías PM 601 devengado con PPD sin falsos rojos y detección UUID cancelado con póliza viva', () => {
     const company = makeCompany({ regimenFiscal: '601' });
     const ppdVenta: CfdiDocument = {
-      id: 'cfdi_ppd',
-      companyId: company.id,
-      uuid: '12345678-1234-4123-8123-1234567890AB',
-      fecha: '2026-06-12',
-      tipoComprobante: 'I',
-      direction: 'EMITIDO',
-      serie: 'F',
-      folio: '100',
-      emisorRfc: company.rfc,
-      emisorNombre: company.name,
-      receptorRfc: 'CLI010101AA1',
-      receptorNombre: 'Cliente Crédito S.A.',
+      id: 'cfdi_ppd', companyId: company.id,
+      uuid: '12345678-1234-4123-8123-1234567890AB', fecha: '2026-06-12',
+      ...facturaDeServicios,
+      direction: 'EMITIDO', serie: 'F', folio: '100',
+      emisorRfc: company.rfc, emisorNombre: company.name,
+      receptorRfc: 'CLI010101AA1', receptorNombre: 'Cliente Crédito S.A.',
       conceptoPrincipal: 'Venta a crédito PPD',
-      claveProdServ: '81112100',
-      moneda: 'MXN',
-      tipoCambio: 1,
-      subtotal: 50_000,
-      descuento: 0,
-      ivaTrasladado: 8_000,
-      isrRetenido: 0,
-      ivaRetenido: 0,
-      total: 58_000,
-      metodoPago: 'PPD',
-      formaPago: '99',
-      usoCfdi: 'G03',
-      uuidRelacionado: null,
-      statusSat: 'VIGENTE',
-      polizaId: 'pol_ppd',
-      xmlRaw: '<cfdi:Comprobante/>'
+      subtotal: 50_000, ivaTrasladado: 8_000, total: 58_000,
+      metodoPago: 'PPD', formaPago: '99',
+      uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: 'pol_ppd', xmlRaw: '<cfdi:Comprobante/>'
     };
 
-    const tb = makeSeedTb(company.id).map((a) => {
+    const tb = makeSeedTrialBalance(company.id).map((a) => {
       if (a.code === '401-01-001') return { ...a, periodCredits: 50_000, finalBalance: 50_000 };
       if (a.code === '209-01-001') return { ...a, periodCredits: 8_000, finalBalance: 8_000 };
       return a;
@@ -314,7 +279,7 @@ describe('Ronda 11 Suite 2 — Anexo 24 v1.3, Amarre 3-Vías PM 601 y Declaraci�
           movements: []
         }
       ],
-      trialBalance: makeSeedTb(company.id)
+      trialBalance: makeSeedTrialBalance(company.id)
     });
     expect(tieCanc.status).toBe('ROJO');
     expect(tieCanc.cancelledWithLivePoliza.map((c) => c.uuid)).toContain(cancelledDoc.uuid);

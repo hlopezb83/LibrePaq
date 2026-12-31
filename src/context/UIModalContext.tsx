@@ -2,131 +2,67 @@ import React, { createContext, useContext, useState, useCallback, useMemo } from
 
 export type DeliverableTabId = 'DOSSIER' | 'BALANZA' | 'RESULTADOS' | 'BALANCE' | 'DIA17' | 'CONFIG';
 
-export type UIModalId =
-  | 'COMPANY_WIZARD'
-  | 'COMPANY_SWITCHER'
-  | 'SHORTCUTS'
-  | 'AUTH'
-  | 'DELIVERABLES'
-  | 'COMMAND_PALETTE'
-  | 'WHATSAPP_ONBOARDING';
+const closedModals = {
+  COMPANY_WIZARD: false,
+  COMPANY_SWITCHER: false,
+  SHORTCUTS: false,
+  AUTH: false,
+  DELIVERABLES: false,
+  COMMAND_PALETTE: false,
+  WHATSAPP_ONBOARDING: false
+};
 
-interface UIModalContextValue {
-  openModal: (id: UIModalId) => void;
-  closeModal: (id: UIModalId) => void;
-  closeAllModals: () => void;
-  isModalOpen: (id: UIModalId) => boolean;
-  openCompanyWizard: () => void;
-  openCompanySwitcher: () => void;
-  openShortcuts: () => void;
-  openAuth: () => void;
-  openCommandPalette: () => void;
-  openWhatsAppOnboarding: () => void;
-  deliverablesTab: DeliverableTabId;
-  openDeliverables: (tab?: DeliverableTabId) => void;
-  globalLedgerAccountId: string | null;
-  openLedger: (accountId: string) => void;
-  closeLedger: () => void;
-}
+export type UIModalId = keyof typeof closedModals;
 
-const UIModalContext = createContext<UIModalContextValue | null>(null);
+const UIModalContext = createContext<ReturnType<typeof useModalState> | null>(null);
 
-export function UIModalProvider({ children }: { children: React.ReactNode }) {
-  const [openModals, setOpenModals] = useState<Record<UIModalId, boolean>>({
-    COMPANY_WIZARD: false,
-    COMPANY_SWITCHER: false,
-    SHORTCUTS: false,
-    AUTH: false,
-    DELIVERABLES: false,
-    COMMAND_PALETTE: false,
-    WHATSAPP_ONBOARDING: false
-  });
-
+function useModalState() {
+  const [openModals, setOpenModals] = useState(closedModals);
   const [globalLedgerAccountId, setGlobalLedgerAccountId] = useState<string | null>(null);
   const [deliverablesTab, setDeliverablesTab] = useState<DeliverableTabId>('DOSSIER');
 
-  const openModal = useCallback((id: UIModalId) => {
-    setOpenModals((prev) => ({ ...prev, [id]: true }));
+  const actions = useMemo(() => {
+    const openModal = (id: UIModalId) => setOpenModals(prev => ({ ...prev, [id]: true }));
+    return {
+      openModal,
+      closeModal: (id: UIModalId) => setOpenModals(prev => ({ ...prev, [id]: false })),
+      closeAllModals: () => {
+        setOpenModals({ ...closedModals });
+        setGlobalLedgerAccountId(null);
+        setDeliverablesTab('DOSSIER');
+      },
+      openCompanyWizard: () => openModal('COMPANY_WIZARD'),
+      openCompanySwitcher: () => openModal('COMPANY_SWITCHER'),
+      openShortcuts: () => openModal('SHORTCUTS'),
+      openAuth: () => openModal('AUTH'),
+      openCommandPalette: () => openModal('COMMAND_PALETTE'),
+      openWhatsAppOnboarding: () => openModal('WHATSAPP_ONBOARDING'),
+      openDeliverables: (tab: DeliverableTabId = 'DOSSIER') => {
+        setDeliverablesTab(tab);
+        openModal('DELIVERABLES');
+      },
+      openLedger: (accountId: string) => setGlobalLedgerAccountId(accountId),
+      closeLedger: () => setGlobalLedgerAccountId(null)
+    };
   }, []);
 
-  const closeModal = useCallback((id: UIModalId) => {
-    setOpenModals((prev) => ({ ...prev, [id]: false }));
-  }, []);
-
-  const closeAllModals = useCallback(() => {
-    setOpenModals({
-      COMPANY_WIZARD: false,
-      COMPANY_SWITCHER: false,
-      SHORTCUTS: false,
-      AUTH: false,
-      DELIVERABLES: false,
-      COMMAND_PALETTE: false,
-      WHATSAPP_ONBOARDING: false
-    });
-    setGlobalLedgerAccountId(null);
-    setDeliverablesTab('DOSSIER');
-  }, []);
-
-  const isModalOpen = useCallback(
-    (id: UIModalId) => Boolean(openModals[id]),
-    [openModals]
+  const isModalOpen = useCallback((id: UIModalId) => Boolean(openModals[id]), [openModals]);
+  return useMemo(
+    () => ({ ...actions, isModalOpen, deliverablesTab, globalLedgerAccountId }),
+    [actions, isModalOpen, deliverablesTab, globalLedgerAccountId]
   );
+}
 
-  const openCompanyWizard = useCallback(() => openModal('COMPANY_WIZARD'), [openModal]);
-  const openCompanySwitcher = useCallback(() => openModal('COMPANY_SWITCHER'), [openModal]);
-  const openShortcuts = useCallback(() => openModal('SHORTCUTS'), [openModal]);
-  const openAuth = useCallback(() => openModal('AUTH'), [openModal]);
-  const openCommandPalette = useCallback(() => openModal('COMMAND_PALETTE'), [openModal]);
-  const openWhatsAppOnboarding = useCallback(() => openModal('WHATSAPP_ONBOARDING'), [openModal]);
-  const openDeliverables = useCallback((tab: DeliverableTabId = 'DOSSIER') => {
-    setDeliverablesTab(tab);
-    openModal('DELIVERABLES');
-  }, [openModal]);
-  const openLedger = useCallback((accId: string) => setGlobalLedgerAccountId(accId), []);
-  const closeLedger = useCallback(() => setGlobalLedgerAccountId(null), []);
-
-  const value = useMemo<UIModalContextValue>(() => ({
-    openModal,
-    closeModal,
-    closeAllModals,
-    isModalOpen,
-    openCompanyWizard,
-    openCompanySwitcher,
-    openShortcuts,
-    openAuth,
-    openCommandPalette,
-    openWhatsAppOnboarding,
-    deliverablesTab,
-    openDeliverables,
-    globalLedgerAccountId,
-    openLedger,
-    closeLedger
-  }), [
-    openModal,
-    closeModal,
-    closeAllModals,
-    isModalOpen,
-    openCompanyWizard,
-    openCompanySwitcher,
-    openShortcuts,
-    openAuth,
-    openCommandPalette,
-    openWhatsAppOnboarding,
-    deliverablesTab,
-    openDeliverables,
-    globalLedgerAccountId,
-    openLedger,
-    closeLedger
-  ]);
-
+export function UIModalProvider({ children }: { children: React.ReactNode }) {
+  const value = useModalState();
   return <UIModalContext.Provider value={value}>{children}</UIModalContext.Provider>;
 }
 
-export function useOptionalUIModal(): UIModalContextValue | null {
+export function useOptionalUIModal() {
   return useContext(UIModalContext);
 }
 
-export function useUIModal(): UIModalContextValue {
+export function useUIModal() {
   const ctx = useContext(UIModalContext);
   if (!ctx) {
     throw new Error('useUIModal must be used within a UIModalProvider');

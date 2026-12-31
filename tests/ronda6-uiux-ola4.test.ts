@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { formatSatDypWorkpaperText } from '../src/shared/engine/sat-dyp-formatter';
 import { checkRfc69BStatus } from '../src/shared/sat-69b';
@@ -12,15 +13,9 @@ import type { Company, FiscalWorkpaperResponse, ThirdPartyRecord } from '../src/
 
 function makeCompany(rfc: string, regimenFiscal: string): Company {
   return {
-    id: 'comp-1',
-    name: 'Empresa Prueba S.A. de C.V.',
-    rfc,
-    regimenFiscal,
-    codigoPostal: '64000',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 10,
-    createdAt: '2026-01-01T00:00:00.000Z'
+    id: 'comp-1', name: 'Empresa Prueba S.A. de C.V.', rfc,
+    ...empresaDePrueba,
+    regimenFiscal, codigoPostal: '64000', createdAt: '2026-01-01T00:00:00.000Z'
   };
 }
 

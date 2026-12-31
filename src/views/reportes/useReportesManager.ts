@@ -12,11 +12,8 @@ export function useReportesManager() {
     anexo24Options, setAnexo24Options, balanzaExportOptions, setBalanzaExportOptions,
     resultadosExportContext, setResultadosExportContext, setActiveTab, consumeDossierParam
   } = opciones;
-  const {
-    isPeriodLocked, data, isLoading, isError, error, refetch, prevReports,
-    isLoadingPrevReports, annualTaxData, isEr12Col, er12Accounts, er12Polizas,
-    cancelledCfdisWithPoliza, satXmlData, isLoadingXml, isErrorXml, xmlError, refetchXml
-  } = useDatosReportes(opciones);
+  const { annualTaxData, isEr12Col, er12Accounts, er12Polizas, ...informes } = useDatosReportes(opciones);
+  const { data, satXmlData, isLoadingXml, isErrorXml } = informes;
 
   const { deliver } = useEntregaOperativa(opciones.activeCompanyId, opciones.currentYear, opciones.currentPeriod,
     activeTab === 'ANEXO24' ? satXmlData : data, activeTab);
@@ -91,20 +88,7 @@ export function useReportesManager() {
     setSatXmlType,
     anexo24Options,
     setAnexo24Options,
-    data,
-    prevReports,
-    isLoadingPrevReports,
-    isLoading,
-    isError,
-    error,
-    refetch,
-    isPeriodLocked,
-    satXmlData,
-    isLoadingXml,
-    isErrorXml,
-    xmlError,
-    refetchXml,
-    cancelledCfdisWithPoliza,
+    ...informes,
     setBalanzaExportOptions,
     setResultadosExportContext,
     handleDownloadXml,

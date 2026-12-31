@@ -1,41 +1,16 @@
-import { Hono, type Context } from 'hono';
-import { readBodyCompanyId, readQueryCompanyId, resolveRequestActor } from '../auth-actor';
+import { Hono } from 'hono';
+import { resolveRequestActor } from '../auth-actor';
 import { getTaxParameters, saveTaxParameters, syncThirdPartiesFromCfdis } from '../db';
-import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import { deleteThirdPartyRecord, upsertThirdPartyRecord as upsertTpDirect } from '../repositories/third-parties.repo';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { authorizeEntityWrite, resolveBodyCompany, resolveQueryCompany, routeErr } from './route-helpers';
 import type { Efos69BStatus } from '../../shared/types';
-import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
 
 export const fiscalParamsTpRoutes = new Hono();
-
-function resolveQueryCompany(c: Context) {
-  const q = readQueryCompanyId(c);
-  if (!q.ok) return { err: q.response, company: null };
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return { err: denied, company: null };
-  const company = getAuthorizedCompanyForRoute(c, q.companyId);
-  return company ? { err: null, company } : { err: c.json({ error: 'Empresa no encontrada' }, 404), company: null };
-}
-
-function resolveBodyCompany(c: Context, body: Record<string, unknown>, minRole?: DespachoRole) {
-  const cid = readBodyCompanyId(c, body);
-  if (!cid.ok) return { err: cid.response, company: null };
-  const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole });
-  if (denied) return { err: denied, company: null };
-  const company = getAuthorizedCompanyForRoute(c, cid.companyId);
-  return company ? { err: null, company } : { err: c.json({ error: 'Empresa no encontrada' }, 404), company: null };
-}
-
-function routeErr(c: Context, err: unknown) {
-  const { message, status } = errorStatus(err);
-  return c.json({ error: message }, status);
-}
 
 // Third Parties (Padrón Fiscal y 69-B)
 fiscalParamsTpRoutes.get('/third-parties', (c) => {
   const { err, company } = resolveQueryCompany(c);
-  if (err || !company) return err!;
+  if (err) return err;
   return c.json(syncThirdPartiesFromCfdis(company.id, resolveRequestActor(c)));
 });
 
@@ -43,7 +18,7 @@ fiscalParamsTpRoutes.post('/third-parties', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
     const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
-    if (err || !company) return err!;
+    if (err) return err;
     const rfc = String(body.rfc ?? '').trim().toUpperCase();
     const nombre = String(body.nombre ?? '').trim();
     if (!rfc || !nombre) return c.json({ error: 'RFC y Razón Social son obligatorios.' }, 400);
@@ -93,9 +68,7 @@ fiscalParamsTpRoutes.post('/third-parties', async (c) => {
 fiscalParamsTpRoutes.delete('/third-parties/:id', (c) => {
   try {
     const id = c.req.param('id');
-    const companyId = getEntityCompanyIdRepo('third_parties', id);
-    if (!companyId) return c.json({ error: 'Tercero no encontrado.' }, 404);
-    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
+    const { denied, companyId } = authorizeEntityWrite(c, 'third_parties', id);
     if (denied) return denied;
     return deleteThirdPartyRecord(companyId, id) ? c.json({ deleted: true }) : c.json({ error: 'Tercero no encontrado.' }, 404);
   } catch (err) {
@@ -107,7 +80,7 @@ fiscalParamsTpRoutes.delete('/third-parties/:id', (c) => {
 fiscalParamsTpRoutes.get('/fiscal-workpaper/parameters', (c) => {
   try {
     const { err, company } = resolveQueryCompany(c);
-    if (err || !company) return err!;
+    if (err) return err;
     const ejercicio = Number(c.req.query('year') ?? company.currentYear);
     const periodRaw = c.req.query('period');
     const periodo = periodRaw !== undefined ? Number(periodRaw) : 0;
@@ -122,7 +95,7 @@ fiscalParamsTpRoutes.put('/fiscal-workpaper/parameters', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
     const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
-    if (err || !company) return err!;
+    if (err) return err;
     const ejercicio = Number(body.ejercicio ?? body.year ?? company.currentYear);
     const rawPeriodo = body.periodo ?? body.period;
     const periodo = rawPeriodo !== undefined ? Number(rawPeriodo) : 0;

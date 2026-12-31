@@ -1,3 +1,4 @@
+import { saldosEnCero } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { resolveKpisFromReports } from '../src/lib/excel-export';
 import { generateDeliverableSummaryText } from '../src/views/reportes/deliverables/deliverableSummaryText';
@@ -15,21 +16,12 @@ import type {
 
 function makeAccount(overrides: Partial<AccountWithBalance>): AccountWithBalance {
   return {
-    id: overrides.id ?? 'acc_1',
-    companyId: overrides.companyId ?? 'comp_test',
-    code: overrides.code ?? '101-01-001',
-    name: overrides.name ?? 'Cuenta Prueba',
-    type: overrides.type ?? 'ACTIVO',
-    nature: overrides.nature ?? 'DEUDORA',
-    level: overrides.level ?? 3,
-    parentCode: overrides.parentCode ?? null,
-    isAffectable: overrides.isAffectable ?? true,
+    id: overrides.id ?? 'acc_1', companyId: overrides.companyId ?? 'comp_test',
+    code: overrides.code ?? '101-01-001', name: overrides.name ?? 'Cuenta Prueba',
+    type: overrides.type ?? 'ACTIVO', nature: overrides.nature ?? 'DEUDORA', level: overrides.level ?? 3,
+    parentCode: overrides.parentCode ?? null, isAffectable: overrides.isAffectable ?? true,
     satGroupCode: overrides.satGroupCode ?? '101.01',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
+    ...saldosEnCero,
     finalBalance: overrides.finalBalance ?? 0
   };
 }

@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { rejectNonStringBodyCompanyId, resolveRequestActor } from '../auth-actor';
 import { companyExistsById, exportCompanyBackupBundle, getCompanyById, restoreCompanyBackupBundle } from '../db';
-import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
+import { assertRouteCompanyAccess, routeErr } from './route-helpers';
 import { parseCompanyBackup } from '../../shared/backup-input';
 import { isJsonRecord } from '../../shared/json-record';
 import { assertCanCreateOrRestoreNewCompany } from './company-limits';
@@ -20,8 +20,7 @@ export function registrarRespaldoEmpresas(companiesRoutes: Hono) {
       if (!company) return c.json({ error: 'Empresa no encontrada o no autorizada.' }, 404);
       return c.json(exportCompanyBackupBundle(id, actor.userId));
     } catch (err) {
-      const { message, status } = errorStatus(err);
-      return c.json({ error: message }, status);
+      return routeErr(c, err);
     }
   });
 
@@ -49,8 +48,7 @@ export function registrarRespaldoEmpresas(companiesRoutes: Hono) {
       const restored = restoreCompanyBackupBundle(bundle, actor.userId);
       return c.json(restored, 201);
     } catch (err) {
-      const { message, status } = errorStatus(err);
-      return c.json({ error: message }, status);
+      return routeErr(c, err);
     }
   });
 }

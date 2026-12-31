@@ -1,5 +1,5 @@
 import { readView } from './vistas-codigo';
-import { readPolizaComponent } from './polizas-codigo';
+import { comprobarFuentes, readComponent } from './componentes-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -217,8 +217,8 @@ describe('R31 Ola 2 — CFDI y Pólizas UX', () => {
   });
 
   it('4. [UX-AL-01 + UX-ME-05 + QW10] Revertir evalúa isCurrentPeriodLocked, UUID copiable y lock en mutaciones', () => {
-    const polizasView = readPolizaComponent('src/views/PolizasView.tsx');
-    const mutations = readPolizaComponent('src/views/polizas/usePolizasMutations.ts');
+    const polizasView = readComponent('src/views/PolizasView.tsx');
+    const mutations = readComponent('src/views/polizas/usePolizasMutations.ts');
 
     expect(polizasView).toContain('isCurrentPeriodLocked={m.isPeriodLocked}');
     expect(mutations).toContain('reversePolizaLock = useSubmitLock()');
@@ -357,11 +357,6 @@ describe('R31 Ola 2 — CFDI y Pólizas UX', () => {
   });
 
   it('6. Reglas estrictas: todos los archivos en src/ <= 350 líneas y 0 any explícitos', () => {
-    for (const file of OWNED_SRC_FILES) {
-      const content = readSrc(file);
-      const lines = content.split(/\r?\n/).length;
-      expect(lines).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b|as\s+any\b/);
-    }
+    comprobarFuentes(OWNED_SRC_FILES, readSrc, /as\s+any\b/);
   });
 });

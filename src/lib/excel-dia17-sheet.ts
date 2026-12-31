@@ -1,22 +1,9 @@
 import type { SheetData } from 'write-excel-file/browser';
-import { formatBalanceCutoffLabel, sanitizeSpreadsheetText } from '../shared/date-utils';
+import { formatBalanceCutoffLabel } from '../shared/date-utils';
 import { roundArt20Cff } from '../shared/engine/sat-dyp-formatter';
 import type { Company, FiscalWorkpaperResponse } from '../shared/types';
-import { buildSignatureFooterRows } from './excel-deliverable-sheets';
+import { buildSignatureFooterRows, xStr as dStr, xNum as dNum } from './excel-celdas';
 import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
-
-const dStr = (val: string | null | undefined, bold = false) => ({
-  type: String,
-  value: sanitizeSpreadsheetText(val ?? ''),
-  fontWeight: bold ? ('bold' as const) : undefined
-});
-
-const dNum = (value: number, bold = false, format = '$#,##0.00') => ({
-  type: Number,
-  value,
-  format,
-  fontWeight: bold ? ('bold' as const) : undefined
-});
 
 const negVal = (value: number | null | undefined): number => {
   const n = value ?? 0;

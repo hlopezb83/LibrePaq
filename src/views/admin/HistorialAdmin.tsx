@@ -7,9 +7,8 @@ import { c124, c19, c232, c59 } from '../../components/ui/cls';
 
 export function HistorialAdmin(estado: ReturnType<typeof useHistorialAdmin>) {
   const {
-    logs, total, page, pageSize, totalPages, query, onQueryChange, isLoading, isFetching,
-    isError, onRetry, expandedId, setExpandedId, copiedTargetId, copyTargetId,
-    handleSearchChange
+    total, page, pageSize, totalPages, query, onQueryChange, isLoading, isFetching,
+    isError, onRetry, copiedTargetId, handleSearchChange
   } = estado;
 
   return (
@@ -74,16 +73,7 @@ export function HistorialAdmin(estado: ReturnType<typeof useHistorialAdmin>) {
         <AdminErrorBanner message="No se pudo cargar la bitácora de auditoría desde Supabase." onRetry={onRetry} />
       )}
 
-      <AdminAuditMobileList
-        logs={logs}
-        isLoading={isLoading}
-        hasActiveFilters={Boolean(query.search || query.targetType)}
-        onResetFilters={() => onQueryChange({ ...query, page: 1, search: '', targetType: '' })}
-        expandedId={expandedId}
-        onToggleExpand={(id) => setExpandedId(expandedId === id ? null : id)}
-        copiedTargetId={copiedTargetId}
-        onCopyTargetId={(targetId, entryId) => void copyTargetId(targetId, entryId)}
-      />
+      <AdminAuditMobileList {...estado} />
 
       <TablaAuditoria {...estado} />
 

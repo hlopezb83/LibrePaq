@@ -1,5 +1,5 @@
 import type { DiotTipoOperacion } from '../types/fiscal-annual.types';
-import { resolveDrPaidMxnForDiot, type DiotInheritedPago } from './diot-pago-amounts';
+import type { DiotInheritedPago } from './diot-pago-amounts';
 import { writeNonCreditableCols } from './diot-non-creditable.helper';
 import { validateDiotBatchLines, type DiotBatchValidationWarning } from './diot-validation';
 import { summarizeDiotPaidBasesCents } from './diot-summary.helper';
@@ -10,7 +10,7 @@ export type DiotTipoTercero = '04' | '05' | '15';
 
 export type { DiotTipoOperacion, DiotInheritedPago, DiotBatchValidationWarning };
 
-export { resolveDrPaidMxnForDiot, validateDiotBatchLines, summarizeDiotPaidBasesCents };
+export { validateDiotBatchLines, summarizeDiotPaidBasesCents };
 
 /** RFC genérico nacional que SAT exige en el Campo 3 para el tercero global (tipo 15, operación 87). */
 export const DIOT_GLOBAL_RFC = 'XAXX010101000';

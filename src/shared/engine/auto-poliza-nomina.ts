@@ -4,12 +4,9 @@ import { extractNominaTipoRegimen } from '../cfdi-xml-complements';
 import { assertAccountingInvariant } from './invariants-and-math';
 import type { AutoPolizaMovementDraft, AutoPolizaOverrides } from './auto-poliza-types';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
-import {
-  extractNominaPayrollSplits,
-  makeDraft,
-  resolveEmployeeReceivableAccount,
-  toMxnCents
-} from './auto-poliza-helpers';
+import { extractNominaPayrollSplits } from './auto-poliza-nomina-splits';
+import { resolveEmployeeReceivableAccount } from './auto-poliza-helpers';
+import { makeDraft, toMxnCents } from './auto-poliza-movement';
 
 /** Cuenta por código exacto o agrupador SAT mayor; sin fallback genérico (P0-16/P0-18). */
 function resolveNominaAccount(

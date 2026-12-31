@@ -5,7 +5,7 @@ import { calculateInpcFactor, getInpcMedioPeriodo } from '../sat-inpc-catalog';
 import { collectXmlDeductedUuids } from './fiscal-trial-balance-assets.helper';
 import { evaluateResicoPmInvestmentCap } from './fixed-assets.engine';
 import { fromCents, toCents } from './invariants-and-math';
-import { ART_34_MAX_RATES, resolveAnnualFiscalMoiCents, monthFiscalBaseDepCents, computeBajaPendingNominal } from './annual-asset-basis';
+import { ART_34_MAX_RATES, annualDepreciationRate, resolveFiscalDepreciableMoiCents, depreciationForMonth, computeBajaPendingNominal } from './annual-asset-basis';
 
 /**
  * Suma la deducción fiscal anual actualizada de inversiones (Art. 31 LISR):
@@ -30,12 +30,12 @@ export function computeAnnualFixedAssetFiscalDeduction(
     const acq = parseCalendarDate(asset.fechaAdquisicion || `${ejercicio}-01-01`, ejercicio, 1);
     if (acq.year > ejercicio) continue;
     const moiCents = Math.max(0, toCents(asset.montoOriginalInversion));
-    const fiscalMoiCents = resolveAnnualFiscalMoiCents(asset, moiCents);
+    const fiscalMoiCents = resolveFiscalDepreciableMoiCents(asset, moiCents);
     const effectivePct =
       resicoCapExceeded && acq.year === ejercicio
         ? Math.min(asset.tasaAnualPct, ART_34_MAX_RATES[asset.categoria] ?? asset.tasaAnualPct)
         : asset.tasaAnualPct;
-    const annualRate = Math.max(0, Math.min(100, effectivePct)) / 100;
+    const annualRate = annualDepreciationRate(effectivePct);
     const inpcAdq = asset.inpcAdquisicion > 0 ? asset.inpcAdquisicion : 1;
 
     if (asset.estatus === 'BAJA') {
@@ -75,7 +75,7 @@ export function computeAnnualFixedAssetFiscalDeduction(
       for (let i = 0; i < monthsInYear; i += 1) {
         const period = startMonth + i;
         if (period > 12) break;
-        const baseCents = monthFiscalBaseDepCents(fiscalMoiCents, annualRate, monthsBeforeYear + i);
+        const { monthCents: baseCents } = depreciationForMonth(fiscalMoiCents, annualRate, monthsBeforeYear + i);
         if (baseCents > 0) totalCents += Math.round(baseCents * activeFactor);
       }
       continue;
@@ -87,7 +87,7 @@ export function computeAnnualFixedAssetFiscalDeduction(
     let extraMonths = 0;
     for (let m = 1; m <= 12; m += 1) {
       if (asset.fechaAdquisicion && acq.year === ejercicio && acq.month >= m) continue;
-      const baseCents = monthFiscalBaseDepCents(fiscalMoiCents, annualRate, monthsBeforeYear + extraMonths);
+      const { monthCents: baseCents } = depreciationForMonth(fiscalMoiCents, annualRate, monthsBeforeYear + extraMonths);
       if (baseCents > 0) {
         totalCents += Math.round(baseCents * activeFactor);
         extraMonths += 1;
@@ -134,8 +134,8 @@ export function computeDisposedAssetsBookValueOffset(
     const baja = parseCalendarDate(asset.fechaBaja, ejercicio, 1);
     if (baja.year !== ejercicio) continue;
     const moiCents = Math.max(0, toCents(asset.montoOriginalInversion));
-    const fiscalMoiCents = resolveAnnualFiscalMoiCents(asset, moiCents);
-    const annualRate = Math.max(0, Math.min(100, asset.tasaAnualPct)) / 100;
+    const fiscalMoiCents = resolveFiscalDepreciableMoiCents(asset, moiCents);
+    const annualRate = annualDepreciationRate(asset.tasaAnualPct);
     const detail = computeBajaPendingNominal(
       asset, ejercicio, fiscalMoiCents, annualRate, baja.month, acq.year, acq.month
     );

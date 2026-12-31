@@ -1,5 +1,6 @@
+import type { RetireFixedAssetInput } from '../../shared/types/period-assets.types';
 import { getDefaultDateForPeriod } from '../../shared/date-utils';
-import { buildDepreciationPolizaPlan, computeAssetPostDepreciationUpdate, hasExistingDepreciationPoliza, type BajaIvaRatePct } from '../../shared/engine/fixed-assets.engine';
+import { buildDepreciationPolizaPlan, computeAssetPostDepreciationUpdate, hasExistingDepreciationPoliza } from '../../shared/engine/fixed-assets.engine';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { FixedAssetRecord, FixedAssetsResponse, Poliza } from '../../shared/types';
 import { guestDemoFiscalOps } from './guest-demo-fiscal-ops';
@@ -50,13 +51,7 @@ export const guestDemoFiscalAssets = {
 
   async retireFixedAsset(
     assetId: string,
-    payload: {
-      fechaBaja: string;
-      precioVenta: number;
-      generatePoliza?: boolean;
-      cuentaCobroCode?: string;
-      ivaRatePct?: BajaIvaRatePct;
-    }
+    payload: RetireFixedAssetInput
   ): Promise<{ assets: FixedAssetsResponse; poliza: Poliza | null }> {
     if (payload.generatePoliza) demoUnsupported('retireFixedAsset(generatePoliza)');
     const asset = requireAsset(assetId);

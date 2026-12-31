@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 export interface SubmitLock {
   isLocked: () => boolean;
@@ -42,6 +42,13 @@ export function useSubmitLock(): SubmitLock {
     () => ({ isLocked, tryAcquire, release, runLocked }),
     [isLocked, tryAcquire, release, runLocked]
   );
+}
+
+// Un nuevo registro inactivo también libera el bloqueo del anterior.
+export function useReleaseWhenIdle(lock: SubmitLock, pending: boolean, recordId?: string) {
+  useEffect(() => {
+    if (!pending) lock.release();
+  }, [pending, recordId, lock]);
 }
 
 export { useLockedMutation, wrapMutationWithLock } from './useLockedMutation';

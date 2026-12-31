@@ -14,7 +14,7 @@ interface CandidateMovement {
   dayDiff: number;
 }
 
-function toDayNumber(fecha: string | null | undefined): number | null {
+export function toDayNumber(fecha: string | null | undefined): number | null {
   if (!fecha || !/^\d{4}-\d{1,2}-\d{1,2}/.test(fecha.trim())) return null;
   const { year, month, day } = parseCalendarDate(fecha);
   return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);

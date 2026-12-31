@@ -11,10 +11,9 @@ import { c119, c124, c19, c232, c52, c59 } from '../../components/ui/cls';
 
 export function DirectorioUsuarios(estado: ReturnType<typeof useDirectorioUsuarios>) {
   const {
-    users, total, page, pageSize, totalPages, query, onQueryChange, isLoading, isFetching,
-    onViewUserCompanies, onToggleUserStatus, onChangeUserRole, mutatingUserId,
-    canManageQuotas, toast, copiedEmail, copyEmail, quotaTarget, statusFilter, roleFilter,
-    hasActiveFilters, roleLabel, openQuotaModal, closeQuotaModal
+    users, total, page, pageSize, totalPages, query, onQueryChange, isFetching, toast,
+    canManageQuotas, copiedEmail, quotaTarget, statusFilter, roleFilter, hasActiveFilters,
+    roleLabel, emptyState, closeQuotaModal
   } = estado;
 
   return (
@@ -119,25 +118,12 @@ export function DirectorioUsuarios(estado: ReturnType<typeof useDirectorioUsuari
           )}
           <ClearFiltersButton
             label="Limpiar todo"
-            onClick={() => onQueryChange({ ...query, page: 1, search: '', status: 'ALL', role: 'ALL' })}
+            onClick={emptyState.onResetFilters}
           />
         </div>
       )}
 
-      <AdminUsersMobileList
-        users={users}
-        isLoading={isLoading}
-        hasActiveFilters={hasActiveFilters}
-        onResetFilters={() => onQueryChange({ ...query, page: 1, search: '', status: 'ALL', role: 'ALL' })}
-        mutatingUserId={mutatingUserId}
-        copiedEmail={copiedEmail}
-        onCopyEmail={(email, userId) => void copyEmail(email, userId)}
-        onOpenQuotaModal={openQuotaModal}
-        canManageQuotas={canManageQuotas}
-        onViewUserCompanies={onViewUserCompanies}
-        onToggleUserStatus={onToggleUserStatus}
-        onChangeUserRole={onChangeUserRole}
-      />
+      <AdminUsersMobileList {...estado} />
 
       <TablaUsuarios {...estado} />
 

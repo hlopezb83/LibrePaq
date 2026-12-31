@@ -1,3 +1,4 @@
+import { satRequestFields, type SatRequestColumns } from '../../shared/sat-request';
 import { db } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import { querySatCfdiStatusSoap } from '../sat-soap';
@@ -5,22 +6,10 @@ import type { SatCfdiStatusCheckResult, SatDownloadRequestRecord } from '../../s
 import { getCfdiById } from './cfdi.repo';
 import { getLocalSat69BSituacion } from './cfdi-repo-helpers';
 
-export interface SatRequestDbRow {
-  id: string;
-  company_id: string;
-  id_solicitud_sat: string;
+export interface SatRequestDbRow extends SatRequestColumns {
   tipo_solicitud: 'EMITIDOS' | 'RECIBIDOS';
-  fecha_inicial: string;
-  fecha_final: string;
   estado_solicitud: 'ACEPTADA' | 'EN_PROCESO' | 'TERMINADA' | 'ERROR';
-  codigo_estado_sat: string;
-  mensaje_sat: string;
-  id_paquete_sat: string | null;
-  cfdis_descargados: number;
   modo_ejecucion: 'SAT_LIVE' | 'SANDBOX_CRYPTO';
-  soap_request_xml: string;
-  soap_response_xml: string;
-  created_at: string;
 }
 
 export function getSatDownloadRequests(companyId: string): SatDownloadRequestRecord[] {
@@ -28,22 +17,9 @@ export function getSatDownloadRequests(companyId: string): SatDownloadRequestRec
     .query<SatRequestDbRow, [string]>('SELECT * FROM sat_download_requests WHERE company_id = ? ORDER BY created_at DESC LIMIT 30')
     .all(companyId);
 
-  return rows.map((r) => ({
-    id: r.id,
-    companyId: r.company_id,
-    idSolicitudSat: r.id_solicitud_sat,
-    tipoSolicitud: r.tipo_solicitud,
-    fechaInicial: r.fecha_inicial,
-    fechaFinal: r.fecha_final,
-    estadoSolicitud: r.estado_solicitud,
-    codigoEstadoSat: r.codigo_estado_sat,
-    mensajeSat: r.mensaje_sat,
-    idPaqueteSat: r.id_paquete_sat,
-    cfdisDescargados: Number(r.cfdis_descargados),
-    modoEjecucion: r.modo_ejecucion,
-    soapRequestXml: r.soap_request_xml,
-    soapResponseXml: r.soap_response_xml,
-    createdAt: r.created_at
+  return rows.map(row => ({
+    ...satRequestFields(row),
+    cfdisDescargados: Number(row.cfdis_descargados)
   }));
 }
 

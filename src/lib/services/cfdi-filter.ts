@@ -1,3 +1,5 @@
+import { getCfdiAccountingDate as getCfdiEffectivePeriodDate, parseCalendarDate } from '../../shared/date-utils';
+import type { GetCfdisOptions } from '../data-client-documentos.types';
 import { pendingForJournal } from '../../shared/workspace-count';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import { mxnCents } from '../librecarga/moneda';
@@ -56,13 +58,14 @@ export const CFDI_FORMA_PAGO_FILTERS: ReadonlyArray<{ id: CfdiFormaPagoFilter; l
   { id: '99', label: '99 Por def.' }
 ];
 
-export function getCfdiEffectivePeriodDate(
-  doc: Pick<CfdiDocument, 'tipoComprobante' | 'fecha' | 'fechaPago'>
-): string {
-  if ((doc.tipoComprobante === 'P' || doc.tipoComprobante === 'N') && doc.fechaPago) {
-    return doc.fechaPago;
-  }
-  return doc.fecha;
+export { getCfdiEffectivePeriodDate };
+
+export function filterCfdisByPeriod(list: CfdiDocument[], opts?: GetCfdisOptions) {
+  if (!opts?.ejercicio && !opts?.periodo) return list;
+  return list.filter(doc => {
+    const { year, month } = parseCalendarDate(getCfdiEffectivePeriodDate(doc));
+    return (!opts.ejercicio || opts.ejercicio === year) && (!opts.periodo || opts.periodo === month);
+  });
 }
 
 export type VaultDocument = Pick<CfdiDocument, 'id' | 'uuid' | 'fecha' | 'fechaPago' | 'tipoComprobante' |
@@ -71,9 +74,7 @@ export type VaultDocument = Pick<CfdiDocument, 'id' | 'uuid' | 'fecha' | 'fechaP
   'isrRetenido' | 'ivaRetenido' | 'total' | 'metodoPago' | 'formaPago' | 'statusSat' | 'polizaId' |
   'tipoCambioInvalido' | 'isForeignNoCfdi' | 'libreCargaReversed' | 'repSustituto'>;
 
-export function isCfdiPendingForPoliza(doc: VaultDocument): boolean {
-  return pendingForJournal(doc);
-}
+export const isCfdiPendingForPoliza: (doc: VaultDocument) => boolean = pendingForJournal;
 
 export function filterCfdis<T extends VaultDocument>(
   cfdis: T[],

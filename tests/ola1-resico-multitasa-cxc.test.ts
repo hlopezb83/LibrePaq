@@ -1,3 +1,4 @@
+import { empresaDePrueba, saldosEnCero } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
 import {
@@ -15,15 +16,9 @@ import type {
 } from '../src/shared/types';
 
 const baseResicoPfCompany: Company = {
-  id: 'comp-resico-pf',
-  name: 'ANA MARIA LOPEZ RUIZ',
-  rfc: 'LORA880515AA1',
-  regimenFiscal: '626 - Régimen Simplificado de Confianza',
-  codigoPostal: '06700',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01'
+  id: 'comp-resico-pf', name: 'ANA MARIA LOPEZ RUIZ', rfc: 'LORA880515AA1',
+  ...empresaDePrueba,
+  regimenFiscal: '626 - Régimen Simplificado de Confianza', codigoPostal: '06700', createdAt: '2026-01-01'
 };
 
 const baseParams: TaxParametersRecord = {
@@ -180,22 +175,11 @@ describe('Ola 1 Bloque 1A — Multi-tasa, Flujo RESICO, Prorrateo IVA, CxC/CxP y
     // Balanza contable artificial devengada ($70,000) para verificar prioridad de flujo ($28,000)
     const tb: AccountWithBalance[] = [
       {
-        id: 'acc_ing',
-        companyId: baseResicoPfCompany.id,
-        code: '401-01-001',
-        name: 'Ingresos devengados',
-        parentCode: null,
-        type: 'INGRESOS',
-        nature: 'ACREEDORA',
-        level: 3,
-        isAffectable: true,
-        satGroupCode: '401.01',
-        currency: 'MXN',
-        initialBalance: 0,
-        initialBalanceComputed: 0,
-        periodCharges: 0,
-        periodCredits: 70000,
-        finalBalance: 70000
+        id: 'acc_ing', companyId: baseResicoPfCompany.id, code: '401-01-001', name: 'Ingresos devengados',
+        parentCode: null, type: 'INGRESOS', nature: 'ACREEDORA',
+        level: 3, isAffectable: true, satGroupCode: '401.01',
+        ...saldosEnCero,
+        periodCredits: 70000, finalBalance: 70000
       }
     ];
 

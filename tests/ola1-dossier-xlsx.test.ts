@@ -1,3 +1,6 @@
+import { cellVal } from './recorrido-archivos';
+import { empresaDePrueba } from './datos-contables';
+import { makeSeedCatalog } from './cuentas-prueba';
 import { describe, expect, test } from 'bun:test';
 import { unzipSync, strFromU8 } from 'fflate';
 import { exportAllDeliverablesCsv } from '../src/views/reportes/deliverables/deliverableCsvExport';
@@ -8,20 +11,14 @@ import {
 } from '../src/lib/excel-deliverable-sheets';
 import { buildDeliverablesSheets } from '../src/lib/excel-export';
 import type { DeliverableBrandingConfig } from '../src/lib/supabase/supabase-deliverables-branding';
-import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.seed';
 import { computeExecutiveFinancialRatios } from '../src/shared/engine/financial-ratios.engine';
 import { computeFinancialStatementsData } from '../src/shared/engine/financial-reports.engine';
-import type { AccountWithBalance, Company, FiscalWorkpaperResponse } from '../src/shared/types';
+import type { Company, FiscalWorkpaperResponse } from '../src/shared/types';
 
 const COMPANY: Company = {
-  id: 'comp_ola1_dossier',
-  name: 'COMERCIALIZADORA DEL NORTE S.A. DE C.V.',
-  rfc: 'CNO210101AB1',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
+  id: 'comp_ola1_dossier', name: 'COMERCIALIZADORA DEL NORTE S.A. DE C.V.', rfc: 'CNO210101AB1',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000',
   createdAt: '2026-01-01T00:00:00.000Z'
 };
 
@@ -37,21 +34,8 @@ const BRANDING: DeliverableBrandingConfig = {
   accountantNotes: 'Cifras conciliadas contra Bóveda CFDI 4.0 y Papel Día 17.'
 };
 
-function makeSeedCatalog(companyId = COMPANY.id): AccountWithBalance[] {
-  return getSeedAccountsForPreset('SAT_STANDARD').map((a) => ({
-    ...a,
-    id: `${companyId}_${a.code}`,
-    companyId,
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
-  }));
-}
-
 function makeFixture() {
-  const catalog = makeSeedCatalog();
+  const catalog = makeSeedCatalog(COMPANY.id);
   const movs = [
     { account_id: `${COMPANY.id}_102-01-001`, cargo: 116_000, abono: 0, polizas: { company_id: COMPANY.id, ejercicio: 2026, periodo: 10 } },
     { account_id: `${COMPANY.id}_401-01-001`, cargo: 0, abono: 100_000, polizas: { company_id: COMPANY.id, ejercicio: 2026, periodo: 10 } },
@@ -119,11 +103,6 @@ function makeFixture() {
   };
   return { reportsData, fiscalData };
 }
-
-const cellVal = (c: unknown): string =>
-  typeof c === 'object' && c !== null && 'value' in c
-    ? String((c as { value?: unknown }).value ?? '')
-    : String(c ?? '');
 
 describe('P0-8 Dossier Excel/ZIP Cover, KPIs, Ratios, Notes & Branding', () => {
   test('1. buildDeliverablesSheets prepends Resumen Ejecutivo when includeCoverRatios is true', () => {

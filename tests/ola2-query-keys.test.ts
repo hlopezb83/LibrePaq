@@ -1,5 +1,4 @@
-import { readAjustesComponent } from './ajustes-codigo';
-import { readPolizaComponent } from './polizas-codigo';
+import { readComponent } from './componentes-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -81,7 +80,7 @@ describe('Ola 2 Paso 2.3: queryKeys, invalidation scopes y Cloud 69-B reactivo',
     expect(addCfdiSrc).not.toContain('BatchAutoPolizaFn');
     expect(addCfdiSrc).not.toContain('SatBatchApiClient');
 
-    const polMutSrc = readPolizaComponent('src/views/polizas/usePolizasMutations.ts');
+    const polMutSrc = readComponent('src/views/polizas/usePolizasMutations.ts');
     expect(polMutSrc).toContain('invalidatePolizaRelatedQueries');
     expect(polMutSrc).toContain('apiClient.closeYearPoliza(activeCompanyId, currentYear)');
     expect(polMutSrc).toContain('apiClient.createPolizaTemplate');
@@ -107,11 +106,11 @@ describe('Ola 2 Paso 2.3: queryKeys, invalidation scopes y Cloud 69-B reactivo',
     expect(shellSrc).not.toContain('apiClient.getCfdis(');
     expect(shellSrc).not.toContain('_102-01-001');
 
-    const ajustesSrc = readAjustesComponent('src/views/ajustes/useAjustesState.ts');
+    const ajustesSrc = readComponent('src/views/ajustes/useAjustesState.ts');
     expect(ajustesSrc).toContain('queryKeys.periodLocksRoot(');
     expect(ajustesSrc).toContain('queryKeys.periodLock(');
 
-    const rulesSrc = readAjustesComponent('src/views/ajustes/AccountingRulesCard.tsx');
+    const rulesSrc = readComponent('src/views/ajustes/AccountingRulesCard.tsx');
     expect(rulesSrc).toContain('queryKeys.accounts(companyId, rulesYear, rulesPeriod)');
     expect(rulesSrc).not.toContain("queryKey: ['accounts', companyId]");
 

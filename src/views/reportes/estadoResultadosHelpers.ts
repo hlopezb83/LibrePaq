@@ -1,8 +1,10 @@
 import type { IncomeStatement12ColSummaryLine } from '../../shared/engine/income-statement-12m.engine';
-import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../../shared/types';
+import type { Company, FinancialStatementsResponse } from '../../shared/types';
+import { buildPrevAccMap } from '../../shared/engine/deliverables-financial-statements';
 
-export const fmtPct = (amount: number, base: number): string =>
-  !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
+export {
+  buildPrevAccMap, formatDeliverableVerticalPct as fmtPct, signedBal as signedYtd, signedMes
+} from '../../shared/engine/deliverables-financial-statements';
 
 export const fmtVarPct = (
   cur: number,
@@ -16,31 +18,36 @@ export const fmtVarPct = (
     : `${cur >= prev ? '+' : ''}${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
 };
 
-export const signedYtd = (acc: AccountWithBalance, expected: 'ACREEDORA' | 'DEUDORA'): number =>
-  acc.nature === expected ? acc.finalBalance : -acc.finalBalance;
-
-export const signedMes = (acc: AccountWithBalance, expected: 'ACREEDORA' | 'DEUDORA'): number =>
-  expected === 'ACREEDORA'
-    ? acc.periodCredits - acc.periodCharges
-    : acc.periodCharges - acc.periodCredits;
-
-export function buildPrevAccMap(
+export function incomeComparison(
+  er: FinancialStatementsResponse['incomeStatement'],
   prevEr: FinancialStatementsResponse['incomeStatement'] | null
-): Map<string, AccountWithBalance> {
-  const map = new Map<string, AccountWithBalance>();
-  if (!prevEr) return map;
-  const groups = [
-    prevEr.ingresos,
-    prevEr.costos,
-    prevEr.gastos,
-    prevEr.rifProductos ?? [],
-    prevEr.rifGastos ?? [],
-    prevEr.isrEjercicio ?? []
-  ];
-  for (const grp of groups) {
-    for (const a of grp) map.set(a.code, a);
-  }
-  return map;
+) {
+  const p = er.periodTotals;
+  const pm = prevEr?.periodTotals;
+  const mesSales = p?.totalIngresos ?? 0;
+
+  const utilidadOperativa = er.utilidadOperativa ?? er.utilidadBruta - er.totalGastos;
+  const pUtilidadOperativa = p?.utilidadOperativa ?? (p ? p.utilidadBruta - p.totalGastos : 0);
+  const pmUtilOp = pm?.utilidadOperativa ?? (pm ? pm.utilidadBruta - pm.totalGastos : 0);
+  const rifProductos = er.rifProductos ?? [];
+  const rifGastos = er.rifGastos ?? [];
+  const rifNeto = er.rifNeto ?? 0;
+  const pRifNeto = p?.rifNeto ?? 0;
+  const pmRifNeto = pm?.rifNeto ?? 0;
+  const uai = er.utilidadAntesImpuestos ?? utilidadOperativa + rifNeto;
+  const pUai = p?.utilidadAntesImpuestos ?? pUtilidadOperativa + pRifNeto;
+  const pmUai = pm?.utilidadAntesImpuestos ?? pmUtilOp + pmRifNeto;
+  const totalIsr = er.totalIsr ?? 0;
+  const pIsr = p?.totalIsr ?? 0;
+  const pmIsr = pm?.totalIsr ?? 0;
+  const isLoss = er.utilidadNeta < 0;
+
+  const prevAccMap = buildPrevAccMap(prevEr);
+
+  return {
+    p, pm, mesSales, utilidadOperativa, pUtilidadOperativa, pmUtilOp, rifProductos, rifGastos,
+    rifNeto, pRifNeto, pmRifNeto, uai, pUai, pmUai, totalIsr, pIsr, pmIsr, isLoss, prevAccMap
+  };
 }
 
 export function buildFallbackReportResponse(
@@ -79,10 +86,4 @@ export function buildFallbackReportResponse(
 
 export function hasSummary12Activity(summary: IncomeStatement12ColSummaryLine): boolean {
   return Math.abs(summary.annualTotal) >= 0.01 || summary.months.some((v) => Math.abs(v) >= 0.01);
-}
-
-export function buildEr12SegmentSlug(segmentLabel?: string | null): string {
-  return segmentLabel?.trim()
-    ? `_${segmentLabel.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 24)}`
-    : '';
 }

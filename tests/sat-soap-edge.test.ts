@@ -9,7 +9,8 @@ import {
   parseAndDecryptFiel
 } from '../supabase/functions/sat-soap-sync/crypto-helpers';
 import { parseCfdiFull } from '../supabase/functions/sat-soap-sync/cfdi-full-parser';
-import { generateTestFielCredentials } from '../src/server/sat-soap';
+import { buildSatAutenticaSoapXml as localAuth, buildSatSolicitaDescargaSoapXml as localRequest,
+  decodeSatSerialNumber as localSerial, generateTestFielCredentials } from '../src/server/sat-soap';
 
 describe('SAT SOAP Edge Function Crypto Helpers', () => {
   const prevAllowTest = process.env.ALLOW_SAT_TEST_FIEL;
@@ -22,8 +23,11 @@ describe('SAT SOAP Edge Function Crypto Helpers', () => {
   });
   test('decodes SAT 20-digit serial number from hex ascii', () => {
     const hexSerial = '3030303031303030303030373132303033363534';
-    expect(decodeSatSerialNumber(hexSerial)).toBe('00001000000712003654');
-    expect(decodeSatSerialNumber('00001000000712003654')).toBe('00001000000712003654');
+    for (const decode of [localSerial, decodeSatSerialNumber]) {
+      expect(decode(hexSerial)).toBe('00001000000712003654');
+      expect(decode('00001000000712003654')).toBe('00001000000712003654');
+      expect(decode('31'.repeat(19) + '5a')).toBe('31'.repeat(19) + '5a');
+    }
   });
 
   test('computes deterministic SHA-1 base64 and RSA-SHA1 signatures', () => {
@@ -59,11 +63,27 @@ describe('SAT SOAP Edge Function Crypto Helpers', () => {
     expect(res.privateKeyPem).toContain('-----BEGIN PRIVATE KEY-----');
     expect(res.isExpired).toBe(false);
 
+    const credentials = { certificateBase64: res.certificateBase64, privateKeyPem: res.privateKeyPem };
+    const time = { ...credentials, createdIso: '2026-10-10T06:00:00-06:00' };
+    const local = localAuth(time);
+    const edge = buildSatAutenticaSoapXml(time);
+    const normalizeId = (xml: string) => xml.replace(/uuid-[a-f0-9-]{36}-1/g, 'token');
+    expect(Object.keys(local)).toEqual(['soapXml', 'digestValue', 'signatureValue']);
+    expect(Object.keys(edge)).toEqual(['soapXml']);
+    expect(normalizeId(edge.soapXml)).toBe(normalizeId(local.soapXml));
+    expect(local.soapXml).toContain('<u:Expires>2026-10-10T12:05:00.000Z</u:Expires>');
+    expect(local.soapXml).toContain('<DigestValue>' + local.digestValue + '</DigestValue>');
+    expect(local.soapXml).toContain('<SignatureValue>' + local.signatureValue + '</SignatureValue>');
+    const request = { ...credentials, rfcSolicitante: 'a&b010101aaa', tipoSolicitud: 'EMITIDOS' as const,
+      fechaInicial: '2026-10-01', fechaFinal: '2026-10-31' };
+    const submitted = localRequest(request);
+    expect(buildSatSolicitaDescargaSoapXml(request)).toEqual({ soapXml: submitted.soapXml });
+    expect(submitted.soapXml).toContain('RfcEmisor="A&amp;B010101AAA"');
+    expect(submitted.soapXml).toContain('<DigestValue>' + submitted.digestValue + '</DigestValue>');
+    expect(submitted.soapXml).toContain('<SignatureValue>' + submitted.signatureValue + '</SignatureValue>');
+
     // Build SOAP XMLs
-    const autSoap = buildSatAutenticaSoapXml({
-      certificateBase64: res.certificateBase64,
-      privateKeyPem: res.privateKeyPem
-    });
+    const autSoap = buildSatAutenticaSoapXml(credentials);
     expect(autSoap.soapXml).toContain('http://DescargaMasivaTerceros.gob.mx');
 
     const solSoap = buildSatSolicitaDescargaSoapXml({
@@ -71,24 +91,21 @@ describe('SAT SOAP Edge Function Crypto Helpers', () => {
       tipoSolicitud: 'RECIBIDOS',
       fechaInicial: '2026-10-01',
       fechaFinal: '2026-10-31',
-      certificateBase64: res.certificateBase64,
-      privateKeyPem: res.privateKeyPem
+      ...credentials
     });
     expect(solSoap.soapXml).toContain('SolicitaDescargaRecibidos');
 
     const verSoap = buildSatVerificaDescargaSoapXml({
       rfcSolicitante: res.rfcTitular,
       idSolicitudSat: '712367E2-1234-5678-ABCD-000000000000',
-      certificateBase64: res.certificateBase64,
-      privateKeyPem: res.privateKeyPem
+      ...credentials
     });
     expect(verSoap.soapXml).toContain('VerificaSolicitudDescarga');
 
     const descSoap = buildSatDescargaPaqueteSoapXml({
       rfcSolicitante: res.rfcTitular,
       idPaqueteSat: '712367E2_01',
-      certificateBase64: res.certificateBase64,
-      privateKeyPem: res.privateKeyPem
+      ...credentials
     });
     expect(descSoap.soapXml).toContain('PeticionDescargaMasivaTercerosEntrada');
   });

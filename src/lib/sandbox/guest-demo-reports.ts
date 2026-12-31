@@ -1,40 +1,19 @@
 import { buildDashboardKpisFromTrialBalance, buildMonthlyTrendFromPolizas } from '../../shared/engine/dashboard.engine';
-import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
-import { computeProgressiveLedgerEntries } from '../../shared/engine/ledger-balance.engine';
+import { demoFinancialStatements } from './guest-demo-trial-balance';
+import { buildAccountLedger } from '../../shared/engine/ledger-balance.engine';
 import { collectLedgerDescendants } from '../../shared/engine/ledger-descendants';
-import { buildSatAnexo24Xml, type Anexo24CfdiMetadata, type SatAnexo24Options, type SatXmlType } from '../../shared/sat-anexo24';
-import type { AccountLedgerEntry, AccountLedgerResponse, AccountWithBalance, DashboardSummary, FinancialStatementsResponse } from '../../shared/types';
+import { anexoCfdiLookup, uniqueAnexoPolizas } from '../../shared/sat-anexo24-helpers';
+import { buildSatAnexo24Xml, type SatAnexo24Options, type SatXmlType } from '../../shared/sat-anexo24';
+import type { AccountLedgerResponse, DashboardSummary, FinancialStatementsResponse } from '../../shared/types';
 import { requireDemoCompany, getGuestDemoState } from './guest-demo-store';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
-function buildJoinedMovs(companyId: string): JoinedPolizaMovementInput[] {
-  const s = getGuestDemoState();
-  return s.polizas
-    .filter((p) => p.companyId === companyId)
-    .flatMap((p) =>
-      p.movements.map((m) => ({
-        account_id: m.accountId,
-        cargo: m.cargo,
-        abono: m.abono,
-        polizas: { company_id: p.companyId, ejercicio: p.ejercicio, periodo: p.periodo }
-      }))
-    );
-}
 
 export async function getDemoReports(companyId: string, year?: number, period?: number): Promise<FinancialStatementsResponse> {
   const s = getGuestDemoState();
   const company = requireDemoCompany(companyId);
   const ejercicio = year || company.currentYear;
   const periodo = period || company.currentPeriod;
-  const accs: AccountWithBalance[] = s.accounts
-    .filter((a) => a.companyId === company.id)
-    .map((a) => ({
-      ...a,
-      initialBalanceComputed: a.initialBalance,
-      periodCharges: 0,
-      periodCredits: 0,
-      finalBalance: a.initialBalance
-    }));
-  return computeFinancialStatementsData(company, accs, buildJoinedMovs(company.id), ejercicio, periodo);
+  return demoFinancialStatements(s, company, ejercicio, periodo);
 }
 
 export const guestDemoReports = {
@@ -94,49 +73,26 @@ export const guestDemoReports = {
     const accEnd = repEnd.trialBalance.find((a) => a.id === acc.id || a.code === acc.code) ?? acc;
 
     const { ids: descendantIds, codes: descendantCodes } = collectLedgerDescendants(rep.trialBalance, acc);
-    if (descendantIds.size === 0) {
-      return {
-        account: acc,
-        ejercicio: rep.ejercicio,
-        periodo: pFrom,
-        initialBalance: acc.initialBalanceComputed,
-        totalCharges: 0,
-        totalCredits: 0,
-        finalBalance: accEnd.finalBalance,
-        entries: []
-      };
-    }
+    const ledger = {
+      account: acc, ejercicio: rep.ejercicio, periodo: pFrom, isRange, finalBalance: accEnd.finalBalance,
+      roundAmounts: false
+    };
+    if (!descendantIds.size) return buildAccountLedger(ledger);
 
     const pols = (await guestDemoPolizasCfdi.getPolizas(rep.company.id, rep.ejercicio, 'ALL'))
       .filter((p) => p.periodo >= pFrom && p.periodo <= pTo);
-    const rawEntries: AccountLedgerEntry[] = pols.flatMap((p) =>
+    const rawEntries = pols.flatMap((p) =>
       p.movements
         .filter((m) => descendantIds.has(m.accountId) || descendantCodes.has(m.accountCode))
         .map((m) => ({
           movementId: m.id, polizaId: p.id, fecha: p.fecha, periodo: p.periodo,
           tipoPoliza: p.tipo, folioPoliza: p.folio, accountCode: m.accountCode, accountName: m.accountName,
           referencia: m.referencia, concepto: m.concepto, cfdiUuid: m.cfdiUuid,
-          cargo: m.cargo, abono: m.abono, runningBalance: 0
+          cargo: m.cargo, abono: m.abono
         }))
     );
 
-    const { entries, totalCharges, totalCredits } = computeProgressiveLedgerEntries({
-      initialBalance: acc.initialBalanceComputed,
-      nature: acc.nature,
-      entries: rawEntries,
-      sortChronologically: true
-    });
-
-    return {
-      account: acc,
-      ejercicio: rep.ejercicio,
-      periodo: pFrom,
-      initialBalance: acc.initialBalanceComputed,
-      totalCharges: isRange ? totalCharges : acc.periodCharges,
-      totalCredits: isRange ? totalCredits : acc.periodCredits,
-      finalBalance: accEnd.finalBalance,
-      entries
-    };
+    return buildAccountLedger(ledger, rawEntries);
   },
 
   async getSatXml(
@@ -156,23 +112,10 @@ export const guestDemoReports = {
     const rows = needsPolizas
       ? await Promise.all(periods.map(period => guestDemoPolizasCfdi.getPolizas(rep.company.id, y, period)))
       : [];
-    const pols = Array.from(new Map(rows.flat().map(pol => [pol.id, pol])).values());
-    let cfdiLookup: Map<string, Anexo24CfdiMetadata> | undefined;
-    if (needsCfdiLookup) {
-      const cfdis = await guestDemoPolizasCfdi.getCfdis(rep.company.id);
-      cfdiLookup = new Map<string, Anexo24CfdiMetadata>();
-      for (const c of cfdis) {
-        if (c.uuid) {
-          const counterpartRfc = c.direction === 'EMITIDO' ? c.receptorRfc : c.emisorRfc;
-          cfdiLookup.set(c.uuid.toUpperCase(), {
-            total: c.total,
-            rfcContraparte: counterpartRfc,
-            moneda: c.moneda,
-            tipoCambio: c.tipoCambio
-          });
-        }
-      }
-    }
+    const pols = uniqueAnexoPolizas(rows.flat());
+    const cfdiLookup = needsCfdiLookup
+      ? anexoCfdiLookup(await guestDemoPolizasCfdi.getCfdis(rep.company.id), 'basic')
+      : undefined;
     return buildSatAnexo24Xml(rep.company, y, p, type, rep.trialBalance, pols, {
       ...options,
       cfdiLookup

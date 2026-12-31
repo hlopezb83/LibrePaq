@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import { readView } from './vistas-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, test } from 'bun:test';
@@ -25,12 +26,7 @@ const OWNED_SRC_FILES = [
 
 describe('Ronda 19 Ola 3: CFDI Vault Table, Batch Actions & SAT SOAP Panel', () => {
   test('all owned src/ files stay <= 350 lines and contain 0 `: any` annotations', () => {
-    for (const file of OWNED_SRC_FILES) {
-      const content = read(file);
-      const lineCount = content.split(/\r?\n/).length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(OWNED_SRC_FILES, read);
   });
 
   test('[UI-A08] CfdiBatchActionBar keeps InlineConfirm mounted during delete, mutually disables buttons + Esc, and guards total', () => {

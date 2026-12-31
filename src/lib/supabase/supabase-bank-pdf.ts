@@ -1,7 +1,7 @@
 import { getRequiredSupabase } from '../supabase';
 import type { BankReconciliationResponse } from '../../shared/types/fiscal.types';
 import type { ExtractBankPdfResponse } from '../../shared/types/bank-n1.types';
-import type { ImportBankPdfLineInput } from '../api/bank-n1.api';
+import { bankPdfLine, type ImportBankPdfLineInput } from '../../shared/engine/bank-statement-import';
 import { supabaseBank } from './supabase-bank';
 
 export async function importBankPdfLines(
@@ -12,13 +12,7 @@ export async function importBankPdfLines(
   return supabaseBank.addBankStatementLines({
     companyId,
     accountId,
-    lines: lines.map((l) => ({
-      fecha: l.fecha,
-      referencia: l.referencia || 'MOV-BANCO',
-      descripcion: l.descripcion || 'Movimiento PDF bancario',
-      cargoBanco: Number(l.cargoBanco ?? l.cargo ?? 0),
-      abonoBanco: Number(l.abonoBanco ?? l.abono ?? 0)
-    }))
+    lines: lines.map(bankPdfLine)
   });
 }
 

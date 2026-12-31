@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { initDatabase } from '../schema';
-import { createCompanyRecord, deleteCompanyRecord } from '../repositories/companies.repo';
+import { describe, expect, test } from 'bun:test';
+import { empresaDeOctubre } from './empresaDeOctubre';
 import { getDiotReport, getFiscalWorkpaperReport, getTaxParameters, saveTaxParameters } from '../repositories/fiscal.repo';
 import { getAccountLedger } from '../repositories/account-ledger.repo';
 import { insertParsedCfdiRecord } from '../repositories/cfdi.repo';
@@ -12,23 +11,12 @@ describe('repositories — Activos Fijos, Papel Día 17 e Informátiva DIOT SAT'
   let testCompanyId = '';
   let companyRef!: Company;
 
-  beforeAll(() => {
-    initDatabase();
-    companyRef = createCompanyRecord({
-      name: 'FISCAL Y ACTIVOS FIJOS SA DE CV',
-      rfc: 'FAF2001019K2',
-      regimenFiscal: '601',
-      codigoPostal: '64000',
-      currentYear: 2026,
-      currentPeriod: 10
-    });
-    testCompanyId = companyRef.id;
-  });
-
-  afterAll(() => {
-    if (testCompanyId) {
-      deleteCompanyRecord(testCompanyId);
-    }
+  empresaDeOctubre({
+    name: 'FISCAL Y ACTIVOS FIJOS SA DE CV',
+    rfc: 'FAF2001019K2'
+  }, empresa => {
+    companyRef = empresa;
+    testCompanyId = empresa.id;
   });
 
   probarActivosYDepreciacion(() => ({ testCompanyId }));

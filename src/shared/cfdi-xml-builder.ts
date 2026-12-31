@@ -1,29 +1,7 @@
-import type { CfdiTipo } from './types';
+import type { CfdiHeader } from './types/cfdi.types';
 import { escapeXmlAttr } from './xml-utils';
 
-export interface Cfdi40BuilderInput {
-  uuid: string;
-  fecha: string;
-  tipoComprobante: CfdiTipo;
-  serie: string;
-  folio: string;
-  emisorRfc: string;
-  emisorNombre: string;
-  receptorRfc: string;
-  receptorNombre: string;
-  conceptoPrincipal: string;
-  claveProdServ: string;
-  moneda: string;
-  tipoCambio: number;
-  subtotal: number;
-  descuento: number;
-  ivaTrasladado: number;
-  isrRetenido: number;
-  ivaRetenido: number;
-  total: number;
-  metodoPago: 'PUE' | 'PPD';
-  formaPago: string;
-  usoCfdi: string;
+export interface Cfdi40BuilderInput extends CfdiHeader {
   uuidRelacionado?: string | null;
 }
 

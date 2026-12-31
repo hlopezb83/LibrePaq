@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { computeRepDocBreakdown } from '../src/shared/engine/auto-poliza-related';
 import { parseXmlRetencionDrByDocUuid } from '../src/shared/engine/auto-poliza-rep-retention-xml';
@@ -33,34 +34,15 @@ const mkAcc = (code: string, name: string, type: Account['type'], satGroupCode: 
 });
 
 const mkCfdi = (over: Partial<CfdiDocument> = {}): CfdiDocument => ({
-  id: 'cfdi-1',
-  companyId: 'c1',
-  uuid: 'UUID-1',
-  fecha: '2026-03-15',
-  tipoComprobante: 'I',
+  id: 'cfdi-1', companyId: 'c1',
+  uuid: 'UUID-1', fecha: '2026-03-15',
+  ...facturaDeServicios,
   direction: 'EMITIDO',
-  serie: 'A',
-  folio: '1',
-  emisorRfc: 'AAA010101AAA',
-  emisorNombre: 'Emisor SA',
-  receptorRfc: 'BBB010101BBB',
-  receptorNombre: 'Receptor SA',
-  conceptoPrincipal: 'Concepto',
-  claveProdServ: '01010101',
-  moneda: 'MXN',
-  tipoCambio: 1,
-  subtotal: 1000,
-  descuento: 0,
-  ivaTrasladado: 0,
-  isrRetenido: 0,
-  ivaRetenido: 0,
-  total: 1000,
-  metodoPago: 'PUE',
-  formaPago: '03',
-  usoCfdi: 'G03',
-  statusSat: 'VIGENTE',
-  polizaId: null,
-  xmlRaw: '',
+  emisorRfc: 'AAA010101AAA', emisorNombre: 'Emisor SA',
+  receptorRfc: 'BBB010101BBB', receptorNombre: 'Receptor SA',
+  conceptoPrincipal: 'Concepto', claveProdServ: '01010101',
+  ivaTrasladado: 0, total: 1000,
+  statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
   ...over
 });
 

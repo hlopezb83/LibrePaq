@@ -1,5 +1,5 @@
 import { Bell, CheckCircle2, ExternalLink, MessageCircle } from 'lucide-react';
-import { WHATSAPP_COUNTRY_CODES } from '../../shared/phone-utils';
+import { opcionesDeWhatsApp } from '../Opciones';
 import { Button, Input, ModalShell, Select } from '../ui';
 import type { useContactoWhatsApp } from './WhatsAppOnboardingModal';
 
@@ -47,11 +47,7 @@ export function FormularioWhatsApp(estado: ReturnType<typeof useContactoWhatsApp
               }}
               className="w-full min-h-[44px]"
             >
-              {WHATSAPP_COUNTRY_CODES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.label}
-                </option>
-              ))}
+              {opcionesDeWhatsApp()}
             </Select>
           </div>
 

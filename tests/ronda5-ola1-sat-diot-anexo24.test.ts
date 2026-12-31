@@ -1,3 +1,4 @@
+import { empresaDePrueba, saldosEnCero } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { generateKeyPairSync } from 'node:crypto';
 import { strFromU8, unzipSync } from 'fflate';
@@ -26,15 +27,9 @@ import type {
 } from '../src/shared/types';
 
 const company: Company = {
-  id: 'comp_r5_ola1',
-  name: 'EMPRESA RONDA 5 SA DE CV',
-  rfc: ' erp260101ab1 ',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '06700',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01'
+  id: 'comp_r5_ola1', name: 'EMPRESA RONDA 5 SA DE CV', rfc: ' erp260101ab1 ',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '06700', createdAt: '2026-01-01'
 };
 
 function makeCfdi(overrides: Partial<CfdiDocument> & Pick<CfdiDocument, 'id' | 'uuid'>): CfdiDocument {
@@ -248,22 +243,11 @@ describe('Ronda 5 Ola 1 — Anexo 24 XSD v1.3 y Bóveda ADD', () => {
         finalBalance: 1500
       },
       {
-        id: 'acc_sin_movs',
-        companyId: company.id,
-        code: '102-01-002',
-        name: 'Santander Sin Movimientos',
-        parentCode: '102-00-000',
-        type: 'ACTIVO',
-        nature: 'DEUDORA',
-        level: 2,
-        isAffectable: true,
-        satGroupCode: '102.01',
-        currency: 'MXN',
-        initialBalance: 5000,
-        initialBalanceComputed: 5000,
-        periodCharges: 0,
-        periodCredits: 0,
-        finalBalance: 5000
+        id: 'acc_sin_movs', companyId: company.id, code: '102-01-002', name: 'Santander Sin Movimientos',
+        parentCode: '102-00-000', type: 'ACTIVO', nature: 'DEUDORA',
+        level: 2, isAffectable: true, satGroupCode: '102.01',
+        ...saldosEnCero,
+        initialBalance: 5000, initialBalanceComputed: 5000, finalBalance: 5000
       },
       {
         id: 'acc_con_movs',

@@ -1,3 +1,4 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { inactiveRegistry } from './padron-fixture';
 import { readVaultComponent } from './cfdi-codigo';
 import './setup-test-db';
@@ -12,7 +13,6 @@ import {
   createCompanyRecord,
   createPolizaTransaction,
   deleteCfdiRecord,
-  deleteCompanyRecord,
   generateAutoPolizaFromCfdiId,
   getAccounts,
   getCfdiDocuments,
@@ -50,21 +50,38 @@ import { parseAnexo24XmlCatalogOrBalanza } from '../src/lib/services/catalogo-an
 import { parseContpaqiTxtCatalog } from '../src/lib/services/catalogo-migration-parsers';
 import { reverseCancelledCfdiPolizas } from '../src/lib/services/cfdi-reversal.service';
 
+function filasCatalogo(companyId: string) {
+  return BASE_COMPANY_ACCOUNTS.map((a) => ({
+    id: `${companyId}_${a.code}`,
+    company_id: companyId,
+    code: a.code,
+    name: a.name,
+    parent_code: a.parentCode,
+    type: a.type,
+    nature: a.nature,
+    level: a.level,
+    is_affectable: a.isAffectable,
+    sat_group_code: a.satGroupCode,
+    currency: a.currency,
+    initial_balance: 0
+  }));
+}
+
+function saldosDelCatalogo(companyId: string) {
+  return getAccounts(companyId).map((a) => ({
+    ...a,
+    initialBalanceComputed: 0,
+    periodCharges: 0,
+    periodCredits: 0,
+    finalBalance: 0
+  }));
+}
+
 const createdCompanyIds: string[] = [];
 
-beforeAll(() => {
-  initDatabase();
-});
+beforeAll(initDatabase);
 
-afterAll(() => {
-  for (const id of createdCompanyIds) {
-    try {
-      deleteCompanyRecord(id);
-    } catch {
-      // ignore cleanup
-    }
-  }
-});
+afterAll(() => limpiarEmpresas(createdCompanyIds, { ignorarErrores: true }));
 
 describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migración y Catálogo', () => {
   test('1. [P0] GASTO_SIN_CFDI respeta cfdi.deductiblePct = 0 (motor, SQLite, Cloud y Lote)', async () => {
@@ -288,20 +305,7 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
             }
             if (table === 'accounts') {
               resolve({
-                data: BASE_COMPANY_ACCOUNTS.map((a) => ({
-                  id: `${comp.id}_${a.code}`,
-                  company_id: comp.id,
-                  code: a.code,
-                  name: a.name,
-                  parent_code: a.parentCode,
-                  type: a.type,
-                  nature: a.nature,
-                  level: a.level,
-                  is_affectable: a.isAffectable,
-                  sat_group_code: a.satGroupCode,
-                  currency: a.currency,
-                  initial_balance: 0
-                })),
+                data: filasCatalogo(comp.id),
                 error: null
               });
               return;
@@ -315,13 +319,7 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
 
     await expect(
       runAutoPolizaFromCfdiWithClient(mockClient, 'cfdi_c_efos', undefined, {
-        accounts: getAccounts(comp.id).map((a) => ({
-          ...a,
-          initialBalanceComputed: 0,
-          periodCharges: 0,
-          periodCredits: 0,
-          finalBalance: 0
-        })),
+        accounts: saldosDelCatalogo(comp.id),
         rules: []
       })
     ).rejects.toThrow(/EFOS_69B_BLOCKED/i);
@@ -568,20 +566,7 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
     ).toThrow(/CERRADO|candado/i);
 
     // Simular lote concentrado Cloud con reclamo parcial concurrente -> rollback de póliza y liberación de claim
-    const accRows = BASE_COMPANY_ACCOUNTS.map((a) => ({
-      id: `${comp.id}_${a.code}`,
-      company_id: comp.id,
-      code: a.code,
-      name: a.name,
-      parent_code: a.parentCode,
-      type: a.type,
-      nature: a.nature,
-      level: a.level,
-      is_affectable: a.isAffectable,
-      sat_group_code: a.satGroupCode,
-      currency: a.currency,
-      initial_balance: 0
-    }));
+    const accRows = filasCatalogo(comp.id);
     const cfdi1 = {
       id: 'c_b_1',
       company_id: comp.id,
@@ -838,13 +823,7 @@ describe('Ronda 12 Fase 4 — Auto-Póliza, CFDI/Lote, 69-B, Extranjeros, Migrac
       currentPeriod: 6
     });
     createdCompanyIds.push(comp.id);
-    const existingAccs: AccountWithBalance[] = getAccounts(comp.id).map((a) => ({
-      ...a,
-      initialBalanceComputed: 0,
-      periodCharges: 0,
-      periodCredits: 0,
-      finalBalance: 0
-    }));
+    const existingAccs: AccountWithBalance[] = saldosDelCatalogo(comp.id);
     const bnN2 = `<?xml version="1.0" encoding="UTF-8"?>
 <BCE:Balanza Version="1.3" RFC="BNN260101AA1" Mes="01" Anio="2026" TipoEnvio="N">
   <BCE:Ctas NumCta="102-00-000" SaldoIni="25000.00" Debe="0.00" Haber="0.00" SaldoFin="25000.00"/>

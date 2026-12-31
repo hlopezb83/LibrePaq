@@ -1,9 +1,7 @@
-import { supabase } from '../supabase';
+import { isMissingRpc, supabase } from '../supabase';
 
 export const isMissingPolizaRpc = (err: { code?: string; message?: string } | null) =>
-  /42883|PGRST202|does not exist|Could not find the function|ENOTFOUND ci-mock\.supabase\.co/i.test(
-    `${err?.code ?? ''} ${err?.message ?? ''}`
-  );
+  isMissingRpc(err, { allowMockDns: true });
 
 export async function callUpsertPolizaAtomicRpc(
   companyId: string,

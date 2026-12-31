@@ -1,7 +1,7 @@
 import { assetHistory } from './query-contracts';
 import { getRequiredSupabase } from '../supabase';
-import { resolveMesesDepreciadosAlCorte } from '../../shared/engine/fixed-assets.engine';
-import type { FixedAssetRecord } from '../../shared/types';
+import { depreciationHistory, type DepreciatingAssets, type DepreciationHistoryLookup, type DepreciationPeriod }
+  from '../../shared/engine/fixed-assets-register';
 import { fetchAllRows } from './supabase-pagination';
 
 export const isMissingDepEntriesTable = (err: { code?: string; message?: string } | null): boolean =>
@@ -9,13 +9,12 @@ export const isMissingDepEntriesTable = (err: { code?: string; message?: string 
 
 export async function fetchSupabaseDepreciationHistoryMap(
   companyId: string,
-  assets: ReadonlyArray<Pick<FixedAssetRecord, 'id' | 'mesesDepreciadosPrevios'>>,
+  assets: DepreciatingAssets,
   ejercicio: number,
   periodo: number
-): Promise<{ mesesAlCorteByAssetId: Map<string, number>; depreciatedAssetIdsInPeriod: Set<string> }> {
+): Promise<DepreciationHistoryLookup> {
   const sb = getRequiredSupabase();
-  const cutoffPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
-  let data: Array<{ asset_id: string; ejercicio: number; periodo: number }>;
+  let data: DepreciationPeriod[];
   try {
     data = assetHistory.parse(await fetchAllRows(async (from, to) =>
       sb
@@ -28,28 +27,7 @@ export async function fetchSupabaseDepreciationHistoryMap(
   } catch (err) {
     const errObj = err instanceof Error ? { message: err.message } : null;
     if (!isMissingDepEntriesTable(errObj)) throw err;
-    const mesesAlCorteByAssetId = new Map(assets.map((a) => [a.id, Math.max(0, Math.floor(a.mesesDepreciadosPrevios))]));
-    return { mesesAlCorteByAssetId, depreciatedAssetIdsInPeriod: new Set() };
+    data = [];
   }
-
-  const totalByAsset = new Map<string, number>();
-  const upToCutoffByAsset = new Map<string, number>();
-  const depreciatedAssetIdsInPeriod = new Set<string>();
-  for (const r of data) {
-    const y = Number(r.ejercicio);
-    const p = Number(r.periodo);
-    totalByAsset.set(r.asset_id, (totalByAsset.get(r.asset_id) ?? 0) + 1);
-    if (y < ejercicio || (y === ejercicio && p <= cutoffPeriod)) {
-      upToCutoffByAsset.set(r.asset_id, (upToCutoffByAsset.get(r.asset_id) ?? 0) + 1);
-    }
-    if (y === ejercicio && p === periodo) depreciatedAssetIdsInPeriod.add(r.asset_id);
-  }
-  const mesesAlCorteByAssetId = new Map<string, number>();
-  for (const a of assets) {
-    mesesAlCorteByAssetId.set(
-      a.id,
-      resolveMesesDepreciadosAlCorte(a.mesesDepreciadosPrevios, upToCutoffByAsset.get(a.id) ?? 0, totalByAsset.get(a.id) ?? 0)
-    );
-  }
-  return { mesesAlCorteByAssetId, depreciatedAssetIdsInPeriod };
+  return depreciationHistory(assets, data, ejercicio, periodo);
 }

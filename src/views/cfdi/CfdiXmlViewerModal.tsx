@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Code2, Copy, Download, Loader2 } from 'lucide-react';
 import { Button, ModalShell, SearchInput } from '../../components/ui';
+import { downloadBlobFile } from '../../lib/formatters';
 import { apiClient } from '../../lib/api-client';
 import type { CfdiDocument } from '../../shared/types';
 import { formatSerieFolio } from '../../lib/services/cfdi-display.helpers';
@@ -74,13 +75,7 @@ export function CfdiXmlViewerModal({
       onDownloadXml();
       return;
     }
-    const blob = new Blob([xmlContent], { type: 'application/xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${selectedCfdi?.uuid || 'cfdi'}.xml`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlobFile(`${selectedCfdi?.uuid || 'cfdi'}.xml`, xmlContent, 'application/xml;charset=utf-8');
   };
 
   const handleCopyXml = () => {

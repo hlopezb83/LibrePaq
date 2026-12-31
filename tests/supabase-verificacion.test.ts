@@ -107,6 +107,22 @@ test('el padrón elimina RFC duplicados y separa el alcance de la empresa', asyn
       expect(found.checkedCount).toBe(1);
       expect(calls).toEqual(['UPSERT_69B_BATCH:org-fiscal','CHECK_69B:org-fiscal']);
     });
+    const records = Array.from({ length: 1001 }, (_, i) => ({
+      nombre: 'Prueba ' + i, rfc: 'ABC010101' + i, situacion: 'PRESUNTO' as const, status: 'PRESUNTO_EFOS' as const,
+    }));
+    const progress: number[][] = [];
+    await withLocalQueries((_url, init) => {
+      const batch = JSON.parse(String(init?.body));
+      if (batch.records.length === 1000) return Response.json({ ok: true, upsertedCount: 999 });
+      expect(batch).toEqual({ action: 'UPSERT_69B_BATCH', records: [
+        { nombre: 'Prueba 1000', rfc: 'ABC0101011000', situacion: 'PRESUNTO', publicacionDof: null }
+      ] });
+      return Response.json({ ok: true });
+    }, async () => {
+      const result = await upsert69BBatchToCloud([...records, records[0]!], { onProgress: (...p) => progress.push(p) });
+      expect(result.upsertedCount).toBe(1000);
+      expect(progress).toEqual([[1000, 1001], [1001, 1001]]);
+    });
     await withLocalQueries(() => Response.json({ error: 'Sin permiso' }, { status: 403 }), async () => {
       await expect(checkRfcsAgainstCloud69B(['AAA010101AAA'],companyId)).rejects.toThrow('Sin permiso');
     });

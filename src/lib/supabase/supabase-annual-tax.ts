@@ -8,7 +8,8 @@ import type { FiscalLossCarryforward } from '../../shared/types/fiscal-annual.ty
 import { mapSupabaseCompany } from './supabase-mappers';
 import { assertSupabaseFiscalLossPeriodsOpen } from './supabase-annual-tax-losses-guard';
 import { assertSupabasePeriodOpen } from './supabase-polizas-locks';
-import { mapAnnualFiscalLossRow, normalizeSueldos605Inputs } from './supabase-annual-tax-helpers';
+import { mapAnnualFiscalLossRow } from '../../shared/accounting-rows';
+import { normalizeSueldos605Inputs } from './supabase-annual-tax-helpers';
 import { loadAnnualInputs } from './supabase-annual-inputs';
 import { summarizeAnnualInputs } from './supabase-annual-summary';
 

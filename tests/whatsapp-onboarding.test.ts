@@ -1,10 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
+import { readText as read } from './codigo-proyecto';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { ToastProvider } from '../src/context/ToastContext';
+import * as auth from '../src/context/AuthContext';
+import { AjustesWhatsAppCard } from '../src/views/ajustes/AjustesWhatsAppCard';
+import { render, screenState } from './fiscal-bancos-render';
 import { AuthProvider } from '../src/context/AuthContext';
 import { UIModalProvider } from '../src/context/UIModalContext';
 import { WhatsAppOnboardingModal } from '../src/components/onboarding/WhatsAppOnboardingModal';
@@ -28,9 +30,6 @@ import {
   type FollowupCandidateRow,
   type OnboardingFollowupSupabaseClient
 } from '../supabase/functions/onboarding-followup/service';
-
-const ROOT = join(import.meta.dir, '..');
-const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
 describe('WhatsApp Onboarding, SuperAdmin 1-click & Resend Followup', () => {
   const prevResendKey = process.env.RESEND_API_KEY;
@@ -74,6 +73,21 @@ describe('WhatsApp Onboarding, SuperAdmin 1-click & Resend Followup', () => {
       contextLabel: 'Onboarding post-registro'
     });
     expect(inbound.startsWith('https://wa.me/528116362252?text=')).toBe(true);
+  });
+
+  it('Ajustes oculta el teléfono en demo y permite elegir la lada en una cuenta activa', () => {
+    const identity = { ...screenState(auth.useAuth), user: { ...auth.GUEST_DEMO_USER, id: 'prueba' } };
+    const session = spyOn(auth, 'useOptionalAuth').mockReturnValue({ ...identity, isGuest: true });
+    try {
+      const card = createElement(AjustesWhatsAppCard);
+      expect(render(card)).not.toContain('Lada');
+      session.mockReturnValue({ ...identity, isGuest: false });
+      const html = render(card);
+      expect(html).toContain('value="52" selected="">MX +52</option>');
+      for (const label of ['US/CA +1', 'ES +34', 'CO +57']) expect(html).toContain('>' + label + '</option>');
+    } finally {
+      session.mockRestore();
+    }
   });
 
   it('renderiza WhatsAppOnboardingModal accesible con autocomplete tel-national, Omitir y link wa.me/528116362252', () => {

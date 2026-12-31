@@ -7,6 +7,7 @@ import { POLIZA_INVALIDATION_SCOPES } from './usePolizasMutations';
 import { usePolizaImportPeriodLocks } from './usePolizasDataQueries';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { Account } from '../../shared/types';
+import { decodeMigrationTextFile } from '../../shared/csv';
 import { executePolizaImportBatch } from '../../lib/services/poliza-import-formats';
 import { buildPolizaImportPreview, type PolizaImportPreview } from '../../lib/services/poliza-import-parser';
 import { DialogoImportacionPolizas } from './DialogoImportacionPolizas';
@@ -74,9 +75,7 @@ export function useImportacionPolizas({
       if (file.name.toLowerCase().endsWith('.xlsx')) {
         setRawSource({ fileName: file.name, arrayBuffer: buffer });
       } else {
-        let text = new TextDecoder('utf-8').decode(buffer);
-        if (text.includes('\uFFFD')) text = new TextDecoder('windows-1252').decode(buffer);
-        setRawSource({ fileName: file.name, textContent: text });
+        setRawSource({ fileName: file.name, textContent: decodeMigrationTextFile(buffer) });
       }
     } catch (err) {
       const msg = toFriendlyErrorMessage(err, 'No fue posible leer el archivo seleccionado.');

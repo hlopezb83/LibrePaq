@@ -1,7 +1,7 @@
 import type { Account, AccountWithBalance, FinancialStatementsResponse } from '../types';
 import { fromCents, toCents } from './invariants-and-math';
 import { type ClosingMovementCents } from './closing-movements';
-export { type ClosingMovementCents, registerClosingMovementsForTrialBalance, getRegisteredClosingMovements, serializeClosingMovements, deserializeClosingMovements, backOutClosingMovementsFromAccounts } from './closing-movements';
+export { type ClosingMovementCents, registerClosingMovementsForTrialBalance, getRegisteredClosingMovements, serializeClosingMovements, deserializeClosingMovements } from './closing-movements';
 
 export function computeTrialBalanceTotals(
   computedAccounts: readonly AccountWithBalance[]

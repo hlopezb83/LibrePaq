@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { initDatabase } from '../src/server/schema';
 import {
@@ -47,15 +48,9 @@ describe('Bug Audit Remediation — Wave 1–3 Regression Suite', () => {
 
   test('2. Separates 113-02-001 (ISR a favor) from 113-01-002 (IVA retenido/a favor) in fiscal workpaper', () => {
     const company: Company = {
-      id: 'comp_fisc',
-      name: 'Fiscal Test SA',
-      rfc: 'FIS260101AA1',
-      regimenFiscal: '601 - General de Ley Personas Morales',
-      codigoPostal: '06000',
-      maskFormat: 'XXX-XX-XXX',
-      currentYear: 2026,
-      currentPeriod: 10,
-      createdAt: '2026-01-01'
+      id: 'comp_fisc', name: 'Fiscal Test SA', rfc: 'FIS260101AA1',
+      ...empresaDePrueba,
+      regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '06000', createdAt: '2026-01-01'
     };
 
     const seed = getSeedAccountsForPreset('SAT_STANDARD').map((a): AccountWithBalance => ({
@@ -106,15 +101,9 @@ describe('Bug Audit Remediation — Wave 1–3 Regression Suite', () => {
 
   test('4. Preserves negative contra balances in financial statements without Math.abs() distortion', () => {
     const company: Company = {
-      id: 'comp_neg',
-      name: 'Contra Bal Test',
-      rfc: 'CBT260101AA1',
-      regimenFiscal: '601 - General de Ley Personas Morales',
-      codigoPostal: '06000',
-      maskFormat: 'XXX-XX-XXX',
-      currentYear: 2026,
-      currentPeriod: 10,
-      createdAt: '2026-01-01'
+      id: 'comp_neg', name: 'Contra Bal Test', rfc: 'CBT260101AA1',
+      ...empresaDePrueba,
+      regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '06000', createdAt: '2026-01-01'
     };
 
     const seed: AccountWithBalance[] = getSeedAccountsForPreset('SAT_STANDARD').map((a) => ({

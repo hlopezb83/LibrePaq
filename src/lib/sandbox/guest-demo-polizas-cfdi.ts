@@ -1,5 +1,6 @@
+import type { ReclassifyAccountInput, ReclassifyAccountResult } from '../../shared/types/chart.types';
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
-import { parseCalendarDate } from '../../shared/date-utils';
+import { filterCfdisByPeriod } from '../services/cfdi-filter';
 import type { CfdiDocument, Poliza } from '../../shared/types';
 import type { AutoPolizaOptionsPayload, GetCfdisOptions } from '../data-client.types';
 import { normalizeDemoBatchGroupingMode, prepareDemoCfdiAutoPoliza, runDemoConcentratedBatchAutoPoliza } from './guest-demo-polizas-batch.helper';
@@ -18,14 +19,7 @@ export const guestDemoPolizasCfdi = {
     ));
   },
 
-  async reclassifyAccountMovements(payload: {
-    companyId: string;
-    fromAccountId: string;
-    toAccountId: string;
-    ejercicio: number;
-    periodFrom?: number;
-    periodTo?: number;
-  }): Promise<{ updatedMovementsCount: number; affectedPolizasCount: number }> {
+  async reclassifyAccountMovements(payload: ReclassifyAccountInput): Promise<ReclassifyAccountResult> {
     const s = getGuestDemoState();
     const toAcc = s.accounts.find((a) => a.companyId === payload.companyId && a.id === payload.toAccountId);
     const fromAcc = s.accounts.find((a) => a.companyId === payload.companyId && a.id === payload.fromAccountId);
@@ -72,17 +66,7 @@ export const guestDemoPolizasCfdi = {
   ...guestDemoPolizas,
   async getCfdis(companyId: string, opts?: GetCfdisOptions): Promise<CfdiDocument[]> {
     const list = structuredClone(getGuestDemoState().cfdis.filter((c) => c.companyId === companyId));
-    if (!opts?.ejercicio && !opts?.periodo) return list;
-    return list.filter((c) => {
-      const effectiveDate =
-        (c.tipoComprobante === 'P' || c.tipoComprobante === 'N') && c.fechaPago
-          ? c.fechaPago
-          : c.fecha;
-      const parsed = parseCalendarDate(effectiveDate);
-      if (opts.ejercicio && parsed.year !== opts.ejercicio) return false;
-      if (opts.periodo && parsed.month !== opts.periodo) return false;
-      return true;
-    });
+    return filterCfdisByPeriod(list, opts);
   },
 
   async batchUploadCfdiXmls(companyId: string, xmlStrings: string[]) {

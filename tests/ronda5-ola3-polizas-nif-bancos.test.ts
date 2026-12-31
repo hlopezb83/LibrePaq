@@ -1,6 +1,8 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
+import { empresaDePrueba } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { initDatabase } from '../src/server/schema';
-import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
+import { createCompanyRecord } from '../src/server/repositories/companies.repo';
 import {
   batchImportAccountsCatalog,
   createAccountRecord,
@@ -68,29 +70,17 @@ function makeAcc(
 }
 
 const mockCompany: Company = {
-  id: 'c1',
-  rfc: 'OLA3R50101AAA',
-  name: 'Empresa Demo SA',
-  regimenFiscal: '601',
-  codigoPostal: '06600',
-  maskFormat: '3-2-3',
-  currentYear: 2026,
-  currentPeriod: 12,
-  createdAt: '2026-01-01T00:00:00Z'
+  id: 'c1', rfc: 'OLA3R50101AAA', name: 'Empresa Demo SA',
+  ...empresaDePrueba,
+  maskFormat: '3-2-3', currentPeriod: 12
 };
 
 describe('Ronda 5 Ola 3 — Pólizas P13/Multi-CFDI, Catálogo SAT, NIF/Dossier/Auxiliares y Tesorería', () => {
   const createdCompanyIds: string[] = [];
 
-  beforeAll(() => {
-    initDatabase();
-  });
+  beforeAll(initDatabase);
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds));
 
   test('1. Cierre Anual (P13) preserva pólizas manuales de ajuste en Mes 13 y calcula sobre finalBalance + Multi-CFDI hereda primaryUuid', () => {
     const comp = createCompanyRecord({

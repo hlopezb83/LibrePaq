@@ -1,10 +1,10 @@
-import { getRequiredSupabase, supabase } from '../supabase';
-import { fromCents, toCents } from '../../shared/accounting-engine';
+import { supabase } from '../supabase';
+import { buildAccountLedger } from '../../shared/engine/ledger-balance.engine';
 import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
-import type { AccountLedgerEntry, AccountLedgerResponse, Company, PolizaType } from '../../shared/types';
+import type { AccountLedgerResponse, Company, PolizaType } from '../../shared/types';
 import { collectLedgerDescendants } from '../../shared/engine/ledger-descendants';
-import { mapSupabaseAccount, mapSupabaseCompany, supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
-import { fetchAllRows } from './supabase-pagination';
+import { fetchAccountRows, mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
+import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import { fetchCompanyMovementSummary } from './supabase-reports-dashboard';
 import { fetchLedgerRows } from './supabase-ledger-queries';
 
@@ -41,14 +41,7 @@ export const supabaseAccountLedger = {
     const isRange = effectiveTo !== periodo;
 
     const [rawAccounts, movSummary] = await Promise.all([
-      fetchAllRows(async (from, to) =>
-        getRequiredSupabase()
-          .from('accounts')
-          .select('*')
-          .eq('company_id', company.id)
-          .order('code', { ascending: true })
-          .range(from, to)
-      ),
+      fetchAccountRows(company.id, 'code'),
       fetchCompanyMovementSummary(company.id, ejercicio)
     ]);
 
@@ -72,24 +65,13 @@ export const supabaseAccountLedger = {
       reportsEnd?.trialBalance.find((a) => a.id === targetAcc.id || a.code === targetAcc.code) ??
       targetAcc;
 
-    const { ids: descendantIds } = collectLedgerDescendants(
-      reportsStart.trialBalance,
-      targetAcc
-    );
-
-    const idsArray = Array.from(descendantIds);
-    if (idsArray.length === 0) {
-      return {
-        account: targetAcc,
-        ejercicio,
-        periodo,
-        initialBalance: targetAcc.initialBalanceComputed,
-        totalCharges: 0,
-        totalCredits: 0,
-        finalBalance: targetAccEnd.finalBalance,
-        entries: []
-      };
-    }
+    const idsArray = [...collectLedgerDescendants(reportsStart.trialBalance, targetAcc).ids];
+    // El orden de nube usa la fecha completa antes de recortarla a YYYY-MM-DD.
+    const ledger = {
+      account: targetAcc, ejercicio, periodo, isRange, finalBalance: targetAccEnd.finalBalance,
+      sortChronologically: false
+    };
+    if (!idsArray.length) return buildAccountLedger(ledger);
 
     const rows = await fetchLedgerRows(
       company.id, idsArray, ejercicio, periodo, effectiveTo, isRange
@@ -108,48 +90,20 @@ export const supabaseAccountLedger = {
       return a.id.localeCompare(b.id);
     });
 
-    let runningCents = toCents(targetAcc.initialBalanceComputed);
-    let sumChargesCents = 0;
-    let sumCreditsCents = 0;
-    const entries: AccountLedgerEntry[] = rows.map((r) => {
-      const cargoCents = toCents(Number(r.cargo || 0));
-      const abonoCents = toCents(Number(r.abono || 0));
-      sumChargesCents += cargoCents;
-      sumCreditsCents += abonoCents;
-
-      if (targetAcc.nature === 'DEUDORA') {
-        runningCents += cargoCents - abonoCents;
-      } else {
-        runningCents += abonoCents - cargoCents;
-      }
-
-      return {
-        movementId: r.id,
-        polizaId: r.poliza_id,
-        fecha: r.polizas?.fecha ? r.polizas.fecha.slice(0, 10) : `${ejercicio}-${String(periodo).padStart(2, '0')}-01`,
-        periodo: Number(r.polizas?.periodo || periodo),
-        tipoPoliza: (r.polizas?.tipo as PolizaType) || 'DIARIO',
-        folioPoliza: Number(r.polizas?.folio || 0),
-        accountCode: r.account_code,
-        accountName: r.account_name,
-        referencia: r.referencia || '',
-        concepto: r.concepto || '',
-        cfdiUuid: r.cfdi_uuid || null,
-        cargo: fromCents(cargoCents),
-        abono: fromCents(abonoCents),
-        runningBalance: fromCents(runningCents)
-      };
-    });
-
-    return {
-      account: targetAcc,
-      ejercicio,
-      periodo,
-      initialBalance: targetAcc.initialBalanceComputed,
-      totalCharges: isRange ? fromCents(sumChargesCents) : targetAcc.periodCharges,
-      totalCredits: isRange ? fromCents(sumCreditsCents) : targetAcc.periodCredits,
-      finalBalance: targetAccEnd.finalBalance,
-      entries
-    };
+    return buildAccountLedger(ledger, rows.map(r => ({
+      movementId: r.id,
+      polizaId: r.poliza_id,
+      fecha: r.polizas?.fecha ? r.polizas.fecha.slice(0, 10) : `${ejercicio}-${String(periodo).padStart(2, '0')}-01`,
+      periodo: Number(r.polizas?.periodo || periodo),
+      tipoPoliza: (r.polizas?.tipo as PolizaType) || 'DIARIO',
+      folioPoliza: Number(r.polizas?.folio || 0),
+      accountCode: r.account_code,
+      accountName: r.account_name,
+      referencia: r.referencia || '',
+      concepto: r.concepto || '',
+      cfdiUuid: r.cfdi_uuid || null,
+      cargo: Number(r.cargo || 0),
+      abono: Number(r.abono || 0)
+    })));
   }
 };

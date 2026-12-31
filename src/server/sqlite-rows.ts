@@ -32,6 +32,8 @@ export interface PolizaDbRow {
   id: string; company_id: string; tipo: PolizaType; folio: number; fecha: string;
   ejercicio: number; periodo: number; concepto: string; cfdi_uuid: string | null;
   origin: 'MANUAL' | 'ADD_AUTO' | 'CIERRE_ANUAL';
+  reversed_poliza_id?: string | null;
+  system_job_key?: string | null;
   review_status?: 'BORRADOR' | 'REVISADA' | 'APROBADA';
   reviewed_by?: string | null; reviewed_at?: string | null;
   approved_by?: string | null; approved_at?: string | null;

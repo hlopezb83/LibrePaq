@@ -1,10 +1,8 @@
 /**
- * Precedencia conclusiva Art. 69-B CFF (copia Deno-compatible sincronizada con src/shared/sat-69b-precedence.ts).
- *
- * Un estatus CONCLUSIVO (DEFINITIVO, DESVIRTUADO, FAVORABLE) siempre prevalece sobre
- * PRESUNTO (que es un estatus transitorio). Entre dos conclusivos gana el de fecha de
- * publicación más reciente; si no hay fechas comparables, se desempata por severidad
- * (DEFINITIVO > FAVORABLE > DESVIRTUADO) o, si se pide, por el registro más reciente.
+ * Un estatus conclusivo del padrón 69-B prevalece sobre PRESUNTO.
+ * Entre dos conclusivos manda la publicación más reciente. Si las fechas coinciden
+ * o no se pueden comparar, el orden predeterminado es FAVORABLE, DEFINITIVO,
+ * DESVIRTUADO. Con tie: 'next' se elige el registro entrante.
  */
 export type Sat69BSituacion = 'PRESUNTO' | 'DEFINITIVO' | 'DESVIRTUADO' | 'FAVORABLE';
 
@@ -27,7 +25,7 @@ export function isConclusive69B(situacion: Sat69BSituacion): boolean {
   return situacion !== 'PRESUNTO';
 }
 
-/** Interpreta fechas DOF `dd/mm/yyyy`, `dd-mm-yyyy` o `yyyy-mm-dd`; devuelve null si no es comparable. */
+/** Acepta día o año primero en fechas DOF con barras o guiones. */
 export function parse69BDateMs(raw?: string | null): number | null {
   const text = String(raw ?? '').trim();
   if (!text) return null;
@@ -60,7 +58,6 @@ const TIE_SEVERITY: Readonly<Record<Sat69BSituacion, number>> = {
 
 /**
  * Elige el registro más conclusivo entre el existente y el entrante.
- * `tie: 'severity'` (default) desempata por severidad; `tie: 'next'` prefiere el entrante.
  */
 export function pickMostConclusive69B<T extends Sat69BPrecedenceItem>(
   prev: T | undefined | null,
@@ -80,4 +77,21 @@ export function pickMostConclusive69B<T extends Sat69BPrecedenceItem>(
   if (!prevConclusive) return next;
   if (opts?.tie === 'next') return next;
   return TIE_SEVERITY[next.situacion] >= TIE_SEVERITY[prev.situacion] ? next : prev;
+}
+
+/** Código de ValidacionEFOS usado por ambos lectores de respuestas SOAP. */
+export function normalizeValidacionEfos(
+  raw: string | null | undefined
+): '100_PRESUNTO_O_DEFINITIVO_69B' | '200_LIMPIO' {
+  const upper = String(raw ?? '').trim().toUpperCase();
+  if (
+    upper === '100' ||
+    upper.startsWith('100_') ||
+    upper.startsWith('100 -') ||
+    upper.includes('PRESUNTO') ||
+    upper.includes('DEFINITIV')
+  ) {
+    return '100_PRESUNTO_O_DEFINITIVO_69B';
+  }
+  return '200_LIMPIO';
 }

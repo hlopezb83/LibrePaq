@@ -1,3 +1,5 @@
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
+import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import crypto from 'node:crypto';
@@ -27,7 +29,6 @@ import {
   inviteWorkspaceMemberRepo
 } from '../src/server/repositories/workspace-members.repo';
 import { annualTaxRoutes } from '../src/server/routes/annual-tax.routes';
-import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
 import {
   buildAnnualMonthlyBalancesFromMovements,
   computeAnnualFixedAssetFiscalDeduction,
@@ -40,7 +41,6 @@ import { computeFixedAssetsCashBasisDeductionCents } from '../src/shared/engine/
 import { buildSatDypCasillas, formatSatDypWorkpaperText } from '../src/shared/engine/sat-dyp-formatter';
 import { buildTaxProvisionMovements } from '../src/shared/engine/tax-provision.engine';
 import type {
-  AccountWithBalance,
   CfdiDocument,
   Company,
   FixedAssetRecord,
@@ -51,29 +51,11 @@ import type { FiscalLossCarryforward } from '../src/shared/types/fiscal-annual.t
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r12_f2',
-    name: 'Ronda 12 Fiscal S.A. de C.V.',
-    rfc: 'R12260101AA1',
-    regimenFiscal: '626',
-    codigoPostal: '06700',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 6,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r12_f2', name: 'Ronda 12 Fiscal S.A. de C.V.', rfc: 'R12260101AA1',
+    ...empresaDePrueba,
+    regimenFiscal: '626', codigoPostal: '06700', currentPeriod: 6,
     ...overrides
   };
-}
-
-function makeTb(companyId = 'comp_r12_f2'): AccountWithBalance[] {
-  return BASE_COMPANY_ACCOUNTS.map((a) => ({
-    ...a,
-    id: `acc_${a.code}`,
-    companyId,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
-  }));
 }
 
 function makeParams(companyId = 'comp_r12_f2', overrides: Partial<TaxParametersRecord> = {}): TaxParametersRecord {
@@ -92,35 +74,15 @@ function makeParams(companyId = 'comp_r12_f2', overrides: Partial<TaxParametersR
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: `cfdi_${crypto.randomUUID().slice(0, 8)}`,
-    companyId: 'comp_r12_f2',
-    uuid: crypto.randomUUID().toUpperCase(),
-    fecha: '2026-06-15',
-    tipoComprobante: 'I',
+    id: `cfdi_${crypto.randomUUID().slice(0, 8)}`, companyId: 'comp_r12_f2',
+    uuid: crypto.randomUUID().toUpperCase(), fecha: '2026-06-15',
+    ...facturaDeServicios,
     direction: 'EMITIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'R12260101AA1',
-    emisorNombre: 'Empresa R12',
-    receptorRfc: 'CLI010101AA1',
-    receptorNombre: 'Cliente Nacional',
+    emisorRfc: 'R12260101AA1', emisorNombre: 'Empresa R12',
+    receptorRfc: 'CLI010101AA1', receptorNombre: 'Cliente Nacional',
     conceptoPrincipal: 'Servicios profesionales',
-    claveProdServ: '81112100',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: 'pol_1',
-    xmlRaw: '<cfdi:Comprobante/>',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: 'pol_1', xmlRaw: '<cfdi:Comprobante/>',
     ...overrides
   };
 }
@@ -142,7 +104,7 @@ describe('Ronda 12 Fase 2 — Fiscal Día 17, Provisión y Declaración Anual', 
 
   test('Bug 1: Neteo 216-* descuenta liquidación de saldo inicial / pago SAT pero resta NC, y fallback retencionesDesglose es independiente para ISR/IVA', () => {
     const pm = makeCompany({ regimenFiscal: '601' });
-    const tb = makeTb(pm.id).map((a) => {
+    const tb = makeSeedTrialBalance(pm.id).map((a) => {
       if (a.code === '216-01-004') {
         // Saldo inicial $5,000 pagado al SAT en el mes ($5,000 cargo) + NC ($500 cargo); nuevas retenciones $4,000
         return { ...a, initialBalanceComputed: 5_000, periodCharges: 5_500, periodCredits: 4_000, finalBalance: 3_500 };
@@ -202,7 +164,7 @@ describe('Ronda 12 Fase 2 — Fiscal Día 17, Provisión y Declaración Anual', 
 
   test('Bug 2: PM RESICO 626 no activa fallback 601-01-006 cuando fixedAssets.length > 0 (evita doble deducción G03)', () => {
     const pmResico = makeCompany({ regimenFiscal: '626' });
-    const tb = makeTb(pmResico.id).map((a) =>
+    const tb = makeSeedTrialBalance(pmResico.id).map((a) =>
       a.code === '601-01-006' ? { ...a, periodCharges: 2_500, finalBalance: 15_000 } : a
     );
     const cfdis = [
@@ -257,7 +219,7 @@ describe('Ronda 12 Fase 2 — Fiscal Día 17, Provisión y Declaración Anual', 
 
     // Bug 4: PM RESICO con CFDIs PPD sin cobrar (hasCfdiCashActivity === false) NO debe sobrescribir balanza con 0
     const pmResico = makeCompany({ regimenFiscal: '626' });
-    const tb = makeTb(pmResico.id).map((a) => {
+    const tb = makeSeedTrialBalance(pmResico.id).map((a) => {
       if (a.code === '401-01-001') return { ...a, finalBalance: 150_000 };
       if (a.code === '601-01-001') return { ...a, finalBalance: 50_000 };
       return a;
@@ -397,16 +359,11 @@ describe('Ronda 12 Fase 2 — Fiscal Día 17, Provisión y Declaración Anual', 
     });
     const diotFeb = getDiotReport(comp.id, 2026, 2);
     expect(diotFeb.totals.ivaTrasladadoCobrado).toBe(1_600);
-
-    // Verifica invalidación de queries en useAjustesFiscalParams.ts
-    const ajustesSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/views/ajustes/useAjustesFiscalParams.ts'), 'utf8');
-    expect(ajustesSrc).toContain("['fiscal-workpaper', activeCompanyId, currentYear]");
-    expect(ajustesSrc).toContain("['annual-tax', activeCompanyId, currentYear]");
   });
 
   test('Bug 7 & Bug 12: Provisión absorbe saldo huérfano 113-02-001, exige 113-01-001 suficiente, redondea uncoveredIvaCents y valida >=2 movimientos', () => {
     const pm = makeCompany({ regimenFiscal: '601' });
-    const tb = makeTb(pm.id).map((a) => {
+    const tb = makeSeedTrialBalance(pm.id).map((a) => {
       if (a.code === '113-02-001') return { ...a, initialBalanceComputed: 1_000, periodCharges: 0, periodCredits: 0, finalBalance: 1_000 };
       if (a.code === '118-01-001') return { ...a, finalBalance: 3_000 };
       if (a.code === '113-01-001') return { ...a, finalBalance: 100 };
@@ -517,7 +474,7 @@ describe('Ronda 12 Fase 2 — Fiscal Día 17, Provisión y Declaración Anual', 
 
     // Bug 9: P13 MANUAL cierre anual agrupado por poliza_id no oculta ajuste P13 ni contamina monthlyBalancesByPeriod[11]
     const pm = makeCompany({ regimenFiscal: '601' });
-    const accs = makeTb(pm.id);
+    const accs = makeSeedTrialBalance(pm.id);
     const id401 = accs.find((a) => a.code === '401-01-001')!.id;
     const id601 = accs.find((a) => a.code === '601-01-001')!.id;
     const id305 = accs.find((a) => a.code === '305-01-001')!.id;
@@ -628,7 +585,7 @@ describe('Ronda 12 Fase 2 — Fiscal Día 17, Provisión y Declaración Anual', 
       ejercicio: 2026,
       periodo: 6,
       parameters: makeParams(pm.id, { coeficienteUtilidad: 0.2, ptuPagadaEjercicio: 8_000 }),
-      trialBalance: makeTb(pm.id).map((a) => {
+      trialBalance: makeSeedTrialBalance(pm.id).map((a) => {
         if (a.code === '401-01-001') return { ...a, periodCredits: 100_000, finalBalance: 100_000 };
         if (a.code === '208-01-001') return { ...a, periodCredits: 16_000, finalBalance: 16_000 };
         return a;

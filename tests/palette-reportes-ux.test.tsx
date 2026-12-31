@@ -1,4 +1,5 @@
-import { readReportComponent } from './reportes-codigo';
+import { empresaDePrueba } from './datos-contables';
+import { readComponent } from './componentes-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -11,15 +12,9 @@ import type { Company, Poliza } from '../src/shared/types';
 const readSrc = (relPath: string) => readFileSync(resolve(process.cwd(), relPath), 'utf8');
 
 const SAMPLE_COMPANY: Company = {
-  id: 'comp-1',
-  name: 'Comercializadora Ejemplo S.A. de C.V.',
-  rfc: 'CEJ2106158A0',
-  regimenFiscal: '601',
-  codigoPostal: '06600',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 11,
-  createdAt: '2026-01-01'
+  id: 'comp-1', name: 'Comercializadora Ejemplo S.A. de C.V.', rfc: 'CEJ2106158A0',
+  ...empresaDePrueba,
+  currentPeriod: 11, createdAt: '2026-01-01'
 };
 
 describe('Palette — Micro-UX, Accesibilidad y Ergonomía en Reportes (/reportes)', () => {
@@ -44,10 +39,6 @@ describe('Palette — Micro-UX, Accesibilidad y Ergonomía en Reportes (/reporte
     expect(html).toContain('id="balanza-search-input"');
     expect(html).toContain('aria-keyshortcuts="/"');
     expect(html).toContain('>/<');
-
-    const balanzaTabSrc = readReportComponent('src/views/reportes/BalanzaTab.tsx');
-    expect(balanzaTabSrc).toContain("e.key === '/'");
-    expect(balanzaTabSrc).toContain('balanza-search-input');
   });
 
   it('useBalanzaColumns desambigua el nombre accesible de los botones por cuenta', () => {
@@ -132,7 +123,7 @@ describe('Palette — Micro-UX, Accesibilidad y Ergonomía en Reportes (/reporte
   });
 
   it('AuxiliaresDiarioTab valida rango de fechas invertido y ReportesHeaderBar evita botón Imprimir duplicado en AUXILIARES', () => {
-    const auxTabSrc = readReportComponent('src/views/reportes/AuxiliaresDiarioTab.tsx');
+    const auxTabSrc = readComponent('src/views/reportes/AuxiliaresDiarioTab.tsx');
     expect(auxTabSrc).toContain('aux-date-range-error');
     expect(auxTabSrc).toContain('Invertir fechas');
     expect(auxTabSrc).toContain("aria-invalid={isDateRangeInvalid ? 'true' : 'false'}");

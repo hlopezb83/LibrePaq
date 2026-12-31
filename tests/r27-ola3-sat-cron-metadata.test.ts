@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -182,15 +183,8 @@ function makeCronSupabaseMock(seed: {
 }
 
 const COMPANY: Company = {
-  id: 'cmp-r27-3',
-  name: 'Operadora R27 SA',
-  rfc: 'OPE260101AA1',
-  regimenFiscal: '601',
-  codigoPostal: '06600',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01T00:00:00Z'
+  id: 'cmp-r27-3', name: 'Operadora R27 SA', rfc: 'OPE260101AA1',
+  ...empresaDePrueba
 };
 
 describe('Ronda 27 Ola 3 — SAT Soap Sync Edge, AL-02 Edge y Metadata REP 2.0', () => {

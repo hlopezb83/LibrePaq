@@ -1,4 +1,5 @@
-import type { PolizaTemplate, PolizaTemplateMovement, PolizaType } from '../../shared/types';
+import type { PolizaTemplateInput } from '../../shared/types/segments-templates.types';
+import type { PolizaTemplate } from '../../shared/types';
 import { getGuestDemoState } from './guest-demo-store';
 
 export function listDemoPolizaTemplates(companyId: string): PolizaTemplate[] {
@@ -7,13 +8,7 @@ export function listDemoPolizaTemplates(companyId: string): PolizaTemplate[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function createDemoPolizaTemplate(payload: {
-  companyId: string;
-  name: string;
-  tipo: PolizaType;
-  conceptoDefault: string;
-  movementsJson: PolizaTemplateMovement[];
-}): PolizaTemplate {
+export function createDemoPolizaTemplate(payload: PolizaTemplateInput): PolizaTemplate {
   const s = getGuestDemoState();
   const cleanName = payload.name.trim();
   if (!cleanName) throw new Error('El nombre de la plantilla es obligatorio.');
@@ -35,7 +30,7 @@ export function createDemoPolizaTemplate(payload: {
 
 export function updateDemoPolizaTemplate(
   id: string,
-  payload: { companyId: string; name: string; tipo: PolizaType; conceptoDefault: string; movementsJson: PolizaTemplateMovement[] }
+  payload: PolizaTemplateInput
 ): PolizaTemplate {
   const s = getGuestDemoState();
   const tpl = s.polizaTemplates.find((t) => t.id === id && t.companyId === payload.companyId);

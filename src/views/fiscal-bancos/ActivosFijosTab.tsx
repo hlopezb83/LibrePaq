@@ -1,7 +1,8 @@
+import { useDirtyChange } from '../../hooks/useUnsavedChangesGuard';
 import { useEffect, useState } from 'react';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useReleaseWhenIdle, useSubmitLock } from '../../hooks/useSubmitLock';
 import type { AccountWithBalance, VehicleCapType } from '../../shared/types';
 import { useActivosFijos } from './useActivosFijos';
 import { ActivosFijosContenido } from './ActivosFijosContenido';
@@ -64,14 +65,9 @@ export function usePanelActivosFijos({
       fa.assetInpcUso !== String(editingAsset.inpcMedioPeriodo)
     : Boolean(fa.editingAssetId) || fa.assetName.trim() !== '' || fa.assetMoi.trim() !== '';
 
-  useEffect(() => {
-    onDirtyChange?.(isFormDirty);
-    return () => onDirtyChange?.(false);
-  }, [isFormDirty, onDirtyChange]);
+  useDirtyChange(isFormDirty, onDirtyChange);
 
-  useEffect(() => {
-    if (!fa.genDepPolizaMutation.isPending) depLock.release();
-  }, [fa.genDepPolizaMutation.isPending, depLock]);
+  useReleaseWhenIdle(depLock, fa.genDepPolizaMutation.isPending);
 
   useEffect(() => {
     if (!fa.createAssetMutation.isPending && !fa.updateAssetMutation.isPending) formLock.release();

@@ -1,3 +1,4 @@
+import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -19,72 +20,32 @@ const ROOT = join(import.meta.dir, '..');
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r22',
-    rfc: 'EMP260101AA1',
-    name: 'Empresa R22 SA de CV',
-    regimenFiscal: '601',
-    codigoPostal: '06700',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 5,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r22', rfc: 'EMP260101AA1', name: 'Empresa R22 SA de CV',
+    ...empresaDePrueba,
+    codigoPostal: '06700', currentPeriod: 5,
     ...overrides
   };
 }
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_r22',
-    companyId: 'comp_r22',
-    uuid: 'AAAA1111-1111-4111-8111-111111111111',
-    fecha: '2026-05-15',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'PROV010101AA1',
-    emisorNombre: 'Proveedor SA',
-    receptorRfc: 'EMP260101AA1',
+    id: 'cfdi_r22', companyId: 'comp_r22',
+    uuid: 'AAAA1111-1111-4111-8111-111111111111', fecha: '2026-05-15',
+    ...facturaDeServicios,
     receptorNombre: 'Empresa R22 SA de CV',
     conceptoPrincipal: 'Servicios profesionales',
-    claveProdServ: '81112100',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: 'pol_1',
-    xmlRaw: '',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: 'pol_1', xmlRaw: '',
     ...overrides
   };
 }
 
 function makeAcc(code: string, name: string, type: AccountWithBalance['type'] = 'ACTIVO'): AccountWithBalance {
   return {
-    id: `acc_${code}`,
-    companyId: 'comp_r22',
-    code,
-    name,
-    parentCode: null,
-    type,
-    nature: type === 'ACTIVO' || type === 'GASTOS' ? 'DEUDORA' : 'ACREEDORA',
-    level: 3,
-    isAffectable: true,
-    satGroupCode: code.slice(0, 3),
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
+    id: `acc_${code}`, companyId: 'comp_r22', code, name,
+    parentCode: null, type, nature: type === 'ACTIVO' || type === 'GASTOS' ? 'DEUDORA' : 'ACREEDORA',
+    level: 3, isAffectable: true, satGroupCode: code.slice(0, 3),
+    ...saldosEnCero
   };
 }
 

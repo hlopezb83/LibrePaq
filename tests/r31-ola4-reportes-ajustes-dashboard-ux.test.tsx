@@ -1,6 +1,6 @@
+import { empresaDePrueba } from './datos-contables';
 import { readView } from './vistas-codigo';
-import { readAjustesComponent } from './ajustes-codigo';
-import { readReportComponent } from './reportes-codigo';
+import { readComponent } from './componentes-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -40,14 +40,8 @@ function renderWithRouter(node: ReactNode) {
 }
 
 const SAMPLE_COMPANY: Company = {
-  id: 'comp-1',
-  name: '[DEMO] Comercializadora Ejemplo S.A. de C.V.',
-  rfc: 'CEJ2106158A0',
-  regimenFiscal: '601',
-  codigoPostal: '06600',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
+  id: 'comp-1', name: '[DEMO] Comercializadora Ejemplo S.A. de C.V.', rfc: 'CEJ2106158A0',
+  ...empresaDePrueba,
   createdAt: '2026-01-01'
 };
 
@@ -68,11 +62,11 @@ const SAMPLE_INPUTS: AnnualTaxInputs = {
 
 describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
   it('[UX-CR-02] DeclaracionAnualInputsCard -> DeclaracionAnualTab -> ReportesView protegen cambios sin guardar', () => {
-    const inputsCardSrc = readReportComponent('src/views/reportes/DeclaracionAnualInputsCard.tsx');
+    const inputsCardSrc = readComponent('src/views/reportes/DeclaracionAnualInputsCard.tsx');
     expect(inputsCardSrc).toContain('onDirtyChange?: (dirty: boolean) => void');
     expect(inputsCardSrc).toContain('Descartar');
 
-    const tabSrc = readReportComponent('src/views/reportes/DeclaracionAnualTab.tsx');
+    const tabSrc = readComponent('src/views/reportes/DeclaracionAnualTab.tsx');
     expect(tabSrc).toContain('onDirtyChange?: (dirty: boolean) => void');
     expect(tabSrc).toContain('onDirtyChange={onDirtyChange}');
 
@@ -103,7 +97,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
       'src/views/reportes/deliverables/ExecutiveDeliverablePackageModal.tsx'
     ];
     for (const file of files) {
-      const src = readReportComponent(file);
+      const src = readComponent(file);
       expect(src).toContain('toFriendlyErrorMessage(');
     }
 
@@ -137,11 +131,11 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
   });
 
   it('[UX-ME-01 + UX-ME-08 + UX-BA-05] Balanza empty state, Losses empty state/text-right, 12COL hint, DeliverableConfig InlineConfirm y Copiar Resumen aria-live', () => {
-    const balanzaSrc = readReportComponent('src/views/reportes/BalanzaTab.tsx');
+    const balanzaSrc = readComponent('src/views/reportes/BalanzaTab.tsx');
     expect(balanzaSrc).toContain('La empresa aún no tiene cuentas contables');
     expect(balanzaSrc).toContain('No se encontraron cuentas con los filtros actuales.');
 
-    const lossesSrc = readReportComponent('src/views/reportes/DeclaracionAnualLossesCard.tsx');
+    const lossesSrc = readComponent('src/views/reportes/DeclaracionAnualLossesCard.tsx');
     expect(lossesSrc).toContain('losses.length === 0');
     expect(lossesSrc).toContain('Sin pérdidas fiscales registradas');
     expect(lossesSrc).toContain('font-mono tabular-nums text-right');
@@ -161,7 +155,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
     );
     expect(header12ColHtml).toContain('Vista 12 Col: exporta Excel (.CSV) para evitar recorte al imprimir');
 
-    const configSrc = readReportComponent('src/views/reportes/deliverables/DeliverableConfigTab.tsx');
+    const configSrc = readComponent('src/views/reportes/deliverables/DeliverableConfigTab.tsx');
     expect(configSrc).toContain('confirmApplyAll');
     expect(configSrc).toContain('¿Aplicar membrete a todo el Despacho?');
 
@@ -255,7 +249,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
     expect(html).toContain('Cambios sin guardar');
     expect(html).toContain('tabular-nums text-right');
 
-    const fiscalSrc = readAjustesComponent('src/views/ajustes/AjustesFiscalTab.tsx');
+    const fiscalSrc = readComponent('src/views/ajustes/AjustesFiscalTab.tsx');
     expect(fiscalSrc).not.toContain('normalizeDecimalDraft(coefUtilidad, 1)');
     expect(fiscalSrc).toContain('!canSave || isCoefInvalid');
   });
@@ -279,7 +273,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
     expect(efirmaStatusHtml).toContain('Reintentar');
     expect(efirmaStatusHtml).toContain('Cargar e.firma de prueba (Solo Demo)');
 
-    const efirmaTabSrc = readAjustesComponent('src/views/ajustes/AjustesEfirmaTab.tsx');
+    const efirmaTabSrc = readComponent('src/views/ajustes/AjustesEfirmaTab.tsx');
     expect(efirmaTabSrc).toContain('cerInputRef.current.value');
     expect(efirmaTabSrc).toContain('keyInputRef.current.value');
     expect(efirmaTabSrc).toContain('hasIncompletePair');
@@ -299,7 +293,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
   });
 
   it('[UX-ME-09 + UX-BA-01] Dashboard focus-visible y title en nombre truncado', () => {
-    const kpisSrc = readView('src/views/dashboard/DashboardKpisGrid.tsx', 'IndicadoresOperativos');
+    const kpisSrc = readView('src/views/dashboard/DashboardKpisGrid.tsx', 'IndicadoresFinancieros');
     expect(kpisSrc).toContain('focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700');
 
     const closingSrc = readSrc('src/views/dashboard/DashboardClosingCycle.tsx');

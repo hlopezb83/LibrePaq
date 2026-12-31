@@ -1,3 +1,4 @@
+import type { ExecuteSatSoapDownloadPayload } from '../data-client-payloads.types';
 import { generateMonthlyCfdiBatchXmls } from '../../shared/sat-monthly-batch';
 import { getTodayLocalIso } from '../../shared/date-utils';
 import type { CfdiDocument, SatDownloadRequestRecord } from '../../shared/types';
@@ -11,14 +12,7 @@ import { requestHistory } from './supabase-soap-history';
 export const supabaseSoapDownload = {
   ...requestHistory,
 
-  async executeSatSoapDownload(payload: {
-    companyId: string;
-    tipoSolicitud: 'EMITIDOS' | 'RECIBIDOS' | 'AMBOS';
-    fechaInicial: string;
-    fechaFinal: string;
-    modoEjecucion?: 'SAT_LIVE' | 'SANDBOX_CRYPTO';
-    isDemoCompany?: boolean;
-  }): Promise<{
+  async executeSatSoapDownload(payload: ExecuteSatSoapDownloadPayload): Promise<{
     requestRecord: SatDownloadRequestRecord;
     requestRecords?: SatDownloadRequestRecord[];
     partialErrors?: Array<{ tipoSolicitud: 'RECIBIDOS' | 'EMITIDOS'; error: string }>;

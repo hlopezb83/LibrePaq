@@ -1,6 +1,6 @@
-import { parseCalendarDate } from '../date-utils';
-import type { BankReconciliationResponse, BankStatementLine } from '../types';
-import { toCents } from './invariants-and-math';
+import { toDayNumber } from './bank-n1-matcher';
+import type { BankReconciliationResponse, BankStatementLine, ReconciliationFormulaData } from '../types';
+import { fromCents, toCents } from './invariants-and-math';
 
 export { findManyToOneBankMatches } from './bank-n1-matcher';
 
@@ -13,12 +13,6 @@ function normalizeBankRef(raw: string | null | undefined): string {
   const clean = (raw ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!clean || clean === 'MOVBANCO' || /^CSV\d+$/.test(clean) || clean.length < 3) return '';
   return clean;
-}
-
-function toDayIndex(fecha: string | null | undefined): number | null {
-  if (!fecha || !/^\d{4}-\d{1,2}-\d{1,2}/.test(fecha.trim())) return null;
-  const { year, month, day } = parseCalendarDate(fecha);
-  return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
 }
 
 function computeMatchScore(
@@ -37,8 +31,8 @@ function computeMatchScore(
     const mConc = normalizeBankRef(bm.concepto);
     if ((bRef && mConc.includes(bRef)) || (mRef && bDesc.includes(mRef))) refScore = 1;
   }
-  const bDay = toDayIndex(bLine.fecha);
-  const mDay = toDayIndex(bm.fecha);
+  const bDay = toDayNumber(bLine.fecha);
+  const mDay = toDayNumber(bm.fecha);
   const dayDiff = bDay !== null && mDay !== null ? Math.abs(bDay - mDay) : 9999;
   return { refScore, dayDiff };
 }
@@ -87,4 +81,44 @@ export function findBankReconciliationMatches(
     pairs.push({ statementLineId: cand.statementLineId, movementId: cand.movementId });
   }
   return pairs;
+}
+type PendingAmounts = Omit<ReconciliationFormulaData, 'saldoConciliadoEstimado'>;
+
+export interface ReconciliationBalances extends PendingAmounts {
+  saldoEstadoCuenta: number;
+  saldoConciliadoBanco: number;
+  saldoFinalLibros: number;
+  saldoConciliadoLibros: number;
+  diferenciaCuadre: number;
+}
+
+// El expediente redondea por partida. La cédula conserva la precisión hasta sumar cada grupo.
+export function pendingReconciliation(recon: BankReconciliationResponse, amount = (value: number) => value) {
+  const pendingBank = recon.statementLines.filter(line => !line.matchedMovementId);
+  const pendingBooks = recon.bookMovements.filter(movement => !movement.isMatched);
+  const totals = {
+    cargosBancoNoRegistrados: pendingBank.reduce((s, l) => s + amount(l.cargoBanco), 0),
+    depositosBancoNoRegistrados: pendingBank.reduce((s, l) => s + amount(l.abonoBanco), 0),
+    cargosContablesEnTransito: pendingBooks.reduce((s, m) => s + amount(m.cargoContable), 0),
+    abonosContablesEnTransito: pendingBooks.reduce((s, m) => s + amount(m.abonoContable), 0)
+  };
+  return { pendingBank, pendingBooks, totals };
+}
+
+export function reconciliationBalances(bankCents: number, bookCents: number, cents: PendingAmounts) {
+  const bank = bankCents + cents.cargosContablesEnTransito - cents.abonosContablesEnTransito;
+  const books = bookCents + cents.depositosBancoNoRegistrados - cents.cargosBancoNoRegistrados;
+  const diffCents = bank - books;
+  const balances: ReconciliationBalances = {
+    saldoEstadoCuenta: fromCents(bankCents),
+    cargosContablesEnTransito: fromCents(cents.cargosContablesEnTransito),
+    abonosContablesEnTransito: fromCents(cents.abonosContablesEnTransito),
+    saldoConciliadoBanco: fromCents(bank),
+    saldoFinalLibros: fromCents(bookCents),
+    depositosBancoNoRegistrados: fromCents(cents.depositosBancoNoRegistrados),
+    cargosBancoNoRegistrados: fromCents(cents.cargosBancoNoRegistrados),
+    saldoConciliadoLibros: fromCents(books),
+    diferenciaCuadre: fromCents(diffCents)
+  };
+  return { balances, diffCents };
 }

@@ -1,43 +1,15 @@
 import type { Database } from 'bun:sqlite';
 import type { BankLineDbRow } from '../connection';
-import { assertAccountingInvariant, toCents } from '../../shared/accounting-engine';
+import { assertAccountingInvariant } from '../../shared/accounting-engine';
+import { checkBankMovementSignCompatibility as isCompatibleBankMovementSign } from '../../shared/engine/bank-reconciliation-validation.engine';
 import { bankLineDedupKey } from '../../shared/engine/bank-line-dedup';
 import { assertPeriodOpen } from './period-locks.repo';
 export { ensureBankClosuresTable, getBankClosureBalanceSqlite, upsertBankClosureBalanceSqlite } from './bank-closure-balances';
-export { clearBankMatchesForPolizaTx, validateBankLineAmounts } from './bank-match-cleanup';
+export { clearBankMatchesForPolizaTx } from './bank-match-cleanup';
+export { validateBankLineAmounts } from '../../shared/engine/bank-statement-import';
 export { type SqliteBookRow, buildSqliteReconRows } from './bank-reconciliation-rows';
 
-export { bankLineDedupKey };
-
-export function isCompatibleBankMovementSign(params: {
-  cargoBanco: number;
-  abonoBanco: number;
-  cargoContable: number;
-  abonoContable: number;
-}): { compatible: boolean; direction: 'DEPOSIT' | 'WITHDRAWAL' | null; bankAmountCents: number; bookAmountCents: number } {
-  const bankCargoCents = toCents(params.cargoBanco);
-  const bankAbonoCents = toCents(params.abonoBanco);
-  const bookCargoCents = toCents(params.cargoContable);
-  const bookAbonoCents = toCents(params.abonoContable);
-
-  if (bankAbonoCents > 0 && bankCargoCents === 0) {
-    return {
-      compatible: bookCargoCents > 0 && bookAbonoCents === 0,
-      direction: 'DEPOSIT',
-      bankAmountCents: bankAbonoCents,
-      bookAmountCents: bookCargoCents
-    };
-  }
-  if (bankCargoCents > 0 && bankAbonoCents === 0) {
-    return {
-      compatible: bookAbonoCents > 0 && bookCargoCents === 0,
-      direction: 'WITHDRAWAL',
-      bankAmountCents: bankCargoCents,
-      bookAmountCents: bookAbonoCents
-    };
-  }
-  return { compatible: false, direction: null, bankAmountCents: 0, bookAmountCents: 0 };
-}
+export { bankLineDedupKey, isCompatibleBankMovementSign };
 
 export function collectAllMatchedMovementIdsSqlite(database: Database, companyId: string): Set<string> {
   const matched = new Set<string>();

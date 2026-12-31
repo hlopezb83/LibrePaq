@@ -1,6 +1,6 @@
 import type { Account, CfdiDocument } from '../types';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
-import { makeDraft } from './auto-poliza-rep-helpers';
+import { makeDraft } from './auto-poliza-movement';
 import type { AutoPolizaMovementDraft, AutoPolizaOverrides } from './auto-poliza-types';
 import { toCents } from './invariants-and-math';
 

@@ -1,4 +1,5 @@
-import { readReportComponent } from './reportes-codigo';
+import { saldosEnCero } from './datos-contables';
+import { readComponent } from './componentes-codigo';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +21,6 @@ import { executeSupabaseFixedAssetBaja } from '../src/lib/supabase/supabase-fisc
 import { supabaseInventory } from '../src/lib/supabase/supabase-inventory';
 import { supabasePolizas } from '../src/lib/supabase/supabase-polizas';
 import { supabaseReportsAndDashboard } from '../src/lib/supabase/supabase-reports-dashboard';
-import { supabaseSoapDownload } from '../src/lib/supabase/supabase-soap-download';
 import type { CompanyBackupBundle } from '../src/shared/types';
 
 function makeEmptyQuery(data: unknown = null) {
@@ -229,7 +229,7 @@ describe('Ola 1 Critico 3: Client Atomicity, Lock Safety & Fiscal Persistence', 
     overriddenFunctions = true;
 
     await expect(
-      supabaseSoapDownload.executeSatSoapDownload({
+      supabaseFielAndSoap.executeSatSoapDownload({
         companyId: 'comp_prod_1',
         tipoSolicitud: 'RECIBIDOS',
         fechaInicial: '2026-10-01',
@@ -254,7 +254,7 @@ describe('Ola 1 Critico 3: Client Atomicity, Lock Safety & Fiscal Persistence', 
     });
 
     await expect(
-      supabaseSoapDownload.executeSatSoapDownload({
+      supabaseFielAndSoap.executeSatSoapDownload({
         companyId: 'comp_prod_1',
         tipoSolicitud: 'EMITIDOS',
         fechaInicial: '2026-10-01',
@@ -274,19 +274,19 @@ describe('Ola 1 Critico 3: Client Atomicity, Lock Safety & Fiscal Persistence', 
         { id: 'comp_rpc', name: 'RPC SA', rfc: 'RPC260101AA1', regimenFiscal: '601', currentYear: 2026, currentPeriod: 10, createdAt: '' } as never
       ]),
       spyOn(supabaseCompaniesAndAccounts, 'getAccounts').mockResolvedValue([
-        { id: 'acc_102', companyId: 'comp_rpc', code: '102-01-001', name: 'Bancos', parentCode: '102', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '102.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-        { id: 'acc_156', companyId: 'comp_rpc', code: '156-01-001', name: 'Equipo', parentCode: '156', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '156.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-        { id: 'acc_171', companyId: 'comp_rpc', code: '171-01-001', name: 'Dep Acum', parentCode: '171', type: 'ACTIVO', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '171.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-        { id: 'acc_601', companyId: 'comp_rpc', code: '601-01-006', name: 'Gasto Dep', parentCode: '601', type: 'GASTOS', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '601.74', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-        { id: 'acc_501', companyId: 'comp_rpc', code: '501-01-001', name: 'Costo Ventas', parentCode: '501', type: 'COSTOS', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '501.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-        { id: 'acc_115', companyId: 'comp_rpc', code: '115-01-001', name: 'Inventario', parentCode: '115', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '115.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-        { id: 'acc_305', companyId: 'comp_rpc', code: '305-01-001', name: 'Resultado', parentCode: '305', type: 'CAPITAL', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '305.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-        { id: 'acc_401', companyId: 'comp_rpc', code: '401-01-001', name: 'Ventas', parentCode: '401', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '401.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 1000, finalBalance: 1000 }
+        { id: 'acc_102', companyId: 'comp_rpc', code: '102-01-001', name: 'Bancos', parentCode: '102', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '102.01', ...saldosEnCero },
+        { id: 'acc_156', companyId: 'comp_rpc', code: '156-01-001', name: 'Equipo', parentCode: '156', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '156.01', ...saldosEnCero },
+        { id: 'acc_171', companyId: 'comp_rpc', code: '171-01-001', name: 'Dep Acum', parentCode: '171', type: 'ACTIVO', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '171.01', ...saldosEnCero },
+        { id: 'acc_601', companyId: 'comp_rpc', code: '601-01-006', name: 'Gasto Dep', parentCode: '601', type: 'GASTOS', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '601.74', ...saldosEnCero },
+        { id: 'acc_501', companyId: 'comp_rpc', code: '501-01-001', name: 'Costo Ventas', parentCode: '501', type: 'COSTOS', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '501.01', ...saldosEnCero },
+        { id: 'acc_115', companyId: 'comp_rpc', code: '115-01-001', name: 'Inventario', parentCode: '115', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '115.01', ...saldosEnCero },
+        { id: 'acc_305', companyId: 'comp_rpc', code: '305-01-001', name: 'Resultado', parentCode: '305', type: 'CAPITAL', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '305.01', ...saldosEnCero },
+        { id: 'acc_401', companyId: 'comp_rpc', code: '401-01-001', name: 'Ventas', parentCode: '401', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '401.01', ...saldosEnCero, periodCredits: 1000, finalBalance: 1000 }
       ]),
       spyOn(supabaseReportsAndDashboard, 'getReports').mockResolvedValue({
         trialBalance: [
-          { id: 'acc_305', companyId: 'comp_rpc', code: '305-01-001', name: 'Resultado', parentCode: '305', type: 'CAPITAL', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '305.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-          { id: 'acc_401', companyId: 'comp_rpc', code: '401-01-001', name: 'Ventas', parentCode: '401', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '401.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 1000, finalBalance: 1000 }
+          { id: 'acc_305', companyId: 'comp_rpc', code: '305-01-001', name: 'Resultado', parentCode: '305', type: 'CAPITAL', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '305.01', ...saldosEnCero },
+          { id: 'acc_401', companyId: 'comp_rpc', code: '401-01-001', name: 'Ventas', parentCode: '401', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '401.01', ...saldosEnCero, periodCredits: 1000, finalBalance: 1000 }
         ],
         balanceSheet: {} as never,
         incomeStatement: {} as never
@@ -381,7 +381,7 @@ describe('Ola 1 Critico 3: Client Atomicity, Lock Safety & Fiscal Persistence', 
   });
 
   test('4. Fiscal UI persistence: DeclaracionAnualTab saves via saveMutation & 605 inputs persist in annual_tax_snapshots', async () => {
-    const tabSrc = readReportComponent('src/views/reportes/DeclaracionAnualTab.tsx');
+    const tabSrc = readComponent('src/views/reportes/DeclaracionAnualTab.tsx');
     const bannersSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/views/reportes/DeclaracionAnualSyncBanners.tsx'), 'utf8');
     const invHookSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/views/fiscal-bancos/useInventarioCosto.ts'), 'utf8');
 

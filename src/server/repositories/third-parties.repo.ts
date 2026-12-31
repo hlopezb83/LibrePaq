@@ -1,16 +1,23 @@
 import { thirdPartyPercentage } from '../../shared/third-party-percentage';
 import { db } from '../connection';
 import { assertAccountingInvariant, inferExpenseAccountForCfdi, resolveFiscalAccount } from '../../shared/accounting-engine';
-import type { CfdiDocument, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
+import type { CfdiDocument, ThirdPartyInput, ThirdPartyRecord } from '../../shared/types';
 import { getAccounts } from './accounts.repo';
 import { getCompanyById } from './companies.repo';
-import { type ThirdPartyFullRow, mapThirdPartyFullRow } from './third-parties-queries';
+import { type ThirdPartyFullRow, mapThirdPartyFullRow, thirdPartyRows } from './third-parties-queries';
 export { getThirdPartiesByCompany, getThirdPartyByRfc } from './third-parties-queries';
 
 export function syncThirdPartiesFromCfdis(
   companyId: string,
   actor?: { userId?: string | null; userEmail?: string | null }
 ): ThirdPartyRecord[] {
+  return syncThirdPartyRows(companyId, actor).map(mapThirdPartyFullRow);
+}
+
+export function syncThirdPartyRows(
+  companyId: string,
+  actor?: { userId?: string | null; userEmail?: string | null }
+): ThirdPartyFullRow[] {
   const company = getCompanyById(companyId, actor?.userId, actor?.userEmail);
   if (!company) return [];
 
@@ -94,33 +101,12 @@ export function syncThirdPartiesFromCfdis(
     }
   });
   tx();
-
-  const rows = db
-    .query<ThirdPartyFullRow, [string]>('SELECT * FROM third_parties WHERE company_id = ? ORDER BY rol DESC, nombre ASC')
-    .all(company.id);
-  return rows.map(mapThirdPartyFullRow);
+  return thirdPartyRows(company.id);
 }
 
 export function upsertThirdPartyRecord(
   companyId: string,
-  input: {
-    id?: string | null;
-    rfc: string;
-    nombre: string;
-    rol: 'PROVEEDOR' | 'CLIENTE' | 'AMBOS';
-    cuentaOperacionCode: string;
-    cuentaContrapartidaCode: string;
-    tipoTerceroDiot: '04' | '05' | '15';
-    tipoOperacionDiot: '02' | '03' | '06' | '07' | '08' | '85' | '87';
-    tasaIvaDefault: 16 | 8 | 0;
-    estatus69B: Efos69BStatus;
-    idFiscal?: string | null;
-    pais?: string | null;
-    jurisdiccionFiscal?: string | null;
-    regionFronteriza?: 'NORTE' | 'SUR';
-    deductiblePct?: number;
-    art5IvaClassification?: 'GRAVADO' | 'EXENTO' | 'MIXTO' | null;
-  }
+  input: Omit<ThirdPartyInput, 'companyId'>
 ): ThirdPartyRecord {
   const isGlobal15 = input.tipoTerceroDiot === '15';
   // P0-8: tercero global (15) siempre se reporta con RFC genérico XAXX010101000 y operación 87.

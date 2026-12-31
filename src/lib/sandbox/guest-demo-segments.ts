@@ -1,7 +1,9 @@
+import type { BusinessSegmentInput } from '../../shared/types/segments-templates.types';
 import { buildRelatedCfdiOverridesFromRows, type RelatedCfdiDbRowLike } from '../../shared/engine/auto-poliza-related';
 import type { AutoPolizaOverrides } from '../../shared/engine/auto-poliza-types';
 import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
-import type { AccountWithBalance, BusinessSegment, CfdiDocument, FinancialStatementsResponse } from '../../shared/types';
+import type { BusinessSegment, CfdiDocument, FinancialStatementsResponse } from '../../shared/types';
+import { demoAccountBalances } from './guest-demo-trial-balance';
 import { requireDemoCompany, getGuestDemoState } from './guest-demo-store';
 
 function toRelatedRowLike(c: CfdiDocument): RelatedCfdiDbRowLike {
@@ -41,13 +43,7 @@ export function listDemoBusinessSegments(companyId: string): BusinessSegment[] {
     .sort((a, b) => a.code.localeCompare(b.code));
 }
 
-export function createDemoBusinessSegment(payload: {
-  companyId: string;
-  code: string;
-  name: string;
-  parentId?: string | null;
-  isActive?: boolean;
-}): BusinessSegment {
+export function createDemoBusinessSegment(payload: BusinessSegmentInput): BusinessSegment {
   const s = getGuestDemoState();
   const cleanCode = payload.code.trim().toUpperCase();
   const cleanName = payload.name.trim();
@@ -73,7 +69,7 @@ export function createDemoBusinessSegment(payload: {
 
 export function updateDemoBusinessSegment(
   id: string,
-  payload: { companyId: string; code: string; name: string; parentId?: string | null; isActive?: boolean }
+  payload: BusinessSegmentInput
 ): BusinessSegment {
   const s = getGuestDemoState();
   const seg = s.businessSegments.find((item) => item.id === id && item.companyId === payload.companyId);
@@ -101,15 +97,7 @@ export function getDemoSegmentFinancialStatements(
 ): FinancialStatementsResponse {
   const s = getGuestDemoState();
   const company = requireDemoCompany(companyId, s);
-  const accounts: AccountWithBalance[] = s.accounts
-    .filter((a) => a.companyId === company.id)
-    .map((a) => ({
-      ...a,
-      initialBalanceComputed: a.initialBalance,
-      periodCharges: 0,
-      periodCredits: 0,
-      finalBalance: a.initialBalance
-    }));
+  const accounts = demoAccountBalances(s, company.id);
   const movs: JoinedPolizaMovementInput[] = s.polizas
     .filter((p) => p.companyId === company.id && p.ejercicio <= year)
     .flatMap((p) =>

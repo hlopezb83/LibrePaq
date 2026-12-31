@@ -1,9 +1,10 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
+import { empresaDePrueba } from './datos-contables';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
   createAccountRecord,
   createCompanyRecord,
-  deleteCompanyRecord,
   getAccounts,
   initDatabase
 } from '../src/server/db';
@@ -25,19 +26,9 @@ import { parseContpaqiTxtCatalog } from '../src/lib/services/catalogo-migration-
 
 const createdCompanyIds: string[] = [];
 
-beforeAll(() => {
-  initDatabase();
-});
+beforeAll(initDatabase);
 
-afterAll(() => {
-  for (const id of createdCompanyIds) {
-    try {
-      deleteCompanyRecord(id);
-    } catch {
-      // ignore cleanup
-    }
-  }
-});
+afterAll(() => limpiarEmpresas(createdCompanyIds, { ignorarErrores: true }));
 
 describe('Ronda 11 Suite 3 — Paridad CONTPAQi, Extranjeros Sin CFDI, Bancos, Activos Baja y Nómina 4 Rubros', () => {
   test('1. CONTPAQi TXT ancho fijo + claves A–L + 7xx en INGRESOS/GASTOS, BN.xml SaldoFin y cuentas N2 afectables', () => {
@@ -188,15 +179,9 @@ describe('Ronda 11 Suite 3 — Paridad CONTPAQi, Extranjeros Sin CFDI, Bancos, A
     expect(foreign.uuid).toBe('EXT-INV-9001');
 
     const company: Company = {
-      id: 'comp_rep',
-      rfc: 'R11260101AA1',
-      name: 'Empresa S.A.',
-      regimenFiscal: '601',
-      codigoPostal: '06700',
-      maskFormat: 'XXX-XX-XXX',
-      currentYear: 2026,
-      currentPeriod: 6,
-      createdAt: '2026-01-01T00:00:00Z'
+      id: 'comp_rep', rfc: 'R11260101AA1', name: 'Empresa S.A.',
+      ...empresaDePrueba,
+      codigoPostal: '06700', currentPeriod: 6
     };
     const pl = buildSatAnexo24Xml(
       company,

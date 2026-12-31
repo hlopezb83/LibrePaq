@@ -1,18 +1,9 @@
-import { ArrowRight, CheckCircle2, FileCode2, KeyRound, Landmark, Lock, LockOpen } from 'lucide-react';
-import { Button, StatusBadge, TableShell } from '../../components/ui';
+import { CheckCircle2, Landmark } from 'lucide-react';
+import { StatusBadge, TableShell } from '../../components/ui';
 import { CopyableChip } from '../../components/ui/CopyableChip';
 import { formatCurrency } from '../../lib/formatters';
-import type { DespachoClientHealthRow, FielTrafficLightStatus } from '../../lib/despacho-monitor.types';
-import { c112, c150, c166, c42, c98 } from '../../components/ui/cls';
-
-export interface DespachoMonitorTableProps {
-  rows: DespachoClientHealthRow[];
-  activeCompanyId: string;
-  onSelectCompany: (companyId: string, companyName: string, rfc: string) => void;
-  onDrillDown: (row: DespachoClientHealthRow, target: 'ADD' | 'DIA17' | 'EFIRMA') => void;
-  renderOverallPill: (status: DespachoClientHealthRow['overallTrafficLight']) => React.ReactNode;
-  renderFielBadge: (status: FielTrafficLightStatus, daysRemaining: number | null) => React.ReactNode;
-}
+import { AccionesDespacho, PeriodoDespacho, retencionesDia17, type DespachoMonitorProps } from './IndicadoresDespacho';
+import { c150, c42 } from '../../components/ui/cls';
 
 export function DespachoMonitorTable({
   rows,
@@ -21,7 +12,7 @@ export function DespachoMonitorTable({
   onDrillDown,
   renderOverallPill,
   renderFielBadge
-}: DespachoMonitorTableProps) {
+}: DespachoMonitorProps) {
   return (
     <TableShell
       caption="Estado fiscal y contable por RFC del despacho"
@@ -44,6 +35,11 @@ export function DespachoMonitorTable({
       <tbody className={c42}>
         {rows.map((row) => {
           const isActive = row.companyId === activeCompanyId;
+          const retenciones = retencionesDia17(row);
+          const desglose = row.dia17Ready
+            ? `ISR ${formatCurrency(row.isrNetoAPagar)} · IVA ${formatCurrency(row.ivaNetoAPagar)}` +
+              (retenciones > 0 ? ` · Ret ${formatCurrency(retenciones)}` : '')
+            : '';
           return (
             <tr
               key={row.companyId}
@@ -73,18 +69,7 @@ export function DespachoMonitorTable({
               </th>
               <td className="py-2 px-1.5 whitespace-nowrap">
                 <div className="flex flex-wrap items-center gap-1 font-mono tabular-nums">
-                  <span className={c112}>
-                    P{String(row.periodo).padStart(2, '0')}/{row.ejercicio}
-                  </span>
-                  {row.periodLockStatus === 'BLOQUEADO_SAT' ? (
-                    <StatusBadge tone="amber" shape="tag" icon={<Lock className="w-3 h-3" aria-hidden="true" />}>
-                      Bloqueado SAT
-                    </StatusBadge>
-                  ) : (
-                    <StatusBadge tone="emerald" shape="tag" icon={<LockOpen className="w-3 h-3" aria-hidden="true" />}>
-                      Abierto
-                    </StatusBadge>
-                  )}
+                  <PeriodoDespacho row={row} />
                 </div>
               </td>
               <td className="py-2 px-1.5 text-center font-mono tabular-nums">
@@ -121,12 +106,9 @@ export function DespachoMonitorTable({
                     </span>
                     <div
                       className="text-slate-600 text-[11px] truncate max-w-[130px] xl:max-w-[165px]"
-                      title={`ISR ${formatCurrency(row.isrNetoAPagar)} · IVA ${formatCurrency(row.ivaNetoAPagar)}${((row.isrRetenidoPorPagar ?? 0) + (row.ivaRetenidoPorPagar ?? 0)) > 0 ? ` · Ret ${formatCurrency((row.isrRetenidoPorPagar ?? 0) + (row.ivaRetenidoPorPagar ?? 0))}` : ''}`}
+                      title={desglose}
                     >
-                      ISR {formatCurrency(row.isrNetoAPagar)} · IVA {formatCurrency(row.ivaNetoAPagar)}
-                      {((row.isrRetenidoPorPagar ?? 0) + (row.ivaRetenidoPorPagar ?? 0)) > 0 && (
-                        <> · Ret {formatCurrency((row.isrRetenidoPorPagar ?? 0) + (row.ivaRetenidoPorPagar ?? 0))}</>
-                      )}
+                      {desglose}
                     </div>
                   </div>
                 ) : (
@@ -139,46 +121,7 @@ export function DespachoMonitorTable({
               <td className="py-2 px-1.5 text-center whitespace-nowrap">{renderOverallPill(row.overallTrafficLight)}</td>
               <td className="py-2 pl-1.5 pr-3 text-right">
                 <div className="inline-flex flex-wrap items-center justify-end gap-1 max-w-[148px] 2xl:max-w-none" onClick={(e) => e.stopPropagation()}>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => onDrillDown(row, 'ADD')}
-                    title={`Ir a CFDIs ADD de ${row.companyName}`}
-                    leftIcon={<FileCode2 className={c166} aria-hidden="true" />}
-                    className="px-1.5! py-1! text-[11px]!"
-                  >
-                    CFDIs
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => onDrillDown(row, 'DIA17')}
-                    title={`Ir a Bancos / Día 17 de ${row.companyName}`}
-                    leftIcon={<Landmark className={c98} aria-hidden="true" />}
-                    className="px-1.5! py-1! text-[11px]!"
-                  >
-                    Día 17
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => onDrillDown(row, 'EFIRMA')}
-                    title={`Configurar e.firma de ${row.companyName}`}
-                    leftIcon={<KeyRound className="w-3 h-3 text-amber-700" aria-hidden="true" />}
-                    className="px-1.5! py-1! text-[11px]!"
-                  >
-                    e.firma
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={isActive}
-                    onClick={() => onSelectCompany(row.companyId, row.companyName, row.rfc)}
-                    rightIcon={!isActive ? <ArrowRight className="w-3 h-3" aria-hidden="true" /> : undefined}
-                    className="bg-blue-50 hover:bg-blue-100 text-blue-800 border-blue-200 font-bold px-1.5! py-1! text-[11px]!"
-                  >
-                    {isActive ? 'En uso' : 'Abrir'}
-                  </Button>
+                  <AccionesDespacho row={row} isActive={isActive} onDrillDown={onDrillDown} onSelectCompany={onSelectCompany} />
                 </div>
               </td>
             </tr>

@@ -35,6 +35,26 @@ test('el catálogo en la nube conserva estado, empresa y segmento superior', asy
       const scoped = writes.filter(url => url.searchParams.has('id'));
       expect(scoped.map(url => url.searchParams.get('company_id'))).toEqual(['eq.empresa','eq.empresa','eq.empresa']);
     });
+    await withLocalQueries(({ pathname, searchParams: q }) => {
+      if (pathname.endsWith('/companies')) return Response.json([{ id: companyId, name: 'Naviera' }]);
+      if (pathname.endsWith('/accounts')) {
+        expect(q.get('order')).toBe('code.asc');
+        expect(q.get('company_id')).toBe('eq.empresa');
+        return Response.json([{ id: 'a', company_id: companyId, name: 'Clientes', code: '105-01',
+          is_affectable: true, type: 'ACTIVO', nature: 'DEUDORA' }]);
+      }
+      expect(q.get('polizas.company_id')).toBe('eq.empresa');
+      expect(q.get('business_segment_id')).toBe('eq.s1');
+      return Response.json([{ account_id: 'a', poliza_id: 'p', cargo: 125.04, abono: 0, business_segment_id: 's1',
+        polizas: { company_id: companyId, ejercicio: 2026, periodo: 12, origin: 'MANUAL' } }]);
+    }, async () => {
+      const report = await catalog.getSegmentFinancialStatements(companyId, 2026, 12, 's1');
+      expect(report.businessSegmentId).toBe('s1');
+      expect(report.trialBalance).toMatchObject([
+        { id: 'a', periodCharges: 125.04, finalBalance: 125.04 },
+        { code: '205-99-999', periodCredits: 125.04, finalBalance: 125.04 },
+      ]);
+    });
   } finally {
     if (descriptor) Object.defineProperty(globalThis, 'window', descriptor);
     else Reflect.deleteProperty(globalThis, 'window');

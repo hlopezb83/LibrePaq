@@ -20,11 +20,14 @@ export function mapThirdPartyFullRow(r: ThirdPartyFullRow): ThirdPartyRecord {
   };
 }
 
-export function getThirdPartiesByCompany(companyId: string): ThirdPartyRecord[] {
-  const rows = db
+export function thirdPartyRows(companyId: string): ThirdPartyFullRow[] {
+  return db
     .query<ThirdPartyFullRow, [string]>('SELECT * FROM third_parties WHERE company_id = ? ORDER BY rol DESC, nombre ASC')
     .all(companyId);
-  return rows.map(mapThirdPartyFullRow);
+}
+
+export function getThirdPartiesByCompany(companyId: string): ThirdPartyRecord[] {
+  return thirdPartyRows(companyId).map(mapThirdPartyFullRow);
 }
 
 export function getThirdPartyByRfc(companyId: string, rfc: string): ThirdPartyRecord | null {

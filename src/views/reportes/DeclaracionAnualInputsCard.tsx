@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useDirtyChange } from '../../hooks/useUnsavedChangesGuard';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useReleaseWhenIdle, useSubmitLock } from '../../hooks/useSubmitLock';
 import type { Dia17SyncComparison } from '../../shared/engine/dia17-annual-sync';
 import type { AnnualTaxInputs, AnnualTaxRegimeType, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
-import { type InputFieldKey, FIELDS, buildDrafts, parseDraftNumber, formatUpdatedAt } from './camposDeclaracionAnual';
+import { parseDecimalDraft } from '../../lib/decimal-input';
+import { type InputFieldKey, FIELDS, buildDrafts, formatUpdatedAt } from './camposDeclaracionAnual';
 import { FormularioAnual } from './FormularioAnual';
 
 interface DeclaracionAnualInputsCardProps {
@@ -44,43 +46,32 @@ export function useDatosAnuales({
     [isPfResico, isPersonaFisica]
   );
 
-  useEffect(() => {
-    if (!isSaving) submitLock.release();
-  }, [isSaving, submitLock]);
+  useReleaseWhenIdle(submitLock, isSaving);
 
-  useEffect(() => {
+  const handleDiscard = useCallback(() => {
     setDrafts(buildDrafts(inputs));
     setValidationError(null);
   }, [inputs]);
+  useEffect(handleDiscard, [handleDiscard]);
 
   const isDirty = useMemo(
     () =>
       visibleFields.some(
         (field) =>
-          parseDraftNumber(drafts[field.key], field.key.startsWith('inpc') ? 4 : 2) !== (inputs[field.key] ?? 0)
+          parseDecimalDraft(drafts[field.key], field.key.startsWith('inpc') ? 4 : 2) !== (inputs[field.key] ?? 0)
       ),
     [drafts, inputs, visibleFields]
   );
 
-  useEffect(() => {
-    onDirtyChange?.(isDirty);
-    return () => {
-      onDirtyChange?.(false);
-    };
-  }, [isDirty, onDirtyChange]);
-
-  const handleDiscard = () => {
-    setDrafts(buildDrafts(inputs));
-    setValidationError(null);
-  };
+  useDirtyChange(isDirty, onDirtyChange);
 
   const lastSavedText = formatUpdatedAt(inputs.updatedAt);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (isReadOnly || isSaving || !isDirty) return;
-    const inpcAnt = parseDraftNumber(drafts.inpcCierreAnterior, 4);
-    const inpcAct = parseDraftNumber(drafts.inpcCierreActual, 4);
+    const inpcAnt = parseDecimalDraft(drafts.inpcCierreAnterior, 4);
+    const inpcAct = parseDecimalDraft(drafts.inpcCierreActual, 4);
     if (!isPersonaFisica && (inpcAnt <= 0 || inpcAct <= 0)) {
       setValidationError('Los índices INPC de cierre anterior y del ejercicio deben ser mayores a 0.');
       return;
@@ -92,14 +83,14 @@ export function useDatosAnuales({
       ejercicio: inputs.ejercicio,
       inpcCierreAnterior: inpcAnt,
       inpcCierreActual: inpcAct,
-      cucaInicial: parseDraftNumber(drafts.cucaInicial),
-      aportacionesCapital: parseDraftNumber(drafts.aportacionesCapital),
-      reduccionesCapital: parseDraftNumber(drafts.reduccionesCapital),
-      cufinInicial: parseDraftNumber(drafts.cufinInicial),
-      dividendosPagados: parseDraftNumber(drafts.dividendosPagados),
-      ptuPagadaAnterior: parseDraftNumber(drafts.ptuPagadaAnterior),
-      noDeduciblesManual: parseDraftNumber(drafts.noDeduciblesManual),
-      deduccionesPersonales: parseDraftNumber(drafts.deduccionesPersonales)
+      cucaInicial: parseDecimalDraft(drafts.cucaInicial),
+      aportacionesCapital: parseDecimalDraft(drafts.aportacionesCapital),
+      reduccionesCapital: parseDecimalDraft(drafts.reduccionesCapital),
+      cufinInicial: parseDecimalDraft(drafts.cufinInicial),
+      dividendosPagados: parseDecimalDraft(drafts.dividendosPagados),
+      ptuPagadaAnterior: parseDecimalDraft(drafts.ptuPagadaAnterior),
+      noDeduciblesManual: parseDecimalDraft(drafts.noDeduciblesManual),
+      deduccionesPersonales: parseDecimalDraft(drafts.deduccionesPersonales)
     });
   };
 

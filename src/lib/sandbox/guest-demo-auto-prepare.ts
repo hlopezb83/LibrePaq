@@ -3,7 +3,7 @@ import { validateDoubleEntryMovements } from '../../shared/accounting-engine';
 import { parseCalendarDate } from '../../shared/date-utils';
 import { checkCfdi69BBlock, getCfdiAccountingDate, getCfdiCounterpartyRfc, type BatchPreparedCfdiPlan } from '../../shared/engine/auto-poliza-batch';
 import { isZeroNetCfdi } from '../../shared/engine/auto-poliza-helpers';
-import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
+import { demoFinancialStatements } from './guest-demo-trial-balance';
 import type { AccountWithBalance, CfdiDocument, Company, ThirdPartyRecord } from '../../shared/types';
 import type { AutoPolizaOptionsPayload } from '../data-client.types';
 import { buildDemoRelatedCfdiOverrides } from './guest-demo-segments';
@@ -43,26 +43,7 @@ export function computeDemoTrialBalanceForCompany(
   s: GuestDemoState,
   comp: Company
 ): AccountWithBalance[] {
-  const accs: AccountWithBalance[] = s.accounts
-    .filter((a) => a.companyId === comp.id)
-    .map((a) => ({
-      ...a,
-      initialBalanceComputed: a.initialBalance,
-      periodCharges: 0,
-      periodCredits: 0,
-      finalBalance: a.initialBalance
-    }));
-  const movs = s.polizas
-    .filter((pol) => pol.companyId === comp.id)
-    .flatMap((pol) =>
-      pol.movements.map((m) => ({
-        account_id: m.accountId,
-        cargo: m.cargo,
-        abono: m.abono,
-        polizas: { company_id: pol.companyId, ejercicio: pol.ejercicio, periodo: pol.periodo }
-      }))
-    );
-  return computeFinancialStatementsData(comp, accs, movs, comp.currentYear, comp.currentPeriod).trialBalance;
+  return demoFinancialStatements(s, comp, comp.currentYear, comp.currentPeriod).trialBalance;
 }
 
 export function prepareDemoCfdiAutoPoliza(

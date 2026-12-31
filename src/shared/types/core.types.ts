@@ -3,24 +3,7 @@ export { type CfdiTipo, type CfdiExportacion, type CfdiInformacionGlobal, type C
 import { type PolizaType, type Company, type Account, type AccountWithBalance } from './chart.types';
 export { type AccountType, type AccountNature, type PolizaType, type Company, type Account, type AccountWithBalance } from './chart.types';
 
-export interface PolizaMovement {
-  id: string;
-  polizaId: string;
-  accountId: string;
-  accountCode: string;
-  accountName: string;
-  referencia: string;
-  concepto: string;
-  cargo: number;
-  abono: number;
-  cargoMe?: number | null;
-  abonoMe?: number | null;
-  tipoCambio?: number | null;
-  cfdiUuid: string | null;
-  rfcContraparte?: string | null;
-  cfdiTotal?: number | null;
-  cfdiMoneda?: string | null;
-  cfdiTipoCambio?: number | null;
+export interface MovementExtraFields {
   paymentMethodSat?: string | null;
   bankCodeOri?: string | null;
   accountOri?: string | null;
@@ -31,6 +14,36 @@ export interface PolizaMovement {
   chequeNum?: string | null;
   businessSegmentId?: string | null;
 }
+
+export interface PolizaMovementWriteInput extends MovementExtraFields {
+  accountId: string;
+  referencia?: string;
+  concepto?: string;
+  cargo: number;
+  abono: number;
+  cargoMe?: number | null;
+  abonoMe?: number | null;
+  tipoCambio?: number | null;
+  cfdiUuid?: string | null;
+}
+
+export interface PolizaMovement extends PolizaMovementWriteInput {
+  id: string;
+  polizaId: string;
+  accountCode: string;
+  accountName: string;
+  referencia: string;
+  concepto: string;
+  cfdiUuid: string | null;
+  rfcContraparte?: string | null;
+  cfdiTotal?: number | null;
+  cfdiMoneda?: string | null;
+  cfdiTipoCambio?: number | null;
+}
+
+export type PolizaMovementDraft = Pick<PolizaMovement,
+  'accountId' | 'accountCode' | 'accountName' | 'referencia' | 'concepto' | 'cargo' | 'abono'
+>;
 
 export type PolizaReviewStatus = 'BORRADOR' | 'REVISADA' | 'APROBADA';
 
@@ -161,20 +174,14 @@ export interface FinancialStatementsResponse {
   };
 }
 
-export interface AccountLedgerEntry {
+export interface AccountLedgerEntry extends Omit<PolizaMovementDraft, 'accountId'> {
   movementId: string;
   polizaId: string;
   fecha: string;
   periodo: number;
   tipoPoliza: PolizaType;
   folioPoliza: number;
-  accountCode: string;
-  accountName: string;
-  referencia: string;
-  concepto: string;
   cfdiUuid: string | null;
-  cargo: number;
-  abono: number;
   runningBalance: number;
 }
 

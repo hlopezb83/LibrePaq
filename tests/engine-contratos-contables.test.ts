@@ -2,6 +2,7 @@ import type { AccountingRuleRecord } from '../src/shared/types/accounting-rules.
 import { expect, test } from 'bun:test';
 import { cfdi, context, day, event } from './librecarga-fixtures';
 import type { AccountWithBalance, Company, FixedAssetRecord } from '../src/shared/types';
+import { computeFixedAssetWithDepreciation, computeFixedAssetDisposalSummary } from '../src/shared/engine/fixed-assets.engine';
 import { computeAnnualFixedAssetFiscalDeduction } from '../src/shared/engine/annual-tax-assets.helper';
 import { computeArt57LossCarryforwards } from '../src/shared/engine/annual-tax-balances.helper';
 import { truncate4 } from '../src/shared/engine/annual-tax-inflation.helper';
@@ -9,7 +10,7 @@ import { computeAnnualTaxSummary } from '../src/shared/engine/annual-tax.engine'
 import { analyzeAsambleaTraspaso } from '../src/shared/engine/asamblea-traspaso.engine';
 import { resolveMatchingAccountingRule } from '../src/shared/engine/auto-poliza-account-resolver';
 import { computeRepDocBreakdown, resolveDrMxnAmounts, type ComputedRepBreakdown, type ComputedRepDocEntry } from '../src/shared/engine/auto-poliza-related';
-import { toMxnCents } from '../src/shared/engine/auto-poliza-rep-helpers';
+import { toMxnCents } from '../src/shared/engine/auto-poliza-movement';
 import { buildCreditNoteEgresoMovements } from '../src/shared/engine/auto-poliza-rules';
 import { validateBankLineAmounts } from '../src/shared/engine/bank-reconciliation-validation.engine';
 import { extractNominaSubsidioCents, computeNominaDeductibleCents, resolveRecibidoDeductiblePct } from '../src/shared/engine/cash-basis-fiscal.helper';
@@ -22,21 +23,45 @@ import { buildBalanzaCsvRows, buildEstadoResultadosCsvRows } from '../src/shared
 const firm: Company = { id:'comp-test',name:'Ejemplo',rfc:'AAA010101AAA',regimenFiscal:'601',codigoPostal:'01000',
   maskFormat:'',currentPeriod:12,currentYear:2025,createdAt:day };
 
+const vehiculo: FixedAssetRecord = {
+  id:'fa',companyId:firm.id,codigo:'U1',nombre:'Vehículo',categoria:'TRANSPORTE_25',
+  fechaAdquisicion:'2025-01-01',cfdiUuid:'A',montoOriginalInversion:500000,tasaAnualPct:25,
+  mesesDepreciadosPrevios:0,inpcAdquisicion:138.726,inpcMedioPeriodo:140.405,cuentaActivoCode:'156-01-001',
+  cuentaDepAcumCode:'171-01-001',cuentaGastoDepCode:'601-01-006',estatus:'ACTIVO',createdAt:day,
+};
+
 test('vehículos de igual costo conservan su clasificación explícita y el tratamiento por nombre',()=>{
-  const base: FixedAssetRecord = {
-    id:'fa',companyId:firm.id,codigo:'U1',nombre:'Vehículo',categoria:'TRANSPORTE_25',
-    fechaAdquisicion:'2025-01-01',cfdiUuid:'A',montoOriginalInversion:500000,tasaAnualPct:25,
-    mesesDepreciadosPrevios:0,inpcAdquisicion:138.726,inpcMedioPeriodo:140.405,cuentaActivoCode:'156-01-001',
-    cuentaDepAcumCode:'171-01-001',cuentaGastoDepCode:'601-01-006',estatus:'ACTIVO',createdAt:day,
-  };
-  const value=(opts: Partial<FixedAssetRecord>)=>computeAnnualFixedAssetFiscalDeduction([{...base,...opts}],2025);
+  const value=(opts: Partial<FixedAssetRecord>)=>computeAnnualFixedAssetFiscalDeduction([{...vehiculo,...opts}],2025);
   const truck=value({vehicleCapType:'CARGA_EXENTO'}), electric=value({vehicleCapType:'AUTO_ELECTRICO'});
   expect(truck).toBeGreaterThan(electric);
   expect(electric).toBeGreaterThan(value({vehicleCapType:'AUTO_COMBUSTION'}));
   expect(value({nombre:'Camión de reparto'})).toBe(truck);
   expect(value({nombre:'Auto híbrido'})).toBe(electric);
   expect(value({nombre:'Sedán'})).toBe(value({vehicleCapType:'AUTO_COMBUSTION'}));
-  expect(computeAnnualFixedAssetFiscalDeduction([base],2025,undefined,new Set(['A']))).toBe(0);
+  expect(computeAnnualFixedAssetFiscalDeduction([vehiculo],2025,undefined,new Set(['A']))).toBe(0);
+});
+
+test('el último mes agota los centavos pendientes en libros, en la baja y en la deducción anual', () => {
+  const inpc = [{ year: 2025, month: 6, inpcValue: 100 }];
+  const enero = { ejercicio: 2025, periodo: 1, customInpcEntries: inpc };
+  for (const [nombre, tope, saldo, vehicleCapType] of [
+    ['Camión eléctrico', 500000.01, 10416.67], ['Auto híbrido', 250000, 5208.33], ['Sedán', 175000, 3645.83],
+    ['Sedán', 250000, 5208.33, 'AUTO_ELECTRICO'], ['Camión', 175000, 3645.83, 'AUTO_COMBUSTION']
+  ] as const) {
+    const activo = { ...vehiculo, nombre, vehicleCapType, fechaAdquisicion: '2021-01-01', inpcAdquisicion: 100,
+      montoOriginalInversion: 500000.01, mesesDepreciadosPrevios: 47 };
+    expect(computeFixedAssetDisposalSummary(activo, '2025-01-01', 0, 100)).toMatchObject({
+      valorNetoContable: 10416.67, fiscalMoiTope: tope, saldoPendienteFiscal: saldo
+    });
+    expect(computeFixedAssetWithDepreciation(activo, enero)).toMatchObject({
+      depreciacionMensualContable: 10416.67, depreciacionMensualFiscalActualizada: saldo,
+      depreciacionAcumuladaTotal: 500000.01, valorNetoEnLibros: 0
+    });
+    expect(computeAnnualFixedAssetFiscalDeduction([activo], 2025, inpc)).toBe(saldo);
+    expect(computeFixedAssetWithDepreciation(activo, { ...enero, periodo: 13 })).toMatchObject({
+      depreciacionMensualContable: 0, depreciacionMensualFiscalActualizada: 0, valorNetoEnLibros: 10416.67
+    });
+  }
 });
 
 test('ejercicio vacío no inventa pérdidas, pagos ni saldo de asamblea',()=>{
