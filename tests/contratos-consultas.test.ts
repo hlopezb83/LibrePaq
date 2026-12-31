@@ -4,6 +4,7 @@ import { getRequiredSupabase } from '../src/lib/supabase';
 import { fetchAllMatchedMovementIdsAcrossPeriods, fetchVerifiedMovementsForCompany } from '../src/lib/supabase/supabase-bank-validation';
 import { clearBankMatchesForMovements } from '../src/lib/supabase/supabase-bank-match-cleanup';
 import { fetchActiveN1MatchedMap } from '../src/lib/supabase/supabase-bank-helpers';
+import { fetchSupabaseDepreciationHistoryMap } from '../src/lib/supabase/supabase-fiscal-assets-history';
 import { getPeriodLocksByYear } from '../src/lib/supabase/supabase-period-locks-batch';
 import { exportPolizaPedimentos } from '../src/lib/supabase/supabase-backup-pedimentos';
 import { requestHistory } from '../src/lib/supabase/supabase-soap-history';
@@ -75,4 +76,24 @@ test('Un catálogo malformado informa el índice y una raíz irregular no produc
   const errors: string[] = [];
   expect(parseAnexo24PolizasXmlGroups('<Polizas>texto</Polizas>', errors)).toEqual([]);
   expect(errors).toHaveLength(1);
+});
+
+test('Activos en nube distingue el periodo 13 del corte y una tabla ausente de una consulta denegada', async () => {
+  const read = () => fetchSupabaseDepreciationHistoryMap('empresa', [
+    { id: 'uno', mesesDepreciadosPrevios: 5.5 }, { id: 'dos', mesesDepreciadosPrevios: -1 }
+  ], 2026, 13);
+  const rows = [12, 13].map(periodo => ({ asset_id: 'uno', ejercicio: 2026, periodo }));
+  await withLocalQueries(() => Response.json(rows), async () => {
+    const history = await read();
+    expect([...history.mesesAlCorteByAssetId]).toEqual([['uno', 4], ['dos', 0]]);
+    expect([...history.depreciatedAssetIdsInPeriod]).toEqual(['uno']);
+  });
+  await withLocalQueries(() => Response.json({ message: '42P01 does not exist' }, { status: 404 }), async () => {
+    const history = await read();
+    expect([...history.mesesAlCorteByAssetId]).toEqual([['uno', 5], ['dos', 0]]);
+    expect(history.depreciatedAssetIdsInPeriod.size).toBe(0);
+  });
+  await withLocalQueries(() => Response.json({ message: 'denegada' }, { status: 403 }), async () => {
+    await expect(read()).rejects.toThrow('Error en consulta paginada PostgREST: denegada');
+  });
 });

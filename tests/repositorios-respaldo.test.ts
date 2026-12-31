@@ -101,3 +101,23 @@ test('El inventario usa el periodo de la empresa cuando no hay un periodo de con
     expect(getInventoryPeriodRepo(company.id)).toMatchObject({ ejercicio: 2026, periodo: 10 });
   });
 });
+
+test('El corte de activos separa meses previos, pólizas ausentes y el periodo de cierre', () => {
+  withBooks(({ id }) => {
+    const asset = createFixedAssetRecord(id, {
+      codigo: 'DEP-CORTE', nombre: 'Equipo', categoria: 'COMPUTO_30', fechaAdquisicion: '2024-01-01',
+      montoOriginalInversion: 12000, tasaAnualPct: 30
+    }).assets[0]!;
+    const entry = db.prepare(`INSERT INTO fixed_asset_depreciation_entries
+      (id, company_id, asset_id, ejercicio, periodo, poliza_id) VALUES (?, ?, ?, ?, ?, ?)`);
+    for (const [year, month] of [[2025, 12], [2026, 9], [2026, 10], [2026, 12], [2026, 13], [2027, 1]] as const) {
+      entry.run(crypto.randomUUID(), id, asset.id, year, month, month === 10 ? 'ausente' : null);
+    }
+    const assets = [{ id: asset.id, mesesDepreciadosPrevios: 8 }, { id: 'sin-historia', mesesDepreciadosPrevios: 3.5 }];
+    for (const [period, months, posted] of [[9, 5, true], [10, 5, false], [12, 6, true], [13, 6, true]] as const) {
+      const history = getSqliteDepreciationHistoryMap(id, assets, 2026, period);
+      expect([...history.mesesAlCorteByAssetId]).toEqual([[asset.id, months], ['sin-historia', 3]]);
+      expect([...history.depreciatedAssetIdsInPeriod]).toEqual(posted ? [asset.id] : []);
+    }
+  });
+});
