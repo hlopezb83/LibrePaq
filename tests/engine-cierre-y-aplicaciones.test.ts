@@ -39,6 +39,19 @@ test('una venta a crédito conserva la partida doble, el segmento y los saldos a
   expect(() => buildAutoPolizaPlan({ ...sale, moneda: 'EUR', tipoCambio: 0 }, accounts)).toThrow(/tipo de cambio/i);
 });
 
+test('los totales de la venta se calculan después de aplicar el ajuste permitido a ingresos', () => {
+  for (const [total, ingreso, abonos, cuadra] of [
+    [115.94, 100, 116, false], [115.95, 99.95, 115.95, true],
+    [116.05, 100.05, 116.05, true], [116.06, 100.06, 116.06, true]
+  ] as const) {
+    const plan = buildAutoPolizaPlan({ ...sale, total }, accounts);
+    expect([plan.totalCargo, plan.totalAbono, plan.isBalanced]).toEqual([total, abonos, cuadra]);
+    expect(plan.movements.map(m => [m.accountCode, m.cargo, m.abono])).toEqual([
+      ['105-01-099', total, 0], ['401-01-001', 0, ingreso], ['209-01-001', 0, 16]
+    ]);
+  }
+});
+
 test('la cartera PPD no anticipa el IVA ni se duplica en la conciliación', () => {
   const cfdis = [sale, { ...sale, statusSat: 'CANCELADO' as const, uuid: 'cancelada' }];
   const cash = computeCashBasisFiscalSummary({ ...period, cfdis });
