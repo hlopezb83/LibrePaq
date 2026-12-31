@@ -1,0 +1,150 @@
+import { expect, mock, spyOn, test } from 'bun:test';
+import { makeCfdi } from './cfdi-escenarios';
+import { insertParsedCfdiRecord } from '../src/server/repositories/cfdi-documents';
+import { supabaseCfdi } from '../src/lib/supabase/supabase-cfdi';
+import { supabaseFiscalAndAssets } from '../src/lib/supabase/supabase-fiscal-assets';
+import { book, openBooks } from './repositorios-escenarios';
+import { deleteCompanyRecord } from '../src/server/repositories/companies.repo';
+import { computeTrialBalance } from '../src/server/repositories/trial-balance.repo';
+import { getPolizas } from '../src/server/repositories/polizas.repo';
+import { generateExchangeFluctuationPoliza } from '../src/server/repositories/tax-provision.repo';
+import { reportsRoutes } from '../src/server/routes/reports.routes';
+import { db } from '../src/server/connection';
+import { buildFinancialStatementsFromTrialBalance } from '../src/shared/engine/financial-reports.engine';
+import { supabaseCompaniesAndAccounts } from '../src/lib/supabase/supabase-companies-accounts';
+import { supabaseFiscalWorkpaper } from '../src/lib/supabase/supabase-fiscal-workpaper';
+import { supabasePolizas } from '../src/lib/supabase/supabase-polizas';
+import { supabaseReportsAndDashboard } from '../src/lib/supabase/supabase-reports-dashboard';
+import { getSatXml } from '../src/lib/supabase/supabase-sat-xml';
+import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
+import { localApiClient } from '../src/lib/api-client';
+import { executePolizaImportBatch } from '../src/lib/services/poliza-import-formats';
+
+function reportsFromBooks(company: ReturnType<typeof openBooks>) {
+  return spyOn(supabaseReportsAndDashboard, 'getReports').mockImplementation(async (id, year = 2026, period = 13) =>
+    buildFinancialStatementsFromTrialBalance(company, computeTrialBalance(id, year, period), year, period));
+}
+
+async function auxiliares(id: string, type: 'xc' | 'xf') {
+  const response = await reportsRoutes.request('/sat-xml?companyId=' + id + '&type=' + type + '&year=2026&period=13',
+    { headers: { 'X-User-Id': 'demo' } });
+  expect(response.status).toBe(200);
+  const local = await response.json() as { xml: string };
+  const cloud = await getSatXml(id, type === 'xc' ? 'auxiliar_cuentas' : 'auxiliar_folios', 2026, 13);
+  return [local, cloud];
+}
+
+test('El auxiliar del periodo 13 parte del saldo inicial de diciembre e incluye cada póliza una sola vez', async () => {
+  const company = openBooks();
+  const id = company.id;
+  const reports = reportsFromBooks(company);
+  const policies = spyOn(supabasePolizas, 'getPolizas');
+  try {
+    book(company, '105', '401', 111.01, 11);
+    const december = book(company, '105', '401', 28.15, 12);
+    // Una respuesta repetida no debe producir otro detalle en el XML.
+    policies.mockResolvedValue([december]);
+    for (const { xml } of await auxiliares(id, 'xc')) {
+      expect(xml).toContain('Mes="12"');
+      expect(xml).toContain('SaldoIni="111.01" SaldoFin="139.16"');
+      expect(xml.match(/Debe="28.15" Haber="0.00"/g)).toHaveLength(1);
+    }
+    expect(reports.mock.calls.map(args => args[2])).toEqual([13, 12]);
+    expect(policies.mock.calls.map(args => args[2])).toEqual([12, 13]);
+  } finally {
+    reports.mockRestore();
+    policies.mockRestore();
+    deleteCompanyRecord(id);
+  }
+});
+
+test('Los folios del cierre usan UUID normalizado, RFC de la contraparte y total del CFDI en pesos', async () => {
+  const company = openBooks();
+  const { id } = company;
+  const list = spyOn(supabasePolizas, 'getPolizas');
+  const reports = reportsFromBooks(company);
+  const invoices = spyOn(supabaseCfdi, 'getCfdis');
+  const parties = spyOn(supabaseFiscalAndAssets, 'getThirdParties').mockResolvedValue([]);
+  try {
+    const uuid = 'aabbccdd-1111-4111-8111-111111111111';
+    const other = 'CCC010101CCC';
+    const cfdi = makeCfdi({ companyId: id, uuid, fecha: '2026-12-08T10:00:00', direction: 'EMITIDO',
+      emisorRfc: company.rfc, receptorRfc: other, moneda: 'USD', tipoCambio: 19.25, subtotal: 100,
+      ivaTrasladado: 16, total: 116 });
+    insertParsedCfdiRecord(company, { ...cfdi, tipoComprobante: 'I', metodoPago: 'PUE' });
+    const pol = book(company, '105', '401', 18.50, 12);
+    db.query('UPDATE polizas SET cfdi_uuid=? WHERE id=?').run(uuid.toUpperCase(), pol.id);
+    list.mockResolvedValue([{ ...pol, cfdiUuid: uuid.toUpperCase() }]);
+    invoices.mockResolvedValue([cfdi]);
+    for (const { xml } of await auxiliares(id, 'xf')) {
+      expect(xml.match(/<RepAux:ComprNal /g)).toHaveLength(1);
+      expect(xml).toContain('UUID_CFDI="' + uuid.toUpperCase() + '" MontoTotal="2233.00" RFC="' + other + '"');
+      expect(xml).toContain('Moneda="USD" TipCamb="19.2500"');
+    }
+    expect(invoices).toHaveBeenCalledWith(id, { includeXml: false });
+    expect(parties).toHaveBeenCalledWith(id);
+  } finally {
+    list.mockRestore();
+    invoices.mockRestore();
+    parties.mockRestore();
+    reports.mockRestore();
+    deleteCompanyRecord(id);
+  }
+});
+
+test('La provisión cambiaria se detiene si el concepto o la referencia ya identifican un ajuste', async () => {
+  const company = openBooks();
+  const { id } = company;
+  const list = spyOn(supabaseCompaniesAndAccounts, 'getCompanies').mockResolvedValue([company]);
+  const policies = spyOn(supabasePolizas, 'getPolizas');
+  const save = spyOn(supabasePolizas, 'createPoliza').mockRejectedValue(Error('No guardar un duplicado'));
+  try {
+    const pol = book(company, '105', '401', 150.05);
+    const message = 'Ya existe una póliza de fluctuación cambiaria USD registrada para 2026-10.';
+    for (const concepto of ['FLUCTUACIÓN CAMBIARIA USD', 'Fluctuacion cambiaria', 'Ajuste de cierre']) {
+      const ref = concepto === 'Ajuste de cierre' ? 'TC-DOF-18.54' : 'Ordinario';
+      db.query('UPDATE polizas SET concepto=? WHERE id=?').run(concepto, pol.id);
+      db.query('UPDATE poliza_movements SET referencia=? WHERE poliza_id=?').run(ref, pol.id);
+      policies.mockResolvedValue(getPolizas(id, 2026, 10));
+      expect(() => generateExchangeFluctuationPoliza(id, 2026, 10)).toThrow(message);
+      await expect(supabaseFiscalWorkpaper.generateExchangePoliza(id, 2026, 10))
+        .rejects.toThrow(message + ' Elimínala antes de regenerar.');
+    }
+    expect(getPolizas(id, 2026, 10)).toHaveLength(1);
+    expect(save).not.toHaveBeenCalled();
+  } finally {
+    list.mockRestore();
+    policies.mockRestore();
+    save.mockRestore();
+    deleteCompanyRecord(id);
+  }
+});
+
+test('El lote contable envía solo las columnas admitidas y sigue después de un rechazo', async () => {
+  const company = openBooks();
+  const create = mock<typeof localApiClient.createPoliza>();
+  const clients = [supabaseCloudApi, localApiClient].map(api => spyOn(api, 'createPoliza').mockImplementation(create));
+  try {
+    const result = book(company, '105', '401', 12.99);
+    create.mockResolvedValueOnce(result).mockRejectedValueOnce(Error('Periodo cerrado')).mockResolvedValueOnce(result);
+    const movimientos = result.movements.map(({ accountId, cargo, abono }) =>
+      ({ accountId, cargo, abono, concepto: 'Detalle', referencia: 'P-01', cfdiUuid: null }));
+    const items = ['uno', 'dos', 'tres'].map(key => ({
+      key, fecha: '2026-10-08', ejercicio: 2026, periodo: 10, tipo: 'DIARIO' as const, concepto: key,
+      totalCargos: 12.99, totalAbonos: 12.99, isBalanced: true, isPeriodLocked: false, hasAccountError: false,
+      canImport: true, errors: [], warnings: [],
+      movements: movimientos.map(m => ({ ...m, accountName: 'Cliente', accountCode: '105', error: 'Vista previa' }))
+    }));
+    const done: string[] = [];
+    const summary = await executePolizaImportBatch({ companyId: company.id, polizas: items, onImported: k => done.push(k) });
+    expect(summary.createdCount).toBe(2);
+    expect(summary.failedMessages).toHaveLength(1);
+    expect(summary.failedMessages[0]).toContain('2026-10-08 dos:');
+    expect(done).toEqual(['uno', 'tres']);
+    expect(create.mock.calls.map(([payload]) => payload)).toEqual(items.map(({ fecha, periodo, tipo, concepto }) =>
+      ({ companyId: company.id, fecha, periodo, tipo, concepto, origin: 'MANUAL', movements: movimientos })));
+  } finally {
+    clients.forEach(client => client.mockRestore());
+    deleteCompanyRecord(company.id);
+  }
+});

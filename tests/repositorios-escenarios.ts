@@ -3,11 +3,15 @@ import { getAccounts } from '../src/server/repositories/accounts.repo';
 import { createPolizaTransaction } from '../src/server/repositories/polizas-write.repo';
 import type { Company } from '../src/shared/types';
 
-export function withBooks(run: (company: Company) => void) {
-  const company = createCompanyRecord({
+export function openBooks() {
+  return createCompanyRecord({
     name: 'Prueba de repositorio', rfc: 'RPO' + crypto.randomUUID().slice(0, 6).toUpperCase() + 'AA1',
     regimenFiscal: '601', codigoPostal: '06600', currentYear: 2026, currentPeriod: 10, catalogPreset: 'SAT_STANDARD',
   });
+}
+
+export function withBooks(run: (company: Company) => void) {
+  const company = openBooks();
   try { run(company); } finally { deleteCompanyRecord(company.id); }
 }
 
