@@ -1,4 +1,4 @@
-import type { ReclassifyAccountInput } from '../../shared/types/chart.types';
+import type { ReclassifyAccountInput, ReclassifyAccountResult } from '../../shared/types/chart.types';
 import type { Poliza } from '../../shared/types';
 import { resolveCloseYearPolizaArgs, type CloseYearPolizaOptions } from '../close-year-args';
 import type { CreatePolizaPayload, UpdatePolizaPayload } from '../data-client.types';
@@ -50,7 +50,7 @@ export const polizasApi = {
   },
 
   reclassifyAccountMovements: (payload: ReclassifyAccountInput) =>
-    request<{ updatedMovementsCount: number; affectedPolizasCount: number }>(
+    request<ReclassifyAccountResult>(
       '/api/polizas/reclassify-account',
       jsonBody('POST', payload)
     )

@@ -1,4 +1,4 @@
-import type { ReclassifyAccountInput } from '../../shared/types/chart.types';
+import type { ReclassifyAccountInput, ReclassifyAccountResult } from '../../shared/types/chart.types';
 import { db } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import { getAccounts } from './accounts.repo';
@@ -6,12 +6,7 @@ import { clearReclassifiedMatchesTx } from './bank-match-cleanup';
 import { ensureBankN1MatchesTable } from './bank-n1.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 
-export type { ReclassifyAccountInput };
-
-export interface ReclassifyAccountResult {
-  updatedMovementsCount: number;
-  affectedPolizasCount: number;
-}
+export type { ReclassifyAccountInput, ReclassifyAccountResult };
 
 /**
  * Reclasifica masivamente movimientos contables de una cuenta afectable origen

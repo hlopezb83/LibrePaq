@@ -1,5 +1,5 @@
 import { isPnlAccount } from './financial-reports-classification';
-import type { AccountWithBalance } from '../types';
+import type { AccountWithBalance, PolizaMovementDraft } from '../types';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
 import {
   assertAccountingInvariant,
@@ -8,15 +8,7 @@ import {
   validateDoubleEntryMovements
 } from './invariants-and-math';
 
-export interface YearCloseMovementDraft {
-  accountId: string;
-  accountCode: string;
-  accountName: string;
-  referencia: string;
-  concepto: string;
-  cargo: number;
-  abono: number;
-}
+export type YearCloseMovementDraft = PolizaMovementDraft;
 
 /**
  * Construye la póliza de cierre anual (Periodo 13) saldando cuentas de resultados

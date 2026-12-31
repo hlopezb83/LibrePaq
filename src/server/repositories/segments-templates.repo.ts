@@ -2,22 +2,12 @@ import type { BusinessSegmentInput } from '../../shared/types/segments-templates
 import { db, mapAccountRow, type AccountDbRow } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import { computeFinancialStatementsData, withOpeningBalance, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
-import type { BusinessSegment, FinancialStatementsResponse } from '../../shared/types';
+import type { BusinessSegment, FinancialStatementsResponse, MovementExtraFields } from '../../shared/types';
 import { getCompanyById } from './companies.repo';
 import { assertPeriodOpen } from './period-locks.repo';
 export { listPolizaTemplatesRepo, createPolizaTemplateRepo, updatePolizaTemplateRepo, deletePolizaTemplateRepo } from './poliza-templates';
 
-export interface MovementExtraFields {
-  paymentMethodSat?: string | null;
-  bankCodeOri?: string | null;
-  accountOri?: string | null;
-  bankCodeDest?: string | null;
-  accountDest?: string | null;
-  beneficiaryName?: string | null;
-  beneficiaryRfc?: string | null;
-  chequeNum?: string | null;
-  businessSegmentId?: string | null;
-}
+export type { MovementExtraFields };
 
 const optStr = (v: unknown): string | null => {
   if (typeof v !== 'string') return null;

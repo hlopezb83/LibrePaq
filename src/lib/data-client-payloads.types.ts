@@ -1,3 +1,4 @@
+import type { CompanyRegistration } from '../shared/types/chart.types';
 import type { UpdateFixedAssetPayload } from '../shared/types/period-assets.types';
 import type { SatDownloadRequestRecord, CfdiDocument } from '../shared/types';
 import type { CloseYearPolizaOptions } from './close-year-args';
@@ -27,22 +28,8 @@ export interface PayrollPeriodSettingsRecord {
   infonavit: number;
 }
 
-export interface CreateCompanyPayload {
-  name: string;
-  rfc: string;
-  regimenFiscal: string;
-  codigoPostal: string;
-  currentYear?: number;
-  currentPeriod?: number;
-  catalogPreset?: 'SAT_STANDARD' | 'RESICO_SIMPLIFIED' | 'CUSTOM';
+export interface CreateCompanyPayload extends CompanyRegistration {
   replaceBaseCatalog?: boolean;
-  initialBankName?: string;
-  initialBankAccount?: string;
-  initialBankBalance?: number;
-  createOpeningEntry?: boolean;
-  fielCerBase64?: string;
-  fielKeyBase64?: string;
-  fielPassword?: string;
   organizationId?: string | null;
 }
 

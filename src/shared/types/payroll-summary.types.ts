@@ -1,3 +1,5 @@
+import type { PolizaMovementDraft } from './core.types';
+
 export interface IsnStateRate {
   code: string;
   name: string;
@@ -37,15 +39,7 @@ export interface SuaAndIsnInputs {
   concepto?: string;
 }
 
-export interface SuaAndIsnMovement {
-  accountId: string;
-  accountCode: string;
-  accountName: string;
-  referencia: string;
-  concepto: string;
-  cargo: number;
-  abono: number;
-}
+export type SuaAndIsnMovement = PolizaMovementDraft;
 
 export interface SuaAndIsnProvisionResult {
   stateCode: string;

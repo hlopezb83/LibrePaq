@@ -1,3 +1,5 @@
+import type { CatalogPreset } from '../catalogs/base-accounts.seed';
+
 export type AccountType =
   | 'ACTIVO'
   | 'PASIVO'
@@ -24,6 +26,26 @@ export interface Company {
   createdAt: string;
   userId?: string | null;
   organizationId?: string | null;
+}
+
+export interface CompanySetupOptions {
+  catalogPreset?: CatalogPreset;
+  initialBankName?: string;
+  initialBankAccount?: string;
+  initialBankBalance?: number;
+  createOpeningEntry?: boolean;
+  fielCerBase64?: string;
+  fielKeyBase64?: string;
+  fielPassword?: string;
+}
+
+export interface CompanyRegistration extends CompanySetupOptions {
+  name: string;
+  rfc: string;
+  regimenFiscal: string;
+  codigoPostal: string;
+  currentYear?: number;
+  currentPeriod?: number;
 }
 
 export interface AccountFields {
@@ -80,3 +102,8 @@ export type ReclassifyAccountInput = {
   periodFrom?: number;
   periodTo?: number;
 };
+
+export interface ReclassifyAccountResult {
+  updatedMovementsCount: number;
+  affectedPolizasCount: number;
+}

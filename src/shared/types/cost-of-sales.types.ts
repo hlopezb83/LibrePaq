@@ -1,3 +1,5 @@
+import type { PolizaMovementDraft } from './core.types';
+
 export type InventoryMethod = 'ANALITICO' | 'PERPETUO';
 
 export interface CostOfSalesComputation {
@@ -34,15 +36,7 @@ export interface SaveInventoryPeriodPayload {
   polizaId?: string | null;
 }
 
-export interface CostOfSalesPolizaMovementDraft {
-  accountId: string;
-  accountCode: string;
-  accountName: string;
-  referencia: string;
-  concepto: string;
-  cargo: number;
-  abono: number;
-}
+export type CostOfSalesPolizaMovementDraft = PolizaMovementDraft;
 
 export interface CostOfSalesPolizaPlan {
   companyId: string;

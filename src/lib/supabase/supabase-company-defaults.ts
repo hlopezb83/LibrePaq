@@ -1,21 +1,14 @@
-import { getSeedAccountsForPreset, type CatalogPreset } from '../../shared/catalogs/base-accounts.seed';
+import type { CompanySetupOptions } from '../../shared/types/chart.types';
+import { getSeedAccountsForPreset } from '../../shared/catalogs/base-accounts.seed';
 import { isBankAccount } from '../../shared/bank-registry';
 
-export interface CreateCompanyDefaultsInput {
+export interface CreateCompanyDefaultsInput extends CompanySetupOptions {
   companyId: string;
   cleanRfc: string;
   name: string;
   currentYear: number;
   currentPeriod: number;
-  catalogPreset?: CatalogPreset;
   replaceBaseCatalog?: boolean;
-  initialBankName?: string;
-  initialBankAccount?: string;
-  initialBankBalance?: number;
-  createOpeningEntry?: boolean;
-  fielCerBase64?: string;
-  fielKeyBase64?: string;
-  fielPassword?: string;
 }
 
 export function buildCompanySeedPayloads(input: CreateCompanyDefaultsInput): {

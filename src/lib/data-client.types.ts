@@ -1,5 +1,5 @@
 import type { PolizaTemplateInput, BusinessSegmentInput } from '../shared/types/segments-templates.types';
-import type { ReclassifyAccountInput } from '../shared/types/chart.types';
+import type { ReclassifyAccountInput, ReclassifyAccountResult } from '../shared/types/chart.types';
 import type { CreateFixedAssetInput, RetireFixedAssetInput } from '../shared/types/period-assets.types';
 import type { SaveTaxParametersPayload } from '../shared/types/workpaper.types';
 import type { IncomingBankCsvLine } from '../shared/engine/bank-statement-import';
@@ -73,7 +73,7 @@ export interface LibrePaqDataClient extends VaultReader, JournalReader, CountRea
   deletePoliza: (polizaId: string, opts?: { skipAssetRevert?: boolean; actorRole?: string | null }) => Promise<{ deleted: boolean }>;
   transitionPolizaReviewStatus: (companyId: string, polizaId: string, reviewStatus: 'BORRADOR' | 'REVISADA' | 'APROBADA') => Promise<{ id: string; companyId: string; reviewStatus: string }>;
   closeYearPoliza: (companyId: string, optionsOrYear?: number | boolean | CloseYearPolizaOptions, explicitYear?: number) => Promise<{ closed: boolean; polizaId: string; utilidadTraspasada: number }>;
-  reclassifyAccountMovements: (payload: ReclassifyAccountInput) => Promise<{ updatedMovementsCount: number; affectedPolizasCount: number }>;
+  reclassifyAccountMovements: (payload: ReclassifyAccountInput) => Promise<ReclassifyAccountResult>;
 
   getCfdis: (companyId: string, opts?: GetCfdisOptions) => Promise<CfdiDocument[]>;
   uploadCfdi: (payload: UploadCfdiPayload) => Promise<CfdiDocument>;

@@ -1,4 +1,4 @@
-import type { ReclassifyAccountInput } from '../../shared/types/chart.types';
+import type { ReclassifyAccountInput, ReclassifyAccountResult } from '../../shared/types/chart.types';
 import { supabase } from '../supabase';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
 import { logCompanyAuditEvent } from './audit-logger';
@@ -6,10 +6,7 @@ import { isMissingPolizaRpc } from './supabase-polizas';
 
 export type CloudReclassifyAccountInput = ReclassifyAccountInput;
 
-export interface CloudReclassifyAccountResult {
-  updatedMovementsCount: number;
-  affectedPolizasCount: number;
-}
+export type CloudReclassifyAccountResult = ReclassifyAccountResult;
 
 export async function tryReclassifyAccounts(
   client: NonNullable<typeof supabase>, input: CloudReclassifyAccountInput
