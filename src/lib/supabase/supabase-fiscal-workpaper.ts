@@ -1,18 +1,42 @@
+import { buildTaxProvisionPlan, type ProvisionPlan } from '../../shared/engine/tax-provision.engine';
 import type { DashboardLoad } from './supabase-workpaper-year';
-import { supabase } from '../supabase';
-import { buildExchangeFluctuationMovements, buildTaxProvisionMovements, computeFiscalWorkpaperFromTrialBalance } from '../../shared/accounting-engine';
+import { getRequiredSupabase, supabase } from '../supabase';
+import { buildExchangeFluctuationMovements, computeFiscalWorkpaperFromTrialBalance } from '../../shared/accounting-engine';
 import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
 import { applyInpcFiscalLossesIfUnset } from '../../shared/engine/fiscal-params-carryforward.helper';
 import { usdMovementBalances } from '../../shared/engine/fx-monetary-targets';
-import { isExchangePoliza, isTaxProvisionPoliza, provisionJobKey } from '../../shared/engine/tax-provision-detect.helper';
+import { isExchangePoliza, isTaxProvisionPoliza, provisionJobKey, type ProvisionKind } from '../../shared/engine/tax-provision-detect.helper';
 import { getDefaultDateForPeriod } from '../formatters';
-import type { FiscalWorkpaperResponse, Poliza } from '../../shared/types';
+import type { Company, FiscalWorkpaperResponse, Poliza } from '../../shared/types';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import { fetchAllRows } from './supabase-pagination';
-import { getRequiredSupabase } from '../supabase';
 import { computeYtdRetentionsFromContext, loadSupabaseTaxParamMap, prefetchWorkpaperYearContext, resolveSupabaseTaxParamsWithContext } from './supabase-fiscal-workpaper-helpers';
 import { supabasePolizas } from './supabase-polizas';
 import { taxPeriods } from './supabase-fiscal-parameters';
+
+function workpaperPeriod(companies: readonly Company[], companyId: string, year?: number, period?: number) {
+  const company = companyId ? companies.find(c => c.id === companyId) : companies[0];
+  if (!company) throw new Error(`Empresa no encontrada: ${companyId || 'sin ID'}`);
+  const ejercicio = year || company.currentYear || 2026;
+  const periodo = period || company.currentPeriod || 10;
+  return { company, ejercicio, periodo };
+}
+
+async function provisionPeriod(companyId: string, year?: number, period?: number) {
+  const companies = await supabaseCompaniesAndAccounts.getCompanies();
+  const { ejercicio, periodo } = workpaperPeriod(companies, companyId, year, period);
+  const existingPolizas = await supabasePolizas.getPolizas(companyId, ejercicio, periodo);
+  return { ejercicio, periodo, existingPolizas };
+}
+
+function saveProvision(companyId: string, ejercicio: number, periodo: number, kind: ProvisionKind, plan: ProvisionPlan) {
+  return supabasePolizas.createPoliza({
+    companyId, tipo: 'DIARIO', fecha: getDefaultDateForPeriod(ejercicio, periodo), ejercicio, periodo,
+    concepto: plan.concept, cfdiUuid: null,
+    systemJobKey: provisionJobKey(kind, ejercicio, periodo),
+    movements: plan.movements
+  });
+}
 
 export const supabaseFiscalWorkpaper = {
   ...taxPeriods,
@@ -25,11 +49,7 @@ export const supabaseFiscalWorkpaper = {
   ): Promise<FiscalWorkpaperResponse> {
     const companies = shared?.report?.company.id === companyId
       ? [shared.report.company] : await supabaseCompaniesAndAccounts.getCompanies();
-    const company = companyId ? companies.find((c) => c.id === companyId) : companies[0];
-    if (!company) throw new Error(`Empresa no encontrada: ${companyId || 'sin ID'}`);
-
-    const ejercicio = year || company.currentYear || 2026;
-    const periodo = period || company.currentPeriod || 10;
+    const { company, ejercicio, periodo } = workpaperPeriod(companies, companyId, year, period);
     const cutoffPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
 
     const [byPeriod, ctx] = await Promise.all([
@@ -72,15 +92,8 @@ export const supabaseFiscalWorkpaper = {
     year?: number,
     period?: number
   ): Promise<Poliza> {
-    const companies = await supabaseCompaniesAndAccounts.getCompanies();
-    const company = companyId ? companies.find((c) => c.id === companyId) : companies[0];
-    if (!company) throw new Error(`Empresa no encontrada: ${companyId || 'sin ID'}`);
-    const ejercicio = year || company.currentYear || 2026;
-    const periodo = period || company.currentPeriod || 10;
-
-    const existingPolizas = await supabasePolizas.getPolizas(companyId, ejercicio, periodo);
-    const hasExistingTaxProvision = existingPolizas.some((p) => isTaxProvisionPoliza(p, periodo));
-    if (hasExistingTaxProvision) {
+    const { ejercicio, periodo, existingPolizas } = await provisionPeriod(companyId, year, period);
+    if (existingPolizas.some(p => isTaxProvisionPoliza(p, periodo))) {
       throw new Error(
         `Ya existe una póliza de provisión de impuestos ISR/IVA para ${ejercicio}-${String(periodo).padStart(2, '0')}. Elimínala antes de regenerar.`
       );
@@ -88,22 +101,8 @@ export const supabaseFiscalWorkpaper = {
 
     const wp = await this.getFiscalWorkpaper(companyId, ejercicio, periodo);
     const accounts = await supabaseCompaniesAndAccounts.getAccounts(companyId, ejercicio, periodo);
-    const movements = buildTaxProvisionMovements(wp, accounts, periodo, ejercicio, {
-      roundArt20Cff: true
-    });
-    const fecha = getDefaultDateForPeriod(ejercicio, periodo);
-
-    return supabasePolizas.createPoliza({
-      companyId,
-      tipo: 'DIARIO',
-      fecha,
-      ejercicio,
-      periodo,
-      concepto: `Póliza de Provisión de Impuestos Federales ISR e IVA (${periodo}/${ejercicio})`,
-      cfdiUuid: null,
-      systemJobKey: provisionJobKey('TAX_PROVISION', ejercicio, periodo),
-      movements
-    });
+    const plan = buildTaxProvisionPlan(wp, accounts, ejercicio, periodo);
+    return saveProvision(companyId, ejercicio, periodo, 'TAX_PROVISION', plan);
   },
 
   async generateExchangePoliza(
@@ -111,15 +110,8 @@ export const supabaseFiscalWorkpaper = {
     year?: number,
     period?: number
   ): Promise<Poliza> {
-    const companies = await supabaseCompaniesAndAccounts.getCompanies();
-    const company = companyId ? companies.find((c) => c.id === companyId) : companies[0];
-    if (!company) throw new Error(`Empresa no encontrada: ${companyId || 'sin ID'}`);
-    const ejercicio = year || company.currentYear || 2026;
-    const periodo = period || company.currentPeriod || 10;
-
-    const existingPolizas = await supabasePolizas.getPolizas(companyId, ejercicio, periodo);
-    const hasExchangePoliza = existingPolizas.some(isExchangePoliza);
-    if (hasExchangePoliza) {
+    const { ejercicio, periodo, existingPolizas } = await provisionPeriod(companyId, year, period);
+    if (existingPolizas.some(isExchangePoliza)) {
       throw new Error(
         `Ya existe una póliza de fluctuación cambiaria USD registrada para ${ejercicio}-${String(periodo).padStart(2, '0')}. Elimínala antes de regenerar.`
       );
@@ -153,18 +145,6 @@ export const supabaseFiscalWorkpaper = {
       }
     }
     const plan = buildExchangeFluctuationMovements(wp, accounts, { meBalancesByAccountId: usd.balances() });
-    const fecha = getDefaultDateForPeriod(ejercicio, periodo);
-
-    return supabasePolizas.createPoliza({
-      companyId,
-      tipo: 'DIARIO',
-      fecha,
-      ejercicio,
-      periodo,
-      concepto: plan.concept,
-      cfdiUuid: null,
-      systemJobKey: provisionJobKey('EXCHANGE_FLUCTUATION', ejercicio, periodo),
-      movements: plan.movements
-    });
+    return saveProvision(companyId, ejercicio, periodo, 'EXCHANGE_FLUCTUATION', plan);
   }
 };

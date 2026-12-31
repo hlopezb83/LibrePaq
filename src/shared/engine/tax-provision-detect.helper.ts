@@ -25,6 +25,8 @@ export function isExchangePoliza(p: Pick<Poliza, 'concepto' | 'movements'>) {
     p.movements.some(m => m.referencia.startsWith('TC-DOF-'));
 }
 
-export function provisionJobKey(kind: 'EXCHANGE_FLUCTUATION' | 'TAX_PROVISION', year: number, period: number) {
+export type ProvisionKind = 'EXCHANGE_FLUCTUATION' | 'TAX_PROVISION';
+
+export function provisionJobKey(kind: ProvisionKind, year: number, period: number) {
   return kind + ':' + year + '-' + String(period).padStart(2, '0');
 }

@@ -10,6 +10,20 @@ import { appendIsrProvision } from './tax-provision-isr';
 
 export { buildExchangeFluctuationMovements };
 
+export interface ProvisionPlan {
+  concept: string;
+  movements: AutoPolizaMovementDraft[];
+}
+
+export function buildTaxProvisionPlan(
+  wp: FiscalWorkpaperResponse, accounts: readonly Account[], ejercicio: number, periodo: number
+): ProvisionPlan {
+  return {
+    movements: buildTaxProvisionMovements(wp, accounts, periodo, ejercicio, { roundArt20Cff: true }),
+    concept: `Póliza de Provisión de Impuestos Federales ISR e IVA (${periodo}/${ejercicio})`
+  };
+}
+
 /**
  * Motor Contable para Provisión Mensual de Impuestos Federales (ISR Día 17 e IVA Definitivo).
  * Cumple con Art. 28 Fracc. I LISR (ISR No Deducible), Art. 5-D LIVA y Art. 20 CFF (redondeo ±$0.50).

@@ -1,4 +1,5 @@
-import { buildExchangeFluctuationMovements, buildTaxProvisionMovements, buildYearCloseMovements } from '../../shared/accounting-engine';
+import { buildTaxProvisionPlan } from '../../shared/engine/tax-provision.engine';
+import { buildExchangeFluctuationMovements, buildYearCloseMovements } from '../../shared/accounting-engine';
 import { getDefaultDateForPeriod } from '../../shared/date-utils';
 import { usdMovementBalances } from '../../shared/engine/fx-monetary-targets';
 import { isTaxProvisionPoliza, provisionJobKey } from '../../shared/engine/tax-provision-detect.helper';
@@ -29,18 +30,16 @@ export function buildGuestDemoClosing(deps: {
 
       const wp = await deps.getFiscalWorkpaper(comp.id, ejercicio, periodo);
       const rep = await deps.getReports(comp.id, wp.ejercicio, wp.periodo);
-      const movements = buildTaxProvisionMovements(wp, rep.trialBalance, wp.periodo, wp.ejercicio, {
-        roundArt20Cff: true
-      });
+      const plan = buildTaxProvisionPlan(wp, rep.trialBalance, wp.ejercicio, wp.periodo);
       return guestDemoPolizasCfdi.createPoliza({
         companyId: comp.id,
         tipo: 'DIARIO',
         fecha: getDefaultDateForPeriod(wp.ejercicio, wp.periodo),
         ejercicio: wp.ejercicio,
         periodo: wp.periodo,
-        concepto: `Póliza de Provisión de Impuestos Federales ISR e IVA (${wp.periodo}/${wp.ejercicio})`,
+        concepto: plan.concept,
         systemJobKey: provisionJobKey('TAX_PROVISION', wp.ejercicio, wp.periodo),
-        movements
+        movements: plan.movements
       });
     },
 
