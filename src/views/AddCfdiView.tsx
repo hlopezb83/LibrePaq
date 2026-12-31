@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { collectCancelledWithPolizaTargets, reverseCancelledCfdiPolizas } from '../lib/services/cfdi-reversal.service';
 import { useVaultDialogs } from './cfdi/useVaultDialogs';
 import { useAddCfdiManager } from './cfdi/useAddCfdiManager';
-import { useAddCfdiKeyboardShortcuts } from './cfdi/useAddCfdiViewActions';
+import { scrollToVaultSection, useAddCfdiKeyboardShortcuts } from './cfdi/useAddCfdiViewActions';
 import { useSubmitLock } from '../hooks/useSubmitLock';
 import { useToast } from '../context/ToastContext';
 import { useCompany } from '../context/CompanyContext';
@@ -110,17 +110,13 @@ export function useVistaBoveda() {
     setPeriodScope('ALL');
     setStatusSatFilter('CANCELADO_CON_POLIZA');
     setSearchQuery(alert.cancelledWithPolizaCount === 1 ? firstCancelled.uuid : '');
-    requestAnimationFrame(() => {
-      document.getElementById('cfdi-table-wrapper')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    scrollToVaultSection('cfdi-table-wrapper');
   };
 
   const handleLocateInvalidExchangeRate = () => {
     resetFilters();
     setStatusSatFilter('TC_INVALIDO');
-    requestAnimationFrame(() => {
-      document.getElementById('cfdi-table-wrapper')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    scrollToVaultSection('cfdi-table-wrapper');
   };
 
   return {

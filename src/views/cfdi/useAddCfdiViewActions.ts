@@ -57,6 +57,18 @@ export function useAddCfdiEscapeSelection(params: {
   }, [selectedCount, isAnyBatchPending, clearSelection]);
 }
 
+export function scrollToVaultSection(id: 'cfdi-table-wrapper' | 'sat-soap-fiel-section') {
+  requestAnimationFrame(() => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
+export function openSatDownload(setOpen: (show: boolean) => void) {
+  setOpen(true);
+  // El panel necesita un cuadro adicional para montarse antes de desplazar la página.
+  requestAnimationFrame(() => scrollToVaultSection('sat-soap-fiel-section'));
+}
+
 export function useSoapPanelUrlSync(params: {
   isReadOnlyClient: boolean;
   setShowSoapFielPanel: (show: boolean) => void;
@@ -71,12 +83,7 @@ export function useSoapPanelUrlSync(params: {
       typeof window !== 'undefined' &&
       (window.location.search.includes('sat=open') || window.location.search.includes('openSat=true'))
     ) {
-      setShowSoapFielPanel(true);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          document.getElementById('sat-soap-fiel-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      });
+      openSatDownload(setShowSoapFielPanel);
     }
   }, [isReadOnlyClient, setShowSoapFielPanel]);
 }

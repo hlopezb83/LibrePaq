@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Company } from '../../../shared/types';
-import { c105, c107, c115, c158, c30, c37, c38, c47, c77, c8 } from '../../../components/ui/cls';
+import { c105, c107, c115, c158, c30, c37, c38, c47, c77, c8, c88 } from '../../../components/ui/cls';
 
 interface DeliverableSignaturesBlockProps {
   preparerName?: string;
@@ -63,6 +63,19 @@ export function DeliverableHeader({ info, code, title, afterRfc, detail, childre
       </div>
     </div>
   );
+}
+
+export function FirmasEstado({ sig, companyName }: { sig: DeliverableSignaturesBlockProps; companyName: string }) {
+  return [
+    { name: sig.preparerName, role: 'Elaboró' },
+    { name: sig.auditorName, role: `Revisó (${sig.auditorCedula})` },
+    { name: sig.legalRepName || companyName, role: `Autorizó (${sig.legalRepTitle})` }
+  ].map(({ name, role }) => (
+    <div key={role} className="pt-8 border-t border-slate-400 max-w-xs mx-auto w-full">
+      <div className={c38}>{name}</div>
+      <div className={c88}>{role}</div>
+    </div>
+  ));
 }
 
 export function DeliverableSignaturesBlock({

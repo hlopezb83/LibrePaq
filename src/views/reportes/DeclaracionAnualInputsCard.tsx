@@ -1,5 +1,5 @@
 import { useDirtyChange } from '../../hooks/useUnsavedChangesGuard';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useReleaseWhenIdle, useSubmitLock } from '../../hooks/useSubmitLock';
 import type { Dia17SyncComparison } from '../../shared/engine/dia17-annual-sync';
 import type { AnnualTaxInputs, AnnualTaxRegimeType, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
@@ -48,10 +48,11 @@ export function useDatosAnuales({
 
   useReleaseWhenIdle(submitLock, isSaving);
 
-  useEffect(() => {
+  const handleDiscard = useCallback(() => {
     setDrafts(buildDrafts(inputs));
     setValidationError(null);
   }, [inputs]);
+  useEffect(handleDiscard, [handleDiscard]);
 
   const isDirty = useMemo(
     () =>
@@ -63,11 +64,6 @@ export function useDatosAnuales({
   );
 
   useDirtyChange(isDirty, onDirtyChange);
-
-  const handleDiscard = () => {
-    setDrafts(buildDrafts(inputs));
-    setValidationError(null);
-  };
 
   const lastSavedText = formatUpdatedAt(inputs.updatedAt);
 
