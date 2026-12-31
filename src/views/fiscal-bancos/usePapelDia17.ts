@@ -79,6 +79,20 @@ export function usePapelDia17(params: Parameters<typeof useDatosDia17>[0]) {
     });
   };
 
+  function refreshTaxes() {
+    void queryClient.invalidateQueries({ queryKey: ['fiscal-workpaper', companyId, year] });
+    void queryClient.invalidateQueries({ queryKey: ['annual-tax', companyId, year] });
+  }
+
+  function refreshBooks() {
+    invalidateAccountingQueries(
+      queryClient,
+      ['polizas', 'accounts', 'account-ledger', 'reports', 'dashboard', 'auxiliares-diario', 'sat-xml'],
+      companyId
+    );
+    refreshTaxes();
+  }
+
   const saveTaxParamsMutation = useMutation({
     mutationFn: () => {
       if (isWriteLocked) throw new Error(lockMsg);
@@ -109,8 +123,7 @@ export function usePapelDia17(params: Parameters<typeof useDatosDia17>[0]) {
       });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['fiscal-workpaper', companyId, year] });
-      void queryClient.invalidateQueries({ queryKey: ['annual-tax', companyId, year] });
+      refreshTaxes();
       toast.success('Parámetros fiscales actualizados', 'Cédula Día 17 recalculada.');
     },
     onError: (err: Error) => {
@@ -124,13 +137,7 @@ export function usePapelDia17(params: Parameters<typeof useDatosDia17>[0]) {
       return apiClient.generateTaxProvisionPoliza(companyId, year, period);
     },
     onSuccess: () => {
-      invalidateAccountingQueries(
-        queryClient,
-        ['polizas', 'accounts', 'account-ledger', 'reports', 'dashboard', 'auxiliares-diario', 'sat-xml'],
-        companyId
-      );
-      void queryClient.invalidateQueries({ queryKey: ['fiscal-workpaper', companyId, year] });
-      void queryClient.invalidateQueries({ queryKey: ['annual-tax', companyId, year] });
+      refreshBooks();
       toast.success('Póliza de provisión ISR e IVA generada', 'Aplicada en el Libro Diario.');
     },
     onError: (err: Error) => {
@@ -144,13 +151,7 @@ export function usePapelDia17(params: Parameters<typeof useDatosDia17>[0]) {
       return apiClient.generateExchangePoliza(companyId, year, period);
     },
     onSuccess: () => {
-      invalidateAccountingQueries(
-        queryClient,
-        ['polizas', 'accounts', 'account-ledger', 'reports', 'dashboard', 'auxiliares-diario', 'sat-xml'],
-        companyId
-      );
-      void queryClient.invalidateQueries({ queryKey: ['fiscal-workpaper', companyId, year] });
-      void queryClient.invalidateQueries({ queryKey: ['annual-tax', companyId, year] });
+      refreshBooks();
       toast.success('Póliza de fluctuación cambiaria generada', 'Aplicada en libros (Art. 8 CFF / NIF B-15).');
     },
     onError: (err: Error) => {

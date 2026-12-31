@@ -12,7 +12,7 @@ import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { computePayrollExtendedAmarre, computeSuaAndIsnProvision, MEXICO_ISN_RATES } from '../../shared/engine/payroll-summary.engine';
 import type { AccountWithBalance, Company } from '../../shared/types';
 import type { SuaAndIsnProvisionResult } from '../../shared/types/payroll-summary.types';
-import { useNominaPayrollSettings } from './useNominaPayrollSettings';
+import { parsePayrollAmount, useNominaPayrollSettings } from './useNominaPayrollSettings';
 import { NominaImssContenido } from './NominaImssContenido';
 
 export interface NominaImssTabProps {
@@ -24,11 +24,6 @@ export interface NominaImssTabProps {
   isReadOnlyClient?: boolean;
   accounts?: readonly AccountWithBalance[];
   onDirtyChange?: (dirty: boolean) => void;
-}
-
-function parseNonNeg(val: string): number {
-  const n = Number.parseFloat(val);
-  return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
 export function usePanelNomina({
@@ -50,11 +45,6 @@ export function usePanelNomina({
   const settingsLock = useSubmitLock();
   const effectiveYear = currentYear ?? company?.currentYear ?? 2026;
   const effectivePeriod = currentPeriod ?? company?.currentPeriod ?? 10;
-
-  const notify = (msg: string, type: 'success' | 'error' = 'success') => {
-    if (type === 'error') toast.error(msg);
-    else toast.success(msg);
-  };
 
   const { data: cfdis = [], isLoading: loadingCfdis, isError: isErrCfdis, refetch: refetchCfdis } = useQuery({
     queryKey: queryKeys.cfdis(activeCompanyId),
@@ -101,7 +91,7 @@ export function usePanelNomina({
     period: effectivePeriod,
     defaultBase: summary.totalPercepciones,
     isLocked,
-    onNotify: notify
+    onNotify: (message, type = 'success') => { toast[type](message); }
   });
   const {
     stateCode, isnRateInput, baseInput, imssInput, rcvInput, infonavitInput, isDirty, isIsnRateValid
@@ -113,7 +103,7 @@ export function usePanelNomina({
 
   useDirtyChange(isDirty, onDirtyChange);
 
-  const resolvedBase = baseInput === null ? summary.totalPercepciones : parseNonNeg(baseInput);
+  const resolvedBase = baseInput === null ? summary.totalPercepciones : parsePayrollAmount(baseInput);
   const selectedState = useMemo(() => MEXICO_ISN_RATES.find((s) => s.code === stateCode), [stateCode]);
 
   const { provision, provisionError } = useMemo<{
@@ -133,11 +123,11 @@ export function usePanelNomina({
           ejercicio: effectiveYear,
           periodo: effectivePeriod,
           stateCode,
-          tasaIsnPct: parseNonNeg(isnRateInput),
+          tasaIsnPct: parsePayrollAmount(isnRateInput),
           baseGravableNomina: resolvedBase,
-          imssPatronal: parseNonNeg(imssInput),
-          rcv: parseNonNeg(rcvInput),
-          infonavit: parseNonNeg(infonavitInput)
+          imssPatronal: parsePayrollAmount(imssInput),
+          rcv: parsePayrollAmount(rcvInput),
+          infonavit: parsePayrollAmount(infonavitInput)
         },
         accounts
       );
@@ -169,9 +159,9 @@ export function usePanelNomina({
     onSuccess: (poliza, variables) => {
       setConfirmPoliza(false);
       invalidatePolizaRelatedQueries(queryClient, variables.targetCompanyId);
-      notify(`Póliza de Provisión SUA + ISN (#${poliza.folio}) registrada y cuadrada.`);
+      toast.success(`Póliza de Provisión SUA + ISN (#${poliza.folio}) registrada y cuadrada.`);
     },
-    onError: (err: Error) => notify(toFriendlyErrorMessage(err, 'No se pudo registrar la póliza SUA + ISN.'), 'error')
+    onError: (err: Error) => { toast.error(toFriendlyErrorMessage(err, 'No se pudo registrar la póliza SUA + ISN.')); }
   });
 
   return {

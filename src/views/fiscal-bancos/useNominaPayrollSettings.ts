@@ -3,8 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api-client';
 import { MEXICO_ISN_RATES } from '../../shared/engine/payroll-summary.engine';
 
-function parseNonNeg(val: string): number {
-  const n = Number.parseFloat(val);
+const defaults = { stateCode: 'CMX', isnRate: 4, imssPatronal: 0, rcv: 0, infonavit: 0 };
+
+export function parsePayrollAmount(val: string | number): number {
+  const n = Number.parseFloat(String(val));
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
@@ -19,72 +21,57 @@ export function useNominaPayrollSettings(params: {
   const { companyId, year, period, defaultBase = 0, isLocked, onNotify } = params;
   const queryClient = useQueryClient();
 
-  const [stateCode, setStateCode] = useState<string>('CMX');
-  const [isnRateInput, setIsnRateInputState] = useState<string>('4');
-  const [baseInput, setBaseInputState] = useState<string | null>(null);
-  const [imssInput, setImssInputState] = useState<string>('0');
-  const [rcvInput, setRcvInputState] = useState<string>('0');
-  const [infonavitInput, setInfonavitInputState] = useState<string>('0');
+  const [stateCode, setStateCode] = useState(defaults.stateCode);
+  const [isnRateInput, setIsnRateInput] = useState(String(defaults.isnRate));
+  const [baseInput, setBaseInput] = useState<string | null>(null);
+  const [imssInput, setImssInput] = useState(String(defaults.imssPatronal));
+  const [rcvInput, setRcvInput] = useState(String(defaults.rcv));
+  const [infonavitInput, setInfonavitInput] = useState(String(defaults.infonavit));
 
   const contextKey = `${companyId}::${year}::${period}`;
-  const hydratedKeyRef = useRef<string>('');
+  const hydratedKeyRef = useRef('');
+  const queryKey = ['payroll-settings', companyId, year, period];
 
   const { data: savedSettings } = useQuery({
-    queryKey: ['payroll-settings', companyId, year, period],
+    queryKey,
     queryFn: () => apiClient.getPayrollPeriodSettings(companyId, year, period),
     enabled: Boolean(companyId)
   });
 
-  const baselineStateCode = savedSettings ? savedSettings.stateCode : 'CMX';
-  const baselineIsnRate = savedSettings ? String(savedSettings.isnRate) : '4';
-  const baselineImss = savedSettings ? String(savedSettings.imssPatronal) : '0';
-  const baselineRcv = savedSettings ? String(savedSettings.rcv) : '0';
-  const baselineInfonavit = savedSettings ? String(savedSettings.infonavit) : '0';
-
+  const baseline = savedSettings || defaults;
+  const amounts = {
+    isnRate: parsePayrollAmount(isnRateInput),
+    imssPatronal: parsePayrollAmount(imssInput),
+    rcv: parsePayrollAmount(rcvInput),
+    infonavit: parsePayrollAmount(infonavitInput)
+  };
   const isDirty =
-    stateCode !== baselineStateCode ||
-    parseNonNeg(isnRateInput) !== parseNonNeg(baselineIsnRate) ||
-    parseNonNeg(imssInput) !== parseNonNeg(baselineImss) ||
-    parseNonNeg(rcvInput) !== parseNonNeg(baselineRcv) ||
-    parseNonNeg(infonavitInput) !== parseNonNeg(baselineInfonavit) ||
-    (baseInput !== null && parseNonNeg(baseInput) !== defaultBase);
+    stateCode !== baseline.stateCode ||
+    amounts.isnRate !== parsePayrollAmount(baseline.isnRate) ||
+    amounts.imssPatronal !== parsePayrollAmount(baseline.imssPatronal) ||
+    amounts.rcv !== parsePayrollAmount(baseline.rcv) ||
+    amounts.infonavit !== parsePayrollAmount(baseline.infonavit) ||
+    (baseInput !== null && parsePayrollAmount(baseInput) !== defaultBase);
   const isDirtyRef = useRef(isDirty);
   isDirtyRef.current = isDirty;
 
   useEffect(() => {
-    setBaseInputState(null);
-  }, [contextKey]);
-
-  useEffect(() => {
     const keyChanged = hydratedKeyRef.current !== contextKey;
-    if (!keyChanged && isDirtyRef.current) return;
+    if (!keyChanged && (isDirtyRef.current || baseline === defaults)) return;
+    if (keyChanged) setBaseInput(null);
     hydratedKeyRef.current = contextKey;
-    if (savedSettings) {
-      setStateCode(savedSettings.stateCode);
-      setIsnRateInputState(String(savedSettings.isnRate));
-      setImssInputState(String(savedSettings.imssPatronal));
-      setRcvInputState(String(savedSettings.rcv));
-      setInfonavitInputState(String(savedSettings.infonavit));
-    } else if (keyChanged) {
-      setStateCode('CMX');
-      setIsnRateInputState('4');
-      setImssInputState('0');
-      setRcvInputState('0');
-      setInfonavitInputState('0');
-    }
-  }, [contextKey, savedSettings]);
+    setStateCode(baseline.stateCode);
+    setIsnRateInput(String(baseline.isnRate));
+    setImssInput(String(baseline.imssPatronal));
+    setRcvInput(String(baseline.rcv));
+    setInfonavitInput(String(baseline.infonavit));
+  }, [contextKey, baseline]);
 
   const handleStateChange = (nextCode: string) => {
     setStateCode(nextCode);
     const matched = MEXICO_ISN_RATES.find((s) => s.code === nextCode);
-    if (matched) setIsnRateInputState(String(matched.ratePct));
+    if (matched) setIsnRateInput(String(matched.ratePct));
   };
-
-  const setIsnRateInput = (v: string) => setIsnRateInputState(v);
-  const setBaseInput = (v: string | null) => setBaseInputState(v);
-  const setImssInput = (v: string) => setImssInputState(v);
-  const setRcvInput = (v: string) => setRcvInputState(v);
-  const setInfonavitInput = (v: string) => setInfonavitInputState(v);
 
   const parsedIsnRate = Number.parseFloat(isnRateInput);
   const isIsnRateValid =
@@ -93,22 +80,13 @@ export function useNominaPayrollSettings(params: {
     parsedIsnRate >= 0 &&
     parsedIsnRate <= 10;
 
-  const buildPayload = () => ({
-    companyId,
-    ejercicio: year,
-    periodo: period,
-    stateCode,
-    isnRate: parseNonNeg(isnRateInput),
-    imssPatronal: parseNonNeg(imssInput),
-    rcv: parseNonNeg(rcvInput),
-    infonavit: parseNonNeg(infonavitInput)
-  });
-
   const saveSettingsSilently = async () => {
     if (isLocked) throw new Error('Periodo bloqueado o modo solo lectura.');
     if (!isIsnRateValid) throw new Error('La tasa ISN debe estar entre 0% y 10%.');
-    const saved = await apiClient.savePayrollPeriodSettings(buildPayload());
-    queryClient.setQueryData(['payroll-settings', companyId, year, period], saved);
+    const saved = await apiClient.savePayrollPeriodSettings({
+      companyId, ejercicio: year, periodo: period, stateCode, ...amounts
+    });
+    queryClient.setQueryData(queryKey, saved);
     return saved;
   };
 

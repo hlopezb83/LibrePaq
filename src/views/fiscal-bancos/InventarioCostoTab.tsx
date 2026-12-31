@@ -38,11 +38,6 @@ export function usePanelInventario({
   const targetPeriod = period ?? activeCompany?.currentPeriod ?? 10;
   const periodLabel = `P${String(targetPeriod).padStart(2, '0')}/${targetYear}`;
 
-  const notify = (msg: string, type: 'success' | 'error' = 'success') => {
-    if (type === 'error') toast.error(msg);
-    else toast.success(msg);
-  };
-
   const inventario = useInventarioCosto({
     targetCompanyId,
     targetYear,
@@ -50,7 +45,7 @@ export function usePanelInventario({
     periodLabel,
     accountsProp,
     isLocked,
-    notify
+    notify: (message, type = 'success') => { toast[type](message); }
   });
   const { isDirty, saveMutation, createPolizaMutation } = inventario;
 
