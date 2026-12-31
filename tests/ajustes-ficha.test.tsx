@@ -5,7 +5,9 @@ import {
 } from '../src/views/ajustes/useAjustesFiscalParams';
 import { MutationObserver } from '@tanstack/react-query';
 import { expect, mock, spyOn, test } from 'bun:test';
-import { company } from './fiscal-bancos-escenarios';
+import { company, workpaper } from './fiscal-bancos-escenarios';
+import { screenState } from './fiscal-bancos-render';
+import { conPantalla } from './piloto-dom';
 import { exercise } from './fiscal-bancos-transiciones';
 import { localApiClient } from '../src/lib/api-client';
 import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
@@ -115,6 +117,87 @@ test('El destino de e.firma reconoce extensión, rechaza otro formato y respeta 
   }
   expect(actions).toEqual(['.cer','.cer','fin','fin','fin','incorrecto.key no es .cer','fin','prueba.CER']);
 });
+
+test('Día 17 restaura los importes guardados y envía solo los campos de Ajustes',()=>conPantalla(async p=>{
+  const key = [company.id,2025,10] as const;
+  const data = { ...workpaper, parameters:{ ...workpaper.parameters,
+    pagosProvisionalesAnteriores:210, saldoFavorIvaAnterior:51.25,
+    ptuPagadaEjercicio:250, ivaRetenidoEnteradoMesAnterior:18.10 } };
+  const read = mock<typeof localApiClient.getFiscalWorkpaper>().mockResolvedValue(data);
+  const save = mock<typeof localApiClient.saveTaxParameters>().mockResolvedValue(data.parameters);
+  const refresh = spyOn(p.client,'invalidateQueries');
+  const spies = [localApiClient,supabaseCloudApi].flatMap(api=>[
+    spyOn(api,'getFiscalWorkpaper').mockImplementation(read),
+    spyOn(api,'saveTaxParameters').mockImplementation(save)
+  ]);
+  const toast = { ...screenState(useToast), success:mock((s:string)=>s), error:mock((s:string)=>s) };
+  let form!: ReturnType<typeof useAjustesFiscalParams>;
+  function Form({editor=true,month=10}) {
+    form=useAjustesFiscalParams(key[0],key[1],month,editor,toast);
+    return null;
+  }
+  const persisted = { coefUtilidad:'0.2',tcDof:'17.23',perdidasAnt:'0',pagosAnt:'210',
+    saldoIvaAnt:'51.25',ptuPagada:'250',ivaRetEnteradoAnt:'18.1',isFiscalDirty:false,canSaveFiscalParams:false };
+  try {
+    await p.render(<Form/>);
+    await p.esperar(()=>form.ptuPagada==='250');
+    expect(read).toHaveBeenCalledWith(...key);
+    expect(form).toMatchObject(persisted);
+    const edit = ()=>React.act(async()=>{
+      form.setCoefUtilidad('1.8'); form.setPerdidasAnt('1,205.34'); form.setIvaRetEnteradoAnt('73.15');
+      form.setPtuPagada('450'); form.setTcDof('18.8234');
+    });
+    await edit();
+    expect(form).toMatchObject({isFiscalDirty:true,canSaveFiscalParams:true});
+    await React.act(async()=>form.resetFiscalForm());
+    expect(form).toMatchObject(persisted);
+    await edit();
+    await React.act(async()=>{ await form.saveFiscalParamsMutation.mutateAsync(); });
+    expect(save.mock.calls).toEqual([[{companyId:company.id,ejercicio:2025,periodo:10,coeficienteUtilidad:1,
+      tipoCambioDofCierre:18.8234,perdidasFiscalesPendientes:1205.34,pagosProvisionalesAnteriores:210,
+      saldoFavorIvaAnterior:51.25,ptuPagadaEjercicio:450,overridePerdidasFiscales:true}]]);
+    expect(refresh.mock.calls.map(([filter])=>filter?.queryKey)).toEqual([
+      ['fiscal-workpaper',company.id,2025],['annual-tax',company.id,2025]
+    ]);
+    expect(toast.success).toHaveBeenCalledWith('Parámetros fiscales Día 17 actualizados');
+    expect(read.mock.calls.length).toBeGreaterThan(1);
+    for (const overridePerdidasFiscales of [false,true]) {
+      read.mockResolvedValue({...data,parameters:{...data.parameters,overridePerdidasFiscales}});
+      await React.act(async()=>{ await form.refetchFiscalWp(); });
+      await React.act(async()=>form.resetFiscalForm());
+      await React.act(async()=>{ form.setPagosAnt('390'); });
+      await React.act(async()=>{ await form.saveFiscalParamsMutation.mutateAsync(); });
+      expect(save.mock.calls.at(-1)![0]).toMatchObject({pagosProvisionalesAnteriores:390,
+        perdidasFiscalesPendientes:0,overridePerdidasFiscales});
+    }
+
+    await p.render(<Form editor={false}/>);
+    await React.act(async()=>{ await expect(form.saveFiscalParamsMutation.mutateAsync()).rejects.toThrow(/Contador o Socio/); });
+    read.mockRejectedValue(new Error('Sin datos fiscales'));
+    await p.render(<Form month={11}/>);
+    await p.esperar(()=>form.isErrorFiscalWp);
+    await edit();
+    expect(form).toMatchObject({isFiscalDirty:false,canSaveFiscalParams:false});
+    await React.act(async()=>{ await expect(form.saveFiscalParamsMutation.mutateAsync()).rejects.toThrow(/sobrescribir/); });
+    await React.act(async()=>form.resetFiscalForm());
+    expect(form).toMatchObject({coefUtilidad:'0.1845',tcDof:'0',perdidasAnt:'0',pagosAnt:'0',
+      saldoIvaAnt:'0',ptuPagada:'0',ivaRetEnteradoAnt:'0'});
+    expect(save).toHaveBeenCalledTimes(3);
+    expect(toast.error).toHaveBeenCalledTimes(2);
+    read.mockResolvedValue({...data,periodo:11});
+    await React.act(async()=>{await form.refetchFiscalWp();});
+    await p.esperar(()=>!form.isErrorFiscalWp && form.ptuPagada==='250');
+    expect(form).toMatchObject(persisted);
+  } finally {
+    await p.render(null);
+    for(const spy of spies)spy.mockRestore();
+    refresh.mockRestore();
+    setSharedPtuDraft(...key,'0');
+    setSharedIvaRetDraft(...key,'0');
+    setSharedPtuDraft(company.id,2025,11,'0');
+    setSharedIvaRetDraft(company.id,2025,11,'0');
+  }
+}));
 
 test('Cambiar de periodo limpia los borradores de destino y conserva los de otras empresas',()=>{
   const id='ajuste-prueba';

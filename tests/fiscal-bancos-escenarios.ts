@@ -32,7 +32,7 @@ const inventory:InventoryPeriodRecord = {
   id:'inv',companyId,ejercicio,periodo,initialInventory:0,purchasesFromBalance:220,purchasesOverride:null,
   effectivePurchases:220,finalInventory:0,costOfSales:220,method:'ANALITICO',polizaId:null,
 };
-const workpaper = computeFiscalWorkpaper({
+export const workpaper = computeFiscalWorkpaper({
   company, ejercicio, periodo,
   parameters:{companyId,ejercicio,periodo,coeficienteUtilidad:0.2,perdidasFiscalesPendientes:0,
     pagosProvisionalesAnteriores:0,saldoFavorIvaAnterior:0,tipoCambioDofCierre:17.23},
