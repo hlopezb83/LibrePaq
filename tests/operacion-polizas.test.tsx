@@ -1,3 +1,4 @@
+import { validatePolizaTemplateDraft } from '../src/views/polizas/polizaTemplateHelpers';
 import { conPantalla } from './piloto-dom';
 import { PolizaTemplateRow } from '../src/views/polizas/PolizaTemplateRow';
 import type { PolizaTemplateMovement } from '../src/shared/types';
@@ -70,6 +71,24 @@ test('Aplicar pre-póliza prioriza importes fijos y no reemplaza con otra cuenta
     expect(warning.mock.calls[0]?.[0]).toContain('faltantes');
     expect(success).toHaveBeenCalledTimes(2);
   }finally{warning.mockRestore();success.mockRestore();}
+});
+
+test('La pre-póliza informa el primer error sin perder saldos, porcentajes ni cuentas faltantes', () => {
+  const debit = { accountCode:bank.code, cargoFixed:3.54 };
+  const credit = { accountCode:sales.code, abonoFixed:3.54 };
+  const validate = (rows: PolizaTemplateMovement[], name = 'Cobro') =>
+    validatePolizaTemplateDraft({ name, rows, affectableAccounts });
+  expect(validate([], ' ').error).toContain('nombre');
+  expect(validate([debit]).error).toContain('al menos 2');
+  const missing = validate([debit, { ...credit, accountCode:'sin-cuenta' }, { accountCode:'sin-cuenta' }]);
+  expect(missing).toMatchObject({isValid:false, missingAccountCodes:['sin-cuenta','sin-cuenta'],
+    sumCargoFixed:3.54, sumAbonoFixed:3.54, usesPct:false});
+  expect(missing.error).toBe('Hay partidas con cuentas faltantes o no afectables: sin-cuenta.');
+  expect(validate([{ ...debit, cargoFixed:-3 },credit]).error).toContain('negativos');
+  expect(validate([{ ...debit, abonoFixed:1 },credit]).error).toContain('solo Cargo');
+  expect(validate([debit,{ ...credit,abonoFixed:3.55 }]).error).toContain('partida doble');
+  expect(validate([{ ...debit,cargoPct:10.00002 },{ ...credit,abonoPct:10.00001 }]))
+    .toMatchObject({ isValid:true, error:null, usesPct:true, sumCargoPct:10, sumAbonoPct:10 });
 });
 
 test('En plantillas, editar cargo o abono solo mantiene un importe y conserva el segmento', () => conPantalla(async p => {

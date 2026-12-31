@@ -45,11 +45,21 @@ test('Guardar bloquea el doble envío y libera la captura sin perder cambios has
   const field=p.root.querySelector<HTMLInputElement>('#annual-input-cucaInicial')!;
   const form=p.root.querySelector('form')!;
   const send=()=>form.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
-  await p.cambiar(field,'910.82');
+  const index=p.root.querySelector<HTMLInputElement>('#annual-input-inpcCierreActual')!;
+  for(const [input,raw,editing,normalized] of [
+    [field,'$0,910.827','0910.82','910.82'],
+    [index,'0143.78459','0143.7845','143.7845']
+  ] as const){
+    await React.act(async()=>{input.focus();});
+    await p.cambiar(input,raw);
+    expect(input.value).toBe(editing);
+    await React.act(async()=>{input.blur();});
+    expect(input.value).toBe(normalized);
+  }
   expect(changes).toEqual([false,false,true]);
   await React.act(async()=>{send();send();});
   expect(saved).toHaveBeenCalledTimes(1);
-  expect(saved.mock.calls[0]![0]).toMatchObject({companyId:inputs.companyId,cucaInicial:910.82});
+  expect(saved.mock.calls[0]![0]).toMatchObject({companyId:inputs.companyId,cucaInicial:910.82,inpcCierreActual:143.7845});
   await show(true);
   await React.act(async()=>{send();});
   expect(saved).toHaveBeenCalledTimes(1);
