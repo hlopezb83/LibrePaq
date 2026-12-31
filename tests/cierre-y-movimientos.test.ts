@@ -1,4 +1,7 @@
 import { expect, mock, spyOn, test } from 'bun:test';
+import { cuentaFiscal } from './cuentas-prueba';
+import { normalizePostCloseP13Accounts } from '../src/shared/engine/financial-reports-postclose';
+import { registerClosingMovementsForTrialBalance } from '../src/shared/engine/closing-movements';
 import { makeCfdi } from './cfdi-escenarios';
 import { insertParsedCfdiRecord } from '../src/server/repositories/cfdi-documents';
 import { supabaseCfdi } from '../src/lib/supabase/supabase-cfdi';
@@ -22,6 +25,36 @@ import { getSatXml } from '../src/lib/supabase/supabase-sat-xml';
 import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
 import { localApiClient } from '../src/lib/api-client';
 import { executePolizaImportBatch } from '../src/lib/services/poliza-import-formats';
+
+test('En periodo 13 el cierre registrado y la estimación histórica tratan distinto las cuentas de orden', () => {
+  const root = { ...cuentaFiscal('c', '4', 'Ingresos', 'INGRESOS', 'ACREEDORA', '401'), level: 1, isAffectable: false };
+  const parent = { ...root, id: 'grupo', code: '401', level: 2, parentCode: root.code };
+  const sales = { ...cuentaFiscal('c', '401-01', 'Ventas', 'INGRESOS', 'ACREEDORA', '401', 35.26, 20.03),
+    parentCode: parent.code, initialBalanceComputed: 15.23, finalBalance: 0 };
+  const returns = { ...cuentaFiscal('c', '401-02', 'Devoluciones', 'GASTOS', 'DEUDORA', '402', 2.27, 3.32),
+    parentCode: parent.code, initialBalanceComputed: 1.05, finalBalance: 0 };
+  const memo = { ...cuentaFiscal('c', '801', 'Orden', 'ORDEN', 'DEUDORA', '801', 5),
+    parentCode: parent.code, initialBalanceComputed: 1, finalBalance: 6 };
+  const rows = [sales, root, returns, parent, memo].map(row => Object.freeze(row));
+  const movements = new Map([
+    [sales.id, { cargoCents: 3526, abonoCents: 0 }],
+    [returns.id, { cargoCents: 0, abonoCents: 332 }]
+  ]);
+  registerClosingMovementsForTrialBalance(rows, movements);
+  expect(normalizePostCloseP13Accounts(rows, 12)).toEqual({ isPreCloseP13: false, accounts: rows });
+  const exact = normalizePostCloseP13Accounts(rows, 13);
+  const estimated = normalizePostCloseP13Accounts([...rows], 13);
+  for (const result of [exact, estimated]) {
+    expect(result.isPreCloseP13).toBe(true);
+    expect(result.accounts.map(a => a.id)).toEqual(rows.map(a => a.id));
+    expect(result.accounts.map(a => a.finalBalance)).toEqual(result === exact
+      ? [35.26, 31.94, 3.32, 31.94, 6] : [35.26, 25.94, 3.32, 25.94, 6]);
+  }
+  for (const index of [1, 3]) {
+    expect(exact.accounts[index]).toMatchObject({ initialBalanceComputed: 14.18, periodCharges: 2.27, periodCredits: 20.03 });
+    expect(estimated.accounts[index]).toMatchObject({ initialBalanceComputed: 13.18, periodCharges: 7.27, periodCredits: 20.03 });
+  }
+});
 
 function reportsFromBooks(company: ReturnType<typeof openBooks>) {
   return spyOn(supabaseReportsAndDashboard, 'getReports').mockImplementation(async (id, year = 2026, period = 13) =>
