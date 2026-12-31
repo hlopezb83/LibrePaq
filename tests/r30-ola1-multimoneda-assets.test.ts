@@ -1,3 +1,5 @@
+import { entry } from './conciliacion-contexto-datos';
+import { enrichBackupSupabasePoliza } from '../src/lib/supabase/supabase-backup-enrichment';
 import { readComponent } from './componentes-codigo';
 import { afterAll, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -104,6 +106,35 @@ describe('Ronda 30 Ola 1 — Multimoneda, Activos Fijos e Inventario', () => {
     });
     expect(isPolizaSnapshotDirty(snap1, snap1)).toBe(false);
     expect(isPolizaSnapshotDirty(snap1, snap2)).toBe(true);
+  });
+
+  it('Conserva los datos bancarios y el segmento al editar, copiar, revertir o respaldar una póliza', () => {
+    const [first, second] = entry.movements;
+    const payment = {
+      paymentMethodSat: '03', bankCodeOri: '012', accountOri: '00017', bankCodeDest: '002', accountDest: '00932',
+      beneficiaryName: 'Fletes', beneficiaryRfc: 'FLA260101A11', chequeNum: '', businessSegmentId: 'norte'
+    };
+    const source = { ...entry, movements: [{ ...first!, ...payment }, second!] };
+    const edit = mapPolizaMovementsToDraft(source, true);
+    const copy = mapPolizaMovementsToDraft(source, false);
+    const inverse = buildInversePolizaDraft(source);
+    for (const rows of [edit, copy, inverse.movements]) {
+      expect(rows[0]).toMatchObject(payment);
+      expect(rows[1]).toMatchObject({ paymentMethodSat: null, chequeNum: null, businessSegmentId: null });
+    }
+    expect(edit[0]?._rowId).toBe(first!.id);
+    expect(edit[0]?.cfdiUuid).toBe(entry.cfdiUuid);
+    expect(copy[0]?._rowId).not.toBe(first!.id);
+    expect(copy[0]).not.toHaveProperty('cfdiUuid');
+    expect(inverse.movements[0]).toMatchObject({ cfdiUuid: null, cargo: 0, abono: 250 });
+    expect([inverse.totalCargos, inverse.totalAbonos, inverse.isBalanced]).toEqual([250, 250, true]);
+
+    const restored = enrichBackupSupabasePoliza(entry, [
+      { id: first!.id, bank_code_ori: '001' },
+      { id: first!.id, payment_method_sat: '03', bank_code_ori: '012', account_ori: '00017', bank_code_dest: '002',
+        account_dest: '00932', beneficiary_name: 'Fletes', beneficiary_rfc: 'FLA260101A11', cheque_num: '', business_segment_id: 'norte' }
+    ]);
+    expect(restored.movements).toEqual([{ ...first!, ...payment, chequeNum: null }, second!]);
   });
 
   it('[AUD-AL-05] Tipo de Cambio DOF soporta hasta 6 decimales', () => {
