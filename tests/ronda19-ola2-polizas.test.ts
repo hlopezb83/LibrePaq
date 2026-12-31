@@ -1,5 +1,8 @@
 import { readComponent } from './componentes-codigo';
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
+import { toast } from 'sonner';
+import { exercise } from './fiscal-bancos-transiciones';
+import { useDraftPolizaMovements } from '../src/views/polizas/useDraftPolizaMovements';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { formatDecimalOnBlur, parseDecimalDraft, sanitizeDecimalInput } from '../src/lib/decimal-input';
@@ -38,14 +41,25 @@ describe('Ronda 19 Ola 2 — Pólizas Contables UX', () => {
   });
 
   test('2. [UI-C07] useDraftPolizaMovements wraps resolveFiscalAccount in try/catch with toast.warning', () => {
-    const src = readComponent('src/views/polizas/useDraftPolizaMovements.ts');
-    expect(src).toContain('tryResolveAccount');
-    expect(src).toContain('try {');
-    expect(src).toContain('catch');
-    expect(src).toContain('toast.warning');
-    expect(src).toContain("accountId: defaultAcc?.id ?? ''");
-    expect(src).toContain("accountId: ivaAcc?.id ?? ''");
-    expect(src).toContain("return acc?.id ?? ''");
+    readComponent('src/views/polizas/useDraftPolizaMovements.ts');
+    const warning = spyOn(toast, 'warning').mockReturnValue('aviso');
+    try {
+      const [,template,,tax,balanced] = exercise(() => useDraftPolizaMovements([],1,()=>{},()=>{}), [
+        s => s.applyQuickTemplate('GASTO_16'),
+        s => s.setMovements([{accountId:'',referencia:'01',concepto:'Gasto',cargo:100,abono:0}]),
+        s => s.addIva16Line(0),
+        s => s.autoBalanceDifference()
+      ]);
+      expect(template!.movements.map(m=>m.accountId)).toEqual(['','','']);
+      expect(tax!.movements[1]).toMatchObject({accountId:'',cargo:16,abono:0});
+      expect(balanced!.movements[2]).toMatchObject({accountId:'',cargo:0,abono:116});
+      expect(balanced!.isBalanced).toBe(true);
+      expect(warning.mock.calls.map(([title])=>title)).toEqual([
+        'Plantilla aplicada con cuentas faltantes',
+        'Línea de IVA 16% agregada sin cuenta',
+        'Partida de cuadre sin cuenta automática'
+      ]);
+    } finally { warning.mockRestore(); }
   });
 
   test('3. [UI-A03 & UI-B02 & UI-B03] PolizaEditorModal, PolizaEditorFooter & PolizaCardMovementsTable', () => {
