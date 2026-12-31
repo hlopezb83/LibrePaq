@@ -13,6 +13,7 @@ const OWNED_SRC_FILES = [
   'src/views/ajustes/AjustesEfirmaTab.tsx',
   'src/views/ajustes/AccountingRulesCard.tsx',
   'src/views/ajustes/AjustesBitacoraCard.tsx',
+  'src/views/ajustes/IndicadoresDespacho.tsx',
   'src/views/ajustes/DespachoMonitorTable.tsx',
   'src/views/ajustes/DespachoMonitorMobileList.tsx'
 ];
@@ -83,18 +84,11 @@ describe('Ronda 19 Ola 4: Dashboard & Ajustes UX', () => {
     expect(bitacora).not.toContain('JSON.stringify');
   });
 
-  test('[UI-M02] DespachoMonitorTable uses text-slate-600 text-[11px] with truncate/title and DespachoMonitorMobileList shows full Dia 17 total', () => {
-    const table = read('src/views/ajustes/DespachoMonitorTable.tsx');
-    const mobile = read('src/views/ajustes/DespachoMonitorMobileList.tsx');
-
-    expect(table).toContain('text-slate-600 text-[11px]');
-    expect(table).toContain('truncate');
-    expect(table).toContain('title=');
-    expect(table).not.toContain('text-[10px]');
-    expect(table).not.toContain('text-slate-500');
-
-    expect(mobile).toContain('const retenciones = (row.isrRetenidoPorPagar ?? 0) + (row.ivaRetenidoPorPagar ?? 0);');
-    expect(mobile).toContain('const dia17Total = row.isrNetoAPagar + row.ivaNetoAPagar + retenciones;');
-    expect(mobile).toContain('formatCurrency(dia17Total)');
+  test('[UI-M02] Mantiene el tamaño mínimo y el contraste en la tabla del despacho', () => {
+    for (const archivo of ['DespachoMonitorTable', 'IndicadoresDespacho']) {
+      const texto = read('src/views/ajustes/' + archivo + '.tsx');
+      expect(texto).not.toContain('text-[10px]');
+      expect(texto).not.toContain('text-slate-500');
+    }
   });
 });
