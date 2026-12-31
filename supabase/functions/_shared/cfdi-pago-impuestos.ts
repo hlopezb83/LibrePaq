@@ -58,29 +58,23 @@ export function collectExplicitNodeTaxes<Node>(
   };
 
   for (const g of pagoGroups) {
-    if (!g.pNode) continue;
+    const pago = g.pNode;
+    if (!pago) continue;
     const mult = headerMoneda === 'MXN' && g.pagoMoneda !== 'MXN' ? g.pagoTipoCambio : 1;
-    const pTras = [...findNodes(g.pNode, 'TrasladoP'), ...findNodes(g.pNode, 'Traslado')];
-    if (pTras.length > 0) {
-      accumTraslados(pTras, mult);
-    } else if (g.drNodes.length > 0) {
-      for (const dr of g.drNodes) {
-        accumTraslados(findNodes(dr, 'TrasladoDR'), resolveDrMult(dr, g.pagoMoneda, mult));
+    const accumulate = (name: 'Traslado' | 'Retencion', add: typeof accumTraslados) => {
+      const nodes = [...findNodes(pago, name + 'P'), ...findNodes(pago, name)];
+      if (nodes.length) {
+        add(nodes, mult);
+      } else if (g.drNodes.length) {
+        for (const dr of g.drNodes) {
+          add(findNodes(dr, name + 'DR'), resolveDrMult(dr, g.pagoMoneda, mult));
+        }
+      } else {
+        add(findNodes(pago, name + 'DR'), mult);
       }
-    } else {
-      accumTraslados(findNodes(g.pNode, 'TrasladoDR'), mult);
-    }
-
-    const pRet = [...findNodes(g.pNode, 'RetencionP'), ...findNodes(g.pNode, 'Retencion')];
-    if (pRet.length > 0) {
-      accumRetenciones(pRet, mult);
-    } else if (g.drNodes.length > 0) {
-      for (const dr of g.drNodes) {
-        accumRetenciones(findNodes(dr, 'RetencionDR'), resolveDrMult(dr, g.pagoMoneda, mult));
-      }
-    } else {
-      accumRetenciones(findNodes(g.pNode, 'RetencionDR'), mult);
-    }
+    };
+    accumulate('Traslado', accumTraslados);
+    accumulate('Retencion', accumRetenciones);
   }
   return acc;
 }
