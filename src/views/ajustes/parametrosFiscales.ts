@@ -29,7 +29,7 @@ function createSharedPeriodDraftStore() {
     );
     return [value, (v: string) => setDraft(companyId, year, period, v)];
   };
-  return { draftStore, notify, getKey, getDraft, setDraft, useDraft };
+  return { getKey, getDraft, setDraft, useDraft };
 }
 
 const ptuChannel = createSharedPeriodDraftStore();
