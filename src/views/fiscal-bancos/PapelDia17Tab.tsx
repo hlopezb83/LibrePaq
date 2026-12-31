@@ -1,7 +1,8 @@
+import { useDirtyChange } from '../../hooks/useUnsavedChangesGuard';
 import type { DeliverableTabId } from '../../context/UIModalContext';
 import { useEffect, useState } from 'react';
 import { useCompany } from '../../context/CompanyContext';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useReleaseWhenIdle, useSubmitLock } from '../../hooks/useSubmitLock';
 import { usePapelDia17 } from './usePapelDia17';
 import { PapelDia17Contenido } from './PapelDia17Contenido';
 
@@ -51,18 +52,10 @@ export function usePanelDia17({
   const papel = usePapelDia17({ companyId, year, period, isPeriodLocked, isReadOnlyClient: !canEditFiscalParams });
   const { hasUnsavedParams, saveTaxParamsMutation, genTaxProvisionMutation } = papel;
 
-  useEffect(() => {
-    onDirtyChange?.(hasUnsavedParams);
-    return () => onDirtyChange?.(false);
-  }, [hasUnsavedParams, onDirtyChange]);
+  useDirtyChange(hasUnsavedParams, onDirtyChange);
 
-  useEffect(() => {
-    if (!genTaxProvisionMutation.isPending) provisionLock.release();
-  }, [genTaxProvisionMutation.isPending, provisionLock]);
-
-  useEffect(() => {
-    if (!saveTaxParamsMutation.isPending) saveLock.release();
-  }, [saveTaxParamsMutation.isPending, saveLock]);
+  useReleaseWhenIdle(provisionLock, genTaxProvisionMutation.isPending);
+  useReleaseWhenIdle(saveLock, saveTaxParamsMutation.isPending);
 
   return {
     year, period, onOpenDeliverable, isReadOnly, isWriteLocked, lockTitle, unsavedTitle,

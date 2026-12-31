@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useReleaseWhenIdle, useSubmitLock } from '../../hooks/useSubmitLock';
 import { annualTaxClient } from '../../lib/annual-tax-client';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import type { AnnualTaxRegimeType } from '../../shared/types/annual-tax.types';
@@ -96,13 +96,8 @@ export function usePerdidasAnuales({
     }
   });
 
-  useEffect(() => {
-    if (!saveMutation.isPending) saveLock.release();
-  }, [saveMutation.isPending, saveLock]);
-
-  useEffect(() => {
-    if (!deleteMutation.isPending) deleteLock.release();
-  }, [deleteMutation.isPending, deleteLock]);
+  useReleaseWhenIdle(saveLock, saveMutation.isPending);
+  useReleaseWhenIdle(deleteLock, deleteMutation.isPending);
 
   if (tipoRegimenAnual === 'PF_RESICO') return null;
 

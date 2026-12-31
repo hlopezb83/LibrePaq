@@ -1,5 +1,6 @@
+import { useDirtyChange } from '../../hooks/useUnsavedChangesGuard';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useReleaseWhenIdle, useSubmitLock } from '../../hooks/useSubmitLock';
 import type { Dia17SyncComparison } from '../../shared/engine/dia17-annual-sync';
 import type { AnnualTaxInputs, AnnualTaxRegimeType, SaveAnnualTaxInputsPayload } from '../../shared/types/annual-tax.types';
 import { type InputFieldKey, FIELDS, buildDrafts, parseDraftNumber, formatUpdatedAt } from './camposDeclaracionAnual';
@@ -44,9 +45,7 @@ export function useDatosAnuales({
     [isPfResico, isPersonaFisica]
   );
 
-  useEffect(() => {
-    if (!isSaving) submitLock.release();
-  }, [isSaving, submitLock]);
+  useReleaseWhenIdle(submitLock, isSaving);
 
   useEffect(() => {
     setDrafts(buildDrafts(inputs));
@@ -62,12 +61,7 @@ export function useDatosAnuales({
     [drafts, inputs, visibleFields]
   );
 
-  useEffect(() => {
-    onDirtyChange?.(isDirty);
-    return () => {
-      onDirtyChange?.(false);
-    };
-  }, [isDirty, onDirtyChange]);
+  useDirtyChange(isDirty, onDirtyChange);
 
   const handleDiscard = () => {
     setDrafts(buildDrafts(inputs));

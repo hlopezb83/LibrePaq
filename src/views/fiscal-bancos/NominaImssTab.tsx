@@ -1,3 +1,4 @@
+import { useDirtyChange } from '../../hooks/useUnsavedChangesGuard';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
@@ -110,10 +111,7 @@ export function usePanelNomina({
     [rawSaveSettingsMutation, settingsLock]
   );
 
-  useEffect(() => {
-    onDirtyChange?.(isDirty);
-    return () => onDirtyChange?.(false);
-  }, [isDirty, onDirtyChange]);
+  useDirtyChange(isDirty, onDirtyChange);
 
   const resolvedBase = baseInput === null ? summary.totalPercepciones : parseNonNeg(baseInput);
   const selectedState = useMemo(() => MEXICO_ISN_RATES.find((s) => s.code === stateCode), [stateCode]);

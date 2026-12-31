@@ -1,3 +1,4 @@
+import { useDirtyChange } from '../../hooks/useUnsavedChangesGuard';
 import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCompany } from '../../context/CompanyContext';
@@ -57,10 +58,7 @@ export function usePanelPadron({
       tpEfos !== editingDraft.estatus69B
     : Boolean(isEditing) || tpRfc.trim() !== '' || tpNombre.trim() !== '';
 
-  useEffect(() => {
-    onDirtyChange?.(isFormDirty);
-    return () => onDirtyChange?.(false);
-  }, [isFormDirty, onDirtyChange]);
+  useDirtyChange(isFormDirty, onDirtyChange);
 
   const queryClient = useQueryClient();
   const cloud69bRfcs = useMemo(

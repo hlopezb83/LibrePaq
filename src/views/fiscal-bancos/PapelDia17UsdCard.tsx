@@ -1,8 +1,8 @@
 import { ConfirmarDiferenciaUsd } from './ConfirmarDiferenciaUsd';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CheckCircle2, Coins, Sparkles } from 'lucide-react';
 import { Button, SectionCard, StatusBadge } from '../../components/ui';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useReleaseWhenIdle, useSubmitLock } from '../../hooks/useSubmitLock';
 import { formatCurrency } from '../../lib/formatters';
 import type { FiscalWorkpaperResponse } from '../../shared/types';
 import { c142, c16, c22, c29 } from '../../components/ui/cls';
@@ -29,9 +29,7 @@ export function PapelDia17UsdCard({
   const [confirmExchange, setConfirmExchange] = useState(false);
   const exchangeLock = useSubmitLock();
 
-  useEffect(() => {
-    if (!genExchangePolizaMutation.isPending) exchangeLock.release();
-  }, [genExchangePolizaMutation.isPending, exchangeLock]);
+  useReleaseWhenIdle(exchangeLock, genExchangePolizaMutation.isPending);
 
   const diffAmt = Math.abs(workpaper.fluctuacionCambiaria.diferenciaCambiariaMxn);
   const isUtilidad = workpaper.fluctuacionCambiaria.tipoDiferencia === 'UTILIDAD_CAMBIARIA';

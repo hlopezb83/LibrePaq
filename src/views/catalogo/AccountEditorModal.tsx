@@ -1,8 +1,8 @@
+import { useRequestClose } from '../../hooks/useUnsavedChangesGuard';
 import { useEffect, useRef, useState } from 'react';
 import { useSubmitLock } from '../../hooks/useSubmitLock';
 import {
   computeAccountEditorState,
-  resolveAccountEditorProps,
   type AccountEditorModalProps
 } from './account-editor.types';
 import { FormularioDeCuenta } from './FormularioDeCuenta';
@@ -10,7 +10,10 @@ import { FormularioDeCuenta } from './FormularioDeCuenta';
 export type { AccountEditorModalProps };
 
 export function useEdicionDeCuenta(props: AccountEditorModalProps) {
-  const { dialogRef, isOpen, draftState, context, actions } = resolveAccountEditorProps(props);
+  const { dialogRef, isOpen } = props;
+  const { draftState, context, actions } = 'draftState' in props
+    ? props
+    : { draftState: props, context: props, actions: props };
   const {
     editingAccountId,
     isAffectable = true,
@@ -67,15 +70,7 @@ export function useEdicionDeCuenta(props: AccountEditorModalProps) {
   }, [isOpen, currentSnapshot]);
 
   const isDirty = Boolean(isOpen && initialSnapshot !== null && currentSnapshot !== initialSnapshot);
-  const requestClose = () => {
-    if (isSaving) return;
-    if (isDirty) {
-      setShowDiscardConfirm(true);
-      return;
-    }
-    setShowDiscardConfirm(false);
-    onClose();
-  };
+  const requestClose = useRequestClose(isSaving, isDirty, setShowDiscardConfirm, onClose);
 
   return {
     dialogRef, isOpen, editingAccountId, isAffectable, formError, parentCode, code, name,

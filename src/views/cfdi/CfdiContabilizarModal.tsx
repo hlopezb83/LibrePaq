@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useReleaseWhenIdle, useSubmitLock } from '../../hooks/useSubmitLock';
 import { apiClient } from '../../lib/api-client';
 import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 import { registeredCounters } from './cfdiCuentasSugeridas';
@@ -70,9 +70,7 @@ export function useContabilizarCfdi({
     []
   );
 
-  useEffect(() => {
-    if (!isPending) submitLock.release();
-  }, [isPending, selectedCfdi?.id, submitLock]);
+  useReleaseWhenIdle(submitLock, isPending, selectedCfdi?.id);
 
   const isRelDoc = selectedCfdi?.tipoComprobante === 'E' || selectedCfdi?.tipoComprobante === 'P';
   const { data: fetchedSegments = [] } = useQuery({

@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useDirtyChange } from '../../hooks/useUnsavedChangesGuard';
 import { useCompany } from '../../context/CompanyContext';
 import { useToast } from '../../context/ToastContext';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useReleaseWhenIdle, useSubmitLock } from '../../hooks/useSubmitLock';
 import type { AccountWithBalance } from '../../shared/types';
 import { useInventarioCosto } from './useInventarioCosto';
 import { InventarioCostoContenido } from './InventarioCostoContenido';
@@ -54,18 +54,10 @@ export function usePanelInventario({
   });
   const { isDirty, saveMutation, createPolizaMutation } = inventario;
 
-  useEffect(() => {
-    if (!saveMutation.isPending) saveLock.release();
-  }, [saveMutation.isPending, saveLock]);
+  useReleaseWhenIdle(saveLock, saveMutation.isPending);
+  useReleaseWhenIdle(polizaLock, createPolizaMutation.isPending);
 
-  useEffect(() => {
-    if (!createPolizaMutation.isPending) polizaLock.release();
-  }, [createPolizaMutation.isPending, polizaLock]);
-
-  useEffect(() => {
-    onDirtyChange?.(isDirty);
-    return () => onDirtyChange?.(false);
-  }, [isDirty, onDirtyChange]);
+  useDirtyChange(isDirty, onDirtyChange);
 
   return {
     isLocked, lockReason, saveLock, polizaLock, periodLabel, ...inventario

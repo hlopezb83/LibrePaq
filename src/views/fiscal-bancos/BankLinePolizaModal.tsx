@@ -1,6 +1,6 @@
 import type { BankEvidence } from './evidenciaBancaria';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSubmitLock } from '../../hooks/useSubmitLock';
+import { useReleaseWhenIdle, useSubmitLock } from '../../hooks/useSubmitLock';
 import type { BankCounterLineInput } from '../../shared/engine/bank-poliza-plan.engine';
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { AccountWithBalance, BankStatementLine } from '../../shared/types';
@@ -64,9 +64,7 @@ export function usePolizaBancaria({
   const findByHints = (prefixes: string[], keywords: string[]) =>
     suggestBankCounter(affectable, prefixes, keywords);
 
-  useEffect(() => {
-    if (!isSubmitting) submitLock.release();
-  }, [isSubmitting, line?.id, submitLock]);
+  useReleaseWhenIdle(submitLock, isSubmitting, line?.id);
 
   useEffect(() => {
     acknowledge('');
