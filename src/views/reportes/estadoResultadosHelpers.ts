@@ -1,8 +1,10 @@
 import type { IncomeStatement12ColSummaryLine } from '../../shared/engine/income-statement-12m.engine';
-import type { AccountWithBalance, Company, FinancialStatementsResponse } from '../../shared/types';
+import type { Company, FinancialStatementsResponse } from '../../shared/types';
+import { buildPrevAccMap } from '../../shared/engine/deliverables-financial-statements';
 
-export const fmtPct = (amount: number, base: number): string =>
-  !base || Math.abs(base) < 0.01 ? '0.0%' : `${((amount / base) * 100).toFixed(1)}%`;
+export {
+  buildPrevAccMap, formatDeliverableVerticalPct as fmtPct, signedBal as signedYtd, signedMes
+} from '../../shared/engine/deliverables-financial-statements';
 
 export const fmtVarPct = (
   cur: number,
@@ -15,33 +17,6 @@ export const fmtVarPct = (
     ? 'N/A'
     : `${cur >= prev ? '+' : ''}${(((cur - prev) / Math.abs(prev)) * 100).toFixed(1)}%`;
 };
-
-export const signedYtd = (acc: AccountWithBalance, expected: 'ACREEDORA' | 'DEUDORA'): number =>
-  acc.nature === expected ? acc.finalBalance : -acc.finalBalance;
-
-export const signedMes = (acc: AccountWithBalance, expected: 'ACREEDORA' | 'DEUDORA'): number =>
-  expected === 'ACREEDORA'
-    ? acc.periodCredits - acc.periodCharges
-    : acc.periodCharges - acc.periodCredits;
-
-export function buildPrevAccMap(
-  prevEr: FinancialStatementsResponse['incomeStatement'] | null
-): Map<string, AccountWithBalance> {
-  const map = new Map<string, AccountWithBalance>();
-  if (!prevEr) return map;
-  const groups = [
-    prevEr.ingresos,
-    prevEr.costos,
-    prevEr.gastos,
-    prevEr.rifProductos ?? [],
-    prevEr.rifGastos ?? [],
-    prevEr.isrEjercicio ?? []
-  ];
-  for (const grp of groups) {
-    for (const a of grp) map.set(a.code, a);
-  }
-  return map;
-}
 
 export function incomeComparison(
   er: FinancialStatementsResponse['incomeStatement'],

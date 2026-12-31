@@ -3,7 +3,9 @@ import { buildIncomeStatement12ColCsv, type IncomeStatement12ColData } from '../
 import type { AccountWithBalance, FinancialStatementsResponse } from '../../shared/types';
 import type { AnnualTaxSummaryResponse } from '../../shared/types/annual-tax.types';
 import type { ReportTabId } from './ReportesHeaderBar';
-import { exportarResultadosCsv, signedYtd } from './exportarResultadosCsv';
+import { buildBalanzaCsvRows } from '../../shared/engine/deliverables-financial-statements';
+import { buildEr12SegmentSlug, signedYtd } from './estadoResultadosHelpers';
+import { exportarResultadosCsv } from './exportarResultadosCsv';
 import { exportarDeclaracionCsv } from './exportarDeclaracionCsv';
 
 export interface BalanzaExportFilterOptions {
@@ -50,10 +52,7 @@ export function exportBalanzaCsvOnly(params: {
     'Nivel', 'Saldo Inicial', 'Cargos (Debe)', 'Abonos (Haber)', 'Saldo Final'
   ];
   const filtered = filterBalanzaAccounts(trialBalance, balanzaOptions);
-  const rows = filtered.map((r) => [
-    r.code, r.name, r.satGroupCode, r.nature, r.level,
-    r.initialBalanceComputed, r.periodCharges, r.periodCredits, r.finalBalance
-  ]);
+  const rows = buildBalanzaCsvRows(filtered);
   downloadCsvFile(`Balanza_${company.rfc}_${ejercicio}_${periodCode}.csv`, headers, rows);
   return 'Balanza de Comprobación exportada en CSV';
 }
@@ -74,9 +73,7 @@ export function exportActiveReportCsv(params: {
   if (activeTab === 'RESULTADOS' && incomeStatement12Col) {
     const csv = buildIncomeStatement12ColCsv(incomeStatement12Col, data.company, segmentLabel);
     const safeRfc = data.company.rfc.replace(/[^a-zA-Z0-9]/g, '');
-    const segSlug = segmentLabel?.trim()
-      ? `_${segmentLabel.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 24)}`
-      : '';
+    const segSlug = buildEr12SegmentSlug(segmentLabel);
     downloadBlobFile(
       `Estado_Resultados_12M_${safeRfc}_${data.ejercicio}${segSlug}.csv`,
       csv,
