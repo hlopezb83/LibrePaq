@@ -1,3 +1,4 @@
+import { opcionesDeEjercicio } from '../Opciones';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { FormField, Select } from '../ui';
 import { resolveAvailablePeriodYears } from '../shell/AppShellTopHeaderPeriod';
@@ -16,11 +17,7 @@ export function PeriodoInicial(estado: ReturnType<typeof useIdentidadEmpresa>) {
           onChange={(e) => setCurrentYear(Number(e.target.value))}
           className="font-bold font-mono"
         >
-          {resolveAvailablePeriodYears(currentYear).map((yr) => (
-              <option key={yr} value={yr}>
-                {yr}
-              </option>
-            ))}
+          {opcionesDeEjercicio(resolveAvailablePeriodYears(currentYear))}
         </Select>
       </FormField>
 

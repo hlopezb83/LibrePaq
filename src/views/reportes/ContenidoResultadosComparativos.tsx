@@ -1,3 +1,4 @@
+import { opcionesDeSegmentoConEstado } from '../../components/Opciones';
 import { Download, Loader2, TrendingUp } from 'lucide-react';
 import { AlertBanner, Button, SectionCard, SegmentedControl, Select, StatusBadge } from '../../components/ui';
 import { FirmasEstado } from './deliverables/DeliverableLayout';
@@ -54,9 +55,7 @@ export function ContenidoResultadosComparativos(estado: ReturnType<typeof useRes
               <div className="w-full sm:w-56">
                 <Select size="sm" aria-label="Filtrar por segmento de negocio" value={selectedSegmentId} onChange={(e) => setSelectedSegmentId(e.target.value)}>
                   <option value="">Todos los segmentos (Consolidado)</option>
-                  {segments.map((seg) => (
-                    <option key={seg.id} value={seg.id}>{seg.code} — {seg.name}{!seg.isActive ? ' (Inactivo)' : ''}</option>
-                  ))}
+                  {opcionesDeSegmentoConEstado(segments)}
                 </Select>
               </div>
               {viewMode === '7COL' && (

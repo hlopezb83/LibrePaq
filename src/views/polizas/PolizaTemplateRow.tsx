@@ -1,3 +1,4 @@
+import { opcionesDeCatalogo } from '../../components/Opciones';
 import { useState } from 'react';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
@@ -157,11 +158,7 @@ export function PolizaTemplateRow({
           className="text-[11px]"
         >
           <option value="">-- Sin segmento --</option>
-          {activeSegments.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.code} — {s.name}
-            </option>
-          ))}
+          {opcionesDeCatalogo(activeSegments, 'id')}
         </Select>
       )}
     </div>

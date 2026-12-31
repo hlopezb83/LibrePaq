@@ -1,3 +1,4 @@
+import { opcionesDeCatalogo } from '../../components/Opciones';
 import { DatosPartida } from './DatosPartida';
 import { Input, Select } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
@@ -115,11 +116,10 @@ export function ReferenciaMovimiento({
               className="py-1! bg-slate-50! border-slate-200! text-[11px]! text-slate-700"
             >
               <option value="">Segmento: Sin asignar</option>
-              {businessSegments.filter((s) => s.isActive || s.id === mov.businessSegmentId).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.code} — {s.name}
-                </option>
-              ))}
+              {opcionesDeCatalogo(
+                businessSegments.filter((s) => s.isActive || s.id === mov.businessSegmentId),
+                'id'
+              )}
             </Select>
           )}
         </DatosPartida>

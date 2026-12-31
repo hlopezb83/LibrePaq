@@ -9,6 +9,12 @@ export function FiltrosAuxiliar(estado: ReturnType<typeof useVistaAuxiliar>) {
     effectiveFrom, effectiveTo, applyRangePreset, ledgerSearch, setLedgerSearch,
     filteredEntries, activePreset
   } = estado;
+  const periodOptions = MESES_SAT.map((m) => (
+    <option key={m.periodo} value={m.periodo}>
+      {m.corto}
+    </option>
+  ));
+
   return (
     <>
       <SectionCard
@@ -39,11 +45,7 @@ export function FiltrosAuxiliar(estado: ReturnType<typeof useVistaAuxiliar>) {
               onChange={(e) => setPeriodFrom(Number(e.target.value))}
               className="font-mono"
             >
-              {MESES_SAT.map((m) => (
-                <option key={m.periodo} value={m.periodo}>
-                  {m.corto}
-                </option>
-              ))}
+              {periodOptions}
             </Select>
             <label htmlFor="ledger-period-to" className="font-semibold text-slate-600">
               A:
@@ -55,11 +57,7 @@ export function FiltrosAuxiliar(estado: ReturnType<typeof useVistaAuxiliar>) {
               onChange={(e) => setPeriodTo(Number(e.target.value))}
               className="font-mono"
             >
-              {MESES_SAT.map((m) => (
-                <option key={m.periodo} value={m.periodo}>
-                  {m.corto}
-                </option>
-              ))}
+              {periodOptions}
             </Select>
           </div>
 

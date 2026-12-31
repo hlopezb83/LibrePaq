@@ -1,3 +1,4 @@
+import { opcionesDeCatalogo } from '../../components/Opciones';
 import { FileArchive, Loader2, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react';
 import { Button, InlineConfirm, Kbd, Select, StatusBadge } from '../../components/ui';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
@@ -73,13 +74,7 @@ export function AccionesLoteCfdi(estado: ReturnType<typeof useAccionesLote>) {
             title="Asignar segmento de negocio opcional a las pólizas generadas"
           >
             <option value="">Sin segmento</option>
-            {businessSegments
-              .filter((s) => s.isActive)
-              .map((seg) => (
-                <option key={seg.id} value={seg.id}>
-                  {seg.code} — {seg.name}
-                </option>
-              ))}
+            {opcionesDeCatalogo(businessSegments.filter((s) => s.isActive), 'id')}
           </Select>
         )}
         {!isReadOnlyClient && (

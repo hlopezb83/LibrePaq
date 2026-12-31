@@ -1,3 +1,4 @@
+import { opcionesDeCatalogo } from '../../components/Opciones';
 import { ArchiveX } from 'lucide-react';
 import { AlertBanner, Button, Checkbox, FormField, InlineConfirm, Input, ModalShell, Select } from '../../components/ui';
 import { parseDecimalDraft, sanitizeDecimalInput } from '../../lib/decimal-input';
@@ -126,9 +127,7 @@ export function BajaActivoFormulario(estado: ReturnType<typeof useBajaActivo>) {
               <FormField label="Cuenta de Cobro (Bancos / Deudores)" htmlFor="baja-cuenta-cobro">
                 <Select id="baja-cuenta-cobro" size="sm" value={cuentaCobroCode} onChange={(e) => setCuentaCobroCode(e.target.value)} className="font-mono">
                   {!cuentaCobroCode && <option value="">Elige una cuenta de cobro</option>}
-                  {cobroAccounts.map((a) => (
-                    <option key={a.id} value={a.code}>{a.code} — {a.name}</option>
-                  ))}
+                  {opcionesDeCatalogo(cobroAccounts, 'code')}
                 </Select>
               </FormField>
               <div className="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-[11px] space-y-0.5">

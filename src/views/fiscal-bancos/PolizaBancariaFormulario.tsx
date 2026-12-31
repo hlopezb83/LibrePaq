@@ -1,3 +1,4 @@
+import { opcionesDeCatalogo } from '../../components/Opciones';
 import { revisarDuplicado } from './DetalleMovimiento';
 import { Sparkles } from 'lucide-react';
 import { Button, Checkbox, FormField, InlineConfirm, ModalShell, Select } from '../../components/ui';
@@ -150,11 +151,7 @@ export function PolizaBancariaFormulario(estado: ReturnType<typeof usePolizaBanc
                   className="font-mono"
                 >
                   <option value="">Selecciona la contracuenta</option>
-                  {affectable.map((a) => (
-                    <option key={a.id} value={a.code}>
-                      {a.code} — {a.name}
-                    </option>
-                  ))}
+                  {opcionesDeCatalogo(affectable, 'code')}
                 </Select>
               </FormField>
               <Checkbox

@@ -8,9 +8,9 @@ import { getMyWhatsAppContactStatus, saveMyWhatsAppContact } from '../../lib/use
 import {
   formatWhatsAppPhoneDisplay,
   normalizeWhatsAppPhone,
-  splitWhatsAppPhoneForInput,
-  WHATSAPP_COUNTRY_CODES
+  splitWhatsAppPhoneForInput
 } from '../../shared/phone-utils';
+import { opcionesDeWhatsApp } from '../../components/Opciones';
 
 /**
  * Tarjeta ligera en Ajustes → Directorio para que el usuario capture o actualice
@@ -118,11 +118,7 @@ export function AjustesWhatsAppCard() {
               onChange={(e) => setCountryCode(e.target.value)}
               className="w-full"
             >
-              {WHATSAPP_COUNTRY_CODES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.label}
-                </option>
-              ))}
+              {opcionesDeWhatsApp()}
             </Select>
           </div>
 
