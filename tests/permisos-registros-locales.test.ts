@@ -7,6 +7,8 @@ import { insertForeignNoCfdiRecord } from '../src/server/repositories/cfdi-batch
 import { createFixedAssetRecord } from '../src/server/repositories/fixed-assets.repo';
 import { getThirdPartiesByCompany } from '../src/server/repositories/third-parties.repo';
 import { inviteWorkspaceMemberRepo } from '../src/server/repositories/workspace-members.repo';
+import { companiesRoutes } from '../src/server/routes/companies.routes';
+import { workspaceMembersRoutes } from '../src/server/routes/workspace-members.routes';
 import { account, book } from './repositorios-escenarios';
 
 function escenario() {
@@ -89,5 +91,42 @@ test('Las escrituras locales respetan la empresa del registro, el nivel de acces
     }
   } finally {
     db.exec('ROLLBACK TO permisos_locales; RELEASE permisos_locales');
+  }
+});
+
+test('Una suspensión detiene la consulta y el soporte de lectura no modifica empresas ni membresías', async () => {
+  ensureDatabaseInitialized();
+  db.exec('SAVEPOINT niveles_locales');
+  try {
+    const add = db.prepare(`INSERT INTO admin_user_overrides (user_id, status, platform_role, updated_at, updated_by)
+      VALUES (?, ?, ?, '2026-10-01', 'prueba')`);
+    add.run('suspendido-local', 'SUSPENDIDO', null);
+    add.run('consulta-local', 'ACTIVO', 'SUPPORT_READONLY');
+    const changes = db.prepare('SELECT total_changes() AS n');
+    const before = changes.get();
+    const headers = { 'X-User-Id': 'suspendido-local' };
+    for (const [router, path] of [
+      [api, '/api/companies'], [companiesRoutes, '/companies'], [workspaceMembersRoutes, '/workspaces/empresa/members']
+    ] as const) {
+      const response = await router.request(path, { headers });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ error: 'USER_SUSPENDED: Tu cuenta ha sido suspendida por un administrador.' });
+    }
+    headers['X-User-Id'] = 'consulta-local';
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      const response = await api.request('/api/companies/empresa', { method, headers });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        error: 'Tu rol SUPPORT_READONLY es de solo lectura y no permite realizar modificaciones.'
+      });
+    }
+    const invite = await workspaceMembersRoutes.request('/workspaces/empresa/members/invite', { method: 'POST', headers });
+    expect(invite.status).toBe(403);
+    expect(await invite.json()).toEqual({
+      error: 'Tu rol SUPPORT_READONLY es de solo lectura y no permite modificar membresías ni bitácora.'
+    });
+    expect(changes.get()).toEqual(before);
+  } finally {
+    db.exec('ROLLBACK TO niveles_locales; RELEASE niveles_locales');
   }
 });
