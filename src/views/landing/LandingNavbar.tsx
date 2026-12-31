@@ -1,9 +1,8 @@
-import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, LogOut } from 'lucide-react';
 import { LibrePaqLogo } from '../../components/LibrePaqLogo';
 import { Button, StatusBadge, getButtonClasses } from '../../components/ui';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, useSignOut } from '../../context/AuthContext';
 import type { User } from '@supabase/supabase-js';
 import { c140 } from '../../components/ui/cls';
 
@@ -15,17 +14,7 @@ interface LandingNavbarProps {
 
 export function LandingNavbar({ user, onOpenAuth, onOpenSignIn }: LandingNavbarProps) {
   const { signOut } = useAuth();
-  const [isSigningOut, setIsSigningOut] = useState(false);
-
-  const handleSignOut = async () => {
-    if (isSigningOut) return;
-    setIsSigningOut(true);
-    try {
-      await signOut();
-    } finally {
-      setIsSigningOut(false);
-    }
-  };
+  const { isSigningOut, handleSignOut } = useSignOut(signOut);
 
   return (
     <header className="relative lg:sticky lg:top-0 z-40 w-full backdrop-blur-md bg-white/95 border-b border-slate-200/80 shadow-xs transition-[background-color,border-color,box-shadow] duration-150 ease-[var(--ease-out)]">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import { isSearchShortcut, selectSearch } from '../../hooks/useSearchShortcut';
 
 interface UsePolizasKeyboardShortcutsParams {
   dialogRef: RefObject<HTMLDialogElement | null>;
@@ -59,24 +60,14 @@ export function usePolizasKeyboardShortcuts({
       if (dialogRef.current?.open || document.querySelector('dialog[open]')) return;
 
       if (e.key === 'F3' && !e.altKey && !e.ctrlKey && !e.metaKey) {
-        const searchInput = document.getElementById('polizas-search') as HTMLInputElement | null;
-        if (searchInput) {
-          e.preventDefault();
-          searchInput.focus();
-          searchInput.select();
-        }
+        selectSearch(e, 'polizas-search');
         return;
       }
 
       if (isEditableElementActive()) return;
 
-      if ((e.key === '/' && !e.altKey && !e.ctrlKey && !e.metaKey) || (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'f')) {
-        const searchInput = document.getElementById('polizas-search') as HTMLInputElement | null;
-        if (searchInput) {
-          e.preventDefault();
-          searchInput.focus();
-          searchInput.select();
-        }
+      if (isSearchShortcut(e)) {
+        selectSearch(e, 'polizas-search');
         return;
       }
 

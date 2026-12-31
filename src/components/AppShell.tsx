@@ -6,7 +6,7 @@ import { MESES_SAT } from '../shared/sat-constants';
 import { useToast } from '../context/ToastContext';
 import type { Company } from '../shared/types';
 import { getCompanyTheme } from './company-switcher/companyThemes';
-import { useAuth, checkIsSuperAdmin } from '../context/AuthContext';
+import { useAuth, checkIsSuperAdmin, useSignOut } from '../context/AuthContext';
 import { useSupportSession } from '../lib/support-impersonation';
 import { readStorageItem, writeStorageItem } from '../lib/storage';
 import { filterNavItemsForRole } from './shell/AppShellSidebar';
@@ -46,7 +46,7 @@ export function useNavegacion({ children }: { children: React.ReactNode }) {
 
   const [lastSwitchedCompany, setLastSwitchedCompany] = useState<Company | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isSigningOut, setIsSigningOut] = useState(false);
+  const { isSigningOut, handleSignOut } = useSignOut(signOut);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     return (
       (readStorageItem('librepaq_sidebar_collapsed') ??
@@ -135,16 +135,6 @@ export function useNavegacion({ children }: { children: React.ReactNode }) {
       void navigate({ to: '/' });
     }
   }, [authLoading, user, isPublicPage, navigate]);
-
-  const handleSignOut = useCallback(async () => {
-    if (isSigningOut) return;
-    setIsSigningOut(true);
-    try {
-      await signOut();
-    } finally {
-      setIsSigningOut(false);
-    }
-  }, [isSigningOut, signOut]);
 
   return {
     children, workspace, renameWorkspace, companies, activeCompany, activeCompanyId,

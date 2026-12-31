@@ -1,3 +1,4 @@
+import { useSearchShortcut } from '../../hooks/useSearchShortcut';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -74,20 +75,7 @@ export function useBalanza({
     setBalanzaSearch('');
   };
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (document.querySelector('dialog[open]')) return;
-      const active = document.activeElement as HTMLElement | null;
-      const tag = active?.tagName.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select' || active?.isContentEditable) return;
-      if ((e.key === '/' && !e.altKey && !e.ctrlKey && !e.metaKey) || (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'f')) {
-        const input = document.getElementById('balanza-search-input') as HTMLInputElement | null;
-        if (input) { e.preventDefault(); input.focus(); input.select(); }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useSearchShortcut('balanza-search-input');
 
   const exportOpts = { levelScope, omitZeroAccounts: hideZeroBalances };
 

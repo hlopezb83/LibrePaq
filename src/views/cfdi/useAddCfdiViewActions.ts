@@ -1,3 +1,4 @@
+import { isEditingText, isSearchShortcut, selectSearch } from '../../hooks/useSearchShortcut';
 import { useEffect } from 'react';
 import type React from 'react';
 
@@ -12,19 +13,12 @@ export function useAddCfdiKeyboardShortcuts(params: {
     const onKeyDown = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return;
       if (e.key === 'F3' && !e.altKey && !e.ctrlKey && !e.metaKey) {
-        const searchInput = document.getElementById('add-search') as HTMLInputElement | null;
-        if (searchInput) {
-          e.preventDefault();
-          searchInput.focus();
-          searchInput.select();
-        }
+        selectSearch(e, 'add-search');
         return;
       }
-      const el = document.activeElement as HTMLElement | null;
-      const tag = (el?.tagName || '').toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select' || el?.isContentEditable) return;
+      if (isEditingText()) return;
 
-      if (e.key === '/' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      if (isSearchShortcut(e)) {
         e.preventDefault();
         document.getElementById('add-search')?.focus();
       } else if (e.altKey && !e.ctrlKey && !e.metaKey) {
@@ -35,9 +29,6 @@ export function useAddCfdiKeyboardShortcuts(params: {
         } else if (key === 's' && !isReadOnlyClient) {
           e.preventDefault();
           setIsSimulatorOpen(true);
-        } else if (key === 'f') {
-          e.preventDefault();
-          document.getElementById('add-search')?.focus();
         }
       }
     };

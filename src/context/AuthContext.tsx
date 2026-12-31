@@ -143,3 +143,17 @@ export function useAuth() {
   if (!context) throw new Error('useAuth debe utilizarse dentro de un AuthProvider');
   return context;
 }
+
+export function useSignOut(signOut: AuthContextType['signOut']) {
+  const [isSigningOut, setIsSigningOut] = React.useState(false);
+  const handleSignOut = useCallback(async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setIsSigningOut(false);
+    }
+  }, [isSigningOut, signOut]);
+  return { isSigningOut, handleSignOut };
+}

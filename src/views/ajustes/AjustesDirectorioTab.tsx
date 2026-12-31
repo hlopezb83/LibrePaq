@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useSearchShortcut } from '../../hooks/useSearchShortcut';
 import { useUIModal } from '../../context/UIModalContext';
 import type { Company } from '../../shared/types';
 import { DirectorioEmpresas } from './DirectorioEmpresas';
@@ -62,36 +63,7 @@ export function useDirectorioEmpresas({
     toast.success(`Cambiado a: ${name} (${rfc})`);
   };
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (document.querySelector('dialog[open]')) return;
-      if (e.key === 'F3' && !e.altKey && !e.ctrlKey && !e.metaKey) {
-        const input = document.getElementById('directorio-company-search') as HTMLInputElement | null;
-        if (input) {
-          e.preventDefault();
-          input.focus();
-          input.select();
-        }
-        return;
-      }
-      const active = document.activeElement as HTMLElement | null;
-      const tag = active?.tagName.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select' || active?.isContentEditable) return;
-      if (
-        (e.key === '/' && !e.altKey && !e.ctrlKey && !e.metaKey) ||
-        (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'f')
-      ) {
-        const input = document.getElementById('directorio-company-search') as HTMLInputElement | null;
-        if (input) {
-          e.preventDefault();
-          input.focus();
-          input.select();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useSearchShortcut('directorio-company-search', { f3: true });
 
   return {
     companies, activeCompany, deleteCompanyMutation, confirmDeleteCompany,
