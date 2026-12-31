@@ -69,6 +69,11 @@ test('Guardar bloquea el doble envío y libera la captura sin perder cambios has
   await p.click([...p.root.querySelectorAll('button')].find(el=>el.textContent?.includes('Descartar'))!);
   expect(Number(field.value)).toBe(250);
   expect(changes.at(-1)).toBe(false);
+  await p.cambiar(field,'889.10');
+  await p.render(<DeclaracionAnualInputsCard {...params} inputs={{...inputs,cucaInicial:640.70}}
+    isSaving={false} onSave={saved} onDirtyChange={changed}/>);
+  expect(Number(field.value)).toBe(640.70);
+  expect(changes.at(-1)).toBe(false);
   await p.cambiar(field,'888.80');
   expect(changes.at(-1)).toBe(true);
   await p.render(null);
