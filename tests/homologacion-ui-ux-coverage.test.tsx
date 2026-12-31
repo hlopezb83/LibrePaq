@@ -23,6 +23,7 @@ import { LandingNavbar } from '../src/views/landing/LandingNavbar';
 import { LibreCargaConcept } from '../src/views/polizas/LibreCargaConcept';
 import { DeclaracionAnual605View } from '../src/views/reportes/DeclaracionAnual605View';
 import { render } from './fiscal-bancos-render';
+import { conPantalla } from './piloto-dom';
 import { company, fiscalClient } from './fiscal-bancos-escenarios';
 import type { AdminDetail, AdminLink } from '../src/lib/librecarga/admin';
 import type { Poliza } from '../src/shared/types';
@@ -413,6 +414,33 @@ describe('Homologación UI/UX — cobertura de componentes actualizados', () => 
     expect(html).toContain('tabular-nums');
     expect(html).toContain('Aplicar Grupos (1)');
   });
+
+  test('El cierre de sesión espera la respuesta, bloquea otro clic y restablece el botón', () => conPantalla(async p => {
+    const state = makeAuthValue(AuthContext.GUEST_DEMO_USER, false);
+    let finish!: () => void;
+    let calls = 0;
+    state.signOut = async () => {
+      calls++;
+      await new Promise<void>(resolve => { finish = resolve; });
+      return { error: null };
+    };
+    const current = spyOn(AuthContext, 'useAuth').mockReturnValue(state);
+    try {
+      const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory({ initialEntries: ['/'] }) });
+      await p.render(<RouterContextProvider router={router}>
+        <LandingNavbar user={state.user} onOpenAuth={noop} />
+      </RouterContextProvider>);
+      const button = p.root.querySelector<HTMLButtonElement>('button[aria-label="Cerrar sesión"]')!;
+      await p.click(button);
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-label')).toBe('Cerrando sesión...');
+      await p.click(button);
+      expect(calls).toBe(1);
+      await React.act(async () => finish());
+      expect(button.disabled).toBe(false);
+      expect(button.getAttribute('aria-label')).toBe('Cerrar sesión');
+    } finally { current.mockRestore(); }
+  }));
 
   test('Secciones públicas de landing renderizan con diseño homologado', () => {
     const html = render(
