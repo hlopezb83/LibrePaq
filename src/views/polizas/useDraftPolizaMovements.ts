@@ -1,9 +1,10 @@
 import { useCallback } from 'react';
-import { fromCents, resolveFiscalAccount, toCents } from '../../shared/accounting-engine';
+import { fromCents, toCents } from '../../shared/accounting-engine';
 import type { PolizaTemplate } from '../../shared/types';
 import type { DraftMovement } from './PolizaEditorModal';
 import { useCuadrePartidas } from './useCuadrePartidas';
 import { cuentasSinBanco } from './bancosDePoliza';
+import { buildInitialPolizaMovements } from './polizaDirtyCheck';
 import { useEstadoPartidas } from './useEstadoPartidas';
 
 export function useDraftPolizaMovements(...args: Parameters<typeof useEstadoPartidas>) {
@@ -17,35 +18,36 @@ export function useDraftPolizaMovements(...args: Parameters<typeof useEstadoPart
   const applyQuickTemplate = useCallback((tpl: 'GASTO_16' | 'VENTA_PPD' | 'PAGO_IMPUESTOS') => {
     const ref = `TPL-${String(predictedNextFolio).padStart(3, '0')}`;
     let hasMissing = false;
-    const pickId = (roleKey: Parameters<typeof resolveFiscalAccount>[1]): string => {
-      const acc = tryResolveAccount(roleKey);
+    const line = (role: Parameters<typeof tryResolveAccount>[0], concepto: string, cargo: number, abono: number) => {
+      const _rowId = crypto.randomUUID();
+      const acc = tryResolveAccount(role);
       if (!acc) hasMissing = true;
-      return acc?.id ?? '';
+      return { _rowId, accountId: acc?.id ?? '', referencia: ref, concepto, cargo, abono };
     };
 
     if (tpl === 'GASTO_16') {
       setTipo('EGRESO');
       setConcepto('Pago de Servicios Operativos con IVA Acreditable 16%');
       setMovements([
-        { _rowId: crypto.randomUUID(), accountId: pickId('HONORARIOS_SERVICIOS'), referencia: ref, concepto: 'Gasto operativo gravado 16%', cargo: 1000, abono: 0 },
-        { _rowId: crypto.randomUUID(), accountId: pickId('IVA_ACREDITABLE_PAGADO'), referencia: ref, concepto: 'IVA Acreditable Pagado 16%', cargo: 160, abono: 0 },
-        { _rowId: crypto.randomUUID(), accountId: pickId('BANCO_PRINCIPAL'), referencia: ref, concepto: 'Pago desde Bancos', cargo: 0, abono: 1160 }
+        line('HONORARIOS_SERVICIOS', 'Gasto operativo gravado 16%', 1000, 0),
+        line('IVA_ACREDITABLE_PAGADO', 'IVA Acreditable Pagado 16%', 160, 0),
+        line('BANCO_PRINCIPAL', 'Pago desde Bancos', 0, 1160)
       ]);
     } else if (tpl === 'VENTA_PPD') {
       setTipo('DIARIO');
       setConcepto('Venta de Servicios a Crédito (PPD) con IVA por Cobrar');
       setMovements([
-        { _rowId: crypto.randomUUID(), accountId: pickId('CLIENTES_NACIONALES'), referencia: ref, concepto: 'Cliente Nacional (Factura PPD)', cargo: 5800, abono: 0 },
-        { _rowId: crypto.randomUUID(), accountId: pickId('INGRESOS_TASA_16'), referencia: ref, concepto: 'Ingresos por Venta Tasa 16%', cargo: 0, abono: 5000 },
-        { _rowId: crypto.randomUUID(), accountId: pickId('IVA_TRASLADADO_NO_COBRADO'), referencia: ref, concepto: 'IVA Trasladado No Cobrado 16%', cargo: 0, abono: 800 }
+        line('CLIENTES_NACIONALES', 'Cliente Nacional (Factura PPD)', 5800, 0),
+        line('INGRESOS_TASA_16', 'Ingresos por Venta Tasa 16%', 0, 5000),
+        line('IVA_TRASLADADO_NO_COBRADO', 'IVA Trasladado No Cobrado 16%', 0, 800)
       ]);
     } else {
       setTipo('EGRESO');
       setConcepto('Pago de Impuestos Federales SAT (ISR / IVA Día 17)');
       setMovements([
-        { _rowId: crypto.randomUUID(), accountId: pickId('PROVISION_ISR_POR_PAGAR'), referencia: ref, concepto: 'Pago ISR Provisional del Periodo', cargo: 2000, abono: 0 },
-        { _rowId: crypto.randomUUID(), accountId: pickId('PROVISION_IVA_POR_PAGAR'), referencia: ref, concepto: 'Pago IVA Definitivo del Periodo', cargo: 1500, abono: 0 },
-        { _rowId: crypto.randomUUID(), accountId: pickId('BANCO_PRINCIPAL'), referencia: ref, concepto: 'Transferencia Pago de Impuestos SAT', cargo: 0, abono: 3500 }
+        line('PROVISION_ISR_POR_PAGAR', 'Pago ISR Provisional del Periodo', 2000, 0),
+        line('PROVISION_IVA_POR_PAGAR', 'Pago IVA Definitivo del Periodo', 1500, 0),
+        line('BANCO_PRINCIPAL', 'Transferencia Pago de Impuestos SAT', 0, 3500)
       ]);
     }
     if (hasMissing) {
@@ -65,23 +67,17 @@ export function useDraftPolizaMovements(...args: Parameters<typeof useEstadoPart
     setTipo(tpl.tipo);
     setConcepto(tpl.conceptoDefault || tpl.name);
     const baseCents = toCents(baseAmount);
+    const amount = (fixed?: number, pct?: number) => {
+      if (fixed !== undefined && fixed > 0) return Number(fixed);
+      return pct && pct > 0 ? fromCents(Math.round((baseCents * pct) / 100)) : 0;
+    };
     const nextMovs: DraftMovement[] = tpl.movementsJson.map((m, idx) => {
       const resolvedAcc = affectableByCode.get(m.accountCode);
       if (!resolvedAcc && m.accountCode) {
         missingCodes.push(m.accountCode);
       }
-      const cargo =
-        m.cargoFixed !== undefined && m.cargoFixed > 0
-          ? Number(m.cargoFixed)
-          : m.cargoPct && m.cargoPct > 0
-            ? fromCents(Math.round((baseCents * m.cargoPct) / 100))
-            : 0;
-      const abono =
-        m.abonoFixed !== undefined && m.abonoFixed > 0
-          ? Number(m.abonoFixed)
-          : m.abonoPct && m.abonoPct > 0
-            ? fromCents(Math.round((baseCents * m.abonoPct) / 100))
-            : 0;
+      const cargo = amount(m.cargoFixed, m.cargoPct);
+      const abono = amount(m.abonoFixed, m.abonoPct);
       return {
         _rowId: crypto.randomUUID(),
         accountId: resolvedAcc?.id || '',
@@ -104,11 +100,8 @@ export function useDraftPolizaMovements(...args: Parameters<typeof useEstadoPart
   }, [accounts, setTipo, setConcepto, toast]);
 
   const resetDraftMovements = useCallback(() => {
-    setMovements([
-      { _rowId: crypto.randomUUID(), accountId: '', referencia: 'REF-01', concepto: '', cargo: 0, abono: 0 },
-      { _rowId: crypto.randomUUID(), accountId: '', referencia: 'REF-01', concepto: '', cargo: 0, abono: 0 }
-    ]);
-  }, []);
+    setMovements(buildInitialPolizaMovements([]));
+  }, [setMovements]);
 
   return {
     movements,

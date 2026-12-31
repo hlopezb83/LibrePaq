@@ -121,14 +121,15 @@ export function isValidSatUuid(raw: string): boolean {
   return SAT_UUID_REGEX.test(raw.trim());
 }
 
+export function blankDraftMovement(_rowId: string, accountId = ''): DraftMovement {
+  return { _rowId, accountId, referencia: 'REF-01', concepto: '', cargo: 0, abono: 0 };
+}
+
 export function buildInitialPolizaMovements(affectableAccounts: Account[]): DraftMovement[] {
   const blank = bankChoiceRequired(affectableAccounts);
   const defaultAcc1 = blank ? '' : affectableAccounts[0]?.id || '';
   const defaultAcc2 = blank ? '' : affectableAccounts[1]?.id || defaultAcc1;
-  return [
-    { _rowId: crypto.randomUUID(), accountId: defaultAcc1, referencia: 'REF-01', concepto: '', cargo: 0, abono: 0 },
-    { _rowId: crypto.randomUUID(), accountId: defaultAcc2, referencia: 'REF-01', concepto: '', cargo: 0, abono: 0 }
-  ];
+  return [defaultAcc1, defaultAcc2].map(id => blankDraftMovement(crypto.randomUUID(), id));
 }
 
 /** Appends a blank movement inheriting the previous row's reference and concept. */

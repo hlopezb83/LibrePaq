@@ -5,7 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { toFriendlyErrorMessage } from '../../lib/friendly-error';
 import { apiClient } from '../../lib/api-client';
 import type { Account, BusinessSegment, PolizaTemplate, PolizaType } from '../../shared/types';
-import { createInitialTemplateDraftRows, stripTemplateDraftIds, toTemplateDraftRows, validatePolizaTemplateDraft, type TemplateDraftRow } from './polizaTemplateHelpers';
+import { createInitialTemplateDraftRows, stripTemplateDraftIds, toTemplateDraftRows, usesPercentages, validatePolizaTemplateDraft, type TemplateDraftRow } from './polizaTemplateHelpers';
 import { DialogoPlantillas } from './DialogoPlantillas';
 
 interface PolizaTemplatesModalProps {
@@ -133,9 +133,8 @@ export function usePlantillasPoliza({
     setConceptoDefault(t.conceptoDefault);
     setFormError(null);
     setPendingEditTemplate(null);
-    const hasPct = t.movementsJson.some((m) => Number(m.cargoPct || 0) > 0 || Number(m.abonoPct || 0) > 0);
-    setAmountMode(hasPct ? 'PCT' : 'FIXED');
-    setRows(t.movementsJson.length > 0 ? toTemplateDraftRows(t.movementsJson) : []);
+    setAmountMode(usesPercentages(t.movementsJson) ? 'PCT' : 'FIXED');
+    setRows(toTemplateDraftRows(t.movementsJson));
   };
 
   const startEdit = (t: PolizaTemplate) => {

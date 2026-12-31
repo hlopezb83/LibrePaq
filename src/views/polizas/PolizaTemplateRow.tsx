@@ -76,8 +76,36 @@ export function PolizaTemplateRow({
     });
   };
 
-  const cargoDisplay = cargoDraft !== null ? cargoDraft : cargoVal > 0 ? cargoVal.toFixed(2) : '';
-  const abonoDisplay = abonoDraft !== null ? abonoDraft : abonoVal > 0 ? abonoVal.toFixed(2) : '';
+  const amountInput = (field: 'cargo' | 'abono') => {
+    const isDebit = field === 'cargo';
+    const label = isDebit ? 'Cargo' : 'Abono';
+    const value = isDebit ? cargoVal : abonoVal;
+    const draft = isDebit ? cargoDraft : abonoDraft;
+    const setDraft = isDebit ? setCargoDraft : setAbonoDraft;
+    const title = amountMode === 'PCT' ? `${label} %` : label;
+    return (
+      <Input
+        type="text"
+        size="sm"
+        inputMode="decimal"
+        aria-label={`${title} plantilla partida ${idx + 1}`}
+        placeholder={amountMode === 'PCT' ? title : '0.00'}
+        value={draft ?? (value > 0 ? value.toFixed(2) : '')}
+        onFocus={() => setDraft(value > 0 ? String(value) : '')}
+        onBlur={() => {
+          const formatted = draft !== null ? formatDecimalOnBlur(draft) : '';
+          setDraft(null);
+          applyAmount(field, parseDecimalDraft(formatted));
+        }}
+        onChange={(e) => {
+          const sanitized = sanitizeDecimalInput(e.target.value);
+          setDraft(sanitized);
+          applyAmount(field, parseDecimalDraft(sanitized));
+        }}
+        className="sm:col-span-2 text-right font-mono tabular-nums text-[11px]"
+      />
+    );
+  };
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
@@ -102,46 +130,8 @@ export function PolizaTemplateRow({
         onChange={(e) => onChangeRow(idx, (it) => ({ ...it, concepto: e.target.value }))}
         className="sm:col-span-3 text-[11px]"
       />
-      <Input
-        type="text"
-        size="sm"
-        inputMode="decimal"
-        aria-label={`${amountMode === 'PCT' ? 'Cargo %' : 'Cargo'} plantilla partida ${idx + 1}`}
-        placeholder={amountMode === 'PCT' ? 'Cargo %' : '0.00'}
-        value={cargoDisplay}
-        onFocus={() => setCargoDraft(cargoVal > 0 ? String(cargoVal) : '')}
-        onBlur={() => {
-          const formatted = cargoDraft !== null ? formatDecimalOnBlur(cargoDraft) : '';
-          setCargoDraft(null);
-          applyAmount('cargo', parseDecimalDraft(formatted));
-        }}
-        onChange={(e) => {
-          const sanitized = sanitizeDecimalInput(e.target.value);
-          setCargoDraft(sanitized);
-          applyAmount('cargo', parseDecimalDraft(sanitized));
-        }}
-        className="sm:col-span-2 text-right font-mono tabular-nums text-[11px]"
-      />
-      <Input
-        type="text"
-        size="sm"
-        inputMode="decimal"
-        aria-label={`${amountMode === 'PCT' ? 'Abono %' : 'Abono'} plantilla partida ${idx + 1}`}
-        placeholder={amountMode === 'PCT' ? 'Abono %' : '0.00'}
-        value={abonoDisplay}
-        onFocus={() => setAbonoDraft(abonoVal > 0 ? String(abonoVal) : '')}
-        onBlur={() => {
-          const formatted = abonoDraft !== null ? formatDecimalOnBlur(abonoDraft) : '';
-          setAbonoDraft(null);
-          applyAmount('abono', parseDecimalDraft(formatted));
-        }}
-        onChange={(e) => {
-          const sanitized = sanitizeDecimalInput(e.target.value);
-          setAbonoDraft(sanitized);
-          applyAmount('abono', parseDecimalDraft(sanitized));
-        }}
-        className="sm:col-span-2 text-right font-mono tabular-nums text-[11px]"
-      />
+      {amountInput('cargo')}
+      {amountInput('abono')}
       <div className="sm:col-span-1 flex justify-end sm:justify-center">
         <IconButton
           size="sm"
