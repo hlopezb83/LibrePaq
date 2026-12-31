@@ -1,4 +1,6 @@
 import type { Context } from 'hono';
+import type { Company } from '../../shared/types';
+import { resolveYearAndPeriod } from '../validators';
 import { AccountingInvariantError } from '../../shared/accounting-engine';
 import { hasMinDespachoRole, type DespachoRole } from '../../shared/types/despacho-rbac.types';
 import { readBodyCompanyId, readQueryCompanyId, resolveRequestActor } from '../auth-actor';
@@ -122,22 +124,40 @@ export function errorStatus(err: unknown, defaultStatus: 400 | 409 = 400): {
   return { message: 'Error procesando la solicitud contable.', status: defaultStatus };
 }
 
-export function resolveQueryCompany(c: Context) {
-  const q = readQueryCompanyId(c);
-  if (!q.ok) return { err: q.response, company: null };
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return { err: denied, company: null };
-  const company = getAuthorizedCompanyForRoute(c, q.companyId);
+type CompanyIdResult = ReturnType<typeof readQueryCompanyId>;
+
+function authorizeId(c: Context, id: CompanyIdResult, options?: RouteCompanyAccessOptions): CompanyIdResult {
+  if (!id.ok) return id;
+  const denied = assertRouteCompanyAccess(c, id.companyId, options);
+  return denied ? { ok: false, response: denied } : id;
+}
+
+export function authorizedQueryId(c: Context, options?: RouteCompanyAccessOptions) {
+  return authorizeId(c, readQueryCompanyId(c), options);
+}
+
+export function authorizedWriteId(
+  c: Context, body: Record<string, unknown>, options?: Pick<RouteCompanyAccessOptions, 'minRole' | 'blockDemoWrite'>
+) {
+  return authorizeId(c, readBodyCompanyId(c, body), { ...options, requireWrite: true });
+}
+
+function loadCompany(c: Context, id: CompanyIdResult) {
+  if (!id.ok) return { err: id.response, company: null };
+  const company = getAuthorizedCompanyForRoute(c, id.companyId);
   return company ? { err: null, company } : { err: c.json({ error: 'Empresa no encontrada' }, 404), company: null };
 }
 
+export function resolveQueryCompany(c: Context) {
+  return loadCompany(c, authorizedQueryId(c));
+}
+
 export function resolveBodyCompany(c: Context, body: Record<string, unknown>, minRole?: DespachoRole) {
-  const cid = readBodyCompanyId(c, body);
-  if (!cid.ok) return { err: cid.response, company: null };
-  const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole });
-  if (denied) return { err: denied, company: null };
-  const company = getAuthorizedCompanyForRoute(c, cid.companyId);
-  return company ? { err: null, company } : { err: c.json({ error: 'Empresa no encontrada' }, 404), company: null };
+  return loadCompany(c, authorizedWriteId(c, body, { minRole }));
+}
+
+export function queryPeriod(c: Context, company: Company) {
+  return resolveYearAndPeriod(c.req.query('year'), c.req.query('period'), company);
 }
 
 export function routeErr(c: Context, err: unknown, defaultStatus?: 400 | 409) {

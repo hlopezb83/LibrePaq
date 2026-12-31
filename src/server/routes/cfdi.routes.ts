@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { readBodyCompanyId, readQueryCompanyId, resolveRequestActor } from '../auth-actor';
+import { resolveRequestActor } from '../auth-actor';
 import { batchUploadCfdiXmlStrings, deleteCfdiRecord, getCfdiDocuments, getCfdiXml, insertParsedCfdiRecord, verifyCfdisSatBatchRepo, verifyCfdiStatusViaSatSoap } from '../db';
 import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import { parseCfdiXmlString } from '../../shared/cfdi-xml';
@@ -7,7 +7,7 @@ import { parseForeignDocument } from '../../shared/foreign-input';
 import { isJsonRecord } from '../../shared/json-record';
 import { insertForeignNoCfdiRecord } from '../repositories/cfdi-batch.repo';
 import { unlinkReversedCancelledCfdisRepo } from '../repositories/cfdi-unlink.repo';
-import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
+import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId, authorizedWriteId } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { registrarPolizasCfdi } from './cfdi-posting.routes';
 
@@ -17,10 +17,8 @@ export const cfdiRoutes = new Hono();
 cfdiRoutes.route('/', vaultRoutes);
 
 cfdiRoutes.get('/cfdis', (c) => {
-  const q = readQueryCompanyId(c);
+  const q = authorizedQueryId(c);
   if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return denied;
   return c.json(getCfdiDocuments(q.companyId, { cancelledOnly: c.req.query('cancelled') === 'true' }));
 });
 
@@ -28,10 +26,8 @@ cfdiRoutes.post('/cfdis/upload', async (c) => {
   try {
     const body: unknown = await c.req.json();
     if (!isJsonRecord(body)) return c.json({ error: 'Se esperaba un comprobante.' }, 400);
-    const cid = readBodyCompanyId(c, body);
+    const cid = authorizedWriteId(c, body, { minRole: 'CONTADOR' });
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
-    if (denied) return denied;
     const company = getAuthorizedCompanyForRoute(c, cid.companyId);
     if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
 
@@ -57,10 +53,8 @@ cfdiRoutes.post('/cfdis/upload', async (c) => {
 cfdiRoutes.post('/cfdis/batch-upload', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
-    const cid = readBodyCompanyId(c, body);
+    const cid = authorizedWriteId(c, body, { minRole: 'CONTADOR' });
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
-    if (denied) return denied;
     const company = getAuthorizedCompanyForRoute(c, cid.companyId);
     if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
 
@@ -151,10 +145,8 @@ cfdiRoutes.post('/companies/:companyId/cfdis/verify-sat-batch', async (c) => {
 cfdiRoutes.post('/cfdis/unlink-reversed', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
-    const cid = readBodyCompanyId(c, body);
+    const cid = authorizedWriteId(c, body, { minRole: 'CONTADOR' });
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
-    if (denied) return denied;
 
     const cfdiIds = Array.isArray(body.cfdiIds)
       ? Array.from(

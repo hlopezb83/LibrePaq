@@ -1,10 +1,10 @@
 import { Hono } from 'hono';
-import { readQueryCompanyId, resolveRequestActor } from '../auth-actor';
+import { resolveRequestActor } from '../auth-actor';
 import { generateExchangeFluctuationPoliza, generateTaxProvisionPoliza, getCxcCxpAgingRepo, getFiscalWorkpaperReport, getPeriodLock, setPeriodLock } from '../db';
 import { deleteCustomInpcEntrySqlite, listCustomInpcEntriesSqlite, upsertCustomInpcEntrySqlite } from '../repositories/fixed-assets.repo';
 import { resolveYearAndPeriod } from '../validators';
 import { fiscalParamsTpRoutes } from './fiscal-params-tp.routes';
-import { assertRouteCompanyAccess, resolveQueryCompany, resolveBodyCompany, routeErr } from './route-helpers';
+import { assertRouteCompanyAccess, resolveQueryCompany, resolveBodyCompany, routeErr, authorizedQueryId, queryPeriod } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { registrarActivosFijos } from './fixed-assets.routes';
 
@@ -17,8 +17,8 @@ fiscalRoutes.route('/', fiscalParamsTpRoutes);
 // Period Locks
 fiscalRoutes.get('/period-locks', (c) => {
   const { err, company } = resolveQueryCompany(c);
-  if (err || !company) return err!;
-  const { year, period } = resolveYearAndPeriod(c.req.query('year'), c.req.query('period'), company);
+  if (err) return err;
+  const { year, period } = queryPeriod(c, company);
   return c.json(getPeriodLock(company.id, year, period));
 });
 
@@ -26,7 +26,7 @@ fiscalRoutes.post('/period-locks', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
     const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
-    if (err || !company) return err!;
+    if (err) return err;
     const ejercicio = Number(body.ejercicio ?? company.currentYear);
     const periodo = Number(body.periodo ?? company.currentPeriod);
     if (!Number.isInteger(ejercicio) || ejercicio < 2000 || ejercicio > 2100 || !Number.isInteger(periodo) || periodo < 1 || periodo > 13) {
@@ -46,9 +46,9 @@ registrarActivosFijos(fiscalRoutes);
 fiscalRoutes.get('/fiscal-workpaper', (c) => {
   try {
     const { err, company } = resolveQueryCompany(c);
-    if (err || !company) return err!;
+    if (err) return err;
     const { userId, userEmail } = resolveRequestActor(c);
-    const { year, period } = resolveYearAndPeriod(c.req.query('year'), c.req.query('period'), company);
+    const { year, period } = queryPeriod(c, company);
     return c.json(getFiscalWorkpaperReport(company.id, year, period, userId, userEmail));
   } catch (err) {
     return routeErr(c, err);
@@ -59,7 +59,7 @@ fiscalRoutes.post('/fiscal-workpaper/provision-poliza', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
     const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
-    if (err || !company) return err!;
+    if (err) return err;
     const { year, period } = resolveYearAndPeriod(body.year !== undefined ? String(body.year) : body.ejercicio !== undefined ? String(body.ejercicio) : undefined, body.period !== undefined ? String(body.period) : body.periodo !== undefined ? String(body.periodo) : undefined, company);
     return c.json(generateTaxProvisionPoliza(company.id, year, period), 201);
   } catch (err) {
@@ -71,7 +71,7 @@ fiscalRoutes.post('/fiscal-workpaper/exchange-poliza', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
     const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
-    if (err || !company) return err!;
+    if (err) return err;
     const { year, period } = resolveYearAndPeriod(body.year !== undefined ? String(body.year) : body.ejercicio !== undefined ? String(body.ejercicio) : undefined, body.period !== undefined ? String(body.period) : body.periodo !== undefined ? String(body.periodo) : undefined, company);
     return c.json(generateExchangeFluctuationPoliza(company.id, year, period), 201);
   } catch (err) {
@@ -95,7 +95,7 @@ fiscalRoutes.get('/companies/:companyId/cxc-cxp', (c) => {
 // Custom INPC Entries
 fiscalRoutes.get('/custom-inpc', (c) => {
   const { err, company } = resolveQueryCompany(c);
-  if (err || !company) return err!;
+  if (err) return err;
   return c.json(listCustomInpcEntriesSqlite(company.id));
 });
 
@@ -103,7 +103,7 @@ fiscalRoutes.put('/custom-inpc', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
     const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
-    if (err || !company) return err!;
+    if (err) return err;
     const year = Number(body.year);
     const month = Number(body.month);
     const inpcValue = Number(body.inpcValue);
@@ -117,10 +117,8 @@ fiscalRoutes.put('/custom-inpc', async (c) => {
 });
 
 fiscalRoutes.delete('/custom-inpc', (c) => {
-  const q = readQueryCompanyId(c);
+  const q = authorizedQueryId(c, { requireWrite: true, minRole: 'CONTADOR' });
   if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId, { requireWrite: true, minRole: 'CONTADOR' });
-  if (denied) return denied;
   const year = Number(c.req.query('year'));
   const month = Number(c.req.query('month'));
   return c.json({ deleted: deleteCustomInpcEntrySqlite(q.companyId, year, month) });

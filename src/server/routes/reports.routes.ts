@@ -14,36 +14,26 @@ import {
   type SatAnexo24Options
 } from '../../shared/sat-anexo24';
 import { getThirdPartiesByCompany } from '../repositories/third-parties.repo';
-import { readQueryCompanyId, resolveRequestActor } from '../auth-actor';
-import { buildSatAnexo24Xml, resolveYearAndPeriod } from '../validators';
-import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
+import { resolveRequestActor } from '../auth-actor';
+import { buildSatAnexo24Xml } from '../validators';
+import { getAuthorizedCompanyForRoute, routeErr, authorizedQueryId, resolveQueryCompany, queryPeriod } from './route-helpers';
 
 export const reportsRoutes = new Hono();
 const enrichSqlitePolizaBankFields = enrichSqlitePolizaBankFieldsRepo;
 
 reportsRoutes.get('/reports', (c) => {
-  const q = readQueryCompanyId(c);
-  if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return denied;
-  const company = getAuthorizedCompanyForRoute(c, q.companyId);
-  if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+  const { err, company } = resolveQueryCompany(c);
+  if (err) return err;
 
-  const { year, period } = resolveYearAndPeriod(
-    c.req.query('year'),
-    c.req.query('period'),
-    company
-  );
+  const { year, period } = queryPeriod(c, company);
 
   const trialBalance = computeTrialBalance(company.id, year, period);
   return c.json(buildFinancialStatementsFromTrialBalance(company, trialBalance, year, period));
 });
 
 reportsRoutes.get('/sat-xml', (c) => {
-  const q = readQueryCompanyId(c);
+  const q = authorizedQueryId(c);
   if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return denied;
   const type = c.req.query('type') || 'balanza';
   const company = getAuthorizedCompanyForRoute(c, q.companyId);
   if (!company) return c.json({ error: 'Empresa no encontrada o no autorizada' }, 404);
@@ -68,11 +58,7 @@ reportsRoutes.get('/sat-xml', (c) => {
     return c.json({ error: 'Formato inválido de NumTramite SAT (10-14 alfanuméricos).' }, 400);
   }
 
-  const { year, period } = resolveYearAndPeriod(
-    c.req.query('year'),
-    c.req.query('period'),
-    company
-  );
+  const { year, period } = queryPeriod(c, company);
   const rawTrialBalance = computeTrialBalance(company.id, year, period);
   const needsPolizas =
     type === 'polizas' ||
@@ -155,19 +141,11 @@ reportsRoutes.get('/sat-xml', (c) => {
 
 reportsRoutes.get('/diot', (c) => {
   try {
-    const q = readQueryCompanyId(c);
-    if (!q.ok) return q.response;
-    const denied = assertRouteCompanyAccess(c, q.companyId);
-    if (denied) return denied;
-    const company = getAuthorizedCompanyForRoute(c, q.companyId);
-    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+    const { err, company } = resolveQueryCompany(c);
+    if (err) return err;
 
     const { userId, userEmail } = resolveRequestActor(c);
-    const { year, period } = resolveYearAndPeriod(
-      c.req.query('year'),
-      c.req.query('period'),
-      company
-    );
+    const { year, period } = queryPeriod(c, company);
     return c.json(getDiotReport(company.id, year, period, userId, userEmail));
   } catch (err: unknown) {
     return routeErr(c, err);

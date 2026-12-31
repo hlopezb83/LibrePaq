@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { readQueryCompanyId, rejectNonStringBodyCompanyId, resolveRequestActor } from '../auth-actor';
+import { rejectNonStringBodyCompanyId, resolveRequestActor } from '../auth-actor';
 import { createPolizaTransaction, deletePolizaTransaction, getPolizas, updatePolizaTransaction } from '../db';
 import { getPolizaById } from '../repositories/polizas.repo';
 import { polizaBankImpact } from '../repositories/polizas-bank-impact';
@@ -10,7 +10,7 @@ import { resolveYearAndPeriod, validatePolizaPayload } from '../validators';
 import { resolvePolizaYearPeriod } from '../../shared/date-utils';
 import type { PolizaReviewStatus } from '../../shared/types';
 import { extractMovementExtraFields } from '../repositories/segments-templates.repo';
-import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
+import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { registrarCierresYSegmentos } from './polizas-special.routes';
 
@@ -41,10 +41,8 @@ function extractFxMovementFields(raw: unknown) {
 
 export const polizasRoutes = new Hono();
 polizasRoutes.get('/polizas', (c) => {
-  const q = readQueryCompanyId(c);
+  const q = authorizedQueryId(c);
   if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return denied;
   const company = getAuthorizedCompanyForRoute(c, q.companyId);
   if (!company) return c.json([]);
   const rawPeriod = c.req.query('period');
@@ -65,10 +63,8 @@ polizasRoutes.get('/polizas', (c) => {
 });
 polizasRoutes.get('/polizas/:id/bank-impact', (c) => {
   c.header('Cache-Control', 'private, no-store');
-  const q = readQueryCompanyId(c);
+  const q = authorizedQueryId(c, { requireWrite: true, blockDemoWrite: true });
   if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId, { requireWrite: true, blockDemoWrite: true });
-  if (denied) return denied;
   const actor = resolveRequestActor(c);
   if (!actor.userId || actor.userId !== c.req.header('X-Expected-Actor')) {
     return c.json({ error: 'La sesión cambió.' }, 401);

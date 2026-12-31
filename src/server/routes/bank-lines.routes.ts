@@ -1,12 +1,12 @@
 import { Hono } from 'hono';
-import { readBodyCompanyId, rejectNonStringBodyCompanyId, resolveRequestActor } from '../auth-actor';
+import { rejectNonStringBodyCompanyId, resolveRequestActor } from '../auth-actor';
 import { getEffectiveCompanyRoleRepo } from '../repositories/workspace-members.repo';
 import { createPolizaFromBankLineTransaction, unmatchBankLineTransaction } from '../db';
 import { deleteBankStatementLineTransaction, manualMatchBankLineTransaction } from '../repositories/bank.repo';
 import { getEntityCompanyIdRepo, upsertBankClosureBalanceRepo } from '../repositories/entity-ownership.repo';
 import { counterLinesInput } from './accounting-import';
 import { resolveYearAndPeriod } from '../validators';
-import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
+import { assertRouteCompanyAccess, routeErr, resolveBodyCompany } from './route-helpers';
 import { localBankAccountId } from '../repositories/local-bank-choice';
 
 export function registrarOperacionesBancarias(bankRoutes: Hono) {
@@ -107,12 +107,8 @@ export function registrarOperacionesBancarias(bankRoutes: Hono) {
   bankRoutes.put('/bank-reconciliation/closure-balance', async (c) => {
     try {
       const body = (await c.req.json()) as Record<string, unknown>;
-      const cid = readBodyCompanyId(c, body);
-      if (!cid.ok) return cid.response;
-      const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
-      if (denied) return denied;
-      const company = getAuthorizedCompanyForRoute(c, cid.companyId);
-      if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+      const { err, company } = resolveBodyCompany(c, body);
+      if (err) return err;
 
       const accountId = localBankAccountId(company.id, body.accountId);
       if (!accountId) return c.json({ error: 'Selecciona una cuenta bancaria de la empresa.' }, 400);

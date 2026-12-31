@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { readBodyCompanyId, readQueryCompanyId, resolveRequestActorAsync } from '../auth-actor';
+import { resolveRequestActorAsync } from '../auth-actor';
 import {
   executeSatSoapMassiveDownload,
   generateAndInstallTestFielForCompany,
@@ -9,28 +9,21 @@ import {
 } from '../db';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
 import { MAX_SAT_69B_BATCH, upsertSat69BBatchRepo } from '../repositories/sat-69b.repo';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
+import { errorStatus, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId, authorizedWriteId } from './route-helpers';
 
 export const satRoutes = new Hono();
 
 satRoutes.get('/sat/fiel', (c) => {
-  const q = readQueryCompanyId(c);
+  const q = authorizedQueryId(c, { minRole: 'AUXILIAR' });
   if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId, { minRole: 'AUXILIAR' });
-  if (denied) return denied;
   return c.json(getFielCredentialStatus(q.companyId));
 });
 
 satRoutes.post('/sat/fiel', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
-    const cid = readBodyCompanyId(c, body);
+    const cid = authorizedWriteId(c, body, { minRole: 'CONTADOR' });
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, {
-      requireWrite: true,
-      minRole: 'CONTADOR'
-    });
-    if (denied) return denied;
 
     const cerBase64 = String(body.cerBase64 ?? '');
     const keyBase64 = String(body.keyBase64 ?? '');
@@ -53,13 +46,8 @@ satRoutes.post('/sat/fiel/generate-test', async (c) => {
       return c.json({ error: 'Generación de e.firma de prueba deshabilitada en producción.' }, 403);
     }
     const body = (await c.req.json()) as Record<string, unknown>;
-    const cid = readBodyCompanyId(c, body);
+    const cid = authorizedWriteId(c, body, { minRole: 'CONTADOR' });
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, {
-      requireWrite: true,
-      minRole: 'CONTADOR'
-    });
-    if (denied) return denied;
     const company = getAuthorizedCompanyForRoute(c, cid.companyId);
     if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
     const isDemoOrSandbox =
@@ -83,20 +71,16 @@ satRoutes.post('/sat/fiel/generate-test', async (c) => {
 });
 
 satRoutes.get('/sat/requests', (c) => {
-  const q = readQueryCompanyId(c);
+  const q = authorizedQueryId(c, { minRole: 'AUXILIAR' });
   if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId, { minRole: 'AUXILIAR' });
-  if (denied) return denied;
   return c.json(getSatDownloadRequests(q.companyId));
 });
 
 satRoutes.post('/sat/soap-download', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
-    const cid = readBodyCompanyId(c, body);
+    const cid = authorizedWriteId(c, body, { minRole: 'CONTADOR' });
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
-    if (denied) return denied;
 
     const tipoSolicitud =
       String(body.tipoSolicitud ?? 'RECIBIDOS').toUpperCase() === 'EMITIDOS'
@@ -161,10 +145,8 @@ satRoutes.post('/sat/69b-batch', async (c) => {
 satRoutes.post('/sat/verify-pending', async (c) => {
   try {
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
-    const cid = readBodyCompanyId(c, body);
+    const cid = authorizedWriteId(c, body, { minRole: 'CONTADOR' });
     if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
-    if (denied) return denied;
 
     const requests = getSatDownloadRequests(cid.companyId);
     const finished = requests.filter((r) => r.estadoSolicitud === 'TERMINADA');

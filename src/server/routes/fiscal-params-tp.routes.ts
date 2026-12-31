@@ -11,7 +11,7 @@ export const fiscalParamsTpRoutes = new Hono();
 // Third Parties (Padrón Fiscal y 69-B)
 fiscalParamsTpRoutes.get('/third-parties', (c) => {
   const { err, company } = resolveQueryCompany(c);
-  if (err || !company) return err!;
+  if (err) return err;
   return c.json(syncThirdPartiesFromCfdis(company.id, resolveRequestActor(c)));
 });
 
@@ -19,7 +19,7 @@ fiscalParamsTpRoutes.post('/third-parties', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
     const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
-    if (err || !company) return err!;
+    if (err) return err;
     const rfc = String(body.rfc ?? '').trim().toUpperCase();
     const nombre = String(body.nombre ?? '').trim();
     if (!rfc || !nombre) return c.json({ error: 'RFC y Razón Social son obligatorios.' }, 400);
@@ -83,7 +83,7 @@ fiscalParamsTpRoutes.delete('/third-parties/:id', (c) => {
 fiscalParamsTpRoutes.get('/fiscal-workpaper/parameters', (c) => {
   try {
     const { err, company } = resolveQueryCompany(c);
-    if (err || !company) return err!;
+    if (err) return err;
     const ejercicio = Number(c.req.query('year') ?? company.currentYear);
     const periodRaw = c.req.query('period');
     const periodo = periodRaw !== undefined ? Number(periodRaw) : 0;
@@ -98,7 +98,7 @@ fiscalParamsTpRoutes.put('/fiscal-workpaper/parameters', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
     const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
-    if (err || !company) return err!;
+    if (err) return err;
     const ejercicio = Number(body.ejercicio ?? body.year ?? company.currentYear);
     const rawPeriodo = body.periodo ?? body.period;
     const periodo = rawPeriodo !== undefined ? Number(rawPeriodo) : 0;

@@ -1,27 +1,17 @@
 import { bankLines } from './accounting-import';
 import { Hono } from 'hono';
-import { readBodyCompanyId, readQueryCompanyId } from '../auth-actor';
 import { addBankStatementLinesTransaction, autoMatchBankLinesTransaction, getBankReconciliation } from '../db';
-import { resolveYearAndPeriod } from '../validators';
-import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
+import { routeErr, resolveQueryCompany, resolveBodyCompany, queryPeriod } from './route-helpers';
 import { localBankAccountId } from '../repositories/local-bank-choice';
 import { registrarOperacionesBancarias } from './bank-lines.routes';
 
 export const bankRoutes = new Hono();
 
 bankRoutes.get('/bank-reconciliation', (c) => {
-  const q = readQueryCompanyId(c);
-  if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return denied;
-  const company = getAuthorizedCompanyForRoute(c, q.companyId);
-  if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+  const { err, company } = resolveQueryCompany(c);
+  if (err) return err;
 
-  const { year, period } = resolveYearAndPeriod(
-    c.req.query('year'),
-    c.req.query('period'),
-    company
-  );
+  const { year, period } = queryPeriod(c, company);
   const accountId = localBankAccountId(company.id, c.req.query('accountId'));
   if (!accountId) return c.json({ error: 'Selecciona una cuenta bancaria de la empresa.' }, 400);
   const data = getBankReconciliation(company.id, accountId, year, period);
@@ -32,12 +22,8 @@ bankRoutes.get('/bank-reconciliation', (c) => {
 bankRoutes.post('/bank-reconciliation/lines', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
-    const cid = readBodyCompanyId(c, body);
-    if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
-    if (denied) return denied;
-    const company = getAuthorizedCompanyForRoute(c, cid.companyId);
-    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+    const { err, company } = resolveBodyCompany(c, body);
+    if (err) return err;
 
     const accountId = localBankAccountId(company.id, body.accountId);
     if (!accountId) return c.json({ error: 'Selecciona una cuenta bancaria de la empresa.' }, 400);
@@ -54,12 +40,8 @@ bankRoutes.post('/bank-reconciliation/lines', async (c) => {
 bankRoutes.post('/bank-reconciliation/auto-match', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
-    const cid = readBodyCompanyId(c, body);
-    if (!cid.ok) return cid.response;
-    const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true });
-    if (denied) return denied;
-    const company = getAuthorizedCompanyForRoute(c, cid.companyId);
-    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+    const { err, company } = resolveBodyCompany(c, body);
+    if (err) return err;
 
     const accountId = localBankAccountId(company.id, body.accountId);
     if (!accountId) return c.json({ error: 'Selecciona una cuenta bancaria de la empresa.' }, 400);

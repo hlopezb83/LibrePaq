@@ -7,26 +7,17 @@ import {
   getPolizas
 } from '../db';
 import { buildDashboardKpisFromTrialBalance } from '../../shared/engine/dashboard.engine';
-import { readQueryCompanyId, resolveRequestActor } from '../auth-actor';
-import { resolveYearAndPeriod } from '../validators';
-import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute } from './route-helpers';
+import { resolveRequestActor } from '../auth-actor';
+import { resolveQueryCompany, queryPeriod } from './route-helpers';
 import type { DashboardSummary } from '../../shared/types';
 
 export const dashboardRoutes = new Hono();
 
 dashboardRoutes.get('/dashboard', (c) => {
-  const q = readQueryCompanyId(c);
-  if (!q.ok) return q.response;
-  const denied = assertRouteCompanyAccess(c, q.companyId);
-  if (denied) return denied;
-  const company = getAuthorizedCompanyForRoute(c, q.companyId);
-  if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+  const { err, company } = resolveQueryCompany(c);
+  if (err) return err;
 
-  const { year, period } = resolveYearAndPeriod(
-    c.req.query('year'),
-    c.req.query('period'),
-    company
-  );
+  const { year, period } = queryPeriod(c, company);
 
   const trialBalance = computeTrialBalance(company.id, year, period);
   const polizas = getPolizas(company.id, year, period);

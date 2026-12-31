@@ -1,20 +1,17 @@
 import { readTemplateMovements } from '../../shared/accounting-json';
 import { Hono } from 'hono';
-import { readBodyCompanyId, readQueryCompanyId, resolveRequestActor } from '../auth-actor';
+import { resolveRequestActor } from '../auth-actor';
 import { closeYearPolizaTransaction, reclassifyAccountMovements } from '../db';
-import { resolveYearAndPeriod } from '../validators';
 import type { PolizaType } from '../../shared/types';
 import { createBusinessSegmentRepo, createPolizaTemplateRepo, deleteBusinessSegmentRepo, deletePolizaTemplateRepo, getSegmentFinancialStatementsRepo, listBusinessSegmentsRepo, listPolizaTemplatesRepo, updateBusinessSegmentRepo, updatePolizaTemplateRepo } from '../repositories/segments-templates.repo';
-import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
+import { getAuthorizedCompanyForRoute, routeErr, authorizedQueryId, authorizedWriteId, resolveQueryCompany, queryPeriod } from './route-helpers';
 
 export function registrarCierresYSegmentos(polizasRoutes: Hono) {
   polizasRoutes.post('/polizas/close-year', async (c) => {
     try {
       const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
-      const cid = readBodyCompanyId(c, body);
+      const cid = authorizedWriteId(c, body, { minRole: 'CONTADOR', blockDemoWrite: true });
       if (!cid.ok) return cid.response;
-      const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR', blockDemoWrite: true });
-      if (denied) return denied;
       const switchToPeriod13 =
         body.switchToPeriod13 !== undefined ? Boolean(body.switchToPeriod13) : true;
       const company = getAuthorizedCompanyForRoute(c, cid.companyId);
@@ -39,10 +36,8 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
   polizasRoutes.post('/polizas/reclassify-account', async (c) => {
     try {
       const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
-      const cid = readBodyCompanyId(c, body);
+      const cid = authorizedWriteId(c, body, { minRole: 'CONTADOR', blockDemoWrite: true });
       if (!cid.ok) return cid.response;
-      const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR', blockDemoWrite: true });
-      if (denied) return denied;
 
       const result = reclassifyAccountMovements({
         companyId: cid.companyId,
@@ -59,20 +54,16 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
   });
 
   polizasRoutes.get('/poliza-templates', (c) => {
-    const q = readQueryCompanyId(c);
+    const q = authorizedQueryId(c);
     if (!q.ok) return q.response;
-    const denied = assertRouteCompanyAccess(c, q.companyId);
-    if (denied) return denied;
     return c.json(listPolizaTemplatesRepo(q.companyId));
   });
 
   polizasRoutes.post('/poliza-templates', async (c) => {
     try {
       const raw = (await c.req.json()) as Record<string, unknown>;
-      const cid = readBodyCompanyId(c, raw);
+      const cid = authorizedWriteId(c, raw, { minRole: 'CONTADOR' });
       if (!cid.ok) return cid.response;
-      const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
-      if (denied) return denied;
       const movementsJson = readTemplateMovements(raw.movementsJson);
       if (!movementsJson.length) return c.json({ error: 'Partidas de la plantilla inválidas.' }, 400);
       return c.json(createPolizaTemplateRepo({
@@ -87,10 +78,8 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
   polizasRoutes.put('/poliza-templates/:id', async (c) => {
     try {
       const raw = (await c.req.json()) as Record<string, unknown>;
-      const cid = readBodyCompanyId(c, raw);
+      const cid = authorizedWriteId(c, raw, { minRole: 'CONTADOR' });
       if (!cid.ok) return cid.response;
-      const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
-      if (denied) return denied;
       const movementsJson = readTemplateMovements(raw.movementsJson);
       if (!movementsJson.length) return c.json({ error: 'Partidas de la plantilla inválidas.' }, 400);
       const updated = updatePolizaTemplateRepo(c.req.param('id'), cid.companyId, {
@@ -104,29 +93,23 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
   });
 
   polizasRoutes.delete('/poliza-templates/:id', (c) => {
-    const q = readQueryCompanyId(c);
+    const q = authorizedQueryId(c, { requireWrite: true, minRole: 'CONTADOR' });
     if (!q.ok) return q.response;
-    const denied = assertRouteCompanyAccess(c, q.companyId, { requireWrite: true, minRole: 'CONTADOR' });
-    if (denied) return denied;
     const deleted = deletePolizaTemplateRepo(c.req.param('id'), q.companyId);
     return c.json({ deleted });
   });
 
   polizasRoutes.get('/business-segments', (c) => {
-    const q = readQueryCompanyId(c);
+    const q = authorizedQueryId(c);
     if (!q.ok) return q.response;
-    const denied = assertRouteCompanyAccess(c, q.companyId);
-    if (denied) return denied;
     return c.json(listBusinessSegmentsRepo(q.companyId));
   });
 
   polizasRoutes.post('/business-segments', async (c) => {
     try {
       const raw = (await c.req.json()) as Record<string, unknown>;
-      const cid = readBodyCompanyId(c, raw);
+      const cid = authorizedWriteId(c, raw, { minRole: 'CONTADOR' });
       if (!cid.ok) return cid.response;
-      const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
-      if (denied) return denied;
       return c.json(createBusinessSegmentRepo({
         companyId: cid.companyId, code: String(raw.code ?? ''), name: String(raw.name ?? ''),
         parentId: raw.parentId ? String(raw.parentId) : null, isActive: raw.isActive === undefined ? true : Boolean(raw.isActive)
@@ -139,10 +122,8 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
   polizasRoutes.put('/business-segments/:id', async (c) => {
     try {
       const raw = (await c.req.json()) as Record<string, unknown>;
-      const cid = readBodyCompanyId(c, raw);
+      const cid = authorizedWriteId(c, raw, { minRole: 'CONTADOR' });
       if (!cid.ok) return cid.response;
-      const denied = assertRouteCompanyAccess(c, cid.companyId, { requireWrite: true, minRole: 'CONTADOR' });
-      if (denied) return denied;
       const updated = updateBusinessSegmentRepo(c.req.param('id'), cid.companyId, {
         code: String(raw.code ?? ''), name: String(raw.name ?? ''),
         parentId: raw.parentId ? String(raw.parentId) : null, isActive: raw.isActive === undefined ? true : Boolean(raw.isActive)
@@ -154,24 +135,18 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
   });
 
   polizasRoutes.delete('/business-segments/:id', (c) => {
-    const q = readQueryCompanyId(c);
+    const q = authorizedQueryId(c, { requireWrite: true, minRole: 'CONTADOR' });
     if (!q.ok) return q.response;
-    const denied = assertRouteCompanyAccess(c, q.companyId, { requireWrite: true, minRole: 'CONTADOR' });
-    if (denied) return denied;
     const deleted = deleteBusinessSegmentRepo(c.req.param('id'), q.companyId);
     return c.json({ deleted });
   });
 
   polizasRoutes.get('/reports/by-segment', (c) => {
-    const q = readQueryCompanyId(c);
-    if (!q.ok) return q.response;
-    const denied = assertRouteCompanyAccess(c, q.companyId);
-    if (denied) return denied;
-    const company = getAuthorizedCompanyForRoute(c, q.companyId);
-    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+    const { err, company } = resolveQueryCompany(c);
+    if (err) return err;
     const segmentId = String(c.req.query('segmentId') || '').trim();
     if (!segmentId) return c.json({ error: 'segmentId requerido' }, 400);
-    const { year, period } = resolveYearAndPeriod(c.req.query('year'), c.req.query('period'), company);
+    const { year, period } = queryPeriod(c, company);
     const data = getSegmentFinancialStatementsRepo(company.id, year, period, segmentId, resolveRequestActor(c));
     if (!data) return c.json({ error: 'No se pudo calcular el reporte por segmento' }, 404);
     return c.json(data);

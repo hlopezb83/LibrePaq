@@ -5,8 +5,7 @@ import type { BankN1ApplyItem, BankN1MatchProposal } from '../../shared/types/ba
 import { addBankStatementLinesTransaction } from '../repositories/bank.repo';
 import { applyManyToOneMatchesRepo, proposeManyToOneMatchesRepo } from '../repositories/bank-n1.repo';
 import { applyManyToManyMatchesRepo } from '../repositories/bank-nm.repo';
-import { resolveYearAndPeriod } from '../validators';
-import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
+import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr, queryPeriod } from './route-helpers';
 import { localBankAccountId } from '../repositories/local-bank-choice';
 
 export const bankN1Routes = new Hono();
@@ -19,7 +18,7 @@ bankN1Routes.get('/companies/:companyId/bank-reconciliation/n-to-1', (c) => {
   const company = getAuthorizedCompanyForRoute(c, companyId);
   if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
 
-  const { year, period } = resolveYearAndPeriod(c.req.query('year'), c.req.query('period'), company);
+  const { year, period } = queryPeriod(c, company);
   const accountId = localBankAccountId(company.id, c.req.query('accountId'));
   if (!accountId) return c.json({ error: 'Selecciona una cuenta bancaria de la empresa.' }, 400);
   const maxGroupSize = c.req.query('maxGroupSize') ? Number(c.req.query('maxGroupSize')) : 5;
