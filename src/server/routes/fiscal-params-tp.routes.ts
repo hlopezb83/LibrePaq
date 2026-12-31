@@ -1,9 +1,8 @@
 import { Hono } from 'hono';
 import { resolveRequestActor } from '../auth-actor';
 import { getTaxParameters, saveTaxParameters, syncThirdPartiesFromCfdis } from '../db';
-import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import { deleteThirdPartyRecord, upsertThirdPartyRecord as upsertTpDirect } from '../repositories/third-parties.repo';
-import { assertRouteCompanyAccess, resolveBodyCompany, resolveQueryCompany, routeErr } from './route-helpers';
+import { authorizeEntityWrite, resolveBodyCompany, resolveQueryCompany, routeErr } from './route-helpers';
 import type { Efos69BStatus } from '../../shared/types';
 
 export const fiscalParamsTpRoutes = new Hono();
@@ -69,9 +68,7 @@ fiscalParamsTpRoutes.post('/third-parties', async (c) => {
 fiscalParamsTpRoutes.delete('/third-parties/:id', (c) => {
   try {
     const id = c.req.param('id');
-    const companyId = getEntityCompanyIdRepo('third_parties', id);
-    if (!companyId) return c.json({ error: 'Tercero no encontrado.' }, 404);
-    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
+    const { denied, companyId } = authorizeEntityWrite(c, 'third_parties', id);
     if (denied) return denied;
     return deleteThirdPartyRecord(companyId, id) ? c.json({ deleted: true }) : c.json({ error: 'Tercero no encontrado.' }, 404);
   } catch (err) {

@@ -3,14 +3,13 @@ import { rejectNonStringBodyCompanyId, resolveRequestActor } from '../auth-actor
 import { createPolizaTransaction, deletePolizaTransaction, getPolizas, updatePolizaTransaction } from '../db';
 import { getPolizaById } from '../repositories/polizas.repo';
 import { polizaBankImpact } from '../repositories/polizas-bank-impact';
-import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import { transitionPolizaReviewStatus } from '../repositories/polizas-review.repo';
 import { getEffectiveCompanyRoleRepo } from '../repositories/workspace-members.repo';
 import { resolveYearAndPeriod, validatePolizaPayload } from '../validators';
 import { resolvePolizaYearPeriod } from '../../shared/date-utils';
 import type { PolizaReviewStatus } from '../../shared/types';
 import { extractMovementExtraFields } from '../repositories/segments-templates.repo';
-import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId } from './route-helpers';
+import { assertRouteCompanyAccess, authorizeEntityWrite, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { registrarCierresYSegmentos } from './polizas-special.routes';
 
@@ -128,9 +127,7 @@ polizasRoutes.put('/polizas/:id', async (c) => {
     const raw = (await c.req.json()) as Record<string, unknown>;
     const nonStr = rejectNonStringBodyCompanyId(c, raw);
     if (nonStr) return nonStr;
-    const companyId = getEntityCompanyIdRepo('polizas', polizaId);
-    if (!companyId) return c.json({ error: 'Póliza no encontrada' }, 404);
-    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
+    const { denied, companyId } = authorizeEntityWrite(c, 'polizas', polizaId);
     if (denied) return denied;
 
     const payload = validatePolizaPayload({
@@ -154,9 +151,7 @@ polizasRoutes.put('/polizas/:id', async (c) => {
 polizasRoutes.delete('/polizas/:id', (c) => {
   try {
     const id = c.req.param('id');
-    const companyId = getEntityCompanyIdRepo('polizas', id);
-    if (!companyId) return c.json({ error: 'Póliza no encontrada' }, 404);
-    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
+    const { denied, companyId } = authorizeEntityWrite(c, 'polizas', id);
     if (denied) return denied;
     const { role } = resolveActorInfo(c, companyId);
     deletePolizaTransaction(id, { actorRole: role });
@@ -170,9 +165,7 @@ polizasRoutes.delete('/polizas/:id', (c) => {
 polizasRoutes.patch('/polizas/:id/review-status', async (c) => {
   try {
     const id = c.req.param('id');
-    const companyId = getEntityCompanyIdRepo('polizas', id);
-    if (!companyId) return c.json({ error: 'Póliza no encontrada' }, 404);
-    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
+    const { denied, companyId } = authorizeEntityWrite(c, 'polizas', id);
     if (denied) return denied;
     const body = (await c.req.json()) as { reviewStatus?: PolizaReviewStatus };
     const { role, label } = resolveActorInfo(c, companyId);

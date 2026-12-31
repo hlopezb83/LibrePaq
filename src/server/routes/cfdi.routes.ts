@@ -7,7 +7,7 @@ import { parseForeignDocument } from '../../shared/foreign-input';
 import { isJsonRecord } from '../../shared/json-record';
 import { insertForeignNoCfdiRecord } from '../repositories/cfdi-batch.repo';
 import { unlinkReversedCancelledCfdisRepo } from '../repositories/cfdi-unlink.repo';
-import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId, authorizedWriteId } from './route-helpers';
+import { assertRouteCompanyAccess, authorizeEntityWrite, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId, authorizedWriteId } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { registrarPolizasCfdi } from './cfdi-posting.routes';
 
@@ -74,9 +74,7 @@ registrarPolizasCfdi(cfdiRoutes);
 cfdiRoutes.delete('/cfdis/:id', (c) => {
   try {
     const cfdiId = c.req.param('id');
-    const companyId = getEntityCompanyIdRepo('cfdi_documents', cfdiId);
-    if (!companyId) return c.json({ error: 'CFDI no encontrado en el ADD.' }, 404);
-    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
+    const { denied } = authorizeEntityWrite(c, 'cfdi_documents', cfdiId);
     if (denied) return denied;
 
     const res = deleteCfdiRecord(cfdiId);
@@ -111,9 +109,7 @@ cfdiRoutes.get('/cfdis/:id/xml', (c) => {
 cfdiRoutes.post('/cfdis/:id/verify-sat', async (c) => {
   try {
     const cfdiId = c.req.param('id');
-    const companyId = getEntityCompanyIdRepo('cfdi_documents', cfdiId);
-    if (!companyId) return c.json({ error: 'CFDI no encontrado en el ADD.' }, 404);
-    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
+    const { denied } = authorizeEntityWrite(c, 'cfdi_documents', cfdiId);
     if (denied) return denied;
 
     const res = await verifyCfdiStatusViaSatSoap(cfdiId);

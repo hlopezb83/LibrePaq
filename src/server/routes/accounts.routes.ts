@@ -8,12 +8,11 @@ import {
   getAccountLedger,
   updateAccountRecord
 } from '../db';
-import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import {
   validateAccountCreatePayload,
   validateAccountUpdatePayload
 } from '../validators';
-import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId, authorizedWriteId, resolveQueryCompany, queryPeriod } from './route-helpers';
+import { assertRouteCompanyAccess, authorizeEntityWrite, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId, authorizedWriteId, resolveQueryCompany, queryPeriod } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { replaceCompanyCatalogAtomic } from '../repositories/accounts.repo';
 import { accountImports, catalogReplacement } from './accounting-import';
@@ -69,9 +68,7 @@ accountsRoutes.put('/accounts/:id', async (c) => {
     const raw = (await c.req.json()) as Record<string, unknown>;
     const nonStr = rejectNonStringBodyCompanyId(c, raw);
     if (nonStr) return nonStr;
-    const companyId = getEntityCompanyIdRepo('accounts', id);
-    if (!companyId) return c.json({ error: 'Cuenta no encontrada.' }, 404);
-    const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
+    const { denied, companyId } = authorizeEntityWrite(c, 'accounts', id);
     if (denied) return denied;
 
     const payload = validateAccountUpdatePayload(raw);
@@ -86,9 +83,7 @@ accountsRoutes.put('/accounts/:id', async (c) => {
 
 accountsRoutes.delete('/accounts/:id', (c) => {
   const id = c.req.param('id');
-  const companyId = getEntityCompanyIdRepo('accounts', id);
-  if (!companyId) return c.json({ error: 'Cuenta no encontrada.' }, 404);
-  const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
+  const { denied } = authorizeEntityWrite(c, 'accounts', id);
   if (denied) return denied;
 
   try {

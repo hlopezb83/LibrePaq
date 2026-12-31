@@ -1,10 +1,9 @@
 import { Hono } from 'hono';
 import { resolveRequestActor } from '../auth-actor';
 import { createFixedAssetRecord, deleteFixedAssetRecord, generateMonthlyDepreciationPoliza, getFixedAssetsResponse } from '../db';
-import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import { retireFixedAssetRecord, updateFixedAssetRecord } from '../repositories/fixed-assets.repo';
 import { resolveYearAndPeriod } from '../validators';
-import { assertRouteCompanyAccess, resolveQueryCompany, resolveBodyCompany, routeErr } from './route-helpers';
+import { authorizeEntityWrite, resolveQueryCompany, resolveBodyCompany, routeErr } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import type { FixedAssetCategory, VehicleCapType } from '../../shared/types';
 
@@ -65,9 +64,7 @@ export function registrarActivosFijos(fiscalRoutes: Hono) {
   fiscalRoutes.put('/fixed-assets/:id', async (c) => {
     try {
       const id = c.req.param('id');
-      const companyId = getEntityCompanyIdRepo('fixed_assets', id);
-      if (!companyId) return c.json({ error: 'Activo fijo no encontrado.' }, 404);
-      const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
+      const { denied } = authorizeEntityWrite(c, 'fixed_assets', id);
       if (denied) return denied;
       const body = (await c.req.json()) as Record<string, unknown>;
       if (body.inpcAdquisicion !== undefined) {
@@ -92,9 +89,7 @@ export function registrarActivosFijos(fiscalRoutes: Hono) {
   fiscalRoutes.post('/fixed-assets/:id/baja', async (c) => {
     try {
       const id = c.req.param('id');
-      const companyId = getEntityCompanyIdRepo('fixed_assets', id);
-      if (!companyId) return c.json({ error: 'Activo fijo no encontrado.' }, 404);
-      const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
+      const { denied } = authorizeEntityWrite(c, 'fixed_assets', id);
       if (denied) return denied;
       const body = (await c.req.json()) as Record<string, unknown>;
       const precioVenta = body.precioVenta !== undefined ? Number(body.precioVenta) : 0;
@@ -119,9 +114,7 @@ export function registrarActivosFijos(fiscalRoutes: Hono) {
   fiscalRoutes.delete('/fixed-assets/:id', (c) => {
     try {
       const id = c.req.param('id');
-      const companyId = getEntityCompanyIdRepo('fixed_assets', id);
-      if (!companyId) return c.json({ error: 'Activo fijo no encontrado.' }, 404);
-      const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
+      const { denied } = authorizeEntityWrite(c, 'fixed_assets', id);
       if (denied) return denied;
       return deleteFixedAssetRecord(id, resolveRequestActor(c)) ? c.json({ deleted: true }) : c.json({ error: 'Activo fijo no encontrado.' }, 404);
     } catch (err) {

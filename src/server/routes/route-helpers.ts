@@ -5,7 +5,7 @@ import { AccountingInvariantError } from '../../shared/accounting-engine';
 import { hasMinDespachoRole, type DespachoRole } from '../../shared/types/despacho-rbac.types';
 import { readBodyCompanyId, readQueryCompanyId, resolveRequestActor } from '../auth-actor';
 import { companyExistsById, getCompanyById } from '../db';
-import { getCompanyOwnerUserIdRepo } from '../repositories/entity-ownership.repo';
+import { getCompanyOwnerUserIdRepo, getEntityCompanyIdRepo, type OwnedEntityTable } from '../repositories/entity-ownership.repo';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
 import {
   getEffectiveCompanyRoleRepo,
@@ -122,6 +122,23 @@ export function errorStatus(err: unknown, defaultStatus: 400 | 409 = 400): {
     return { message: err.message, status: defaultStatus };
   }
   return { message: 'Error procesando la solicitud contable.', status: defaultStatus };
+}
+
+const entityWrites = {
+  accounts: { minRole: 'CONTADOR', error: 'Cuenta no encontrada.' },
+  cfdi_documents: { minRole: 'CONTADOR', error: 'CFDI no encontrado en el ADD.' },
+  fixed_assets: { minRole: 'CONTADOR', error: 'Activo fijo no encontrado.' },
+  third_parties: { minRole: 'CONTADOR', error: 'Tercero no encontrado.' },
+  bank_statement_lines: { minRole: undefined, error: 'Línea bancaria no encontrada' },
+  polizas: { minRole: undefined, error: 'Póliza no encontrada' }
+} as const;
+
+export function authorizeEntityWrite(c: Context, table: OwnedEntityTable, id: string) {
+  const companyId = getEntityCompanyIdRepo(table, id);
+  const { error, minRole } = entityWrites[table];
+  if (!companyId) return { denied: c.json({ error }, 404), companyId: null };
+  const denied = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole });
+  return denied ? { denied, companyId: null } : { denied: null, companyId };
 }
 
 type CompanyIdResult = ReturnType<typeof readQueryCompanyId>;
