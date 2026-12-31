@@ -7,6 +7,7 @@ import { SHORTCUT_DATABASE } from '../src/components/keyboard-shortcuts/shortcut
 import type { Account } from '../src/shared/types';
 import { PolizaShortcutsPopover } from '../src/views/polizas/PolizaEditorTitleBar';
 import { appendBlankDraftMovement } from '../src/views/polizas/polizaDirtyCheck';
+import { PolizasAdvancedFilterRow } from '../src/views/polizas/PolizasAdvancedFilterRow';
 import { PolizasFilterBar } from '../src/views/polizas/PolizasFilterBar';
 
 const readSrc = (relPath: string) => readFileSync(resolve(process.cwd(), relPath), 'utf8');
@@ -48,6 +49,18 @@ describe('Palette — Micro-UX y Ergonomía en Pólizas Contables', () => {
     expect(next[1]?.concepto).toBe('Pago proveedor');
     expect(next[1]?.cargo).toBe(0);
     expect(next[1]?.abono).toBe(0);
+  });
+
+  it('el filtro por rango ofrece los trece periodos en ambos extremos y respeta la selección', () => {
+    const noop = () => {};
+    const html = renderToStaticMarkup(
+      <PolizasAdvancedFilterRow periodScope="RANGE" setPeriodScope={noop} minAmount="" maxAmount=""
+        periodFrom={3} periodTo={13} setPeriodFrom={noop} setPeriodTo={noop} />
+    );
+    const options = Array.from(html.matchAll(/<option value="(\d+)"( selected="")?>([^<]+)<\/option>/g));
+    expect(options).toHaveLength(26);
+    expect(options.filter(o => o[2]).map(o => o[3])).toEqual(['P03 Mar', 'P13 Aju']);
+    expect(options.slice(0, 13).map(o => o[1])).toEqual(options.slice(13).map(o => o[1]));
   });
 
   it('PolizasFilterBar incluye hintKey="/" y aria-keyshortcuts="/" en el buscador', () => {

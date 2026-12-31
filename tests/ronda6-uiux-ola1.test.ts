@@ -29,6 +29,28 @@ describe('Ronda 6 — Ola 1 UI/UX, Accesibilidad y Utilidades', () => {
     expect(fallback).not.toContain('Unhandled');
   });
 
+  it('los mensajes de acceso conservan las traducciones y la prioridad cuando coinciden dos motivos', () => {
+    for (const [issue, fragment] of [
+      ['Invalid_grant network', 'Correo o contraseña incorrectos'],
+      ['User not found', 'No encontramos una cuenta'],
+      ['User already exists', 'ya tiene una cuenta'],
+      ['Email not confirmed', 'no ha sido verificado'],
+      ['Signups not allowed', 'temporalmente deshabilitado'],
+      ['Password should be different', 'debe ser distinta'],
+      ['Weak_password', 'al menos 6 caracteres'],
+      ['Only once every minute', 'espera 60 segundos'],
+      ['Requires a valid email', 'formato de correo'],
+      ['Missing session expired', 'sesión de recuperación'],
+      ['Session_not_found', 'enlace o sesión expiró'],
+      ['Network timed out', 'tardó demasiado'],
+      ['Supabase failed to fetch', 'conectar con el servidor'],
+      ['Popup closed', 'fue cancelado'],
+      ['Not configured', 'servicio de acceso']
+    ] as const) {
+      expect(translateAuthError(issue)).toContain(fragment);
+    }
+  });
+
   it('extractCompanyFromCsfText retorna CP vacío "" cuando la CSF no trae Código Postal', () => {
     const csfSinCp = `
       SERVICIO DE ADMINISTRACIÓN TRIBUTARIA
