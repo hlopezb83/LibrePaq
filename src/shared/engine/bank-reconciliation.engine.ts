@@ -1,6 +1,6 @@
 import { toDayNumber } from './bank-n1-matcher';
-import type { BankReconciliationResponse, BankStatementLine } from '../types';
-import { toCents } from './invariants-and-math';
+import type { BankReconciliationResponse, BankStatementLine, ReconciliationFormulaData } from '../types';
+import { fromCents, toCents } from './invariants-and-math';
 
 export { findManyToOneBankMatches } from './bank-n1-matcher';
 
@@ -81,4 +81,44 @@ export function findBankReconciliationMatches(
     pairs.push({ statementLineId: cand.statementLineId, movementId: cand.movementId });
   }
   return pairs;
+}
+type PendingAmounts = Omit<ReconciliationFormulaData, 'saldoConciliadoEstimado'>;
+
+export interface ReconciliationBalances extends PendingAmounts {
+  saldoEstadoCuenta: number;
+  saldoConciliadoBanco: number;
+  saldoFinalLibros: number;
+  saldoConciliadoLibros: number;
+  diferenciaCuadre: number;
+}
+
+// El expediente redondea por partida. La cédula conserva la precisión hasta sumar cada grupo.
+export function pendingReconciliation(recon: BankReconciliationResponse, amount = (value: number) => value) {
+  const pendingBank = recon.statementLines.filter(line => !line.matchedMovementId);
+  const pendingBooks = recon.bookMovements.filter(movement => !movement.isMatched);
+  const totals = {
+    cargosBancoNoRegistrados: pendingBank.reduce((s, l) => s + amount(l.cargoBanco), 0),
+    depositosBancoNoRegistrados: pendingBank.reduce((s, l) => s + amount(l.abonoBanco), 0),
+    cargosContablesEnTransito: pendingBooks.reduce((s, m) => s + amount(m.cargoContable), 0),
+    abonosContablesEnTransito: pendingBooks.reduce((s, m) => s + amount(m.abonoContable), 0)
+  };
+  return { pendingBank, pendingBooks, totals };
+}
+
+export function reconciliationBalances(bankCents: number, bookCents: number, cents: PendingAmounts) {
+  const bank = bankCents + cents.cargosContablesEnTransito - cents.abonosContablesEnTransito;
+  const books = bookCents + cents.depositosBancoNoRegistrados - cents.cargosBancoNoRegistrados;
+  const diffCents = bank - books;
+  const balances: ReconciliationBalances = {
+    saldoEstadoCuenta: fromCents(bankCents),
+    cargosContablesEnTransito: fromCents(cents.cargosContablesEnTransito),
+    abonosContablesEnTransito: fromCents(cents.abonosContablesEnTransito),
+    saldoConciliadoBanco: fromCents(bank),
+    saldoFinalLibros: fromCents(bookCents),
+    depositosBancoNoRegistrados: fromCents(cents.depositosBancoNoRegistrados),
+    cargosBancoNoRegistrados: fromCents(cents.cargosBancoNoRegistrados),
+    saldoConciliadoLibros: fromCents(books),
+    diferenciaCuadre: fromCents(diffCents)
+  };
+  return { balances, diffCents };
 }

@@ -1,19 +1,11 @@
 import writeXlsx, { type SheetData } from 'write-excel-file/browser';
 import { escapeHtmlText as escapeHtml, formatCurrency } from '../../lib/formatters';
 import { sheetLabel as sCell } from '../../lib/excel-celdas';
-import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
+import { reconciliationBalances, type ReconciliationBalances } from '../../shared/engine/bank-reconciliation.engine';
+import { toCents } from '../../shared/engine/invariants-and-math';
 import type { BankReconciliationResponse, ReconciliationFormulaData } from '../../shared/types';
 
-export interface BankReconciliationProof {
-  saldoEstadoCuenta: number;
-  cargosContablesEnTransito: number;
-  abonosContablesEnTransito: number;
-  saldoConciliadoBanco: number;
-  saldoFinalLibros: number;
-  depositosBancoNoRegistrados: number;
-  cargosBancoNoRegistrados: number;
-  saldoConciliadoLibros: number;
-  diferenciaCuadre: number;
+export interface BankReconciliationProof extends ReconciliationBalances {
   /** Diferencia absorbida como redondeo (|dif| <= $0.05, distinta de cero); 0 si cuadra exacto o excede la tolerancia. */
   redondeo: number;
   isCuadrada: boolean;
@@ -27,30 +19,16 @@ export function computeBankReconciliationProof(
   reconFormula: ReconciliationFormulaData,
   bankStatementFinalBalance: number
 ): BankReconciliationProof {
-  const saldoBancoCents = toCents(bankStatementFinalBalance);
-  const cargosTransitoCents = toCents(reconFormula.cargosContablesEnTransito);
-  const abonosTransitoCents = toCents(reconFormula.abonosContablesEnTransito);
-  const conciliadoBancoCents = saldoBancoCents + cargosTransitoCents - abonosTransitoCents;
-
-  const saldoLibrosCents = toCents(reconData.summary.saldoFinalLibros);
-  const depBancoNoRegCents = toCents(reconFormula.depositosBancoNoRegistrados);
-  const cargosBancoNoRegCents = toCents(reconFormula.cargosBancoNoRegistrados);
-  const conciliadoLibrosCents = saldoLibrosCents + depBancoNoRegCents - cargosBancoNoRegCents;
-
-  const diffCents = conciliadoBancoCents - conciliadoLibrosCents;
-  return {
-    saldoEstadoCuenta: fromCents(saldoBancoCents),
-    cargosContablesEnTransito: fromCents(cargosTransitoCents),
-    abonosContablesEnTransito: fromCents(abonosTransitoCents),
-    saldoConciliadoBanco: fromCents(conciliadoBancoCents),
-    saldoFinalLibros: fromCents(saldoLibrosCents),
-    depositosBancoNoRegistrados: fromCents(depBancoNoRegCents),
-    cargosBancoNoRegistrados: fromCents(cargosBancoNoRegCents),
-    saldoConciliadoLibros: fromCents(conciliadoLibrosCents),
-    diferenciaCuadre: fromCents(diffCents),
-    redondeo: diffCents !== 0 && Math.abs(diffCents) <= BANK_ROUNDING_TOLERANCE_CENTS ? fromCents(diffCents) : 0,
-    isCuadrada: Math.abs(diffCents) <= BANK_ROUNDING_TOLERANCE_CENTS
-  };
+  const { balances, diffCents } = reconciliationBalances(
+    toCents(bankStatementFinalBalance), toCents(reconData.summary.saldoFinalLibros), {
+      cargosContablesEnTransito: toCents(reconFormula.cargosContablesEnTransito),
+      abonosContablesEnTransito: toCents(reconFormula.abonosContablesEnTransito),
+      depositosBancoNoRegistrados: toCents(reconFormula.depositosBancoNoRegistrados),
+      cargosBancoNoRegistrados: toCents(reconFormula.cargosBancoNoRegistrados)
+    }
+  );
+  const isCuadrada = Math.abs(diffCents) <= BANK_ROUNDING_TOLERANCE_CENTS;
+  return { ...balances, redondeo: diffCents !== 0 && isCuadrada ? balances.diferenciaCuadre : 0, isCuadrada };
 }
 
 const nCell = (val: number) => ({ type: Number, value: Number(val.toFixed(2)), format: '#,##0.00' });
