@@ -17,11 +17,11 @@ import { fetchRelatedCfdiOverrides, mapSupabaseCfdi } from './supabase-cfdi-mapp
 import { fetchCompanyAccountsFromDb } from './supabase-mappers';
 import { autoMovementRow, fetchSat69BSituacionByRfcWithClient, fetchThirdPartyForCfdiWithClient, stripUndefinedKeys } from './supabase-cfdi-poliza-helpers';
 import { assertSupabasePeriodOpen } from './supabase-polizas-mappers';
-import { isMissingPolizaRpc, isUniqueFolioConflict, persistAutoPolizaWithClient } from './supabase-cfdi-poliza-persist';
+import { isUniqueFolioConflict, persistAutoPolizaWithClient } from './supabase-cfdi-poliza-persist';
 import { type AutoPolizaClientOptions, normalizeMexicoAccountingDate, type AutoPolizaBatchContext, resolveBatchContextThirdParty } from './supabase-cfdi-poliza-context';
 export { type AutoPolizaClientOptions, normalizeMexicoAccountingDate, type AutoPolizaBatchContext, resolveBatchContextThirdParty, preloadAutoPolizaBatchContext } from './supabase-cfdi-poliza-context';
 
-export { isMissingPolizaRpc, isUniqueFolioConflict };
+export { isUniqueFolioConflict };
 
 /**
  * Ejecuta la auto-póliza CFDI sobre un cliente Supabase explícito (útil para tests unitarios e inyección).

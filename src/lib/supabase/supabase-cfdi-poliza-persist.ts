@@ -4,9 +4,9 @@ import type { CfdiDocument, Poliza, PolizaType } from '../../shared/types';
 import { logCompanyAuditEvent } from './audit-logger';
 import { mapSupabasePoliza } from './supabase-polizas-mappers';
 
-const MAX_FOLIO_CONFLICT_RETRIES = 4;
+const MAX_FOLIO_ATTEMPTS = 4;
 
-export function isMissingPolizaRpc(err: { code?: string; message?: string } | null): boolean {
+function isMissingPolizaRpc(err: { code?: string; message?: string } | null): boolean {
   if (!err) return false;
   return /42883|PGRST202|does not exist|Could not find the function/i.test(
     `${err.code ?? ''} ${err.message ?? ''}`
@@ -19,6 +19,44 @@ export function isUniqueFolioConflict(err: { code?: string; message?: string } |
   if (msg.includes('uq_polizas_auto_company_cfdi')) return false;
   if (msg.includes('uq_polizas_company_folio')) return true;
   return err.code === '23505' || msg.includes('23505') || msg.includes('duplicate key');
+}
+
+export async function createAutoPolizaHeader(
+  client: SupabaseClient, companyId: string,
+  header: Pick<Poliza, 'id' | 'tipo' | 'fecha' | 'ejercicio' | 'periodo' | 'concepto' | 'cfdiUuid'>,
+  createdAt: string, pilot: boolean,
+  entries: { p_movements: AutoPolizaMovementInsertRow[]; p_cfdi_uuids: string[]; p_cfdi_ids: string[]; p_deductible_pct?: number | null }
+) {
+  const { id, tipo, fecha, ejercicio, periodo, concepto, cfdiUuid } = header;
+  const row = (folio: number) => ({
+    id, company_id: companyId, tipo, folio, fecha, ejercicio, periodo, concepto, cfdi_uuid: cfdiUuid,
+    origin: 'ADD_AUTO' as const, ...(pilot && { review_status: 'BORRADOR' }), created_at: createdAt
+  });
+
+  if (typeof client.rpc === 'function') {
+    const { data, error } = await client.rpc('upsert_poliza_atomic', {
+      p_company_id: companyId,
+      p_poliza: { ...header, origin: 'ADD_AUTO', ...(pilot && { reviewStatus: 'BORRADOR' }), createdAt },
+      ...entries
+    });
+    if (!error && data) return { header: row(Number(data.folio || 1)), atomic: true };
+    if (error && !isMissingPolizaRpc(error)) throw new Error(error.message);
+  }
+
+  let previous = 0;
+  for (let attempt = 1; ; attempt++) {
+    const { data, error } = await client.from('polizas').select('folio')
+      .eq('company_id', companyId).eq('tipo', tipo).eq('ejercicio', ejercicio).eq('periodo', periodo)
+      .order('folio', { ascending: false }).limit(1);
+    if (error) throw new Error(error.message);
+
+    const folio = Math.max(Number(data?.[0]?.folio || 0) + 1, previous + 1);
+    const candidate = row(folio);
+    const { error: conflict } = await client.from('polizas').insert(candidate);
+    if (!conflict) return { header: candidate, atomic: false };
+    if (attempt >= MAX_FOLIO_ATTEMPTS || !isUniqueFolioConflict(conflict)) throw new Error(conflict.message);
+    previous = folio;
+  }
 }
 
 export interface AutoPolizaMovementInsertRow {
@@ -62,90 +100,20 @@ export async function persistAutoPolizaWithClient(params: {
   // El RPC heredado redondea porcentajes a enteros. El despacho resuelve por separado.
   const pilot = params.pilot ?? await usesReview(cfdi.companyId);
   const keepReview = cfdi.isForeignNoCfdi && pilot;
-  let nextFolio = 1;
-  let polizaData: {
-    id: string; company_id: string; tipo: PolizaType; folio: number;
-    fecha: string; ejercicio: number; periodo: number; concepto: string;
-    cfdi_uuid: string; origin: 'ADD_AUTO'; created_at: string;
-  } | null = null;
-  let usedAtomicRpc = false;
+  const { header, atomic } = await createAutoPolizaHeader(client, cfdi.companyId, {
+    id: polizaId, tipo: polizaType, fecha: accountingDate, ejercicio: year, periodo: period,
+    concepto: polizaConcept, cfdiUuid: cfdi.uuid
+  }, now, pilot, {
+    p_movements: movementsToInsert, p_cfdi_uuids: [cfdi.uuid], p_cfdi_ids: [cfdiId],
+    p_deductible_pct: keepReview ? null : persistedDeductiblePct
+  });
 
-  if (typeof client.rpc === 'function') {
-    const { data: rpcData, error: rpcErr } = await client.rpc('upsert_poliza_atomic', {
-      p_company_id: cfdi.companyId,
-      p_poliza: {
-        id: polizaId,
-        tipo: polizaType,
-        fecha: accountingDate,
-        ejercicio: year,
-        periodo: period,
-        concepto: polizaConcept,
-        cfdiUuid: cfdi.uuid,
-        origin: 'ADD_AUTO',
-        ...(pilot && { reviewStatus: 'BORRADOR' }),
-        createdAt: now
-      },
-      p_movements: movementsToInsert,
-      p_cfdi_uuids: [cfdi.uuid],
-      p_cfdi_ids: [cfdiId],
-      p_deductible_pct: keepReview ? null : persistedDeductiblePct
-    });
-    if (!rpcErr && rpcData) {
-      usedAtomicRpc = true;
-      nextFolio = Number((rpcData as { folio?: number }).folio || 1);
-      polizaData = {
-        id: polizaId,
-        company_id: cfdi.companyId,
-        tipo: polizaType,
-        folio: nextFolio,
-        fecha: accountingDate,
-        ejercicio: year,
-        periodo: period,
-        concepto: polizaConcept,
-        cfdi_uuid: cfdi.uuid,
-        origin: 'ADD_AUTO',
-        created_at: now
-      };
-    } else if (rpcErr && !isMissingPolizaRpc(rpcErr)) {
-      throw new Error(rpcErr.message);
-    }
-  }
-
-  if (!usedAtomicRpc || !polizaData) {
-    let prevFolio = 0;
-    for (let attempt = 0; attempt < MAX_FOLIO_CONFLICT_RETRIES; attempt++) {
-      const { data: maxRows, error: maxErr } = await client
-        .from('polizas').select('folio').eq('company_id', cfdi.companyId)
-        .eq('tipo', polizaType).eq('ejercicio', year).eq('periodo', period)
-        .order('folio', { ascending: false }).limit(1);
-      if (maxErr) throw new Error(maxErr.message);
-
-      nextFolio = Math.max(Number(maxRows?.[0]?.folio || 0) + 1, prevFolio + 1);
-      const candidate = {
-        id: polizaId, company_id: cfdi.companyId, tipo: polizaType, folio: nextFolio,
-        fecha: accountingDate, ejercicio: year, periodo: period,
-        concepto: polizaConcept, cfdi_uuid: cfdi.uuid, origin: 'ADD_AUTO' as const, ...(pilot && { review_status: 'BORRADOR' }), created_at: now
-      };
-      const { error: polErr } = await client.from('polizas').insert(candidate);
-      if (!polErr) {
-        polizaData = candidate;
-        break;
-      }
-      if (isUniqueFolioConflict(polErr) && attempt < MAX_FOLIO_CONFLICT_RETRIES - 1) {
-        prevFolio = nextFolio;
-        continue;
-      }
-      throw new Error(polErr.message);
-    }
-
-    if (!polizaData) {
-      throw new Error('No se pudo asignar un folio único para la póliza automática.');
-    }
-
+  if (!atomic) {
+    const removePoliza = () => client.from('polizas').delete().eq('id', polizaId).eq('company_id', cfdi.companyId);
     if (movementsToInsert.length > 0) {
       const { error: movErr } = await client.from('poliza_movements').insert(movementsToInsert);
       if (movErr) {
-        await client.from('polizas').delete().eq('id', polizaId).eq('company_id', cfdi.companyId);
+        await removePoliza();
         throw new Error(movErr.message);
       }
     }
@@ -161,11 +129,11 @@ export async function persistAutoPolizaWithClient(params: {
       .is('poliza_id', null)
       .select('id');
     if (linkErr) {
-      await client.from('polizas').delete().eq('id', polizaId).eq('company_id', cfdi.companyId);
+      await removePoliza();
       throw new Error(linkErr.message);
     }
     if (!claimedRows || claimedRows.length === 0) {
-      await client.from('polizas').delete().eq('id', polizaId).eq('company_id', cfdi.companyId);
+      await removePoliza();
       throw new Error('Este CFDI ya fue contabilizado concurrentemente por otra operación.');
     }
 
@@ -177,7 +145,7 @@ export async function persistAutoPolizaWithClient(params: {
     });
     if (pcErr) {
       await client.from('cfdi_documents').update({ poliza_id: null }).eq('id', cfdiId).eq('company_id', cfdi.companyId).eq('poliza_id', polizaId);
-      await client.from('polizas').delete().eq('id', polizaId).eq('company_id', cfdi.companyId);
+      await removePoliza();
       throw new Error(pcErr.message);
     }
   }
@@ -187,8 +155,8 @@ export async function persistAutoPolizaWithClient(params: {
     action: 'POLIZA_CREATE',
     entityType: 'poliza',
     entityId: polizaId,
-    metadata: { origin: 'ADD_AUTO', cfdiUuid: cfdi.uuid, folio: nextFolio, ejercicio: year, periodo: period }
+    metadata: { origin: 'ADD_AUTO', cfdiUuid: cfdi.uuid, folio: header.folio, ejercicio: year, periodo: period }
   });
 
-  return mapSupabasePoliza((pilot || params.bankReview) ? { ...polizaData, review_status: 'BORRADOR' } : polizaData, movementsToInsert);
+  return mapSupabasePoliza(params.bankReview ? { ...header, review_status: 'BORRADOR' } : header, movementsToInsert);
 }
