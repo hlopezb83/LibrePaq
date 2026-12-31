@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { setImmediate as tick } from 'node:timers/promises';
 import { diagnosis, pullImage, pullImages } from './pull-image.mjs';
-import { pin, selection } from './image-lock.mjs';
+import { imageBatch, imageReceipt, pin, selection, verifyBatch, verifyImageJobs } from './image-lock.mjs';
 
 const repo = 'hlopezb83/LibrePaq';
 const image = selection('lc').storage;
@@ -109,4 +110,63 @@ test('Las seis imágenes se descargan una vez, como máximo dos simultáneas', a
     settled = true;
   }), /fallo de Docker/);
   assert.equal(settled, true);
+});
+
+const env = { GITHUB_REPOSITORY: repo, GITHUB_RUN_ID: '52', GITHUB_RUN_ATTEMPT: '2', GITHUB_SHA: 'a'.repeat(40) };
+const batch = imageBatch(env);
+const stable = { slot:'stable', lc:'b'.repeat(40), lp:'c'.repeat(40) };
+const paired = { slot:'paired', lc:stable.lc, lp:'d'.repeat(40) };
+
+test('Una revisión, una ejecución y un intento de preparación por lote', () => {
+  verifyBatch(batch, env);
+  // Repetir sólo trabajos fallidos puede conservar el lote anterior del mismo run.
+  verifyBatch(batch, { ...env, GITHUB_RUN_ATTEMPT:'3' });
+  for (const change of [
+    { GITHUB_REPOSITORY:'fork/LibrePaq' }, { GITHUB_RUN_ID:'53' },
+    { GITHUB_RUN_ATTEMPT:'1' }, { GITHUB_SHA:stable.lc },
+  ]) assert.throws(()=>verifyBatch(batch, { ...env, ...change }));
+  for (const invalid of [undefined, '', batch.slice(2), '1.' + batch.slice(2)]) {
+    assert.throws(()=>verifyBatch(invalid, env));
+  }
+});
+
+test('El cierre exige cada comprobante SQL y del puente para su pareja exacta', () => {
+  const jobs = {
+    images:{ outputs:{ batch } },
+    'bridge-plan':{ outputs:{ matrix: JSON.stringify([stable, paired]) } },
+    bridge:{ outputs:{ stable:imageReceipt(batch,'both',stable), paired:imageReceipt(batch,'both',paired) } },
+    database:{ result:'success', outputs:{ receipt:imageReceipt(batch,'lc') } },
+    'librecarga-sql':{ result:'success', outputs:{ receipt:imageReceipt(batch,'sql') } },
+  };
+  const check = (scope='lc')=>verifyImageJobs(jobs, scope, env);
+  check();
+  check('sql');
+  const { stable: valid } = jobs.bridge.outputs;
+  const earlier = imageBatch(env, '1');
+  for (const bad of [undefined, jobs.bridge.outputs.paired, imageReceipt(earlier,'both',stable),
+    imageReceipt(batch,'both',{ ...stable, lp:paired.lp })]) {
+    jobs.bridge.outputs.stable = bad;
+    assert.throws(()=>check(), /puente/);
+  }
+  jobs.bridge.outputs.stable = valid;
+  jobs['bridge-plan'].outputs.matrix = JSON.stringify([stable, stable]);
+  assert.throws(()=>check(), /duplicado/);
+  jobs['bridge-plan'].outputs.matrix = '[]';
+  delete jobs.bridge;
+  check('sql');
+  jobs.database.outputs.receipt = jobs['librecarga-sql'].outputs.receipt;
+  assert.throws(()=>check(), /SQL/);
+  jobs.database.result = 'skipped';
+  delete jobs.images;
+  check();
+});
+
+test('El puente espera la descarga y comprueba identidades antes de ejecutar los ERP', () => {
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const bridge = ci.split('\n  bridge:')[1].split('\n  result:')[0];
+  assert.match(bridge, /path: control[^]*\*prepare-images[^]*path: LibreCarga[^]*path: LibrePaq[^]*\*wait-images[^]*pull-image\.mjs offline both[^]*bun install/);
+  assert.match(bridge, /install chromium --only-shell\s+node .+chromium\.launch/);
+  assert.doesNotMatch(ci, /docker (save|load)|packages: write/);
+  assert.match(ci, /head\.repo\.full_name == github\.repository\) && github\.token \|\| ''/);
+  assert.match(ci, /node scripts\/ci\/result\.mjs\s+node scripts\/ci\/pull-image\.mjs check (lc|sql)/);
 });

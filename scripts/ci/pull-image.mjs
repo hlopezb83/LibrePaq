@@ -3,7 +3,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
-import { pin, selection } from './image-lock.mjs';
+import { appendFileSync } from 'node:fs';
+import { imageBatch, imageReceipt, pin, selection, verifyBatch, verifyImageJobs } from './image-lock.mjs';
 
 function runDocker(command, args, options) {
   return new Promise(resolve => {
@@ -85,15 +86,28 @@ export async function pullImage(tag, run = runDocker, wait = sleep, options = {}
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const [mode, scope] = process.argv.slice(2);
-  if (mode) {
+  const env = process.env;
+  const output = (key, value) => appendFileSync(env.GITHUB_OUTPUT, key + '=' + value + '\n');
+  if (mode === 'batch') {
+    output('batch', imageBatch());
+  } else if (mode === 'check') {
+    verifyImageJobs(JSON.parse(env.RESULTS), scope);
+  } else if (mode) {
     const images = selection(scope);
     if (mode === 'list') console.log(Object.values(images).join('\n'));
     else {
       assert.ok(['prepare','offline','mirror'].includes(mode) && process.env.GITHUB_ACTIONS === 'true');
       assert.ok(!process.env.DOCKER_HOST && !process.env.DOCKER_CONTEXT, 'Se necesita el Docker local del runner');
+      if (mode === 'offline' || env.IMAGE_BATCH !== undefined) {
+        verifyBatch(env.IMAGE_BATCH);
+      }
       await pullImages(images, tag => pullImage(tag, runDocker, sleep, {
         offline: mode === 'offline', mirrorOnly: mode === 'mirror',
       }));
+      if (mode === 'offline') {
+        const pair = { slot: env.SLOT, lc: env.LC_SHA, lp: env.LP_SHA };
+        output(scope === 'both' ? pair.slot : 'receipt', imageReceipt(env.IMAGE_BATCH, scope, pair));
+      }
     }
   } else {
     // El laboratorio del otro ERP puede usar una revisión anterior.

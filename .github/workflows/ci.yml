@@ -60,6 +60,15 @@ jobs:
   librecarga-sql:
     needs: images
     name: LibreCarga · PostgreSQL 17
+    permissions: &read-images
+      contents: read
+      packages: read
+    outputs:
+      receipt: ${{ steps.verified.outputs.receipt }}
+    env:
+      IMAGE_CONTROL: .
+      SCOPE: sql
+      IMAGE_BATCH: ${{ needs.images.outputs.batch }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -69,20 +78,44 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - &prepare-images
+        name: Descargar las imágenes fijadas en paralelo con la preparación
+        env:
+          READER_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
+        run: |
+          set -euo pipefail
+          cd "$IMAGE_CONTROL"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          docker version --format '{{.Server.Version}}'
+          # El hijo hereda el bloqueo. El siguiente paso espera incluso si el pull falla.
+          exec 9>"$RUNNER_TEMP/ci-images.log"
+          flock 9
+          (
+            export DOCKER_CONFIG="$RUNNER_TEMP/ci-reader"
+            mkdir -m 700 "$DOCKER_CONFIG"
+            trap 'rm -f "$DOCKER_CONFIG/config.json"' EXIT
+            if [[ -n "$READER_TOKEN" ]]; then
+              echo "$READER_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin || echo 'GHCR sin sesión. Se permite el origen fijado.'
+            fi
+            unset READER_TOKEN
+            node scripts/ci/pull-image.mjs prepare "$SCOPE"
+            echo "$GITHUB_RUN_ATTEMPT:$SCOPE:$IMAGE_BATCH" > "$RUNNER_TEMP/ci-images.ready"
+          ) </dev/null >&9 2>&1 &
       - &setup-node
         uses: &node-action actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "26.13.0"
           package-manager-cache: false
-      - uses: &download actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: ci-images-${{ github.run_id }}-sql
-          path: ${{ runner.temp }}/ci-images
-      - name: Validar lote sin acceso a registros
+      - &wait-images
+        name: Comprobar la descarga del intento actual
         run: |
           set -euo pipefail
-          zstd -dc "$RUNNER_TEMP/ci-images/sql.tar.zst" | docker load --quiet
-          node scripts/ci/pull-image.mjs offline sql
+          flock -w 900 "$RUNNER_TEMP/ci-images.log" cat "$RUNNER_TEMP/ci-images.log"
+          test ! -e "$RUNNER_TEMP/ci-reader/config.json"
+          test "$(cat "$RUNNER_TEMP/ci-images.ready")" = "$GITHUB_RUN_ATTEMPT:$SCOPE:$IMAGE_BATCH"
+      - name: Validar lote sin acceso a registros
+        id: verified
+        run: node scripts/ci/pull-image.mjs offline sql
       - name: Migraciones y regresiones transaccionales de LibreCarga
         run: node scripts/ci/librecarga-sql.mjs
 
@@ -243,56 +276,18 @@ jobs:
         run: node scripts/ci/puente-plan.mjs
   images:
     name: Imágenes verificadas
-    needs: bridge-plan
-    permissions:
-      contents: read
-      packages: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    env:
-      SCOPE: ${{ needs.bridge-plan.outputs.matrix != '[]' && 'both' || 'sql' }}
+    timeout-minutes: 3
+    outputs:
+      batch: ${{ steps.lock.outputs.batch }}
     steps:
       - uses: *checkout
         with:
           persist-credentials: false
           sparse-checkout: scripts/ci
-      - name: Verificar Docker y obtener el lote por digest
-        env:
-          DOCKER_CONFIG: ${{ runner.temp }}/reader-auth
-          READER_TOKEN: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
-        run: |
-          set -euo pipefail
-          docker version --format '{{.Server.Version}}'
-          command -v zstd
-          if [[ -n "$READER_TOKEN" ]]; then
-            echo "$READER_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin || echo 'GHCR sin sesión. Se permite el origen fijado.'
-          fi
-          unset READER_TOKEN
-          node scripts/ci/pull-image.mjs prepare "$SCOPE"
-          list="$(node scripts/ci/pull-image.mjs list "$SCOPE")"
-          mapfile -t tags <<< "$list"
-          # PostgreSQL es común a los dos trabajos. SQL no necesita los demás servicios.
-          docker save "${tags[0]}" | zstd -T2 -1 -o "$RUNNER_TEMP/sql.tar.zst"
-          if [[ "$SCOPE" == both ]]; then
-            docker save "${tags[@]:1}" | zstd -T2 -1 -o "$RUNNER_TEMP/bridge.tar.zst"
-          fi
-      - uses: *upload
-        with:
-          name: ci-images-${{ github.run_id }}-sql
-          path: ${{ runner.temp }}/sql.tar.zst
-          if-no-files-found: error
-          compression-level: 0
-          overwrite: true
-          retention-days: 1
-      - uses: *upload
-        if: env.SCOPE == 'both'
-        with:
-          name: ci-images-${{ github.run_id }}-bridge
-          path: ${{ runner.temp }}/bridge.tar.zst
-          if-no-files-found: error
-          compression-level: 0
-          overwrite: true
-          retention-days: 1
+      - id: lock
+        name: Fijar las imágenes de esta ejecución
+        run: node scripts/ci/pull-image.mjs batch
   bridge:
     name: Puente · ${{ matrix.slot }}
     needs: [bridge-plan, images]
@@ -303,7 +298,14 @@ jobs:
         include: ${{ fromJSON(needs.bridge-plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    permissions: *read-images
+    outputs:
+      stable: ${{ steps.verified.outputs.stable }}
+      paired: ${{ steps.verified.outputs.paired }}
     env:
+      IMAGE_CONTROL: control
+      SCOPE: both
+      IMAGE_BATCH: ${{ needs.images.outputs.batch }}
       LC_SHA: ${{ matrix.lc }}
       LP_SHA: ${{ matrix.lp }}
       SLOT: ${{ matrix.slot }}
@@ -313,6 +315,7 @@ jobs:
           path: control
           sparse-checkout: scripts/ci
           persist-credentials: false
+      - *prepare-images
       - uses: *checkout
         with:
           repository: jfcaicedoobando-arch/librecarga
@@ -331,18 +334,10 @@ jobs:
         with:
           node-version-file: LibreCarga/.node-version
           package-manager-cache: false
-      - uses: *download
-        with:
-          pattern: ci-images-${{ github.run_id }}-*
-          path: ${{ runner.temp }}/ci-images
-          merge-multiple: true
+      - *wait-images
       - name: Validar lote sin acceso a registros
-        run: |
-          set -euo pipefail
-          for part in sql bridge; do
-            zstd -dc "$RUNNER_TEMP/ci-images/$part.tar.zst" | docker load --quiet
-          done
-          node control/scripts/ci/pull-image.mjs offline both
+        id: verified
+        run: node control/scripts/ci/pull-image.mjs offline both
       - *setup-deno
       - *setup-bun
       - working-directory: LibrePaq
@@ -376,7 +371,7 @@ jobs:
           node ../control/scripts/ci/pull-image.mjs
           bash scripts/ci/install.sh
           # ubuntu-24.04 incluye las bibliotecas del sistema. Evitar actualizar fuentes APT ajenas al navegador.
-          node node_modules/playwright/cli.js install chromium
+          node node_modules/playwright/cli.js install chromium --only-shell
           node --input-type=module -e "import { chromium } from 'playwright'; const browser = await chromium.launch({ headless: true }); await browser.close()"
           node scripts/puente/local-loopback.mjs &
           proxy=$!
@@ -404,10 +399,12 @@ jobs:
       - name: Exigir resultados completos
         env:
           RESULTS: ${{ toJSON(needs) }}
-        run: node scripts/ci/result.mjs
+        run: |
+          node scripts/ci/result.mjs
+          node scripts/ci/pull-image.mjs check sql
       - name: Descargar resultados del puente
         if: needs.bridge.result == 'success'
-        uses: *download
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: puente-${{ github.run_id }}-*
           path: reports/bridge
