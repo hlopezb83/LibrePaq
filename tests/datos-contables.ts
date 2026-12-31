@@ -30,3 +30,12 @@ export const empresaDePrueba = {
   currentPeriod: 10,
   createdAt: '2026-01-01T00:00:00Z'
 } as const;
+
+export const saldosEnCero = {
+  currency: 'MXN',
+  initialBalance: 0,
+  initialBalanceComputed: 0,
+  periodCharges: 0,
+  periodCredits: 0,
+  finalBalance: 0
+} as const;

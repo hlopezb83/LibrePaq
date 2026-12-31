@@ -1,4 +1,4 @@
-import { empresaDePrueba } from './datos-contables';
+import { empresaDePrueba, saldosEnCero } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
 import {
@@ -175,22 +175,11 @@ describe('Ola 1 Bloque 1A — Multi-tasa, Flujo RESICO, Prorrateo IVA, CxC/CxP y
     // Balanza contable artificial devengada ($70,000) para verificar prioridad de flujo ($28,000)
     const tb: AccountWithBalance[] = [
       {
-        id: 'acc_ing',
-        companyId: baseResicoPfCompany.id,
-        code: '401-01-001',
-        name: 'Ingresos devengados',
-        parentCode: null,
-        type: 'INGRESOS',
-        nature: 'ACREEDORA',
-        level: 3,
-        isAffectable: true,
-        satGroupCode: '401.01',
-        currency: 'MXN',
-        initialBalance: 0,
-        initialBalanceComputed: 0,
-        periodCharges: 0,
-        periodCredits: 70000,
-        finalBalance: 70000
+        id: 'acc_ing', companyId: baseResicoPfCompany.id, code: '401-01-001', name: 'Ingresos devengados',
+        parentCode: null, type: 'INGRESOS', nature: 'ACREEDORA',
+        level: 3, isAffectable: true, satGroupCode: '401.01',
+        ...saldosEnCero,
+        periodCredits: 70000, finalBalance: 70000
       }
     ];
 

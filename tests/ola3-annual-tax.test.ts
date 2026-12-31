@@ -1,3 +1,4 @@
+import { saldosEnCero } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import {
@@ -34,21 +35,10 @@ function makeAcc(
   satGroupCode?: string
 ): AccountWithBalance {
   return {
-    id: `acc_${code}`,
-    companyId: 'comp_test_3a',
-    code,
-    name,
-    parentCode: null,
-    type,
-    nature,
-    level: 3,
-    isAffectable: true,
-    satGroupCode: satGroupCode ?? code.slice(0, 3),
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
+    id: `acc_${code}`, companyId: 'comp_test_3a', code, name,
+    parentCode: null, type, nature,
+    level: 3, isAffectable: true, satGroupCode: satGroupCode ?? code.slice(0, 3),
+    ...saldosEnCero,
     finalBalance
   };
 }

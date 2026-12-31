@@ -1,4 +1,4 @@
-import { empresaDePrueba, facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
 import { createAccountRecord } from '../src/server/repositories/accounts.repo';
@@ -807,22 +807,11 @@ describe('Ronda 9 — Business Logic, Fiscal SAT & Multi-Tenant Security Regress
             : a
       ),
       {
-        id: 'acc-301-02-var',
-        companyId: 'comp_r9',
-        code: '301-02-999',
-        name: 'Capital Variable',
-        satGroupCode: '301.02',
-        type: 'CAPITAL',
-        nature: 'ACREEDORA',
-        level: 3,
-        parentCode: '301-00-000',
-        isAffectable: true,
-        currency: 'MXN',
-        initialBalance: 25_000,
-        initialBalanceComputed: 25_000,
-        periodCharges: 0,
-        periodCredits: 0,
-        finalBalance: 25_000
+        id: 'acc-301-02-var', companyId: 'comp_r9', code: '301-02-999', name: 'Capital Variable',
+        satGroupCode: '301.02', type: 'CAPITAL', nature: 'ACREEDORA',
+        level: 3, parentCode: '301-00-000', isAffectable: true,
+        ...saldosEnCero,
+        initialBalance: 25_000, initialBalanceComputed: 25_000, finalBalance: 25_000
       }
     ];
     const ext = computeExtendedFinancialStatements({

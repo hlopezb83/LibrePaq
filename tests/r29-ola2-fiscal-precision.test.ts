@@ -1,4 +1,4 @@
-import { empresaDePrueba } from './datos-contables';
+import { empresaDePrueba, saldosEnCero } from './datos-contables';
 import { readComponent } from './componentes-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import './setup-test-db';
@@ -169,22 +169,12 @@ describe('Ronda 29 — Ola 2: Precisión Fiscal, AL-04..AL-07, H-07..H-12 y Tool
         '113-02-001': { finalBalance: 250, periodCharges: 250 }
       }),
       {
-        id: 'acc_113-02-002',
-        companyId: 'comp_r29_o2',
-        code: '113-02-002',
+        id: 'acc_113-02-002', companyId: 'comp_r29_o2', code: '113-02-002',
         name: 'ISR Retenido Bancos Art. 54',
-        parentCode: '113-00-000',
-        type: 'ACTIVO' as const,
-        nature: 'DEUDORA' as const,
-        level: 3,
-        isAffectable: true,
-        satGroupCode: '113.02',
-        currency: 'MXN' as const,
-        initialBalance: 0,
-        initialBalanceComputed: 0,
-        periodCharges: 150,
-        periodCredits: 0,
-        finalBalance: 150
+        parentCode: '113-00-000', type: 'ACTIVO' as const, nature: 'DEUDORA' as const,
+        level: 3, isAffectable: true, satGroupCode: '113.02',
+        ...saldosEnCero,
+        currency: 'MXN' as const, periodCharges: 150, finalBalance: 150
       }
     ];
     const wpResico = computeFiscalWorkpaperFromTrialBalance({

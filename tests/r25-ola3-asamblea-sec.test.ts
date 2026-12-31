@@ -1,3 +1,4 @@
+import { saldosEnCero } from './datos-contables';
 import { readComponent } from './componentes-codigo';
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -211,9 +212,10 @@ describe('Ronda 25 Ola 3 — Asamblea LGSM, Cierre 305.02, Paridad Bancos/Póliz
         ]),
         spyOn(supabaseBank, 'getBankReconciliation').mockResolvedValue({
           account: {
-            id: 'acc_bank', companyId: 'comp_1', code: '102-01-001', name: 'Bancos', parentCode: '102-00-000',
-            type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '102.01',
-            currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0
+            id: 'acc_bank', companyId: 'comp_1', code: '102-01-001', name: 'Bancos',
+            parentCode: '102-00-000', type: 'ACTIVO', nature: 'DEUDORA',
+            level: 3, isAffectable: true, satGroupCode: '102.01',
+            ...saldosEnCero
           },
           ejercicio: 2025,
           periodo: 12,

@@ -1,4 +1,4 @@
-import { empresaDePrueba } from './datos-contables';
+import { empresaDePrueba, saldosEnCero } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { buildSatAnexo24Xml, type Anexo24CfdiMetadata } from '../src/shared/sat-anexo24';
 import { fmtAnexoAmount, normalizeMetPago, resolveMontoTotalMxn } from '../src/shared/sat-anexo24-helpers';
@@ -53,22 +53,11 @@ function poliza(movements: PolizaMovement[], extra: Partial<Poliza> = {}): Poliz
 
 function acc(code: string, overrides: Partial<AccountWithBalance> = {}): AccountWithBalance {
   return {
-    id: `acc_${code}`,
-    companyId: 'c1',
-    code,
-    name: `Cuenta ${code}`,
-    parentCode: null,
-    type: 'ACTIVO',
-    nature: 'DEUDORA',
-    level: 1,
-    isAffectable: true,
-    satGroupCode: '101.01',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 10,
-    periodCharges: 5,
-    periodCredits: 0,
-    finalBalance: 15,
+    id: `acc_${code}`, companyId: 'c1', code, name: `Cuenta ${code}`,
+    parentCode: null, type: 'ACTIVO', nature: 'DEUDORA',
+    level: 1, isAffectable: true, satGroupCode: '101.01',
+    ...saldosEnCero,
+    initialBalanceComputed: 10, periodCharges: 5, finalBalance: 15,
     ...overrides
   };
 }

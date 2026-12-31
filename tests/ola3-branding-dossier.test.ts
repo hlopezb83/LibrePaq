@@ -1,4 +1,4 @@
-import { empresaDePrueba } from './datos-contables';
+import { empresaDePrueba, saldosEnCero } from './datos-contables';
 import { describe, expect, it } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -27,22 +27,10 @@ const COMPANY: Company = {
 
 function makeAcc(overrides: Partial<AccountWithBalance>): AccountWithBalance {
   return {
-    id: 'a1',
-    companyId: 'comp-1',
-    code: '101-01-001',
-    name: 'Caja',
-    parentCode: null,
-    type: 'ACTIVO',
-    nature: 'DEUDORA',
-    level: 3,
-    isAffectable: true,
-    satGroupCode: '101.01',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0,
+    id: 'a1', companyId: 'comp-1', code: '101-01-001', name: 'Caja',
+    parentCode: null, type: 'ACTIVO', nature: 'DEUDORA',
+    level: 3, isAffectable: true, satGroupCode: '101.01',
+    ...saldosEnCero,
     ...overrides
   };
 }

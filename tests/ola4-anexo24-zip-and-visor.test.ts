@@ -1,4 +1,4 @@
-import { empresaDePrueba, facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { strFromU8, unzipSync } from 'fflate';
 import { parseCfdiPreview } from '../src/shared/cfdi-preview-parser';
@@ -32,22 +32,11 @@ const mockAccounts: AccountWithBalance[] = [
     finalBalance: 113000
   },
   {
-    id: 'acc_601',
-    companyId: 'comp_ola4b',
-    code: '601-01-003',
-    name: 'Honorarios y Servicios',
-    parentCode: null,
-    type: 'GASTOS',
-    nature: 'DEUDORA',
-    level: 2,
-    isAffectable: true,
-    satGroupCode: '601.32',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 12000,
-    periodCredits: 0,
-    finalBalance: 12000
+    id: 'acc_601', companyId: 'comp_ola4b', code: '601-01-003', name: 'Honorarios y Servicios',
+    parentCode: null, type: 'GASTOS', nature: 'DEUDORA',
+    level: 2, isAffectable: true, satGroupCode: '601.32',
+    ...saldosEnCero,
+    periodCharges: 12000, finalBalance: 12000
   }
 ];
 

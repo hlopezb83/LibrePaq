@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { facturaDeServicios, saldosEnCero } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.seed';
 import { buildAutoPolizaPlan } from '../src/shared/engine/auto-poliza.engine';
@@ -54,22 +54,11 @@ function makeAcc(
   initialBalanceComputed = 0
 ): AccountWithBalance {
   return {
-    id: `acc_${code}`,
-    companyId: 'comp_r3',
-    code,
-    name,
-    parentCode: null,
-    type,
-    nature,
-    level: 3,
-    isAffectable: true,
-    satGroupCode: satGroupCode ?? code.slice(0, 3),
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance
+    id: `acc_${code}`, companyId: 'comp_r3', code, name,
+    parentCode: null, type, nature,
+    level: 3, isAffectable: true, satGroupCode: satGroupCode ?? code.slice(0, 3),
+    ...saldosEnCero,
+    initialBalanceComputed, finalBalance
   };
 }
 

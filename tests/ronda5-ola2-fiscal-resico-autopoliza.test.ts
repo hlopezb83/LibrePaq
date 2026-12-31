@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { facturaDeServicios, saldosEnCero } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import {
@@ -140,22 +140,12 @@ describe('Ronda 5 Ola 2 — Día 17 PyME/RESICO, Anual en Flujo, Auto-Póliza FX
       return a;
     });
     tbResicoPm.push({
-      id: 'acc_613_dep',
-      companyId: 'comp_r5_o2',
-      code: '613-01-001',
+      id: 'acc_613_dep', companyId: 'comp_r5_o2', code: '613-01-001',
       name: 'Depreciación Fiscal Autorizada Art. 31',
-      parentCode: '600-00-000',
-      type: 'GASTOS',
-      nature: 'DEUDORA',
-      level: 3,
-      isAffectable: true,
-      satGroupCode: '613.05',
-      currency: 'MXN',
-      initialBalance: 0,
-      initialBalanceComputed: 0,
-      periodCharges: 4_000,
-      periodCredits: 0,
-      finalBalance: 8_000
+      parentCode: '600-00-000', type: 'GASTOS', nature: 'DEUDORA',
+      level: 3, isAffectable: true, satGroupCode: '613.05',
+      ...saldosEnCero,
+      periodCharges: 4_000, finalBalance: 8_000
     });
     const cfdisResicoPm: CfdiDocument[] = [
       makeCfdi({ id: 'c1', uuid: 'U1', direction: 'EMITIDO', tipoComprobante: 'I', metodoPago: 'PUE', subtotal: 200_000, ivaTrasladado: 32_000, total: 232_000 }),

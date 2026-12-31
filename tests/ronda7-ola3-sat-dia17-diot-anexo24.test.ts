@@ -1,4 +1,4 @@
-import { empresaDePrueba, facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -68,22 +68,12 @@ function makeAcc(
   extra: Partial<AccountWithBalance> = {}
 ): AccountWithBalance {
   return {
-    id: `acc_${code}`,
-    companyId: 'comp_r7_o3',
-    code,
-    name,
-    parentCode: null,
-    type,
-    nature,
-    level: 2,
-    isAffectable: true,
-    satGroupCode,
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
+    id: `acc_${code}`, companyId: 'comp_r7_o3', code, name,
+    parentCode: null, type, nature,
+    level: 2, isAffectable: true, satGroupCode,
+    ...saldosEnCero,
     periodCharges: nature === 'DEUDORA' ? Math.max(0, finalBalance) : 0,
-    periodCredits: nature === 'ACREEDORA' ? Math.max(0, finalBalance) : 0,
-    finalBalance,
+    periodCredits: nature === 'ACREEDORA' ? Math.max(0, finalBalance) : 0, finalBalance,
     ...extra
   };
 }

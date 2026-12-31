@@ -1,4 +1,4 @@
-import { empresaDePrueba } from './datos-contables';
+import { empresaDePrueba, saldosEnCero } from './datos-contables';
 import { readComponent } from './componentes-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -51,22 +51,11 @@ const ACCOUNTS: AccountWithBalance[] = [
     finalBalance: 65_000
   },
   {
-    id: 'c301',
-    companyId: COMPANY.id,
-    code: '301-01-001',
-    name: 'Capital Social',
-    parentCode: null,
-    type: 'CAPITAL',
-    nature: 'ACREEDORA',
-    level: 3,
-    isAffectable: true,
-    satGroupCode: '301.01',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 50_000,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 50_000
+    id: 'c301', companyId: COMPANY.id, code: '301-01-001', name: 'Capital Social',
+    parentCode: null, type: 'CAPITAL', nature: 'ACREEDORA',
+    level: 3, isAffectable: true, satGroupCode: '301.01',
+    ...saldosEnCero,
+    initialBalanceComputed: 50_000, finalBalance: 50_000
   }
 ];
 

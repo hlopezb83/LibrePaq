@@ -1,3 +1,4 @@
+import { saldosEnCero } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
   buildFixedAssetDisposalPolizaPlan,
@@ -64,22 +65,10 @@ function mkAcc(
   satGroupCode = '100.01'
 ): AccountWithBalance {
   return {
-    id: `acc_${code}`,
-    companyId: 'comp_r12_f5',
-    code,
-    name,
-    parentCode: `${code.slice(0, 3)}-00-000`,
-    type,
-    nature,
-    level: 3,
-    isAffectable: true,
-    satGroupCode,
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
+    id: `acc_${code}`, companyId: 'comp_r12_f5', code, name,
+    parentCode: `${code.slice(0, 3)}-00-000`, type, nature,
+    level: 3, isAffectable: true, satGroupCode,
+    ...saldosEnCero
   };
 }
 

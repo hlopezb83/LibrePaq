@@ -1,3 +1,4 @@
+import { saldosEnCero } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import type { AccountWithBalance } from '../src/shared/types';
 import { computeDashboardTrialBalanceSummary } from '../src/lib/services/dashboard.helpers';
@@ -25,40 +26,18 @@ const sampleAccounts: AccountWithBalance[] = [
     finalBalance: 1500
   },
   {
-    id: 'acc_301',
-    companyId: 'comp_m',
-    code: '301-01-001',
-    name: 'Capital Social',
-    parentCode: null,
-    type: 'CAPITAL',
-    nature: 'ACREEDORA',
-    level: 2,
-    isAffectable: true,
-    satGroupCode: '301.01',
-    currency: 'MXN',
-    initialBalance: 1000,
-    initialBalanceComputed: 1000,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 1000
+    id: 'acc_301', companyId: 'comp_m', code: '301-01-001', name: 'Capital Social',
+    parentCode: null, type: 'CAPITAL', nature: 'ACREEDORA',
+    level: 2, isAffectable: true, satGroupCode: '301.01',
+    ...saldosEnCero,
+    initialBalance: 1000, initialBalanceComputed: 1000, finalBalance: 1000
   },
   {
-    id: 'acc_401',
-    companyId: 'comp_m',
-    code: '401-01-001',
-    name: 'Ingresos',
-    parentCode: null,
-    type: 'INGRESOS',
-    nature: 'ACREEDORA',
-    level: 2,
-    isAffectable: true,
-    satGroupCode: '401.01',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 500,
-    finalBalance: 500
+    id: 'acc_401', companyId: 'comp_m', code: '401-01-001', name: 'Ingresos',
+    parentCode: null, type: 'INGRESOS', nature: 'ACREEDORA',
+    level: 2, isAffectable: true, satGroupCode: '401.01',
+    ...saldosEnCero,
+    periodCredits: 500, finalBalance: 500
   }
 ];
 

@@ -1,4 +1,4 @@
-import { empresaDePrueba, facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -42,22 +42,10 @@ function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
 
 function makeAcc(code: string, name: string, type: AccountWithBalance['type'] = 'ACTIVO'): AccountWithBalance {
   return {
-    id: `acc_${code}`,
-    companyId: 'comp_r22',
-    code,
-    name,
-    parentCode: null,
-    type,
-    nature: type === 'ACTIVO' || type === 'GASTOS' ? 'DEUDORA' : 'ACREEDORA',
-    level: 3,
-    isAffectable: true,
-    satGroupCode: code.slice(0, 3),
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 0,
-    finalBalance: 0
+    id: `acc_${code}`, companyId: 'comp_r22', code, name,
+    parentCode: null, type, nature: type === 'ACTIVO' || type === 'GASTOS' ? 'DEUDORA' : 'ACREEDORA',
+    level: 3, isAffectable: true, satGroupCode: code.slice(0, 3),
+    ...saldosEnCero
   };
 }
 

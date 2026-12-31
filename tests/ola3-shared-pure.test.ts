@@ -1,3 +1,4 @@
+import { saldosEnCero } from './datos-contables';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { afterEach, describe, expect, it } from 'bun:test';
 import fs from 'node:fs';
@@ -85,9 +86,11 @@ describe('Ola 3 Worker 3 — Extracted Engines, Purification & Demo Parity', () 
 
     const tb: AccountWithBalance[] = [
       {
-        id: 'acc_105', companyId: 'c1', code: '105-01-001', name: 'Clientes', parentCode: '105-00-000',
-        type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '105.01',
-        currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 500, periodCredits: 0, finalBalance: 500
+        id: 'acc_105', companyId: 'c1', code: '105-01-001', name: 'Clientes',
+        parentCode: '105-00-000', type: 'ACTIVO', nature: 'DEUDORA',
+        level: 3, isAffectable: true, satGroupCode: '105.01',
+        ...saldosEnCero,
+        periodCharges: 500, finalBalance: 500
       }
     ];
     const futurePol: Poliza[] = [{

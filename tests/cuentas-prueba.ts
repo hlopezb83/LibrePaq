@@ -1,3 +1,4 @@
+import { saldosEnCero } from './datos-contables';
 import { BASE_COMPANY_ACCOUNTS, getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.seed';
 import type { AccountWithBalance, TaxParametersRecord } from '../src/shared/types';
 
@@ -74,22 +75,11 @@ export function cuentaFiscal(
 ): AccountWithBalance {
   const finalBalance = nature === 'DEUDORA' ? periodCharges - periodCredits : periodCredits - periodCharges;
   return {
-    id: `acc-${code}`,
-    companyId,
-    code,
-    name,
-    type,
-    nature,
-    parentCode: null,
-    level: 3,
-    isAffectable: true,
-    satGroupCode,
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges,
-    periodCredits,
-    finalBalance
+    id: `acc-${code}`, companyId, code, name,
+    type, nature, parentCode: null,
+    level: 3, isAffectable: true, satGroupCode,
+    ...saldosEnCero,
+    periodCharges, periodCredits, finalBalance
   };
 }
 

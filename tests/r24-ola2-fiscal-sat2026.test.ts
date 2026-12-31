@@ -1,4 +1,4 @@
-import { empresaDePrueba, facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import './setup-test-db';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -69,22 +69,12 @@ function makeAcc(
   periodCredits = 0
 ): AccountWithBalance {
   return {
-    id: `acc_${code}`,
-    companyId: 'comp_r24_o2',
-    code,
-    name,
-    parentCode: null,
-    type,
+    id: `acc_${code}`, companyId: 'comp_r24_o2', code, name,
+    parentCode: null, type,
     nature: type === 'ACTIVO' || type === 'COSTOS' || type === 'GASTOS' ? 'DEUDORA' : 'ACREEDORA',
-    level: 3,
-    isAffectable: true,
-    satGroupCode: satGroupCode ?? code.slice(0, 3),
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges,
-    periodCredits,
-    finalBalance
+    level: 3, isAffectable: true, satGroupCode: satGroupCode ?? code.slice(0, 3),
+    ...saldosEnCero,
+    periodCharges, periodCredits, finalBalance
   };
 }
 

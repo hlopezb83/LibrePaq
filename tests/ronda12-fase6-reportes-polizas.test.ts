@@ -1,4 +1,4 @@
-import { empresaDePrueba } from './datos-contables';
+import { empresaDePrueba, saldosEnCero } from './datos-contables';
 import { makeSeedCatalog } from './cuentas-prueba';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -406,7 +406,7 @@ describe('Ronda 12 Fase 6 — EEFF NIF, Asamblea 305, Auxiliares, Pólizas, Doss
     expect(getLastDateForPeriod(2026, 2)).toBe('2026-02-28');
     expect(buildTopCounterpartyAging([], 15)).toEqual([]);
     const reconSummary = computeDossierBankReconSummary({
-      account: { id: 'b1', companyId: BASE_COMPANY.id, code: '102-01-001', name: 'Banco', parentCode: null, type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '102.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 1000 },
+      account: { id: 'b1', companyId: BASE_COMPANY.id, code: '102-01-001', name: 'Banco', parentCode: null, type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '102.01', ...saldosEnCero, finalBalance: 1000 },
       ejercicio: 2026, periodo: 2, statementLines: [], bookMovements: [],
       summary: { saldoInicialLibros: 0, saldoFinalLibros: 1000, totalDepositosBanco: 0, totalRetirosBanco: 0, saldoBancoCierre: 900, movimientosConciliados: 0, movimientosPendientesBanco: 0, movimientosPendientesLibros: 0 }
     });

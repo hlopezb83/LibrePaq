@@ -1,3 +1,4 @@
+import { saldosEnCero } from './datos-contables';
 import './setup-test-db';
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { readText } from './codigo-proyecto';
@@ -387,8 +388,8 @@ describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Ca
       ]);
       const repSpy = spyOn(supabaseReportsAndDashboard, 'getReports').mockResolvedValue({
         trialBalance: [
-          { id: 'ar', companyId: 'comp_pag', code: '305-01-001', name: 'Res', parentCode: '305', type: 'CAPITAL', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '305.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-          { id: 'ai', companyId: 'comp_pag', code: '401-01-001', name: 'Ing', parentCode: '401', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '401.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 100, finalBalance: 100 }
+          { id: 'ar', companyId: 'comp_pag', code: '305-01-001', name: 'Res', parentCode: '305', type: 'CAPITAL', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '305.01', ...saldosEnCero },
+          { id: 'ai', companyId: 'comp_pag', code: '401-01-001', name: 'Ing', parentCode: '401', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '401.01', ...saldosEnCero, periodCredits: 100, finalBalance: 100 }
         ],
         balanceSheet: {} as never,
         incomeStatement: {} as never

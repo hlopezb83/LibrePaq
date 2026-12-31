@@ -1,4 +1,4 @@
-import { empresaDePrueba, facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -484,22 +484,11 @@ describe('Ronda 25 Ola 1 — Cumplimiento SAT 2026 Avanzado', () => {
     const company = makeCompany();
     const uuidUsd = '12345678-1234-4234-8234-123456789012';
     const customBankAcc: AccountWithBalance = {
-      id: 'acc_custom_bank',
-      companyId: company.id,
-      code: '1110-001',
-      name: 'Banco BBVA Custom',
-      parentCode: null,
-      type: 'ACTIVO',
-      nature: 'DEUDORA',
-      level: 3,
-      isAffectable: true,
-      satGroupCode: '102.01',
-      currency: 'MXN',
-      initialBalance: 0,
-      initialBalanceComputed: 0,
-      periodCharges: 0,
-      periodCredits: 1_750,
-      finalBalance: -1_750
+      id: 'acc_custom_bank', companyId: company.id, code: '1110-001', name: 'Banco BBVA Custom',
+      parentCode: null, type: 'ACTIVO', nature: 'DEUDORA',
+      level: 3, isAffectable: true, satGroupCode: '102.01',
+      ...saldosEnCero,
+      periodCredits: 1_750, finalBalance: -1_750
     };
     const poliza: Poliza = {
       id: 'pol_usd',

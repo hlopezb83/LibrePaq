@@ -1,4 +1,4 @@
-import { empresaDePrueba, facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { computeFiscalWorkpaperFromTrialBalance } from '../src/shared/engine/fiscal-trial-balance.engine';
 import {
@@ -54,21 +54,11 @@ function makeAccount(
   periodCredits = 0
 ): AccountWithBalance {
   return {
-    id,
-    companyId: 'comp_ola4',
-    code,
-    name,
-    parentCode: null,
-    type,
-    nature,
-    level: 3,
-    isAffectable: true,
-    satGroupCode,
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges,
-    periodCredits,
+    id, companyId: 'comp_ola4', code, name,
+    parentCode: null, type, nature,
+    level: 3, isAffectable: true, satGroupCode,
+    ...saldosEnCero,
+    periodCharges, periodCredits,
     finalBalance: nature === 'ACREEDORA' ? periodCredits - periodCharges : periodCharges - periodCredits
   };
 }

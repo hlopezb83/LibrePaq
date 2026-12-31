@@ -1,3 +1,4 @@
+import { saldosEnCero } from './datos-contables';
 import { inactiveRegistry } from './padron-fixture';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -305,7 +306,7 @@ describe('Ronda 18 Ola 3: Cloud Atomicity, RPC Wiring, Segments & Bank N:M Parit
       { id: 'comp_1', name: 'Test', rfc: 'EMP010101AAA', regimenFiscal: '601', currentYear: 2026, currentPeriod: 10, createdAt: '' } as never
     ]);
     const reconSpy = spyOn(supabaseBank, 'getBankReconciliation').mockResolvedValue({
-      account: { id: 'acc_bank', companyId: 'comp_1', code: '102-01-001', name: 'Bancos', parentCode: '102', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '102.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
+      account: { id: 'acc_bank', companyId: 'comp_1', code: '102-01-001', name: 'Bancos', parentCode: '102', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '102.01', ...saldosEnCero },
       ejercicio: 2026,
       periodo: 10,
       statementLines: [
@@ -361,9 +362,9 @@ describe('Ronda 18 Ola 3: Cloud Atomicity, RPC Wiring, Segments & Bank N:M Parit
   test('[CR-12] la conciliación transaccional no crea ni borra asientos por separado ante una colisión', async () => {
     if (!supabase) return;
     const accSpy = spyOn(supabaseCompaniesAndAccounts, 'getAccounts').mockResolvedValue([
-      { id: 'acc_bank', companyId: 'comp_1', code: '102-01-001', name: 'Bancos', parentCode: '102', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '102.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-      { id: 'acc_cli', companyId: 'comp_1', code: '105-01-001', name: 'Clientes', parentCode: '105', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '105.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-      { id: 'acc_iva_c', companyId: 'comp_1', code: '208-01-001', name: 'IVA Trasladado Cobrado', parentCode: '208', type: 'PASIVO', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '208.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 }
+      { id: 'acc_bank', companyId: 'comp_1', code: '102-01-001', name: 'Bancos', parentCode: '102', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '102.01', ...saldosEnCero },
+      { id: 'acc_cli', companyId: 'comp_1', code: '105-01-001', name: 'Clientes', parentCode: '105', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '105.01', ...saldosEnCero },
+      { id: 'acc_iva_c', companyId: 'comp_1', code: '208-01-001', name: 'IVA Trasladado Cobrado', parentCode: '208', type: 'PASIVO', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '208.01', ...saldosEnCero }
     ]);
     const createSpy = spyOn(supabasePolizas, 'createPoliza').mockResolvedValue({
       id: 'pol_tmp',
@@ -462,23 +463,23 @@ describe('Ronda 18 Ola 3: Cloud Atomicity, RPC Wiring, Segments & Bank N:M Parit
       { id: 'comp_1', name: 'Test', rfc: 'EMP010101AAA', regimenFiscal: '601', currentYear: 2026, currentPeriod: 10, createdAt: '' } as never
     ]);
     const accSpy = spyOn(supabaseCompaniesAndAccounts, 'getAccounts').mockResolvedValue([
-      { id: 'a_res', companyId: 'comp_1', code: '305-01-001', name: 'Resultado', parentCode: '305', type: 'CAPITAL', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '305.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-      { id: 'a_ing', companyId: 'comp_1', code: '401-01-001', name: 'Ventas', parentCode: '401', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '401.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 100, finalBalance: 100 },
-      { id: 'a_dep_g', companyId: 'comp_1', code: '601-01-006', name: 'Depreciacion', parentCode: '601', type: 'GASTOS', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '601.74', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-      { id: 'a_dep_a', companyId: 'comp_1', code: '171-01-001', name: 'Dep Acum', parentCode: '171', type: 'ACTIVO', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '171.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-      { id: 'a_isr_g', companyId: 'comp_1', code: '611-01-001', name: 'ISR', parentCode: '611', type: 'GASTOS', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '611.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-      { id: 'a_isr_p', companyId: 'comp_1', code: '213-01-001', name: 'ISR x Pagar', parentCode: '213', type: 'PASIVO', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '213.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-      { id: 'a_fx_p', companyId: 'comp_1', code: '701-01-001', name: 'Perdida Cambiaria', parentCode: '701', type: 'GASTOS', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '701.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-      { id: 'a_fx_u', companyId: 'comp_1', code: '702-01-001', name: 'Utilidad Cambiaria', parentCode: '702', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '702.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-      { id: 'a_iva_c', companyId: 'comp_1', code: '208-01-001', name: 'IVA Cobrado', parentCode: '208', type: 'PASIVO', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '208.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-      { id: 'a_iva_a', companyId: 'comp_1', code: '118-01-001', name: 'IVA Acreditable', parentCode: '118', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '118.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-      { id: 'a_iva_p', companyId: 'comp_1', code: '213-02-001', name: 'IVA x Pagar', parentCode: '213', type: 'PASIVO', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '213.02', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-      { id: 'a_usd_b', companyId: 'comp_1', code: '102-02-001', name: 'Bancos USD', parentCode: '102', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '102.02', currency: 'USD', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 }
+      { id: 'a_res', companyId: 'comp_1', code: '305-01-001', name: 'Resultado', parentCode: '305', type: 'CAPITAL', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '305.01', ...saldosEnCero },
+      { id: 'a_ing', companyId: 'comp_1', code: '401-01-001', name: 'Ventas', parentCode: '401', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '401.01', ...saldosEnCero, periodCredits: 100, finalBalance: 100 },
+      { id: 'a_dep_g', companyId: 'comp_1', code: '601-01-006', name: 'Depreciacion', parentCode: '601', type: 'GASTOS', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '601.74', ...saldosEnCero },
+      { id: 'a_dep_a', companyId: 'comp_1', code: '171-01-001', name: 'Dep Acum', parentCode: '171', type: 'ACTIVO', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '171.01', ...saldosEnCero },
+      { id: 'a_isr_g', companyId: 'comp_1', code: '611-01-001', name: 'ISR', parentCode: '611', type: 'GASTOS', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '611.01', ...saldosEnCero },
+      { id: 'a_isr_p', companyId: 'comp_1', code: '213-01-001', name: 'ISR x Pagar', parentCode: '213', type: 'PASIVO', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '213.01', ...saldosEnCero },
+      { id: 'a_fx_p', companyId: 'comp_1', code: '701-01-001', name: 'Perdida Cambiaria', parentCode: '701', type: 'GASTOS', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '701.01', ...saldosEnCero },
+      { id: 'a_fx_u', companyId: 'comp_1', code: '702-01-001', name: 'Utilidad Cambiaria', parentCode: '702', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '702.01', ...saldosEnCero },
+      { id: 'a_iva_c', companyId: 'comp_1', code: '208-01-001', name: 'IVA Cobrado', parentCode: '208', type: 'PASIVO', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '208.01', ...saldosEnCero },
+      { id: 'a_iva_a', companyId: 'comp_1', code: '118-01-001', name: 'IVA Acreditable', parentCode: '118', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '118.01', ...saldosEnCero },
+      { id: 'a_iva_p', companyId: 'comp_1', code: '213-02-001', name: 'IVA x Pagar', parentCode: '213', type: 'PASIVO', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '213.02', ...saldosEnCero },
+      { id: 'a_usd_b', companyId: 'comp_1', code: '102-02-001', name: 'Bancos USD', parentCode: '102', type: 'ACTIVO', nature: 'DEUDORA', level: 3, isAffectable: true, satGroupCode: '102.02', ...saldosEnCero, currency: 'USD' }
     ]);
     const repSpy = spyOn(supabaseReportsAndDashboard, 'getReports').mockResolvedValue({
       trialBalance: [
-        { id: 'a_res', companyId: 'comp_1', code: '305-01-001', name: 'Resultado', parentCode: '305', type: 'CAPITAL', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '305.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 0, finalBalance: 0 },
-        { id: 'a_ing', companyId: 'comp_1', code: '401-01-001', name: 'Ventas', parentCode: '401', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '401.01', currency: 'MXN', initialBalance: 0, initialBalanceComputed: 0, periodCharges: 0, periodCredits: 100, finalBalance: 100 }
+        { id: 'a_res', companyId: 'comp_1', code: '305-01-001', name: 'Resultado', parentCode: '305', type: 'CAPITAL', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '305.01', ...saldosEnCero },
+        { id: 'a_ing', companyId: 'comp_1', code: '401-01-001', name: 'Ventas', parentCode: '401', type: 'INGRESOS', nature: 'ACREEDORA', level: 3, isAffectable: true, satGroupCode: '401.01', ...saldosEnCero, periodCredits: 100, finalBalance: 100 }
       ],
       balanceSheet: {} as never,
       incomeStatement: {} as never

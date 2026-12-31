@@ -1,4 +1,4 @@
-import { empresaDePrueba } from './datos-contables';
+import { empresaDePrueba, saldosEnCero } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { join, resolve } from 'node:path';
 import { buildSatAnexo24Xml, type SatXmlType } from '../src/shared/sat-anexo24';
@@ -95,40 +95,18 @@ const sampleAccounts: AccountWithBalance[] = [
     finalBalance: 111600
   },
   {
-    id: 'acc_401',
-    companyId: 'comp_xsd_test',
-    code: '401-01-001',
-    name: 'Ingresos por Servicios',
-    parentCode: null,
-    type: 'INGRESOS',
-    nature: 'ACREEDORA',
-    level: 2,
-    isAffectable: true,
-    satGroupCode: '401.01',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 0,
-    periodCredits: 20000,
-    finalBalance: 20000
+    id: 'acc_401', companyId: 'comp_xsd_test', code: '401-01-001', name: 'Ingresos por Servicios',
+    parentCode: null, type: 'INGRESOS', nature: 'ACREEDORA',
+    level: 2, isAffectable: true, satGroupCode: '401.01',
+    ...saldosEnCero,
+    periodCredits: 20000, finalBalance: 20000
   },
   {
-    id: 'acc_601',
-    companyId: 'comp_xsd_test',
-    code: '601-01-001',
-    name: 'Gastos Generales <Operativos>',
-    parentCode: null,
-    type: 'GASTOS',
-    nature: 'DEUDORA',
-    level: 2,
-    isAffectable: true,
-    satGroupCode: '601.84',
-    currency: 'MXN',
-    initialBalance: 0,
-    initialBalanceComputed: 0,
-    periodCharges: 11600,
-    periodCredits: 0,
-    finalBalance: 11600
+    id: 'acc_601', companyId: 'comp_xsd_test', code: '601-01-001', name: 'Gastos Generales <Operativos>',
+    parentCode: null, type: 'GASTOS', nature: 'DEUDORA',
+    level: 2, isAffectable: true, satGroupCode: '601.84',
+    ...saldosEnCero,
+    periodCharges: 11600, finalBalance: 11600
   }
 ];
 
