@@ -1,4 +1,8 @@
 import { expect, test } from 'bun:test';
+import { appendRepRetentions } from '../src/shared/engine/rep-retentions';
+import { computeRepDocBreakdown } from '../src/shared/engine/rep-valuation';
+import { makeCfdi } from './cfdi-escenarios';
+import { makeSeedCatalog } from './cuentas-prueba';
 import { buildSatAnexo24Xml } from '../src/shared/sat-anexo24';
 import { FISCAL_ACCOUNT_ROLES, SAT_GROUP_CODES } from '../src/shared/sat-constants';
 import { TEMPLATES_RECIBIDOS, TEMPLATES_EMITIDOS } from '../src/shared/sat-monthly-templates';
@@ -80,6 +84,34 @@ test('Los impuestos del REP permanecen ligados a cada documento en la vista prev
       {tipo:'Retencion',impuesto:'001',base:100,tipoFactor:'Tasa',tasaOCuota:'0.100000',importe:10},
     ],
   });
+});
+
+test('Un REP con retenciones distingue el importe al pago del histórico y respeta la prioridad del encabezado',()=>{
+  const accounts=makeSeedCatalog(company.id);
+  const entry={docUuid:invoice,histMxnCents:10000,payMxnCents:12500,histIvaCents:1280,payIvaCents:1600,
+    deductiblePct:70,meta:{totalMxn:200,isrRetenidoMxn:12,ivaRetenidoMxn:8}};
+  for(const direction of ['RECIBIDO','EMITIDO'] as const){
+    const cfdi=makeCfdi({tipoComprobante:'P',direction,isrRetenido:10,ivaRetenido:5});
+    const lines:Parameters<typeof appendRepRetentions>[2]=[];
+    const details={...computeRepDocBreakdown(cfdi,12500,1600),entries:[entry]};
+    const result=appendRepRetentions(cfdi,accounts,lines,'P-16',12500,10000,details);
+    expect(result).toEqual({histIsr:800,payIsr:1000,histIva:400,payIva:500,deferredIva:direction==='RECIBIDO'?350:0});
+    expect(lines.map(m=>[m.accountCode,m.cargo,m.abono])).toEqual(direction==='RECIBIDO'
+      ? [['216-02-001',8,0],['216-01-004',0,10],['216-02-002',4,0],['216-01-002',0,5]]
+      : [['113-02-001',10,0],['113-02-003',0,8],['113-01-002',5,0],['113-01-003',0,4]]);
+  }
+});
+
+test('Sin desglose de retenciones el REP prorratea antes de redondear y rechaza un IVA ambiguo',()=>{
+  const cfdi=makeCfdi({tipoComprobante:'P',direction:'RECIBIDO'});
+  const accounts=makeSeedCatalog(company.id);
+  const details=computeRepDocBreakdown(cfdi,12500,1600);
+  const overrides={relatedPpdTotal:200,relatedPpdIsrRetenido:10.01,relatedPpdIvaRetenido:5.01};
+  const run=()=>appendRepRetentions(cfdi,accounts,[],'P-17',12500,10000,details,overrides);
+  expect(run()).toEqual({histIsr:501,payIsr:626,histIva:251,payIva:313,deferredIva:313});
+  for(const docUuid of [invoice,replaced])details.entries.push({docUuid,histMxnCents:5000,payMxnCents:6250,
+    histIvaCents:640,payIvaCents:800,deductiblePct:100});
+  expect(run).toThrow('Falta el desglose de IVA retenido por UUID del REP múltiple.');
 });
 
 test('El Anexo 24 distingue entre orden y trámite y rechaza solicitudes incompletas en modo estricto',()=>{
