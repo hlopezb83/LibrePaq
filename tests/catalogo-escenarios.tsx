@@ -26,7 +26,7 @@ export function catalogClient(response=ledger){
 export const csv=['Código,Nombre,Código Agrupador SAT,Tipo,Naturaleza,Nivel,Afectable,Saldo Inicial',
  '102-01-001,Banco,102.01,ACTIVO,DEUDORA,3,Sí,1000',
  '601-01-099,Otro gasto,601.84,GASTOS,DEUDORA,3,Sí,200'].join('\n');
-const editor={
+export const editor={
   dialogRef:{current:null},isOpen:true,editingAccountId:null,formError:null,parentCode:'102-01',parentAccounts:accounts.slice(0,1),
   accounts,code:bank.code,name:bank.name,satGroupCode:bank.satGroupCode,type:bank.type,nature:bank.nature,initialBalanceRaw:'1000',
   setParentCode:noop,setCode:noop,setName:noop,setSatGroupCode:noop,setType:noop,setNature:noop,setLevel:noop,

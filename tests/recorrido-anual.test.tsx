@@ -5,7 +5,8 @@ import {toast} from 'sonner';
 import * as cloud from '../src/lib/supabase';
 import {supabaseAnnualTax} from '../src/lib/supabase/supabase-annual-tax';
 import {usePerdidasAnuales} from '../src/views/reportes/DeclaracionAnualLossesCard';
-import {useDatosAnuales} from '../src/views/reportes/DeclaracionAnualInputsCard';
+import {conPantalla} from './piloto-dom';
+import {DeclaracionAnualInputsCard,useDatosAnuales} from '../src/views/reportes/DeclaracionAnualInputsCard';
 import {exercise} from './fiscal-bancos-transiciones';
 import {reportData} from './reportes-escenarios';
 
@@ -32,6 +33,37 @@ test('Captura anual rechaza índices en cero, descarta cambios y guarda una sola
   expect(onSave.mock.calls[0]?.[0]).toMatchObject({companyId:params.companyId,ejercicio:2026,
     inpcCierreAnterior:131.5647,inpcCierreActual:142.4991,cucaInicial:1753.19});
 });
+
+test('Guardar bloquea el doble envío y libera la captura sin perder cambios hasta descartarlos',()=>conPantalla(async p=>{
+  const saved=mock<Parameters<typeof useDatosAnuales>[0]['onSave']>();
+  const changes:boolean[]=[];
+  const changed=(dirty:boolean)=>{ changes.push(dirty); };
+  const inputs={...annual.inputs,inpcCierreAnterior:131.5647,inpcCierreActual:142.4991,cucaInicial:250};
+  const show=(isSaving:boolean)=>p.render(<DeclaracionAnualInputsCard {...params} inputs={inputs}
+    isSaving={isSaving} onSave={saved} onDirtyChange={changed}/>);
+  await show(false);
+  const field=p.root.querySelector<HTMLInputElement>('#annual-input-cucaInicial')!;
+  const form=p.root.querySelector('form')!;
+  const send=()=>form.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
+  await p.cambiar(field,'910.82');
+  expect(changes).toEqual([false,false,true]);
+  await React.act(async()=>{send();send();});
+  expect(saved).toHaveBeenCalledTimes(1);
+  expect(saved.mock.calls[0]![0]).toMatchObject({companyId:inputs.companyId,cucaInicial:910.82});
+  await show(true);
+  await React.act(async()=>{send();});
+  expect(saved).toHaveBeenCalledTimes(1);
+  await show(false);
+  await React.act(async()=>{send();});
+  expect(saved).toHaveBeenCalledTimes(2);
+  await p.click([...p.root.querySelectorAll('button')].find(el=>el.textContent?.includes('Descartar'))!);
+  expect(Number(field.value)).toBe(250);
+  expect(changes.at(-1)).toBe(false);
+  await p.cambiar(field,'888.80');
+  expect(changes.at(-1)).toBe(true);
+  await p.render(null);
+  expect(changes.at(-1)).toBe(false);
+}));
 
 test('El régimen define los campos editables y el acceso de consulta no guarda borradores',()=>{
   const onSave=mock(()=>{});
