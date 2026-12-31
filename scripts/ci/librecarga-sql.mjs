@@ -1,6 +1,8 @@
 // PostgreSQL desechable, sin puertos publicados, red ni credenciales de proyecto.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { once } from 'node:events';
+import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { connectPostgres, localDocker } from './docker-local.mjs';
@@ -28,7 +30,7 @@ const [option, output, extra] = process.argv.slice(2);
 assert(!option || (option === '--manifest' && output && !extra), 'Uso opcional --manifest archivo-nuevo.json');
 let manifest;
 const base = process.env.BASE_SHA;
-if (base && /^[0-9a-f]{40}$/.test(base) && !/^0+$/.test(base)) {
+if (isMainThread && base && /^[0-9a-f]{40}$/.test(base) && !/^0+$/.test(base)) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
   for (const file of git('ls-tree', '-r', '-z', '--name-only', base, 'supabase/migrations').split('\0')) {
     if (file.endsWith('.sql')) assert.ok(migrations.includes(file) && read(file) === normalize(git('show', base + ':' + file)), 'Cambio histórico: ' + file);
@@ -95,9 +97,11 @@ function upgradeDatabase(psql) {
 
 const image = selection('sql').db;
 
+const docker = localDocker();
+await pullImage(image);
+
 async function exercise(upgrade) {
-  const docker = localDocker();
-  await pullImage(image);
+  const log = (...args) => console.log(upgrade ? '[actualización]' : '[limpia]', ...args);
   // Los escenarios con ROLLBACK y LOCK NOWAIT requieren controlar qué sesiones
   // compiten por tablas. Aislar el mantenimiento sólo en este contenedor efímero.
   // La prueba de cierre concurrente conserva las sesiones que crea explícitamente.
@@ -110,18 +114,18 @@ async function exercise(upgrade) {
     assert.equal(psql("SELECT current_setting('server_version_num')::int/10000, current_setting('cron.launch_active_jobs'), current_setting('autovacuum');"), "17|off|off");
     if (upgrade) upgradeDatabase(psql);
     else psql(localInstall(plan));
-    console.log(migrations.length, "migraciones aplicadas en PostgreSQL 17.");
+    log(migrations.length, "migraciones aplicadas en PostgreSQL 17.");
     const balances = [];
     const capture = read("scripts/ci/erp-balances.sql");
     for (const file of tests) {
-      console.log(file);
+      log(file);
       const test = read(file);
       assert.match(test, /ROLLBACK;\s*$/i);
       const result = psql(test.replace(/ROLLBACK;\s*$/i, () => capture + "\nROLLBACK;")).split(/\r?\n/);
       assert.equal(result.at(-1), "ROLLBACK", "La prueba debe revertir sus datos");
       balances.push([file, result.filter(row => row.startsWith("QA-"))]);
     }
-    console.log("Cierre fiscal simultáneo con el bloqueo de diciembre y P13");
+    log("Cierre fiscal simultáneo con el bloqueo de diciembre y P13");
     assert.equal(psql(read("scripts/ci/cierre-concurrente.sql")).split(/\r?\n/).at(-1), "ROLLBACK");
     const signature = "SET search_path=public;\n" + read("scripts/ci/erp-catalog.sql");
     const hash = () => psql(signature).split(/\r?\n/).at(-1);
@@ -134,7 +138,7 @@ async function exercise(upgrade) {
     assert.throws(() => psql("BEGIN; CREATE POLICY erp_drift_test ON public.polizas FOR SELECT USING(false);\n"
       + guard.sql), /catálogo de autorización cambió/);
     assert.equal(hash(), before);
-    console.log("Restauración transaccional de public, auth y storage");
+    log("Restauración transaccional de public, auth y storage");
     const db = "lp26_restore";
     const pg = (cmd, ...args) => docker("exec", id, cmd, "-U", "supabase_admin", ...args);
     const owner = psql("SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname=current_database()");
@@ -169,10 +173,27 @@ async function exercise(upgrade) {
   }
 }
 
-const clean = await exercise(false);
-assert.match(clean.hash,/^[a-f0-9]{32}$/);
-const upgrade = await exercise(true);
-assert.equal(upgrade.hash,clean.hash,"Diferencia de catálogo entre instalación y actualización");
-assert.deepEqual(upgrade.balances, clean.balances, "Diferencia contable entre instalación y actualización");
-if (output) writeFileSync(output, JSON.stringify(manifest)+'\n',{ flag: 'wx', mode: 0o600 });
-console.log("LibrePaq en Git", tests.length, "suites por ruta y restauración verificada. Falta comparar con la copia externa.");
+// psql usa llamadas síncronas. Un hilo aparte mantiene independientes las dos bases.
+async function upgradeInWorker() {
+  const worker = new Worker(new URL(import.meta.url));
+  let result;
+  worker.once('message', data => { result = data; });
+  const [code] = await once(worker, 'exit');
+  assert.equal(code, 0, 'Falló la actualización');
+  assert.ok(result, 'Actualización sin resultado');
+  return result;
+}
+
+if (isMainThread) {
+  const [upgrade, clean] = (await Promise.allSettled([upgradeInWorker(), exercise(false)])).map(route => {
+    if (route.status === 'rejected') throw route.reason;
+    return route.value;
+  });
+  assert.match(clean.hash,/^[a-f0-9]{32}$/);
+  assert.equal(upgrade.hash,clean.hash,"Diferencia de catálogo entre instalación y actualización");
+  assert.deepEqual(upgrade.balances, clean.balances, "Diferencia contable entre instalación y actualización");
+  if (output) writeFileSync(output, JSON.stringify(manifest)+'\n',{ flag: 'wx', mode: 0o600 });
+  console.log("LibrePaq en Git", tests.length, "suites por ruta y restauración verificada. Falta comparar con la copia externa.");
+} else {
+  parentPort.postMessage(await exercise(true));
+}
