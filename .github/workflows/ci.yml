@@ -27,12 +27,11 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - &checkout-full
-        name: Checkout Code
+      - name: Checkout Edge Functions
         uses: &checkout actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 0
+          sparse-checkout: supabase/functions
 
       - &setup-deno
         name: Setup Deno
@@ -64,7 +63,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - *checkout-full
+      - &checkout-full
+        name: Checkout Code
+        uses: *checkout
+        with:
+          persist-credentials: false
+          fetch-depth: 0
       - &setup-node
         uses: &node-action actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -139,7 +143,7 @@ jobs:
           }
           start "TypeScript" bun run typecheck
           start "Bun Test Suite" node scripts/test-librecarga-local.mjs --coverage
-          start "Production Build, Size & No Public Sourcemaps" bash -c 'bun run build && node scripts/ci/output.mjs'
+          start "Production Build" bun run build
           start "Dependency Security Audit >= high" bun audit --audit-level=high
 
           failed=0
@@ -151,9 +155,12 @@ jobs:
             echo "::endgroup::"
             if (( rc != 0 )); then failed=1; fi
           done
-          exit "$failed"
+          if (( failed )); then exit 1; fi
+          count=$(find dist -name '*.map' | wc -l)
+          echo "dist .map count: $count"
+          test "$count" -eq 0
 
-      - name: Cobertura histórica, ejecutable y de líneas nuevas
+      - name: Cobertura y presupuesto de distribución
         id: coverage
         run: |
           trap 'echo "coverage_seconds=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
@@ -161,6 +168,7 @@ jobs:
           node --test scripts/ci/executable-coverage.check.mjs scripts/ci/runtime-coverage.check.mjs
           node scripts/ci/line-coverage.mjs
           node scripts/ci/executable-coverage.mjs
+          node scripts/ci/output.mjs
       - name: Inventario de cobertura por archivo
         if: always()
         uses: &upload actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
