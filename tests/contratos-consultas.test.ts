@@ -10,6 +10,9 @@ import { exportPolizaPedimentos } from '../src/lib/supabase/supabase-backup-pedi
 import { guestDemoApi } from '../src/lib/sandbox/guest-demo-api';
 import { statusReader } from '../src/lib/supabase/supabase-fiel-status';
 import { getFielCredentialStatus } from '../src/server/repositories/fiel-credentials.repo';
+import { openBooks } from './repositorios-escenarios';
+import { db, ensureDatabaseInitialized, getSatDownloadRequests } from '../src/server/db';
+import { mapDbSatRequest } from '../src/lib/supabase/supabase-soap-mappers';
 import { requestHistory } from '../src/lib/supabase/supabase-soap-history';
 import { parseAnexo24PolizasXmlGroups } from '../src/lib/services/poliza-anexo24-pl-parser';
 import { parseAnexo24XmlCatalogOrBalanza } from '../src/lib/services/catalogo-anexo24-xml-parser';
@@ -72,6 +75,40 @@ test('Sin e.firma, demo, SQLite y nube devuelven sólo el estado vacío de la em
       expect(await statusReader.getFielStatus(companyId)).toStrictEqual(expected);
     }
   });
+});
+
+test('SQLite y nube conservan el historial SAT y cada modo aplica su propia lectura del contador', async () => {
+  ensureDatabaseInitialized();
+  db.exec('SAVEPOINT historial_sat');
+  try {
+    const { id: companyId } = openBooks();
+    const row = {
+      id: 'solicitud-sat-local', company_id: companyId, id_solicitud_sat: 'FOL-17', tipo_solicitud: 'EMITIDOS',
+      fecha_inicial: '2026-10-01', fecha_final: '2026-10-31', estado_solicitud: 'TERMINADA',
+      codigo_estado_sat: '5000', mensaje_sat: 'Listo', id_paquete_sat: 'PAQ-4', cfdis_descargados: 7,
+      modo_ejecucion: 'SANDBOX_CRYPTO', soap_request_xml: '<solicita/>', soap_response_xml: '<respuesta/>',
+      created_at: '2026-11-02T00:00:00Z'
+    };
+    const expected = {
+      id: row.id, companyId, idSolicitudSat: 'FOL-17', tipoSolicitud: 'EMITIDOS',
+      fechaInicial: '2026-10-01', fechaFinal: '2026-10-31', estadoSolicitud: 'TERMINADA',
+      codigoEstadoSat: '5000', mensajeSat: 'Listo', idPaqueteSat: 'PAQ-4', cfdisDescargados: 7,
+      modoEjecucion: 'SANDBOX_CRYPTO', soapRequestXml: '<solicita/>', soapResponseXml: '<respuesta/>',
+      createdAt: '2026-11-02T00:00:00Z'
+    } as const;
+    const columns = Object.keys(row).join(',');
+    db.prepare(`INSERT INTO sat_download_requests (${columns}) VALUES (${Object.keys(row).map(() => '?')})`)
+      .run(...Object.values(row));
+    expect(getSatDownloadRequests(companyId)).toStrictEqual([expected]);
+    await withLocalQueries(() => Response.json([row]), async () => {
+      expect(await requestHistory.getSatDownloadRequests(companyId)).toStrictEqual([expected]);
+    });
+    db.prepare("UPDATE sat_download_requests SET cfdis_descargados='0x07' WHERE id=?").run(row.id);
+    expect(getSatDownloadRequests(companyId)[0]?.cfdisDescargados).toBe(7);
+    expect(() => mapDbSatRequest({ ...row, cfdis_descargados: '7' })).toThrow();
+  } finally {
+    db.exec('ROLLBACK TO historial_sat; RELEASE historial_sat');
+  }
 });
 
 test('El historial de solicitudes SOAP no presenta un RFC ajeno ni un estado inventado', async () => {
