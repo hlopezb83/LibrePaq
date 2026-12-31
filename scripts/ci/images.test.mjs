@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { setImmediate as tick } from 'node:timers/promises';
 import { diagnosis, pullImage, pullImages } from './pull-image.mjs';
 import { pin, selection } from './image-lock.mjs';
 
@@ -31,6 +32,7 @@ test('Sólo imágenes fijadas y sin duplicados', async () => {
   assert.equal(Object.keys(selection('sql')).length, 1);
   assert.equal(Object.keys(selection('lc')).length, 4);
   const images = selection('both');
+  assert.deepEqual(Object.values(images).slice(0, 1), [selection('sql').db], 'El primer archivo contiene PostgreSQL');
   const seen = [];
   await pullImages({ ...images, another:images.db }, tag=>seen.push(pin(tag).id));
   assert.equal(seen.length, 6);
@@ -85,4 +87,26 @@ test('Fallo cerrado ante corrupción del espejo, la caché o el lote descargado'
   for (const responses of [[{status:0,stdout:'otro'}], [missing,ok,{status:0,stdout:'otro'}]]) {
     await assert.rejects(pullImage(image,()=>responses.shift()),/ID inesperado/);
   }
+});
+
+test('Las seis imágenes se descargan una vez, como máximo dos simultáneas', async () => {
+  const images = selection('both');
+  const seen = [];
+  let active = 0, peak = 0;
+  await pullImages(images, async image => {
+    seen.push(image);
+    peak = Math.max(peak, ++active);
+    await tick();
+    active--;
+  });
+  assert.equal(peak, 2);
+  assert.deepEqual(seen.slice(0, 2), [images.db, images.storage]);
+  assert.deepEqual(seen.sort(), Object.values(images).sort());
+  let settled = false;
+  await assert.rejects(pullImages(images, async image => {
+    if (image === images.db) throw Error('fallo de Docker');
+    await tick();
+    settled = true;
+  }), /fallo de Docker/);
+  assert.equal(settled, true);
 });
