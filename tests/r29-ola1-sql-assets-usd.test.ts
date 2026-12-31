@@ -1,3 +1,4 @@
+import { download } from './recorrido-archivos';
 import { limpiarEmpresas } from './repositorios-escenarios';
 import { comprobarFuentes } from './componentes-codigo';
 import { saldosEnCero } from './datos-contables';
@@ -555,8 +556,25 @@ describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Ca
       'Código Cuenta,Nombre de la Cuenta,Código Agrupador SAT,Rubro,Naturaleza,Nivel,Afectable,Saldo Inicial,Cuenta Padre,Moneda\n102-02-001,Banco Dólares,102.02,ACTIVO,DEUDORA,3,Sí,0,102-00-000,USD'
     );
     expect(parsedCsv.rows[0]?.currency).toBe('USD');
-    expect(typeof downloadCatalogoTemplateCsv).toBe('function');
-    expect(typeof exportCatalogoCsv).toBe('function');
+  });
+
+  test('La plantilla CSV se puede volver a importar y la descarga sin periodo conserva sus columnas de saldos', async () => {
+    const template = await download(downloadCatalogoTemplateCsv);
+    expect(template.name).toBe('Plantilla_Catalogo_Cuentas_SAT.csv');
+    const csv = await template.blob.text();
+    const base = 'Código Cuenta,Nombre de la Cuenta,Código Agrupador SAT,Rubro,Naturaleza,Nivel,Afectable,';
+    expect(csv.replace(/^\uFEFF/, '')).toBe(base + 'Saldo Inicial,Cuenta Padre,Moneda\r\n' +
+      '601-00-000,Gastos Generales,601.01,GASTOS,DEUDORA,2,No,0,600-00-000,MXN\r\n' +
+      '601-01-099,Gastos de Publicidad Digital,601.84,GASTOS,DEUDORA,3,Sí,0,601-00-000,MXN');
+    const { rows, skipped } = parseCatalogoCsvWithReport(csv);
+    expect(skipped).toEqual([]);
+    expect(rows.map(r => [r.code, r.isAffectable, r.currency])).toEqual([
+      ['601-00-000', false, 'MXN'], ['601-01-099', true, 'MXN']
+    ]);
+    const empty = await download(() => exportCatalogoCsv([], 'sin-datos'));
+    expect(empty.name).toBe('Catalogo_Cuentas_sin-datos_2026.csv');
+    expect((await empty.blob.text()).replace(/^\uFEFF/, '')).toBe(base +
+      'Saldo Inicial Acumulado,Saldo Apertura Enero,Cargos del Periodo,Abonos del Periodo,Saldo Final,Cuenta Padre,Moneda');
   });
 
   test('6. [Compuertas] Todos los archivos src/ de r29-sql-core cumplen <= 350 líneas y 0 : any', () => {

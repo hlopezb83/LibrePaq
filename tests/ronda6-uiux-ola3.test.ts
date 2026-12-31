@@ -1,3 +1,4 @@
+import { download } from './recorrido-archivos';
 import { describe, expect, test } from 'bun:test';
 import { filterAccountPickerOptions } from '../src/components/account-picker/accountPickerSearch';
 import { getLedgerNatureLabels } from '../src/components/account-ledger/AccountLedgerKpiGrid';
@@ -201,7 +202,7 @@ describe('Ronda 6 Ola 3 — UI/UX, WCAG 2.1 AA y Ergonomía Contable', () => {
     expect(satEmpty).toHaveLength(0);
   });
 
-  test('5. Preview CSV detecta nuevas, actualizaciones y filas omitidas con línea/motivo, y exporta initialBalanceComputed real', () => {
+  test('5. Preview CSV detecta nuevas, actualizaciones y filas omitidas con línea/motivo, y exporta initialBalanceComputed real', async () => {
     const csv = [
       'Código Cuenta,Nombre de la Cuenta,Código Agrupador SAT,Rubro,Naturaleza,Nivel,Afectable,Saldo Inicial',
       '102-01-001,Bancos Actualizado,102.01,ACTIVO,DEUDORA,3,Sí,0',
@@ -222,40 +223,12 @@ describe('Ronda 6 Ola 3 — UI/UX, WCAG 2.1 AA y Ergonomía Contable', () => {
     expect(preview.toCreate.map((r) => r.code)).toEqual(['601-01-099']);
     expect(preview.skipped).toHaveLength(2);
 
-    // Verifica que exportCatalogoCsv incluya initialBalanceComputed (5500) además de initialBalance (1000)
-    const originalCreateObjectUrl = URL.createObjectURL;
-    const originalRevokeObjectUrl = URL.revokeObjectURL;
-    const originalDoc = globalThis.document;
-    let capturedCsv = '';
-
-    class MockBlob {
-      constructor(parts: BlobPart[]) {
-        capturedCsv = parts.map((p) => String(p)).join('');
-      }
-    }
-    const OriginalBlob = globalThis.Blob;
-    globalThis.Blob = MockBlob as unknown as typeof Blob;
-    URL.createObjectURL = () => 'blob:mock';
-    URL.revokeObjectURL = () => {};
-    globalThis.document = {
-      createElement: () => ({
-        href: '',
-        download: '',
-        click: () => {}
-      })
-    } as unknown as Document;
-
-    try {
-      exportCatalogoCsv(existing, 'XAXX010101000', 2026, 10);
-      expect(capturedCsv).toContain('Saldo Inicial Acumulado');
-      expect(capturedCsv).toContain('Saldo Apertura Enero');
-      expect(capturedCsv).toContain('5500');
-      expect(capturedCsv).toContain('1000');
-    } finally {
-      globalThis.Blob = OriginalBlob;
-      URL.createObjectURL = originalCreateObjectUrl;
-      URL.revokeObjectURL = originalRevokeObjectUrl;
-      globalThis.document = originalDoc;
-    }
+    const file = await download(() => exportCatalogoCsv(existing, 'XAXX010101000', 2026, 10));
+    expect(file.name).toBe('Catalogo_Cuentas_XAXX010101000_2026_P10.csv');
+    expect(file.blob.type).toBe('text/csv;charset=utf-8;');
+    const contents = '\uFEFFCódigo Cuenta,Nombre de la Cuenta,Código Agrupador SAT,Rubro,Naturaleza,Nivel,Afectable,' +
+      'Saldo Inicial Acumulado,Saldo Apertura Enero,Cargos del Periodo,Abonos del Periodo,Saldo Final,Cuenta Padre,Moneda\r\n' +
+      '102-01-001,Bancos Nacionales Santander,102.01,ACTIVO,DEUDORA,3,Sí,5500,1000,2000,500,7000,102-00-000,MXN';
+    expect(new Uint8Array(await file.blob.arrayBuffer())).toEqual(new TextEncoder().encode(contents));
   });
 });
