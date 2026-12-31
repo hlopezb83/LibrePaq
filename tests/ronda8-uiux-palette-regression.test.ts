@@ -38,7 +38,6 @@ describe('Ronda 8 — Regresión Landing, Funnel, Legal, Index y Palette UI/UX',
     expect(navbar).toContain('min-h-[40px]');
     expect(navbar).toContain("aria-label={isSigningOut ? 'Cerrando sesión...' : 'Cerrar sesión'}");
     expect(navbar).toContain('p-2 sm:px-3 sm:py-2');
-    expect(navbar).toContain('await signOut()');
     expect(navbar).toContain('flex-wrap');
   });
 

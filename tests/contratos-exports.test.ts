@@ -1,5 +1,6 @@
 import { expect, spyOn, test } from 'bun:test';
-import * as React from 'react';
+import { createElement } from 'react';
+import { conPantalla } from './piloto-dom';
 import { usePersonal605Mode } from '../src/lib/regime-605-mode';
 import { useContpaqMigrationWizard } from '../src/views/ajustes/useContpaqMigrationWizard';
 import { usePolizasKeyboardShortcuts } from '../src/views/polizas/usePolizasKeyboardShortcuts';
@@ -62,41 +63,26 @@ test('El asistente procesa catálogos UTF-8, pólizas Windows-1252 y respeta lib
   } finally { decode.mockRestore(); }
 });
 
-test('Insert abre una póliza solo fuera de los campos de edición y deja de hacerlo al desmontar', () => {
-  class Input {}
-  const win = new EventTarget();
-  const doc: { activeElement: Input | null; querySelector: () => null } = {
-    activeElement: new Input(), querySelector: () => null
-  };
-  const cleanup: Array<() => void> = [];
+test('Insert abre una póliza solo fuera de los campos de edición y deja de hacerlo al desmontar', () => conPantalla(async ({ root, render }) => {
   let openings = 0;
-  screenState(() => {
-    const effects = spyOn(React, 'useEffect').mockImplementation(fn => {
-      const dispose = fn();
-      if (dispose) cleanup.push(dispose);
+  function Editor() {
+    usePolizasKeyboardShortcuts({
+      dialogRef: { current: null }, isNewRequested: false, isLoadingAccounts: false,
+      isLoadingPeriodLock: false, isWriteBlocked: false, accountsCount: 1,
+      openNewPolizaModal: () => openings++
     });
-    const restore = installGlobals({ window: win });
-    try {
-      usePolizasKeyboardShortcuts({
-        dialogRef: { current: null }, isNewRequested: false, isLoadingAccounts: false,
-        isLoadingPeriodLock: false, isWriteBlocked: false, accountsCount: 1,
-        openNewPolizaModal: () => openings++
-      });
-      return true;
-    } finally { effects.mockRestore(); restore(); }
-  });
-  const restore = installGlobals({ window: win, document: doc, HTMLInputElement: Input });
-  const insert = () => win.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key: 'Insert' }));
-  try {
-    expect(insert()).toBe(true);
-    expect(openings).toBe(0);
-    doc.activeElement = null;
-    expect(insert()).toBe(false);
-    expect(openings).toBe(1);
-  } finally {
-    for (const dispose of cleanup) dispose();
-    restore();
+    return createElement('input');
   }
+  const insert = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Insert', cancelable: true }));
+  await render(createElement(Editor));
+  const input = root.querySelector('input')!;
+  input.focus();
+  expect(insert()).toBe(true);
+  expect(openings).toBe(0);
+  input.blur();
+  expect(insert()).toBe(false);
+  expect(openings).toBe(1);
+  await render(null);
   expect(insert()).toBe(true);
   expect(openings).toBe(1);
-});
+}));

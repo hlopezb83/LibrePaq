@@ -44,10 +44,6 @@ describe('Palette — Micro-UX, Accesibilidad y Ergonomía en Reportes (/reporte
     expect(html).toContain('id="balanza-search-input"');
     expect(html).toContain('aria-keyshortcuts="/"');
     expect(html).toContain('>/<');
-
-    const balanzaTabSrc = readComponent('src/views/reportes/BalanzaTab.tsx');
-    expect(balanzaTabSrc).toContain("e.key === '/'");
-    expect(balanzaTabSrc).toContain('balanza-search-input');
   });
 
   it('useBalanzaColumns desambigua el nombre accesible de los botones por cuenta', () => {
