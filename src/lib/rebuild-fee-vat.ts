@@ -1,12 +1,10 @@
-import {withApprovalLock} from './rebuild-approval';
+import {
+  canSend, matchesReceipt, reviewRpc, reviewSteps, sameScope, step, type MatchScope, type MatchStep
+} from './rebuild-fee-review';
 import {z} from 'zod';
 import {cents} from './rebuild-fx';
-import type {MatchScope,MatchStep} from './rebuild-fee-match';
-import {canReadExerciseReports} from './rebuild-year';
-import {getRequiredSupabase} from './supabase';
 
 const guid=z.guid(),amount=z.string().regex(/^\d{1,14}\.\d{2}$/),at=z.iso.datetime({offset:true});
-const step=z.enum(['prepare','approve','reject']);
 const doc=z.object({id:z.string().min(1),uuid:guid,day:z.iso.date(),issuer:z.string(),name:z.string(),base:amount,vat:amount,items:z.array(z.object({other:z.literal(true).optional()})).min(1)});
 const distribution={vat8:amount.optional(),vat16:amount.optional()};
 const detail=z.object({doc,...distribution,credit8:amount.optional(),credit16:amount.optional(),links:z.array(guid).min(1),credit:amount,expense:amount,checkedAt:at,
@@ -27,14 +25,7 @@ export type VatChoice={invoice:string;treatment:Treatment;credit?:string;credit8
 function assert(ok:unknown):asserts ok {
   if(!ok) throw Error('Verifica la autorización, la vigencia del XML y el saldo de IVA.');
 }
-function scope(x:MatchScope,s:MatchScope){assert(x.company===s.company && x.year===s.year && x.book===s.book);}
-export function vatSteps(x:VatState):MatchStep[]{
-  if(x.pending){
-    if(x.permission!=='review'||x.pending.mine) return [];
-    return x.blocked||x.pending.stale?['reject']:['approve','reject'];
-  }
-  return x.permission==='prepare' && !x.owner && !x.blocked ? ['prepare']:[];
-}
+export const vatSteps: (x: VatState) => MatchStep[] = reviewSteps;
 export function amounts(t:Treatment,tax:string,partial?:string){
   const total=cents(tax);
   if((total===0n)!==(t==='zero') || (t!=='partial' && partial!==undefined)) return;
@@ -60,7 +51,7 @@ export function splitCredit(o:Rates,credit:bigint,hint?:string){
 }
 export function readVat(raw:unknown,s:MatchScope){
   const x=schema.parse(raw);
-  scope(x,s);
+  assert(sameScope(x,s));
   assert(x.options.every(o=>o.doc.day.startsWith(x.year+'-') && (!o.fresh || o.checkedAt) && (!o.intact || splitCredit(o,0n)) &&
     (!o.complete || o.mixedComplete || !o.doc.items.some(i=>i.other))) &&
     new Set(x.options.map(o=>o.doc.uuid)).size===x.options.length &&
@@ -77,18 +68,11 @@ export function readVat(raw:unknown,s:MatchScope){
   }
   return x;
 }
-async function rpc(s:MatchScope,action:MatchStep|'list',fields:Record<string,unknown>){
-  assert(canReadExerciseReports());
-  const {data,error}=await withApprovalLock(action,()=>getRequiredSupabase().rpc('exercise_fee_vat',{
-    p_company:s.company,p_year:s.year,p_action:action,p_data:{book:s.book,...fields}
-  }));
-  if(error?.code==='55P03') throw Error('El diario está ocupado. Actualiza los dictámenes y revisa el último acuse antes de reintentar.');
-  assert(!error);
-  return data;
-}
+const rpc = reviewRpc('exercise_fee_vat', assert,
+  'El diario está ocupado. Actualiza los dictámenes y revisa el último acuse antes de reintentar.');
 export async function loadVat(s:MatchScope){return readVat(await rpc(s,'list',{}),s);}
 export async function sendVat(x:VatState,action:MatchStep,reason:string,verified:boolean,choice?:VatChoice){
-  assert(vatSteps(x).includes(action) && reason.trim().length>=12 && reason.length<=400 && (verified||action==='reject'));
+  assert(canSend(x,action,reason,verified));
   let fields:Record<string,unknown>={packet:x.pending?.packet};
   if(action==='prepare'){
     assert(choice);
@@ -106,8 +90,6 @@ export async function sendVat(x:VatState,action:MatchStep,reason:string,verified
   }
   const request=crypto.randomUUID();
   const ack=result.parse(await rpc(x,action,{...fields,reason,verified:action!=='reject',request,digest:x.digest,revision:x.revision}));
-  scope(ack,x);
-  assert(ack.revision===x.revision+1 && ack.step===action && ack.request===request &&
-    ack.packet===(action==='prepare'?request:x.pending?.packet));
+  assert(matchesReceipt(x,ack,action,request));
   return ack;
 }
