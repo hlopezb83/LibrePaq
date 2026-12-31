@@ -1,17 +1,13 @@
 import { db } from '../connection';
-import { resolveMesesDepreciadosAlCorte } from '../../shared/engine/fixed-assets.engine';
-import type { FixedAssetRecord } from '../../shared/types';
+import { depreciationHistory, type DepreciatingAssets, type DepreciationHistoryLookup, type DepreciationPeriod }
+  from '../../shared/engine/fixed-assets-register';
+export type { DepreciationHistoryLookup };
 
 export interface DepreciationEntryWriteItem {
   assetId: string;
   depContable: number;
   depFiscalActualizada: number;
   factorInpc: number;
-}
-
-export interface DepreciationHistoryLookup {
-  mesesAlCorteByAssetId: Map<string, number>;
-  depreciatedAssetIdsInPeriod: Set<string>;
 }
 
 /**
@@ -73,42 +69,17 @@ export function deleteSqliteDepreciationEntriesForPoliza(
  */
 export function getSqliteDepreciationHistoryMap(
   companyId: string,
-  assets: ReadonlyArray<Pick<FixedAssetRecord, 'id' | 'mesesDepreciadosPrevios'>>,
+  assets: DepreciatingAssets,
   ejercicio: number,
   periodo: number
 ): DepreciationHistoryLookup {
-  const cutoffPeriod = periodo === 13 ? 12 : Math.max(1, Math.min(12, periodo));
   const rows = db
-    .query<{ asset_id: string; ejercicio: number; periodo: number }, [string]>(`
+    .query<DepreciationPeriod, [string]>(`
       SELECT e.asset_id, e.ejercicio, e.periodo
       FROM fixed_asset_depreciation_entries e
       WHERE e.company_id = ?
         AND (e.poliza_id IS NULL OR EXISTS (SELECT 1 FROM polizas p WHERE p.id = e.poliza_id))
     `)
     .all(companyId);
-
-  const totalByAsset = new Map<string, number>();
-  const upToCutoffByAsset = new Map<string, number>();
-  const depreciatedAssetIdsInPeriod = new Set<string>();
-
-  for (const r of rows) {
-    const y = Number(r.ejercicio);
-    const p = Number(r.periodo);
-    totalByAsset.set(r.asset_id, (totalByAsset.get(r.asset_id) ?? 0) + 1);
-    if (y < ejercicio || (y === ejercicio && p <= cutoffPeriod)) {
-      upToCutoffByAsset.set(r.asset_id, (upToCutoffByAsset.get(r.asset_id) ?? 0) + 1);
-    }
-    if (y === ejercicio && p === periodo) {
-      depreciatedAssetIdsInPeriod.add(r.asset_id);
-    }
-  }
-
-  const mesesAlCorteByAssetId = new Map<string, number>();
-  for (const a of assets) {
-    const total = totalByAsset.get(a.id) ?? 0;
-    const upTo = upToCutoffByAsset.get(a.id) ?? 0;
-    mesesAlCorteByAssetId.set(a.id, resolveMesesDepreciadosAlCorte(a.mesesDepreciadosPrevios, upTo, total));
-  }
-
-  return { mesesAlCorteByAssetId, depreciatedAssetIdsInPeriod };
+  return depreciationHistory(assets, rows, ejercicio, periodo);
 }
