@@ -1,9 +1,10 @@
 import type { DashboardLoad } from './supabase-workpaper-year';
 import { supabase } from '../supabase';
-import { buildExchangeFluctuationMovements, buildTaxProvisionMovements, computeFiscalWorkpaperFromTrialBalance, fromCents, toCents } from '../../shared/accounting-engine';
+import { buildExchangeFluctuationMovements, buildTaxProvisionMovements, computeFiscalWorkpaperFromTrialBalance } from '../../shared/accounting-engine';
 import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
 import { applyInpcFiscalLossesIfUnset } from '../../shared/engine/fiscal-params-carryforward.helper';
-import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
+import { usdMovementBalances } from '../../shared/engine/fx-monetary-targets';
+import { isExchangePoliza, isTaxProvisionPoliza, provisionJobKey } from '../../shared/engine/tax-provision-detect.helper';
 import { getDefaultDateForPeriod } from '../formatters';
 import type { FiscalWorkpaperResponse, Poliza } from '../../shared/types';
 import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
@@ -100,7 +101,7 @@ export const supabaseFiscalWorkpaper = {
       periodo,
       concepto: `Póliza de Provisión de Impuestos Federales ISR e IVA (${periodo}/${ejercicio})`,
       cfdiUuid: null,
-      systemJobKey: `TAX_PROVISION:${ejercicio}-${String(periodo).padStart(2, '0')}`,
+      systemJobKey: provisionJobKey('TAX_PROVISION', ejercicio, periodo),
       movements
     });
   },
@@ -117,14 +118,7 @@ export const supabaseFiscalWorkpaper = {
     const periodo = period || company.currentPeriod || 10;
 
     const existingPolizas = await supabasePolizas.getPolizas(companyId, ejercicio, periodo);
-    const hasExchangePoliza = existingPolizas.some((p) => {
-      const lower = p.concepto.toLowerCase();
-      return (
-        lower.includes('fluctuación cambiaria') ||
-        lower.includes('fluctuacion cambiaria') ||
-        p.movements.some((m) => m.referencia.startsWith('TC-DOF-'))
-      );
-    });
+    const hasExchangePoliza = existingPolizas.some(isExchangePoliza);
     if (hasExchangePoliza) {
       throw new Error(
         `Ya existe una póliza de fluctuación cambiaria USD registrada para ${ejercicio}-${String(periodo).padStart(2, '0')}. Elimínala antes de regenerar.`
@@ -133,11 +127,8 @@ export const supabaseFiscalWorkpaper = {
 
     const wp = await this.getFiscalWorkpaper(companyId, ejercicio, periodo);
     const accounts = await supabaseCompaniesAndAccounts.getAccounts(companyId, ejercicio, periodo);
-    const usdAccById = new Map(
-      accounts.filter((a) => a.isAffectable && a.currency === 'USD').map((a) => [a.id, a])
-    );
-    const meBalancesByAccountId = new Map<string, number>();
-    if (usdAccById.size > 0 && supabase) {
+    const usd = usdMovementBalances(accounts);
+    if (usd.accountIds.length > 0 && supabase) {
       type MeMovRow = {
         account_id: string;
         cargo_me: number | null;
@@ -148,31 +139,20 @@ export const supabaseFiscalWorkpaper = {
         getRequiredSupabase()
           .from('poliza_movements')
           .select('account_id, cargo_me, abono_me, polizas!inner(company_id, ejercicio, periodo)')
-          .in('account_id', Array.from(usdAccById.keys()))
+          .in('account_id', usd.accountIds)
           .eq('polizas.company_id', companyId)
           .lte('polizas.ejercicio', ejercicio)
           .order('id', { ascending: true })
           .range(from, to)
       );
-      const sumsByAcc = new Map<string, { cargoCents: number; abonoCents: number }>();
       for (const r of rows) {
-        if (r.cargo_me == null && r.abono_me == null) continue;
         const pol = Array.isArray(r.polizas) ? r.polizas[0] : r.polizas;
         if (!pol) continue;
         if (pol.ejercicio > ejercicio || (pol.ejercicio === ejercicio && pol.periodo > periodo)) continue;
-        const prev = sumsByAcc.get(r.account_id) ?? { cargoCents: 0, abonoCents: 0 };
-        prev.cargoCents += toCents(Number(r.cargo_me ?? 0));
-        prev.abonoCents += toCents(Number(r.abono_me ?? 0));
-        sumsByAcc.set(r.account_id, prev);
-      }
-      for (const [accountId, sums] of sumsByAcc.entries()) {
-        const acc = usdAccById.get(accountId);
-        if (!acc) continue;
-        const netCents = acc.nature === 'ACREEDORA' ? sums.abonoCents - sums.cargoCents : sums.cargoCents - sums.abonoCents;
-        meBalancesByAccountId.set(accountId, fromCents(netCents));
+        usd.add(r.account_id, r.cargo_me, r.abono_me);
       }
     }
-    const plan = buildExchangeFluctuationMovements(wp, accounts, { meBalancesByAccountId });
+    const plan = buildExchangeFluctuationMovements(wp, accounts, { meBalancesByAccountId: usd.balances() });
     const fecha = getDefaultDateForPeriod(ejercicio, periodo);
 
     return supabasePolizas.createPoliza({
@@ -183,7 +163,7 @@ export const supabaseFiscalWorkpaper = {
       periodo,
       concepto: plan.concept,
       cfdiUuid: null,
-      systemJobKey: `EXCHANGE_FLUCTUATION:${ejercicio}-${String(periodo).padStart(2, '0')}`,
+      systemJobKey: provisionJobKey('EXCHANGE_FLUCTUATION', ejercicio, periodo),
       movements: plan.movements
     });
   }

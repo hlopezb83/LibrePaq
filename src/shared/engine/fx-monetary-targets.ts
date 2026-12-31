@@ -1,6 +1,30 @@
 import type { Account, AccountWithBalance } from '../types';
-import { toCents } from './invariants-and-math';
+import { fromCents, toCents } from './invariants-and-math';
 import { resolveFiscalAccount } from './auto-poliza.engine';
+
+// SQLite aporta la suma por cuenta. Demo y nube aportan cada movimiento.
+// El redondeo a centavos ocurre al recibir cada dato de su origen.
+export function usdMovementBalances(accounts: readonly Account[]) {
+  const usd = new Map(accounts.filter(a => a.isAffectable && a.currency === 'USD').map(a => [a.id, a]));
+  const totals = new Map<string, { cargo: number; abono: number }>();
+  return {
+    accountIds: Array.from(usd.keys()),
+    add(id: string, cargo?: number | null, abono?: number | null) {
+      if (!usd.has(id) || (cargo == null && abono == null)) return;
+      const sum = totals.get(id) ?? { cargo: 0, abono: 0 };
+      sum.cargo += toCents(Number(cargo ?? 0));
+      sum.abono += toCents(Number(abono ?? 0));
+      totals.set(id, sum);
+    },
+    balances() {
+      const balances = new Map<string, number>();
+      for (const [id, { cargo, abono }] of totals) {
+        balances.set(id, fromCents(usd.get(id)?.nature === 'ACREEDORA' ? abono - cargo : cargo - abono));
+      }
+      return balances;
+    }
+  };
+}
 
 export interface ExchangeFluctuationMovementInput {
   accountId: string;

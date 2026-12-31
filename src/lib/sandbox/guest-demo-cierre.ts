@@ -1,6 +1,7 @@
-import { buildExchangeFluctuationMovements, buildTaxProvisionMovements, buildYearCloseMovements, fromCents, toCents } from '../../shared/accounting-engine';
+import { buildExchangeFluctuationMovements, buildTaxProvisionMovements, buildYearCloseMovements } from '../../shared/accounting-engine';
 import { getDefaultDateForPeriod } from '../../shared/date-utils';
-import { isTaxProvisionPoliza } from '../../shared/engine/tax-provision-detect.helper';
+import { usdMovementBalances } from '../../shared/engine/fx-monetary-targets';
+import { isTaxProvisionPoliza, provisionJobKey } from '../../shared/engine/tax-provision-detect.helper';
 import type { FinancialStatementsResponse, FiscalWorkpaperResponse, Poliza } from '../../shared/types';
 import { resolveCloseYearPolizaArgs, type CloseYearPolizaOptions } from '../close-year-args';
 import { requireDemoCompany, assertDemoPeriodOpen, getGuestDemoState } from './guest-demo-store';
@@ -38,7 +39,7 @@ export function buildGuestDemoClosing(deps: {
         ejercicio: wp.ejercicio,
         periodo: wp.periodo,
         concepto: `Póliza de Provisión de Impuestos Federales ISR e IVA (${wp.periodo}/${wp.ejercicio})`,
-        systemJobKey: `TAX_PROVISION:${wp.ejercicio}-${String(wp.periodo).padStart(2, '0')}`,
+        systemJobKey: provisionJobKey('TAX_PROVISION', wp.ejercicio, wp.periodo),
         movements
       });
     },
@@ -46,30 +47,13 @@ export function buildGuestDemoClosing(deps: {
     async generateExchangePoliza(companyId: string, year?: number, period?: number): Promise<Poliza> {
       const wp = await deps.getFiscalWorkpaper(companyId, year, period);
       const rep = await deps.getReports(companyId, wp.ejercicio, wp.periodo);
-      const usdAccById = new Map(
-        rep.trialBalance.filter((a) => a.isAffectable && a.currency === 'USD').map((a) => [a.id, a])
-      );
-      const meAccCents = new Map<string, { cargoCents: number; abonoCents: number }>();
+      const usd = usdMovementBalances(rep.trialBalance);
       for (const p of getGuestDemoState().polizas) {
         if (p.companyId !== companyId) continue;
         if (p.ejercicio > wp.ejercicio || (p.ejercicio === wp.ejercicio && p.periodo > wp.periodo)) continue;
-        for (const m of p.movements) {
-          if (!usdAccById.has(m.accountId)) continue;
-          if (m.cargoMe == null && m.abonoMe == null) continue;
-          const prev = meAccCents.get(m.accountId) ?? { cargoCents: 0, abonoCents: 0 };
-          prev.cargoCents += toCents(Number(m.cargoMe ?? 0));
-          prev.abonoCents += toCents(Number(m.abonoMe ?? 0));
-          meAccCents.set(m.accountId, prev);
-        }
+        for (const m of p.movements) usd.add(m.accountId, m.cargoMe, m.abonoMe);
       }
-      const meBalancesByAccountId = new Map<string, number>();
-      for (const [accountId, sums] of meAccCents.entries()) {
-        const acc = usdAccById.get(accountId);
-        if (!acc) continue;
-        const netCents = acc.nature === 'ACREEDORA' ? sums.abonoCents - sums.cargoCents : sums.cargoCents - sums.abonoCents;
-        meBalancesByAccountId.set(accountId, fromCents(netCents));
-      }
-      const plan = buildExchangeFluctuationMovements(wp, rep.trialBalance, { meBalancesByAccountId });
+      const plan = buildExchangeFluctuationMovements(wp, rep.trialBalance, { meBalancesByAccountId: usd.balances() });
       return guestDemoPolizasCfdi.createPoliza({
         companyId,
         tipo: 'DIARIO',
