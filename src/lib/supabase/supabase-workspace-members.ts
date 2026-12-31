@@ -1,4 +1,5 @@
 import { supabase } from '../supabase';
+import { readEdgeResult } from './supabase-edge-helper';
 import type {
   AssignCompanyAccessPayload,
   CompanyAuditLogRecord,
@@ -15,25 +16,8 @@ async function invokeWorkspaceInvites<T>(
   payload: Record<string, unknown> = {}
 ): Promise<T> {
   if (!supabase) throw new Error('Supabase no disponible');
-  const { data, error } = await supabase.functions.invoke<T & { ok?: boolean; error?: string }>(
-    'workspace-invites',
-    { body: { action, ...payload } }
-  );
-  if (error) {
-    let msg = error.message || 'Error en Edge Function workspace-invites';
-    try {
-      const ctx = (error as { context?: Response }).context;
-      const json = (await ctx?.json()) as { error?: string } | undefined;
-      if (json?.error) msg = json.error;
-    } catch {
-      // ignore non-json error response
-    }
-    throw new Error(msg);
-  }
-  if (data && typeof data === 'object' && 'error' in data && data.error && !data.ok) {
-    throw new Error(String(data.error));
-  }
-  return data as T;
+  const result = await supabase.functions.invoke<T>('workspace-invites', { body: { action, ...payload } });
+  return await readEdgeResult<T>('workspace-invites', result) as T;
 }
 
 export const supabaseWorkspaceMembers = {
