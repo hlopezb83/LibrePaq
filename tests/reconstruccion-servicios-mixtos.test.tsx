@@ -1,3 +1,4 @@
+import { comprobarDevolucion } from './acuse-reconstruccion';
 import {expect,spyOn,test} from 'bun:test';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {loadMixed,matchingCharge,matchingProof,mixedSteps,readMixed,sendMixed,
@@ -74,3 +75,8 @@ test('Envía identidades verificadas al servidor, sin importes ni datos contable
     });
   }finally{enabled.mockRestore();}
 });
+
+test('Devolver servicio respeta permisos y valida el acuse completo', () =>
+  comprobarDevolucion(review, motivo => sendMixed(review, 'reject', motivo, false),
+    'Revisa el concepto pendiente, la cuenta del gasto, el soporte y el cargo exacto del mes.',
+    'El diario está ocupado. Actualiza los servicios y revisa el último acuse antes de reintentar.'));

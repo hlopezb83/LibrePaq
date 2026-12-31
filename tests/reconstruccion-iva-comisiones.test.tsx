@@ -1,3 +1,4 @@
+import { comprobarDevolucion } from './acuse-reconstruccion';
 import {expect,spyOn,test} from 'bun:test';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {amounts,loadVat,readVat,sendVat,vatSteps,type VatState} from '../src/lib/rebuild-fee-vat';
@@ -81,3 +82,8 @@ test('Solo reintenta una aprobación que PostgreSQL confirmó abortada y conserv
   await expect(withApprovalLock('approve',async()=>{n++;throw Error('Sin respuesta');})).rejects.toThrow();
   expect(n).toBe(4);
 });
+
+test('Devolver dictamen de IVA respeta permisos y valida el acuse completo', () =>
+  comprobarDevolucion(review, motivo => sendVat(review, 'reject', motivo, false),
+    'Verifica la autorización, la vigencia del XML y el saldo de IVA.',
+    'El diario está ocupado. Actualiza los dictámenes y revisa el último acuse antes de reintentar.'));

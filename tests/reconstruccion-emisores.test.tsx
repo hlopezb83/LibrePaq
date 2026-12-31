@@ -1,3 +1,4 @@
+import { comprobarDevolucion } from './acuse-reconstruccion';
 import {expect,spyOn,test} from 'bun:test';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {issuerEligible,issuerSteps,loadIssuers,readIssuers,sendIssuer,type IssuerView} from '../src/lib/rebuild-fee-issuers';
@@ -102,3 +103,7 @@ test('El navegador envía identificadores y la decisión, nunca una huella o aut
     });
   }finally{enabled.mockRestore();}
 });
+
+test('Devolver emisor respeta permisos y valida el acuse completo', () =>
+  comprobarDevolucion(pending, motivo => sendIssuer(pending, 'reject', motivo, false),
+    'Revisa la cuenta bancaria, el soporte y los permisos del ejercicio.'));

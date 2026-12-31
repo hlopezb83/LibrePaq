@@ -1,3 +1,4 @@
+import { comprobarDevolucion } from './acuse-reconstruccion';
 import {expect,spyOn,test} from 'bun:test';
 import {renderToStaticMarkup} from 'react-dom/server';
 import * as pilot from '../src/lib/rebuild-year';
@@ -96,3 +97,7 @@ test('Las comisiones quedan reservadas para el desglose incluso en auxiliares co
   expect(reservedFeeAccount({code:'601-01-053',group:'701.10'})).toBe(true);
   expect(reservedFeeAccount({code:'601-01-003',group:'601.20'})).toBe(false);
 });
+
+test('Devolver cotejo respeta permisos y valida el acuse completo', () =>
+  comprobarDevolucion(pending, motivo => sendMatch(pending, 'reject', motivo, false),
+    'Revisa el cotejo, el libro activo y los permisos del despacho.'));
