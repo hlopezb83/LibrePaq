@@ -6,6 +6,7 @@ import { makeSeedCatalog } from './cuentas-prueba';
 import { buildSatAnexo24Xml } from '../src/shared/sat-anexo24';
 import { FISCAL_ACCOUNT_ROLES, SAT_GROUP_CODES } from '../src/shared/sat-constants';
 import { TEMPLATES_RECIBIDOS, TEMPLATES_EMITIDOS } from '../src/shared/sat-monthly-templates';
+import { extractPagosComplemento } from '../src/shared/cfdi-preview-payments';
 import { parseCfdiPreview } from '../src/shared/cfdi-preview-parser';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
 import { reportData } from './reportes-escenarios';
@@ -84,6 +85,18 @@ test('Los impuestos del REP permanecen ligados a cada documento en la vista prev
       {tipo:'Retencion',impuesto:'001',base:100,tipoFactor:'Tasa',tasaOCuota:'0.100000',importe:10},
     ],
   });
+});
+
+test('La vista previa del REP conserva el orden y los valores predeterminados sin claves DR',()=>{
+  const pago = extractPagosComplemento({ Pago: { DoctoRelacionado: {
+    '@_IdDocumento':invoice,
+    RetencionDR: { '@_ImporteDR':'3.516' },
+    TrasladoDR: { '@_BaseDR':'72.225', '@_ImporteDR':'11.556' }
+  } } });
+  expect(pago?.[0]?.doctosRelacionados[0]?.impuestosDr).toEqual([
+    {tipo:'Traslado',impuesto:'002',base:72.22,tipoFactor:'Tasa',tasaOCuota:'',importe:11.56},
+    {tipo:'Retencion',impuesto:'001',base:0,tipoFactor:'Tasa',tasaOCuota:'',importe:3.52}
+  ]);
 });
 
 test('Un REP con retenciones distingue el importe al pago del histórico y respeta la prioridad del encabezado',()=>{
