@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadBankEligibility } from '../bank-registry';
-import { getRequiredSupabase, supabase } from '../supabase';
+import { getRequiredSupabase, supabase, type TypedSupabaseClient } from '../supabase';
 import type { AccountNature, AccountType, AccountWithBalance, Company } from '../../shared/types';
 import { fetchAllRows } from './supabase-pagination';
 
@@ -45,8 +45,8 @@ export function mapSupabaseAccount(row: Record<string, unknown>): AccountWithBal
 }
 
 // Los reportes conservan el orden por código. El catálogo y la captura desempatan por ID.
-export function fetchAccountRows(companyId: string, order: 'code' | 'code,id', client?: SupabaseClient) {
-  return fetchAllRows<Record<string, unknown>>(async (from, to) => {
+export function fetchAccountRows(companyId: string, order: 'code' | 'code,id', client?: TypedSupabaseClient) {
+  return fetchAllRows(async (from, to) => {
     const query = (client ?? getRequiredSupabase())
       .from('accounts')
       .select('*')
