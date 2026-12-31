@@ -249,7 +249,7 @@ jobs:
             BASE_SHA="$(git rev-parse HEAD^)"
             export BASE_SHA
           fi
-          node --test scripts/ci/tools/casts.check.mjs scripts/ci/resumen-deuda.check.mjs scripts/ci/inventario-deuda.check.mjs
+          node --test scripts/ci/tools/casts.check.mjs scripts/ci/resumen-deuda.check.mjs scripts/ci/inventario-deuda.check.mjs scripts/ci/workflow.check.mjs
           node scripts/ci/tools/casts.mjs
           node scripts/ci/tools/measure.mjs
   bridge-plan:
