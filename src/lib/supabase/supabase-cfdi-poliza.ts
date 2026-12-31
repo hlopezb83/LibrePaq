@@ -14,7 +14,8 @@ import { MESES_SAT } from '../../shared/sat-constants';
 import type { Poliza } from '../../shared/types';
 import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { fetchRelatedCfdiOverrides, mapSupabaseCfdi } from './supabase-cfdi-mappers';
-import { fetchCompanyAccountsForPoliza, fetchSat69BSituacionByRfcWithClient, fetchThirdPartyForCfdiWithClient, stripUndefinedKeys } from './supabase-cfdi-poliza-helpers';
+import { fetchCompanyAccountsFromDb } from './supabase-mappers';
+import { fetchSat69BSituacionByRfcWithClient, fetchThirdPartyForCfdiWithClient, stripUndefinedKeys } from './supabase-cfdi-poliza-helpers';
 import { assertSupabasePeriodOpen } from './supabase-polizas-mappers';
 import { isMissingPolizaRpc, isUniqueFolioConflict, persistAutoPolizaWithClient } from './supabase-cfdi-poliza-persist';
 import { type AutoPolizaClientOptions, normalizeMexicoAccountingDate, type AutoPolizaBatchContext, resolveBatchContextThirdParty } from './supabase-cfdi-poliza-context';
@@ -74,7 +75,7 @@ export async function runAutoPolizaFromCfdiWithClient(
       : supabaseAccountingRules.listAccountingRules(cfdi.companyId, client),
     batchContext?.accounts !== undefined
       ? Promise.resolve(batchContext.accounts)
-      : fetchCompanyAccountsForPoliza(cfdi.companyId, client)
+      : fetchCompanyAccountsFromDb(cfdi.companyId, client)
   ]);
 
   // 69-B: DEFINITIVO siempre bloquea; PRESUNTO solo con allowEfos69B; EMITIDO nunca.

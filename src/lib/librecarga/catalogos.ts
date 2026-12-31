@@ -1,6 +1,6 @@
 import { getRequiredSupabase } from '../supabase';
 import { fetchAllRows } from '../supabase/supabase-pagination';
-import { fetchCompanyAccountsForPoliza } from '../supabase/supabase-cfdi-poliza-helpers';
+import { fetchCompanyAccountsFromDb } from '../supabase/supabase-mappers';
 import { mapSupabaseThirdParty } from '../supabase/supabase-fiscal-assets-helpers';
 import type { BusinessSegment } from '../../shared/types';
 import type { Mapping } from './types';
@@ -13,7 +13,7 @@ export async function mappingOptions(company: string, db = getRequiredSupabase()
 }
 export async function catalog(company: string, db = getRequiredSupabase()) {
   const [accounts, mappings, sg, tp] = await Promise.all([
-    fetchCompanyAccountsForPoliza(company, db),
+    fetchCompanyAccountsFromDb(company, db),
     fetchAllRows<Mapping>((from, to) =>
       db.from('lc_mappings').select('company_id,key,account_id,segment_id').eq('company_id', company).order(
         'key',

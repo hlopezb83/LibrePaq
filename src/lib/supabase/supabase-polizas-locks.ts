@@ -2,9 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertDocumentIntake, assertOperationalExercise } from '../rebuild-protection';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { Account, PolizaType } from '../../shared/types';
-import { getRequiredSupabase, supabase } from '../supabase';
-import { fetchAllRows } from './supabase-pagination';
-import { mapSupabaseAccount } from './supabase-mappers';
+import { supabase } from '../supabase';
+import { fetchAccountRows, mapSupabaseAccount } from './supabase-mappers';
 
 export async function assertSupabasePeriodOpen(
   companyId: string,
@@ -62,18 +61,9 @@ export async function resolveAccountsMap(
 ): Promise<Map<string, Account>> {
   const map = new Map<string, Account>();
   if (!supabase || !companyId) return map;
-  const data = await fetchAllRows(async (from, to) =>
-    getRequiredSupabase()
-      .from('accounts')
-      .select('*')
-      .eq('company_id', companyId)
-      .order('code', { ascending: true })
-      .order('id', { ascending: true })
-      .range(from, to)
-  );
-  for (const row of data) {
-    const mapped = mapSupabaseAccount(row as Record<string, unknown>);
-    map.set(mapped.id, mapped);
+  for (const row of await fetchAccountRows(companyId, 'code,id')) {
+    const account = mapSupabaseAccount(row);
+    map.set(account.id, account);
   }
   return map;
 }

@@ -1,17 +1,13 @@
 import type { UpdateAccountPayload, CreateAccountPayload } from '../data-client-payloads.types';
-import { loadBankEligibility } from '../bank-registry';
 import { deleteAccount } from './supabase-delete-account';
-import { getRequiredSupabase, supabase } from '../supabase';
+import { supabase } from '../supabase';
 import { assertAccountingInvariant, normalizeAccountInitialBalance, toCents, validateAccountHierarchy } from '../../shared/accounting-engine';
 import type { AccountType, AccountWithBalance } from '../../shared/types';
 import { assertAccountHasNoMovementsInSupabase, assertNoLockedPeriodsInSupabase } from './supabase-accounts-guards';
 import { propagateOpenAccountNameToMovements } from './supabase-accounts-helpers';
-import { mapSupabaseCompany, mapSupabaseAccount } from './supabase-mappers';
-import { fetchAllRows } from './supabase-pagination';
+import { fetchCompanyAccountsFromDb } from './supabase-mappers';
 import { supabaseReportsAndDashboard } from './supabase-reports-dashboard';
 import { catalogOperations, companies } from './supabase-company-operations';
-
-export { mapSupabaseCompany, mapSupabaseAccount };
 
 export const supabaseCompaniesAndAccounts = {
   ...companies,
@@ -34,16 +30,7 @@ export const supabaseCompaniesAndAccounts = {
       }
     }
 
-    const data = await fetchAllRows(async (from, to) =>
-      getRequiredSupabase()
-        .from('accounts')
-        .select('*')
-        .eq('company_id', companyId)
-        .order('code', { ascending: true })
-        .order('id', { ascending: true })
-        .range(from, to)
-    );
-    return loadBankEligibility(companyId, data.map(mapSupabaseAccount));
+    return fetchCompanyAccountsFromDb(companyId);
   },
 
   async createAccount(payload: CreateAccountPayload): Promise<{ id: string; code: string; name: string }> {

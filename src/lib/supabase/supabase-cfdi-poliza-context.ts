@@ -8,7 +8,8 @@ import type { AccountWithBalance, CfdiDocument, Efos69BStatus, ThirdPartyRecord 
 import type { AccountingRuleRecord } from '../../shared/types/accounting-rules.types';
 import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { fetchRelatedCfdiOverrides } from './supabase-cfdi-mappers';
-import { fetchCompanyAccountsForPoliza, mapThirdPartyRowToEntry, resolveThirdPartyFromCandidates, type ThirdPartyBatchEntry } from './supabase-cfdi-poliza-helpers';
+import { fetchCompanyAccountsFromDb } from './supabase-mappers';
+import { mapThirdPartyRowToEntry, resolveThirdPartyFromCandidates, type ThirdPartyBatchEntry } from './supabase-cfdi-poliza-helpers';
 import { fetchAllRows } from './supabase-pagination';
 
 export interface AutoPolizaClientOptions {
@@ -76,7 +77,7 @@ export async function preloadAutoPolizaBatchContext(
   if (!client || !companyId) return {};
 
   const [accounts, rules, tpRows, lockRes, active] = await Promise.all([
-    fetchCompanyAccountsForPoliza(companyId, clientOverride),
+    fetchCompanyAccountsFromDb(companyId, clientOverride),
     supabaseAccountingRules.listAccountingRules(companyId, clientOverride),
     fetchAllRows(async (from, to) =>
       client

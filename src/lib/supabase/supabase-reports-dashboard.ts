@@ -5,8 +5,7 @@ import { buildDashboardKpisFromTrialBalance, buildMonthlyTrendFromPolizas } from
 import { computeFinancialStatementsData, type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
 import { MESES_SAT } from '../../shared/sat-constants';
 import type { DashboardSummary, FinancialStatementsResponse } from '../../shared/types';
-import { mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
-import { fetchAllRows } from './supabase-pagination';
+import { fetchAccountRows, mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
 import { supabaseCfdi } from './supabase-cfdi';
 import { supabaseFiscalWorkpaper } from './supabase-fiscal-workpaper';
 import { supabasePolizas } from './supabase-polizas';
@@ -29,15 +28,7 @@ export const supabaseReportsAndDashboard = {
 
     const requestedYear = year ?? options?.ejercicio;
     const requestedPeriod = period ?? options?.periodo;
-    const fetchAccounts = () =>
-      fetchAllRows(async (from, to) =>
-        getRequiredSupabase()
-          .from('accounts')
-          .select('*')
-          .eq('company_id', companyId)
-          .order('code', { ascending: true })
-          .range(from, to)
-      );
+    const fetchAccounts = () => fetchAccountRows(companyId, 'code');
 
     let companyRow: Record<string, unknown> | null;
     let catalogAccounts: FinancialStatementsResponse['trialBalance'];

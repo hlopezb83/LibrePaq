@@ -1,10 +1,10 @@
-import { getRequiredSupabase, supabase } from '../supabase';
+import { supabase } from '../supabase';
 import { buildAccountLedger } from '../../shared/engine/ledger-balance.engine';
 import { computeFinancialStatementsData } from '../../shared/engine/financial-reports.engine';
 import type { AccountLedgerResponse, Company, PolizaType } from '../../shared/types';
 import { collectLedgerDescendants } from '../../shared/engine/ledger-descendants';
-import { mapSupabaseAccount, mapSupabaseCompany, supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
-import { fetchAllRows } from './supabase-pagination';
+import { fetchAccountRows, mapSupabaseAccount, mapSupabaseCompany } from './supabase-mappers';
+import { supabaseCompaniesAndAccounts } from './supabase-companies-accounts';
 import { fetchCompanyMovementSummary } from './supabase-reports-dashboard';
 import { fetchLedgerRows } from './supabase-ledger-queries';
 
@@ -41,14 +41,7 @@ export const supabaseAccountLedger = {
     const isRange = effectiveTo !== periodo;
 
     const [rawAccounts, movSummary] = await Promise.all([
-      fetchAllRows(async (from, to) =>
-        getRequiredSupabase()
-          .from('accounts')
-          .select('*')
-          .eq('company_id', company.id)
-          .order('code', { ascending: true })
-          .range(from, to)
-      ),
+      fetchAccountRows(company.id, 'code'),
       fetchCompanyMovementSummary(company.id, ejercicio)
     ]);
 

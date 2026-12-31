@@ -11,7 +11,7 @@ import { supabaseAccountingRules } from './supabase-accounting-rules';
 import { supabaseCfdi } from './supabase-cfdi';
 import { supabaseFiscalAndAssets } from './supabase-fiscal-assets';
 import { fetchSupabaseCustomInpcEntries } from './supabase-fiscal-assets-helpers';
-import { mapSupabaseAccount } from './supabase-mappers';
+import { fetchAccountRows, mapSupabaseAccount } from './supabase-mappers';
 import { fetchAllRows } from './supabase-pagination';
 import { supabasePolizas } from './supabase-polizas';
 import { fetchCompanyMovementSummary } from './supabase-reports-dashboard';
@@ -79,9 +79,7 @@ export async function prefetchWorkpaperYearContext(
   const [rawAccounts, movementSummary, cfdis, yearPolizas, rules, thirdParties, fixedAssetsRes, customInpcEntries, losses] =
     await Promise.all([
       supabase && !reuse
-        ? fetchAllRows(async (from, to) =>
-            getRequiredSupabase().from('accounts').select('*').eq('company_id', company.id).order('code', { ascending: true }).range(from, to)
-          )
+        ? fetchAccountRows(company.id, 'code')
         : Promise.resolve([]),
       reuse?.movementSummary ?? (supabase ? fetchCompanyMovementSummary(company.id, ejercicio) : Promise.resolve([])),
       supabaseCfdi.getCfdis(company.id, { ejercicio, includePortfolioHistory: true }),

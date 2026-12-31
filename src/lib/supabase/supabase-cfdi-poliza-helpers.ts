@@ -1,25 +1,5 @@
-import { loadBankEligibility } from '../bank-registry';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { AccountWithBalance, CfdiDocument, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
-import { fetchCompanyAccountsFromDb, mapSupabaseAccount } from './supabase-mappers';
-import { fetchAllRows } from './supabase-pagination';
-
-export async function fetchCompanyAccountsForPoliza(
-  companyId: string,
-  clientOverride?: SupabaseClient
-): Promise<AccountWithBalance[]> {
-  if (!clientOverride) return fetchCompanyAccountsFromDb(companyId);
-  const rows = await fetchAllRows(async (from, to) =>
-    clientOverride
-      .from('accounts')
-      .select('*')
-      .eq('company_id', companyId)
-      .order('code', { ascending: true })
-      .order('id', { ascending: true })
-      .range(from, to)
-  );
-  return loadBankEligibility(companyId, rows.map(mapSupabaseAccount), clientOverride);
-}
+import type { CfdiDocument, Efos69BStatus, ThirdPartyRecord } from '../../shared/types';
 
 export interface ThirdPartyBatchEntry {
   rfc?: string;

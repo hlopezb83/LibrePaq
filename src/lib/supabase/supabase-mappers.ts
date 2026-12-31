@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadBankEligibility } from '../bank-registry';
 import { getRequiredSupabase, supabase } from '../supabase';
 import type { AccountNature, AccountType, AccountWithBalance, Company } from '../../shared/types';
@@ -43,16 +44,22 @@ export function mapSupabaseAccount(row: Record<string, unknown>): AccountWithBal
   };
 }
 
-export async function fetchCompanyAccountsFromDb(companyId: string): Promise<AccountWithBalance[]> {
-  if (!supabase) return [];
-  const data = await fetchAllRows(async (from, to) =>
-    getRequiredSupabase()
+// Los reportes conservan el orden por código. El catálogo y la captura desempatan por ID.
+export function fetchAccountRows(companyId: string, order: 'code' | 'code,id', client?: SupabaseClient) {
+  return fetchAllRows<Record<string, unknown>>(async (from, to) => {
+    const query = (client ?? getRequiredSupabase())
       .from('accounts')
       .select('*')
       .eq('company_id', companyId)
-      .order('code', { ascending: true })
-      .order('id', { ascending: true })
-      .range(from, to)
-  );
-  return loadBankEligibility(companyId, data.map(mapSupabaseAccount));
+      .order('code', { ascending: true });
+    return (order === 'code,id' ? query.order('id', { ascending: true }) : query).range(from, to);
+  });
+}
+
+export async function fetchCompanyAccountsFromDb(
+  companyId: string, client?: SupabaseClient
+): Promise<AccountWithBalance[]> {
+  if (!client && !supabase) return [];
+  const rows = await fetchAccountRows(companyId, 'code,id', client);
+  return loadBankEligibility(companyId, rows.map(mapSupabaseAccount), client);
 }
