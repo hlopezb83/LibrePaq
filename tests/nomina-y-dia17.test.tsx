@@ -4,6 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { localApiClient } from '../src/lib/api-client';
 import { supabaseCloudApi } from '../src/lib/supabase/supabase-client-facade';
 import { useNominaPayrollSettings } from '../src/views/fiscal-bancos/useNominaPayrollSettings';
+import { usePanelNomina } from '../src/views/fiscal-bancos/NominaImssTab';
+import { exercise } from './fiscal-bancos-transiciones';
+import { SAMPLE_ACCOUNT } from './fiscal-bancos-datos';
 import { usePapelDia17 } from '../src/views/fiscal-bancos/usePapelDia17';
 import { base } from './fiscal-bancos-escenarios';
 import { screenState } from './fiscal-bancos-render';
@@ -11,6 +14,7 @@ import { conPantalla } from './piloto-dom';
 import { reportData } from './reportes-escenarios';
 
 const { companyId, year, period } = base;
+const { polizas, workpaper } = reportData();
 const apis = [localApiClient, supabaseCloudApi];
 
 test('Nómina conserva la captura ante una recarga y restablece base y cuotas al cambiar de mes', () => conPantalla(async p => {
@@ -53,7 +57,6 @@ test('Nómina conserva la captura ante una recarga y restablece base y cuotas al
 }));
 
 test('Día 17 refresca impuestos del año al guardar y libros de la empresa solo al generar pólizas', async () => {
-  const { polizas, workpaper } = reportData();
   const save = apis.map(api => spyOn(api, 'saveTaxParameters').mockResolvedValue(workpaper.parameters));
   const exchange = apis.map(api => spyOn(api, 'generateExchangePoliza').mockResolvedValue(polizas[0]!));
   const provision = apis.map(api => spyOn(api, 'generateTaxProvisionPoliza').mockResolvedValue(polizas[0]!));
@@ -83,4 +86,39 @@ test('Día 17 refresca impuestos del año al guardar y libros de la empresa solo
       expect(group.flatMap(s => s.mock.calls)).toEqual([[companyId, year, period]]);
     }
   } finally { for (const s of spies) s.mockRestore(); }
+});
+
+test('La provisión SUA e ISN guarda las cuotas antes de las seis partidas y admite reintentar un error', async () => {
+  const accounts = ['601-01-007', '601-01-011', '211-01-002', '213-01-004']
+    .map(code => ({ ...SAMPLE_ACCOUNT, id: code, code }));
+  const [empty, panel] = exercise(() => usePanelNomina({ activeCompanyId: companyId, currentYear: year,
+    currentPeriod: period, accounts }), [s => {
+    s.setBaseInput('1001.25'); s.setImssInput('70.21'); s.setRcvInput('20'); s.setInfonavitInput('9.99');
+  }]);
+  expect(empty!.provisionError).toContain('Captura');
+  expect(panel!.provision).toMatchObject({ isnEstatal: 40.05, totalSuaPatronal: 100.2, totalCargos: 140.25, totalAbonos: 140.25 });
+  const calls: string[] = [];
+  let fail = true;
+  const settings = apis.map(api => spyOn(api, 'savePayrollPeriodSettings').mockImplementation(async data => {
+    calls.push('cuotas');
+    return data;
+  }));
+  const entries = apis.map(api => spyOn(api, 'createPoliza').mockImplementation(async () => {
+    calls.push('póliza');
+    if (fail) throw Error('rechazada');
+    return polizas[0]!;
+  }));
+  try {
+    const submit = () => panel!.createPolizaMutation.mutateAsync({ prov: panel!.provision!, targetCompanyId: companyId });
+    await expect(submit()).rejects.toThrow('rechazada');
+    fail = false;
+    await submit();
+    expect(calls).toEqual(['cuotas', 'póliza', 'cuotas', 'póliza']);
+    const [request] = entries.flatMap(s => s.mock.calls)[1]!;
+    expect(request).toMatchObject({ companyId, fecha: '2025-10-31', tipo: 'DIARIO', ejercicio: year, periodo: period });
+    expect(request.movements.map(m => [m.accountId, m.cargo, m.abono])).toEqual([
+      ['601-01-007', 70.21, 0], ['601-01-007', 20, 0], ['601-01-007', 9.99, 0],
+      ['601-01-011', 40.05, 0], ['211-01-002', 0, 100.2], ['213-01-004', 0, 40.05]
+    ]);
+  } finally { for (const s of [...entries, ...settings]) s.mockRestore(); }
 });
