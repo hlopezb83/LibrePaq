@@ -31,6 +31,7 @@ test('Sólo imágenes fijadas y sin duplicados', async () => {
   assert.equal(Object.keys(selection('sql')).length, 1);
   assert.equal(Object.keys(selection('lc')).length, 4);
   const images = selection('both');
+  assert.deepEqual(Object.values(images).slice(0, 1), [selection('sql').db], 'El primer archivo contiene PostgreSQL');
   const seen = [];
   await pullImages({ ...images, another:images.db }, tag=>seen.push(pin(tag).id));
   assert.equal(seen.length, 6);
