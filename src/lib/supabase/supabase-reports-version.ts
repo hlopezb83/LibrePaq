@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { account as backupAccount } from '../../shared/backup-accounting';
 import { toCents } from '../../shared/engine/invariants-and-math';
 import { mapSupabaseAccount } from './supabase-mappers';
 import { mxnCents,validRate } from '../rebuild-fx';
@@ -12,10 +13,10 @@ const amount = z.string().refine(value => {
   const [whole, fraction = ''] = value.split('.');
   return Number.isSafeInteger(cents) && BigInt(cents) === BigInt(whole + fraction.padEnd(2, '0'));
 }).transform(Number);
+const { type, nature, currency } = backupAccount.shape;
 const account = z.strictObject({
   id: z.guid(), company_id: text, code: text, name: text, parent_code: text.nullable(),
-  type: z.enum(['ACTIVO','PASIVO','CAPITAL','INGRESOS','COSTOS','GASTOS','ORDEN']),
-  nature: z.enum(['DEUDORA','ACREEDORA']), currency: z.enum(['MXN','USD']),
+  type, nature, currency,
   level: z.int().positive(), sat_group_code: z.string(), is_affectable: z.boolean(),
   initial_balance: amount.nullable()
 });

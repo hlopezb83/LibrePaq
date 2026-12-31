@@ -1,7 +1,7 @@
 import { basicMovement, type BasicMovement } from '../shared/poliza-movements';
 import { assertAccountingInvariant } from '../shared/accounting-engine';
 import type { AccountFields } from '../shared/types/chart.types';
-import type { AccountNature, AccountType, Company, PolizaType } from '../shared/types';
+import type { Company, PolizaType } from '../shared/types';
 import { CompanyPayloadSchema, PeriodPayloadSchema, AccountCreatePayloadSchema, AccountUpdatePayloadSchema, PolizaPayloadSchema } from './payload-schemas';
 export { CompanyPayloadSchema, PolizaMovementSchema } from './payload-schemas';
 
@@ -55,44 +55,28 @@ export function validateAccountCreatePayload(raw: unknown): AccountFields {
     'INVALID_ACCOUNT_PAYLOAD',
     'El código y nombre de la cuenta son obligatorios.'
   );
-  const data = result.data;
+  const { companyId, code, name, parentCode, type, nature, level, isAffectable,
+    satGroupCode, currency, initialBalance } = result.data;
   return {
-    companyId: data.companyId,
-    code: data.code,
-    name: data.name,
-    parentCode: data.parentCode || null,
-    type: data.type as AccountType,
-    nature: data.nature as AccountNature,
-    level: data.level,
-    isAffectable: data.isAffectable !== undefined ? data.isAffectable : data.level >= 3,
-    satGroupCode: data.satGroupCode || '601.84',
-    currency: data.currency,
-    initialBalance: data.initialBalance
+    companyId, code, name, parentCode: parentCode || null, type, nature, level,
+    isAffectable: isAffectable ?? level >= 3,
+    satGroupCode: satGroupCode || '601.84',
+    currency, initialBalance
   };
 }
 
-export function validateAccountUpdatePayload(raw: unknown): {
-  name: string;
-  satGroupCode: string;
-  nature: AccountNature;
-  type: AccountType;
-  currency?: 'MXN' | 'USD';
-  initialBalance: number;
-} {
+export function validateAccountUpdatePayload(raw: unknown) {
   const result = AccountUpdatePayloadSchema.safeParse(raw);
   assertAccountingInvariant(
     result.success,
     'INVALID_ACCOUNT_UPDATE',
     'El nombre de la cuenta es obligatorio.'
   );
-  const data = result.data;
+  const { name, satGroupCode, nature, type, currency, initialBalance } = result.data;
   return {
-    name: data.name,
-    satGroupCode: data.satGroupCode || '601.84',
-    nature: data.nature as AccountNature,
-    type: data.type as AccountType,
-    ...(data.currency !== undefined ? { currency: data.currency } : {}),
-    initialBalance: data.initialBalance
+    name, satGroupCode: satGroupCode || '601.84', nature, type,
+    ...(currency !== undefined ? { currency } : {}),
+    initialBalance
   };
 }
 
@@ -119,7 +103,7 @@ export function validatePolizaPayload(raw: unknown): {
   const data = result.data;
   return {
     companyId: data.companyId,
-    tipo: data.tipo as PolizaType,
+    tipo: data.tipo,
     fecha: data.fecha.slice(0, 10),
     periodo: data.periodo,
     concepto: data.concepto,

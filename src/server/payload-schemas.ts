@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { account } from '../shared/backup-accounting';
+import type { AccountFields } from '../shared/types/chart.types';
 import { normalizeAccountInitialBalance } from '../shared/accounting-engine';
 import { getTodayLocalIso } from '../shared/date-utils';
 import { isValidRfcCalendarDate } from '../shared/engine/rfc-validator';
@@ -33,38 +35,35 @@ export const PeriodPayloadSchema = z.object({
   currentPeriod: z.number().int().min(1).max(13)
 });
 
-export const AccountCreatePayloadSchema = z
-  .object({
-    companyId: z.string().trim().default('comp_tnn_01'),
-    code: z.string().trim().min(1),
-    name: z.string().trim().min(1),
-    parentCode: z.string().trim().nullable().optional(),
-    type: z.enum(['ACTIVO', 'PASIVO', 'CAPITAL', 'INGRESOS', 'COSTOS', 'GASTOS', 'ORDEN']).default('GASTOS'),
-    nature: z.enum(['DEUDORA', 'ACREEDORA']).default('DEUDORA'),
-    level: z.number().int().min(1).max(5).default(3),
-    isAffectable: z.boolean().optional(),
-    satGroupCode: z.string().trim().default('601.84'),
-    currency: z.enum(['MXN', 'USD']).default('MXN'),
-    initialBalance: z.number().finite().default(0)
-  })
-  .transform((d) => ({
-    ...d,
-    initialBalance: normalizeAccountInitialBalance(d.initialBalance, d.type)
-  }));
+const name = z.string().trim().min(1);
+const type = account.shape.type.default('GASTOS');
+const nature = account.shape.nature.default('DEUDORA');
+const satGroupCode = z.string().trim().default('601.84');
+const initialBalance = z.number().finite().default(0);
 
-export const AccountUpdatePayloadSchema = z
-  .object({
-    name: z.string().trim().min(1),
-    satGroupCode: z.string().trim().default('601.84'),
-    nature: z.enum(['DEUDORA', 'ACREEDORA']).default('DEUDORA'),
-    type: z.enum(['ACTIVO', 'PASIVO', 'CAPITAL', 'INGRESOS', 'COSTOS', 'GASTOS', 'ORDEN']).default('GASTOS'),
-    currency: z.enum(['MXN', 'USD']).optional(),
-    initialBalance: z.number().finite().default(0)
-  })
-  .transform((d) => ({
-    ...d,
-    initialBalance: normalizeAccountInitialBalance(d.initialBalance, d.type)
-  }));
+function normalizeBalance<T extends Pick<AccountFields, 'type' | 'initialBalance'>>(data: T): T {
+  return { ...data, initialBalance: normalizeAccountInitialBalance(data.initialBalance, data.type) };
+}
+
+export const AccountCreatePayloadSchema = z.object({
+  companyId: z.string().trim().default('comp_tnn_01'),
+  code: z.string().trim().min(1),
+  name,
+  parentCode: z.string().trim().nullable().optional(),
+  type,
+  nature,
+  level: z.number().int().min(1).max(5).default(3),
+  isAffectable: z.boolean().optional(),
+  satGroupCode,
+  currency: account.shape.currency.default('MXN'),
+  initialBalance
+}).transform(normalizeBalance);
+
+export const AccountUpdatePayloadSchema = z.object({
+  name, satGroupCode, nature, type,
+  currency: account.shape.currency.optional(),
+  initialBalance
+}).transform(normalizeBalance);
 
 export const PolizaMovementSchema = z.object({
   accountId: z.string().trim(),
