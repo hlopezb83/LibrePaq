@@ -10,7 +10,7 @@ import { book, openBooks } from './repositorios-escenarios';
 import { deleteCompanyRecord } from '../src/server/repositories/companies.repo';
 import { computeTrialBalance } from '../src/server/repositories/trial-balance.repo';
 import { getPolizas } from '../src/server/repositories/polizas.repo';
-import { generateExchangeFluctuationPoliza } from '../src/server/repositories/tax-provision.repo';
+import { generateExchangeFluctuationPoliza, generateTaxProvisionPoliza } from '../src/server/repositories/tax-provision.repo';
 import { reportsRoutes } from '../src/server/routes/reports.routes';
 import { saveTaxParameters } from '../src/server/repositories/fiscal-parameters';
 import { getFiscalWorkpaperReport } from '../src/server/repositories/fiscal.repo';
@@ -146,6 +146,11 @@ test('La provisión cambiaria se detiene si el concepto o la referencia ya ident
       await expect(supabaseFiscalWorkpaper.generateExchangePoliza(id, 2026, 10))
         .rejects.toThrow(message + ' Elimínala antes de regenerar.');
     }
+    db.query("UPDATE poliza_movements SET referencia=' iva-m10 ' WHERE poliza_id=?").run(pol.id);
+    policies.mockResolvedValue(getPolizas(id, 2026, 10));
+    expect(() => generateTaxProvisionPoliza(id, 2026, 10)).toThrow('ISR/IVA registrada para 2026-10.');
+    await expect(supabaseFiscalWorkpaper.generateTaxProvisionPoliza(id, 2026, 10))
+      .rejects.toThrow('ISR/IVA para 2026-10. Elimínala antes de regenerar.');
     expect(getPolizas(id, 2026, 10)).toHaveLength(1);
     expect(save).not.toHaveBeenCalled();
   } finally {

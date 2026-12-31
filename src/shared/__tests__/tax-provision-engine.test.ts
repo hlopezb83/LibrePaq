@@ -152,6 +152,29 @@ describe('Tax Provision Engine — Provisión de Impuestos Federales e IVA Defin
     expect(totalCargo).toBe(totalAbono);
   });
 
+  test('La retención se abona una vez y el remanente o la compensación van a la cuenta de IVA a favor', () => {
+    const wp = createMockWorkpaper();
+    const favor = mockAccounts.find(a => a.code === '113-01-001')!;
+    const accounts = [...mockAccounts, { ...favor, id: 'ret', code: '113-01-002', name: 'IVA retenido por clientes' }];
+    const liquidar = (cobrado: number, retenido: number, anterior: number) => {
+      const ivaDefinitivo = { ...wp.ivaDefinitivo, ivaTrasladadoCobrado: cobrado, ivaAcreditablePagado: 100,
+        ivaRetenidoAcreditable: retenido, saldoFavorIvaAcreditable: anterior };
+      const lineas = buildTaxProvisionMovements({ ...wp, ivaDefinitivo }, accounts, 10, 2026);
+      expect(sumCents(lineas.map(m => m.cargo))).toBe(sumCents(lineas.map(m => m.abono)));
+      return lineas.filter(m => m.referencia === 'IVA-M10').map(m => [m.accountCode, m.cargo, m.abono]);
+    };
+    expect(liquidar(160, 70.23, 0)).toEqual([
+      ['208-01-001', 160, 0], ['118-01-001', 0, 100], ['113-01-002', 0, 70.23], ['113-01-001', 10.23, 0]
+    ]);
+    expect(liquidar(160, 10.05, 30.07)).toEqual([
+      ['208-01-001', 160, 0], ['118-01-001', 0, 100], ['113-01-002', 0, 10.05],
+      ['113-01-001', 0, 30.07], ['213-01-001', 0, 19.88]
+    ]);
+    expect(liquidar(80, 10.05, 0)).toEqual([
+      ['208-01-001', 80, 0], ['118-01-001', 0, 100], ['113-01-001', 30.05, 0], ['113-01-002', 0, 10.05]
+    ]);
+  });
+
   test('4. Fluctuación cambiaria genera póliza de utilidad cambiaria devengada', () => {
     const wp = createMockWorkpaper();
     const result = buildExchangeFluctuationMovements(wp, mockAccounts);
