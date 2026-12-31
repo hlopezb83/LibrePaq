@@ -58,7 +58,7 @@ export function decryptFielPrivateKeyPem(stored: string): string {
   return Buffer.concat([decipher.update(encBuf), decipher.final()]).toString('utf8');
 }
 
-function findCompany(companyId: string): Company | null {
+export function findFielCompany(companyId: string): Company | null {
   const row = db.query('SELECT * FROM companies WHERE id = ?').get(companyId) as CompanyDbRow | null;
   return row ? mapCompanyRow(row) : null;
 }
@@ -117,7 +117,7 @@ export function saveFielCredentialsForCompany(
   companyId: string,
   input: { cerBase64: string; keyBase64: string; passphrase: string }
 ): FielCredentialStatus {
-  const company = findCompany(companyId);
+  const company = findFielCompany(companyId);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
 
   const parsed = parseAndValidateFielCredentials({
@@ -176,7 +176,7 @@ export function generateAndInstallTestFielForCompany(
   status: FielCredentialStatus;
   generatedFiles: { cerBase64: string; keyBase64: string; passphrase: string };
 } {
-  const company = findCompany(companyId);
+  const company = findFielCompany(companyId);
   assertAccountingInvariant(company !== null, 'COMPANY_NOT_FOUND', 'Empresa no encontrada.');
 
   const generated = generateTestFielCredentials(company.rfc, company.name, passphrase);

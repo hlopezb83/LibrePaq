@@ -1,11 +1,11 @@
 import {
-  createHash,
   createPrivateKey,
   createPublicKey,
-  createSign,
   X509Certificate
 } from 'node:crypto';
 import { Buffer } from 'node:buffer';
+import { computeSha1Base64, decodeSatSerialNumber, SAT_TEST_FIEL_RFC } from '../_shared/sat-soap.ts';
+export { computeSha1Base64, decodeSatSerialNumber, SAT_TEST_FIEL_RFC, signRsaSha1Base64 } from '../_shared/sat-soap.ts';
 
 interface ForgeModule {
   util: { decode64: (b64: string) => string };
@@ -43,9 +43,6 @@ async function loadOptionalForge(): Promise<ForgeModule | null> {
 }
 
 const forge: ForgeModule | null = await loadOptionalForge();
-
-/** RFC de la e.firma de prueba/demo (envoltorio JSON LIBRE_CONTPAQ_SAT_FIEL_CER_V1). */
-export const SAT_TEST_FIEL_RFC = 'CEJ2106158A0';
 
 function readRuntimeEnv(name: string): string {
   const denoEnv = (globalThis as { Deno?: { env?: { get?: (k: string) => string | undefined } } }).Deno?.env;
@@ -154,28 +151,6 @@ export async function decryptPrivateKeyIfNeeded(rawPem: string): Promise<string>
   throw new FielDecryptionError(
     'Tu e.firma guardada fue cifrada con una versión anterior y requiere re-autorización. Vuelve a cargar tus archivos .cer, .key y contraseña en el panel de e.firma.'
   );
-}
-
-export function computeSha1Base64(content: string): string {
-  return createHash('sha1').update(content, 'utf8').digest('base64');
-}
-
-export function signRsaSha1Base64(content: string, privateKeyPem: string): string {
-  const signer = createSign('RSA-SHA1');
-  signer.update(content, 'utf8');
-  return signer.sign(privateKeyPem, 'base64');
-}
-
-export function decodeSatSerialNumber(serial: string): string {
-  if (serial.length === 40 && /^3[0-9]/.test(serial)) {
-    try {
-      const decoded = Buffer.from(serial, 'hex').toString('ascii');
-      if (/^\d{20}$/.test(decoded)) return decoded;
-    } catch {
-      // fallback
-    }
-  }
-  return serial;
 }
 
 export function extractRfcAndNameFromSubject(subject: string, fallbackRfc: string, fallbackName: string): {
