@@ -1,14 +1,6 @@
 import { readPeriodLocks } from './validated-rows';
-import { isCiMockRpcFallbackError, supabase } from '../supabase';
+import { isMissingReadRpc, supabase } from '../supabase';
 import type { PeriodLock } from '../../shared/types';
-
-function isMissingLocksRpcError(err: { code?: string; message?: string } | null | undefined): boolean {
-  if (!err) return false;
-  if (isCiMockRpcFallbackError(err)) return true;
-  return /42883|PGRST202|does not exist|Could not find the function/i.test(
-    `${err.code ?? ''} ${err.message ?? ''}`
-  );
-}
 
 /**
  * Obtiene todos los candados de periodo de una empresa para un ejercicio en una sola llamada RPC
@@ -28,7 +20,7 @@ export async function getPeriodLocksByYear(
     if (!error && Array.isArray(data)) {
       return readPeriodLocks(data, companyId, ejercicio);
     }
-    if (error && !isMissingLocksRpcError(error)) {
+    if (error && !isMissingReadRpc(error)) {
       throw new Error(error.message);
     }
   }

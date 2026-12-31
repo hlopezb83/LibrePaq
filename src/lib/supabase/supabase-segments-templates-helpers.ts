@@ -1,7 +1,7 @@
 import { readRows } from './validated-rows';
 import { chunkArray } from '../../shared/array-utils';
 import { isGuestDemoMode } from '../sandbox/guest-demo-mode';
-import { isCloudBackendActive, supabase } from '../supabase';
+import { isCloudBackendActive, hasMissingRpcCodeOrMessage, supabase } from '../supabase';
 import { fetchAllRows } from './supabase-pagination';
 
 const DEFAULT_FIRM_NAME = 'Despacho Contable y Fiscal Integral S.C.';
@@ -70,16 +70,6 @@ export async function clearSegmentMovementsInCloud(
   }
 }
 
-function isMissingRpcError(error: { code?: string; message?: string }): boolean {
-  const msg = (error.message || '').toLowerCase();
-  return (
-    error.code === 'PGRST202' ||
-    error.code === '42883' ||
-    msg.includes('could not find the function') ||
-    msg.includes('does not exist')
-  );
-}
-
 /**
  * Elimina un segmento de negocio de forma atómica vía delete_business_segment_atomic
  * (valida period_locks antes de limpiar poliza_movements.business_segment_id).
@@ -95,7 +85,7 @@ export async function deleteBusinessSegmentInCloud(
     p_segment_id: segmentId
   });
   if (!error) return;
-  if (!isMissingRpcError(error)) throw new Error(error.message);
+  if (!hasMissingRpcCodeOrMessage(error)) throw new Error(error.message);
 
   await clearSegmentMovementsInCloud(segmentId, companyId);
   const { error: delErr } = await supabase

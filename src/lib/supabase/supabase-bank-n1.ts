@@ -1,5 +1,5 @@
 import type { BankNmApplyItem } from '../data-client-payloads.types';
-import { getRequiredSupabase } from '../supabase';
+import { getRequiredSupabase, isMissingRpc } from '../supabase';
 import type { BankN1ApplyItem, BankN1ApplyResponse, BankN1MatchProposal } from '../../shared/types/bank-n1.types';
 import { supabaseBank } from './supabase-bank';
 import { validateBankNmMatchGroup } from '../../shared/engine/bank-reconciliation-validation.engine';
@@ -113,7 +113,7 @@ export const supabaseBankN1 = {
           reconciliation: await supabaseBank.getBankReconciliation(companyId, accountId, effY, effP)
         };
       }
-      if (rpcErr && !/42883|PGRST202|does not exist|Could not find the function/i.test(rpcErr.message || '')) {
+      if (rpcErr && !isMissingRpc({ message: rpcErr.message })) {
         throw new Error(rpcErr.message);
       }
     }

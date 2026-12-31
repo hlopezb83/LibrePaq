@@ -1,12 +1,6 @@
 import { readRows, readJoinedPeriod } from './validated-rows';
-import { supabase } from '../supabase';
+import { isMissingRpc, supabase } from '../supabase';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
-
-const isMissingRpcErr = (err: { code?: string; message?: string } | null | undefined): boolean =>
-  Boolean(
-    err &&
-      /42883|PGRST202|does not exist|Could not find the function/i.test(`${err.code ?? ''} ${err.message ?? ''}`)
-  );
 
 interface BankLineDeps {
   client?: NonNullable<typeof supabase> | null;
@@ -39,7 +33,7 @@ async function tryBankLineRpc(
   let completed = false;
   if (typeof client.rpc === 'function') {
     const { data, error } = await client.rpc(operation, { p_company_id: companyId, p_bank_line_id: lineId });
-    if (error && !isMissingRpcErr(error)) throw new Error(error.message);
+    if (error && !isMissingRpc(error)) throw new Error(error.message);
     completed = !error && Boolean(data);
   }
   return { line, client, checkPeriodOpen, completed };

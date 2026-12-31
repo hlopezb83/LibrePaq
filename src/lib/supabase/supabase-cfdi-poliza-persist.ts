@@ -1,3 +1,4 @@
+import { isMissingRpc } from '../supabase';
 import { usesReview } from '../bank-review';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CfdiDocument, Poliza, PolizaType } from '../../shared/types';
@@ -5,13 +6,6 @@ import { logCompanyAuditEvent } from './audit-logger';
 import { mapSupabasePoliza } from './supabase-polizas-mappers';
 
 const MAX_FOLIO_ATTEMPTS = 4;
-
-function isMissingPolizaRpc(err: { code?: string; message?: string } | null): boolean {
-  if (!err) return false;
-  return /42883|PGRST202|does not exist|Could not find the function/i.test(
-    `${err.code ?? ''} ${err.message ?? ''}`
-  );
-}
 
 export function isUniqueFolioConflict(err: { code?: string; message?: string } | null): boolean {
   if (!err) return false;
@@ -40,7 +34,7 @@ export async function createAutoPolizaHeader(
       ...entries
     });
     if (!error && data) return { header: row(Number(data.folio || 1)), atomic: true };
-    if (error && !isMissingPolizaRpc(error)) throw new Error(error.message);
+    if (error && !isMissingRpc(error)) throw new Error(error.message);
   }
 
   let previous = 0;

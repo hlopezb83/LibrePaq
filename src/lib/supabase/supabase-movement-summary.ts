@@ -1,4 +1,4 @@
-import { getRequiredSupabase, isCiMockRpcFallbackError } from '../supabase';
+import { getRequiredSupabase, isMissingReadRpc as isMissingSummaryRpc } from '../supabase';
 import { type JoinedPolizaMovementInput } from '../../shared/engine/financial-reports.engine';
 import { fetchAllRows } from './supabase-pagination';
 
@@ -15,14 +15,7 @@ interface MovementSummaryRpcRow {
   abono: number | string | null;
 }
 
-export const isMissingSummaryRpc = (err: { code?: string; message?: string } | null | undefined): boolean =>
-  Boolean(
-    err &&
-      (isCiMockRpcFallbackError(err) ||
-        /42883|PGRST202|does not exist|Could not find the function/i.test(
-          `${err.code ?? ''} ${err.message ?? ''}`
-        ))
-  );
+export { isMissingSummaryRpc };
 
 export async function fetchRpcPaginated<T>(
   runPage: () => PromiseLike<{ data: T[] | null; error: { code?: string; message?: string } | null }> & {
