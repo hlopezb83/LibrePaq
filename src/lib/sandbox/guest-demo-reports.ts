@@ -2,7 +2,8 @@ import { buildDashboardKpisFromTrialBalance, buildMonthlyTrendFromPolizas } from
 import { demoFinancialStatements } from './guest-demo-trial-balance';
 import { buildAccountLedger } from '../../shared/engine/ledger-balance.engine';
 import { collectLedgerDescendants } from '../../shared/engine/ledger-descendants';
-import { buildSatAnexo24Xml, type Anexo24CfdiMetadata, type SatAnexo24Options, type SatXmlType } from '../../shared/sat-anexo24';
+import { anexoCfdiLookup, uniqueAnexoPolizas } from '../../shared/sat-anexo24-helpers';
+import { buildSatAnexo24Xml, type SatAnexo24Options, type SatXmlType } from '../../shared/sat-anexo24';
 import type { AccountLedgerResponse, DashboardSummary, FinancialStatementsResponse } from '../../shared/types';
 import { requireDemoCompany, getGuestDemoState } from './guest-demo-store';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
@@ -111,23 +112,10 @@ export const guestDemoReports = {
     const rows = needsPolizas
       ? await Promise.all(periods.map(period => guestDemoPolizasCfdi.getPolizas(rep.company.id, y, period)))
       : [];
-    const pols = Array.from(new Map(rows.flat().map(pol => [pol.id, pol])).values());
-    let cfdiLookup: Map<string, Anexo24CfdiMetadata> | undefined;
-    if (needsCfdiLookup) {
-      const cfdis = await guestDemoPolizasCfdi.getCfdis(rep.company.id);
-      cfdiLookup = new Map<string, Anexo24CfdiMetadata>();
-      for (const c of cfdis) {
-        if (c.uuid) {
-          const counterpartRfc = c.direction === 'EMITIDO' ? c.receptorRfc : c.emisorRfc;
-          cfdiLookup.set(c.uuid.toUpperCase(), {
-            total: c.total,
-            rfcContraparte: counterpartRfc,
-            moneda: c.moneda,
-            tipoCambio: c.tipoCambio
-          });
-        }
-      }
-    }
+    const pols = uniqueAnexoPolizas(rows.flat());
+    const cfdiLookup = needsCfdiLookup
+      ? anexoCfdiLookup(await guestDemoPolizasCfdi.getCfdis(rep.company.id), 'basic')
+      : undefined;
     return buildSatAnexo24Xml(rep.company, y, p, type, rep.trialBalance, pols, {
       ...options,
       cfdiLookup

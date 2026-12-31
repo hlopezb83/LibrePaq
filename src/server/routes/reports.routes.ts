@@ -1,3 +1,4 @@
+import { anexoCfdiLookup, anexoSources, decemberOpening, uniqueAnexoPolizas } from '../../shared/sat-anexo24-helpers';
 import { Hono } from 'hono';
 import {
   computeTrialBalance,
@@ -60,24 +61,11 @@ reportsRoutes.get('/sat-xml', (c) => {
 
   const { year, period } = queryPeriod(c, company);
   const rawTrialBalance = computeTrialBalance(company.id, year, period);
-  const needsPolizas =
-    type === 'polizas' ||
-    type === 'auxiliar_folios' ||
-    type === 'xf' ||
-    type === 'auxiliar_cuentas' ||
-    type === 'xc';
-  const needsCfdiLookup = type === 'polizas' || type === 'auxiliar_folios' || type === 'xf';
+  const { needsPolizas, needsCfdiLookup, useDecember } = anexoSources(type, period);
 
   let polizas = needsPolizas
     ? period === 13
-      ? Array.from(
-          new Map(
-            [...getPolizas(company.id, year, 12), ...getPolizas(company.id, year, 13)].map((p) => [
-              p.id,
-              p
-            ])
-          ).values()
-        )
+      ? uniqueAnexoPolizas([...getPolizas(company.id, year, 12), ...getPolizas(company.id, year, 13)])
       : getPolizas(company.id, year, period)
     : [];
 
@@ -85,37 +73,16 @@ reportsRoutes.get('/sat-xml', (c) => {
     polizas = enrichSqlitePolizaBankFields(polizas);
   }
 
-  let trialBalance = rawTrialBalance;
-  if ((type === 'auxiliar_cuentas' || type === 'xc') && period === 13) {
-    const decMap = new Map(
-      computeTrialBalance(company.id, year, 12).map((acc) => [acc.id, acc])
-    );
-    trialBalance = rawTrialBalance.map((acc) => {
-      const decAcc = decMap.get(acc.id);
-      return decAcc
-        ? { ...acc, initialBalanceComputed: decAcc.initialBalanceComputed }
-        : acc;
-    });
-  }
+  const trialBalance = useDecember
+    ? decemberOpening(rawTrialBalance, computeTrialBalance(company.id, year, 12))
+    : rawTrialBalance;
 
   let cfdiLookup: Map<string, Anexo24CfdiMetadata> | undefined;
   let thirdParties: ReturnType<typeof getThirdPartiesByCompany> | undefined;
   if (needsCfdiLookup) {
     const cfdis = getCfdiDocuments(company.id);
     thirdParties = getThirdPartiesByCompany(company.id);
-    cfdiLookup = new Map<string, Anexo24CfdiMetadata>();
-    for (const cf of cfdis) {
-      if (cf.uuid) {
-        cfdiLookup.set(cf.uuid.toUpperCase(), {
-          total: cf.total,
-          rfcContraparte: cf.direction === 'EMITIDO' ? cf.receptorRfc : cf.emisorRfc,
-          moneda: cf.moneda,
-          tipoCambio: cf.tipoCambio,
-          formaPago: cf.formaPago,
-          emisorNombre: cf.emisorNombre
-        });
-      }
-    }
+    cfdiLookup = anexoCfdiLookup(cfdis);
   }
 
   const strictParam = c.req.query('strict')?.toLowerCase();

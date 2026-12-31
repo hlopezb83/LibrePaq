@@ -1,3 +1,4 @@
+import { anexoCfdiLookup, anexoSources, decemberOpening, uniqueAnexoPolizas } from '../../shared/sat-anexo24-helpers';
 import {
   buildSatAnexo24Xml,
   type Anexo24CfdiMetadata,
@@ -21,43 +22,21 @@ export async function getSatXml(
   if (year !== undefined) await assertOperationalExercise(companyId,year);
   const reportData = await supabaseReportsAndDashboard.getReports(companyId, year, period);
   if (reportData.simulation) throw Error('No se permite generar XML con una simulación.');
-  const needsPolizas =
-    type === 'polizas' ||
-    type === 'auxiliar_folios' ||
-    type === 'xf' ||
-    type === 'auxiliar_cuentas' ||
-    type === 'xc';
-  const needsCfdiLookup = type === 'polizas' || type === 'auxiliar_folios' || type === 'xf';
+  const { needsPolizas, needsCfdiLookup, useDecember } = anexoSources(type, reportData.periodo);
 
   const polizas = needsPolizas
     ? reportData.periodo === 13
-      ? Array.from(
-          new Map(
-            (
-              await Promise.all([
-                supabasePolizas.getPolizas(companyId, reportData.ejercicio, 12),
-                supabasePolizas.getPolizas(companyId, reportData.ejercicio, 13)
-              ])
-            )
-              .flat()
-              .map((p) => [p.id, p])
-          ).values()
-        )
+      ? uniqueAnexoPolizas((await Promise.all([
+          supabasePolizas.getPolizas(companyId, reportData.ejercicio, 12),
+          supabasePolizas.getPolizas(companyId, reportData.ejercicio, 13)
+        ])).flat())
       : await supabasePolizas.getPolizas(companyId, reportData.ejercicio, reportData.periodo)
     : [];
 
   let trialBalance = reportData.trialBalance;
-  if ((type === 'auxiliar_cuentas' || type === 'xc') && reportData.periodo === 13) {
-    const decReport = await supabaseReportsAndDashboard.getReports(
-      companyId,
-      reportData.ejercicio,
-      12
-    );
-    const decMap = new Map(decReport.trialBalance.map((acc) => [acc.id, acc]));
-    trialBalance = reportData.trialBalance.map((acc) => {
-      const decAcc = decMap.get(acc.id);
-      return decAcc ? { ...acc, initialBalanceComputed: decAcc.initialBalanceComputed } : acc;
-    });
+  if (useDecember) {
+    const december = await supabaseReportsAndDashboard.getReports(companyId, reportData.ejercicio, 12);
+    trialBalance = decemberOpening(trialBalance, december.trialBalance);
   }
 
   let cfdiLookup: Map<string, Anexo24CfdiMetadata> | undefined;
@@ -68,20 +47,7 @@ export async function getSatXml(
       supabaseFiscalAndAssets.getThirdParties(companyId)
     ]);
     thirdParties = tps;
-    cfdiLookup = new Map<string, Anexo24CfdiMetadata>();
-    for (const c of cfdis) {
-      if (c.uuid) {
-        const counterpartRfc = c.direction === 'EMITIDO' ? c.receptorRfc : c.emisorRfc;
-        cfdiLookup.set(c.uuid.toUpperCase(), {
-          total: c.total,
-          rfcContraparte: counterpartRfc,
-          moneda: c.moneda,
-          tipoCambio: c.tipoCambio,
-          formaPago: c.formaPago,
-          emisorNombre: c.emisorNombre
-        });
-      }
-    }
+    cfdiLookup = anexoCfdiLookup(cfdis);
   }
 
   await assertOperationalExercise(companyId,reportData.ejercicio);

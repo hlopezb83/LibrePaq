@@ -1,5 +1,40 @@
 import { truncXml } from './anexo24-solicitud';
-import type { Poliza, ThirdPartyRecord } from './types';
+import type { AccountWithBalance, CfdiDocument, Poliza, ThirdPartyRecord } from './types';
+import type { Anexo24CfdiMetadata } from './sat-anexo24-payments';
+
+export function anexoSources(type: string, period: number) {
+  const accounts = type === 'auxiliar_cuentas' || type === 'xc';
+  const needsCfdiLookup = type === 'polizas' || type === 'auxiliar_folios' || type === 'xf';
+  return { needsCfdiLookup, needsPolizas: needsCfdiLookup || accounts, useDecember: accounts && period === 13 };
+}
+
+// Al unir diciembre y cierre, el último registro de cada ID conserva su primera posición.
+export function uniqueAnexoPolizas(rows: Poliza[]) {
+  return Array.from(new Map(rows.map(p => [p.id, p])).values());
+}
+
+export function decemberOpening(closing: AccountWithBalance[], december: AccountWithBalance[]) {
+  const byId = new Map(december.map(a => [a.id, a]));
+  return closing.map(account => {
+    const prior = byId.get(account.id);
+    return prior ? { ...account, initialBalanceComputed: prior.initialBalanceComputed } : account;
+  });
+}
+
+export function anexoCfdiLookup(cfdis: readonly CfdiDocument[], details: 'full' | 'basic' = 'full') {
+  const lookup = new Map<string, Anexo24CfdiMetadata>();
+  for (const cf of cfdis) {
+    if (!cf.uuid) continue;
+    lookup.set(cf.uuid.toUpperCase(), {
+      total: cf.total,
+      rfcContraparte: cf.direction === 'EMITIDO' ? cf.receptorRfc : cf.emisorRfc,
+      moneda: cf.moneda,
+      tipoCambio: cf.tipoCambio,
+      ...(details === 'full' ? { formaPago: cf.formaPago, emisorNombre: cf.emisorNombre } : {})
+    });
+  }
+  return lookup;
+}
 
 const VALID_MET_PAGOS = new Set<string>([
   '01', '02', '03', '04', '05', '06', '07', '08', '09', '10',
