@@ -5,7 +5,7 @@ import { toCents } from './invariants-and-math';
 type AccountLike = Account | AccountWithBalance;
 type BalanceLike = Account & Partial<AccountWithBalance>;
 
-function hasBookActivity(acc: BalanceLike | null | undefined): acc is BalanceLike & { finalBalance: number } {
+export function hasBookActivity(acc: BalanceLike | null | undefined): acc is BalanceLike & { finalBalance: number } {
   return (
     acc !== null &&
     acc !== undefined &&

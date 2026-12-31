@@ -2,9 +2,10 @@ import type { Account, AccountWithBalance, FiscalWorkpaperResponse } from '../ty
 import { assertAccountingInvariant, fromCents, toCents } from './invariants-and-math';
 import { resolveFiscalAccount, type AutoPolizaMovementDraft } from './auto-poliza.engine';
 import { appendIva119NoAcreditableMovements, creditIva119RetenidoAccount } from './tax-provision-iva119.helper';
-import { appendIvaNoAcreditableMovements, buildExchangeFluctuationMovements, credit118Subaccounts, push208Subaccounts, pushRoundedIvaPayable } from './tax-provision-helpers';
+import { appendIvaNoAcreditableMovements, buildExchangeFluctuationMovements, credit118Subaccounts, push208Subaccounts, pushTaxPayable, computeTaxPayable } from './tax-provision-helpers';
 import { type TaxProvisionOptions, prepareProvision } from './tax-provision-context';
 export { type TaxProvisionOptions } from './tax-provision-context';
+import { pushMov } from './tax-provision-lines';
 import { appendIsrProvision } from './tax-provision-isr';
 
 export { buildExchangeFluctuationMovements };
@@ -27,163 +28,68 @@ export function buildTaxProvisionMovements(
 
   appendIsrProvision(provision, accounts, periodo, ejercicio, movements);
   const {
-    ivaRetFavorCents, ivaCobradoCents, ivaPagadoCents, ivaRetEnteradoAntCents,
+    ivaRetFavorCents: retFavorCents, ivaCobradoCents, ivaPagadoCents, ivaRetEnteradoAntCents,
     ivaRetEnteradoNoAcredCents, ivaPagadoMesBaseCents, ivaCobradoAccounts, accIvaCobrado,
     accIvaPagado, accIvaPorPagar, accIvaFavor, max113FavorCents, enforce118Cap, slots118,
     total118BookCents, effIvaNoAcredCents, applyArt20
   } = provision;
   // 2. Liquidación y cancelación mensual de IVA Trasladado Cobrado y Acreditable Pagado
   if (ivaCobradoCents > 0 || ivaPagadoCents > 0 || effIvaNoAcredCents > 0 || ivaRetEnteradoNoAcredCents > 0) {
-    let credited119Cents: number;
-    if (ivaCobradoCents >= ivaPagadoCents) {
-      push208Subaccounts(movements, ivaCobradoAccounts, accIvaCobrado, ivaCobradoCents, `IVA-M${periodo}`);
-      const credited118Cents =
-        ivaPagadoMesBaseCents > 0
-          ? credit118Subaccounts(
-              movements,
-              slots118,
-              accIvaPagado,
-              ivaPagadoMesBaseCents,
-              enforce118Cap,
-              `IVA-M${periodo}`,
-              'Acreditamiento de IVA Pagado del periodo'
-            )
-          : 0;
-      credited119Cents = creditIva119RetenidoAccount(
-        movements,
-        accounts,
-        ivaRetEnteradoAntCents,
-        `IVA-M${periodo}`
-      );
-      const creditedIvaCents = credited118Cents + credited119Cents;
-      const ivaPorPagarCents = ivaCobradoCents - creditedIvaCents;
-      const retFavorCents = ivaRetFavorCents;
+    const referencia = `IVA-M${periodo}`;
+    const payable = ivaCobradoCents >= ivaPagadoCents;
+    push208Subaccounts(movements, ivaCobradoAccounts, accIvaCobrado, ivaCobradoCents, referencia);
+    const credited118Cents = ivaPagadoMesBaseCents > 0
+      ? credit118Subaccounts(
+          movements, slots118, accIvaPagado,
+          payable ? ivaPagadoMesBaseCents : Math.min(ivaPagadoMesBaseCents, total118BookCents),
+          enforce118Cap, referencia,
+          payable ? 'Acreditamiento de IVA Pagado del periodo' : 'Cancelación de IVA Acreditable Pagado contra Saldo a Favor'
+        )
+      : 0;
+    const credited119Cents = creditIva119RetenidoAccount(movements, accounts, ivaRetEnteradoAntCents, referencia);
+    const creditedCents = credited118Cents + credited119Cents;
+    const pendingCents = ivaCobradoCents - creditedCents;
+    let ivaNetoCents: number;
+    if (payable) {
       const saldoFavorAntCents = toCents(wp.ivaDefinitivo.saldoFavorIvaAcreditable ?? 0);
-      const retAplicadaCents = Math.min(ivaPorPagarCents, retFavorCents);
+      const retAplicadaCents = Math.min(pendingCents, retFavorCents);
       const retFavorExcedenteCents = retFavorCents - retAplicadaCents;
-      const remanente1Cents = ivaPorPagarCents - retAplicadaCents;
-      const desiredSaldoFavorAplicadoCents = Math.min(remanente1Cents, saldoFavorAntCents);
+      const remanenteCents = pendingCents - retAplicadaCents;
+      const aplicadoCents = Math.min(remanenteCents, saldoFavorAntCents);
       assertAccountingInvariant(
-        desiredSaldoFavorAplicadoCents <= max113FavorCents,
+        aplicadoCents <= max113FavorCents,
         'INSUFFICIENT_IVA_FAVOR_BALANCE',
-        `El saldo contable en ${accIvaFavor.code} ($${fromCents(max113FavorCents).toFixed(2)}) es insuficiente para acreditar $${fromCents(desiredSaldoFavorAplicadoCents).toFixed(2)} de IVA a favor.`
+        `El saldo contable en ${accIvaFavor.code} ($${fromCents(max113FavorCents).toFixed(2)}) es insuficiente para acreditar $${fromCents(aplicadoCents).toFixed(2)} de IVA a favor.`
       );
-      const saldoFavorAntAplicadoCents = desiredSaldoFavorAplicadoCents;
-      const ivaNetoCents = remanente1Cents - saldoFavorAntAplicadoCents;
-
+      ivaNetoCents = remanenteCents - aplicadoCents;
       if (retFavorCents > 0) {
-        const accRetFavor = resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_RETENIDO');
-        movements.push({
-          accountId: accRetFavor.id,
-          accountCode: accRetFavor.code,
-          accountName: accRetFavor.name,
-          referencia: `IVA-M${periodo}`,
-          concepto: 'Acreditamiento de IVA Retenido por Clientes',
-          cargo: 0,
-          abono: fromCents(retFavorCents)
-        });
+        pushMov(movements, resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_RETENIDO'), referencia,
+          'Acreditamiento de IVA Retenido por Clientes', 0, retFavorCents);
       }
-
       if (retFavorExcedenteCents > 0) {
-        movements.push({
-          accountId: accIvaFavor.id,
-          accountCode: accIvaFavor.code,
-          accountName: accIvaFavor.name,
-          referencia: `IVA-M${periodo}`,
-          concepto: `Remanente de IVA Saldo a Favor por Retenciones (${periodo}/${ejercicio})`,
-          cargo: fromCents(retFavorExcedenteCents),
-          abono: 0
-        });
+        pushMov(movements, accIvaFavor, referencia,
+          `Remanente de IVA Saldo a Favor por Retenciones (${periodo}/${ejercicio})`, retFavorExcedenteCents, 0);
       }
-
-      if (saldoFavorAntAplicadoCents > 0) {
-        movements.push({
-          accountId: accIvaFavor.id,
-          accountCode: accIvaFavor.code,
-          accountName: accIvaFavor.name,
-          referencia: `IVA-M${periodo}`,
-          concepto: 'Compensación de Saldo a Favor de IVA de meses anteriores',
-          cargo: 0,
-          abono: fromCents(saldoFavorAntAplicadoCents)
-        });
+      if (aplicadoCents > 0) {
+        pushMov(movements, accIvaFavor, referencia, 'Compensación de Saldo a Favor de IVA de meses anteriores', 0, aplicadoCents);
       }
-
-      pushRoundedIvaPayable(
-        movements,
-        accounts,
-        accIvaPorPagar,
-        ivaNetoCents,
-        applyArt20,
-        `IVA-M${periodo}`,
-        `IVA Definitivo por pagar SAT Día 17 (${periodo}/${ejercicio})`
-      );
     } else {
-      push208Subaccounts(movements, ivaCobradoAccounts, accIvaCobrado, ivaCobradoCents, `IVA-M${periodo}`);
-      const retFavorCents = ivaRetFavorCents;
-      const credited118Cents =
-        ivaPagadoMesBaseCents > 0
-          ? credit118Subaccounts(
-              movements,
-              slots118,
-              accIvaPagado,
-              Math.min(ivaPagadoMesBaseCents, total118BookCents),
-              enforce118Cap,
-              `IVA-M${periodo}`,
-              'Cancelación de IVA Acreditable Pagado contra Saldo a Favor'
-            )
-          : 0;
-      credited119Cents = creditIva119RetenidoAccount(
-        movements,
-        accounts,
-        ivaRetEnteradoAntCents,
-        `IVA-M${periodo}`
-      );
-      const effectiveCreditedCents = credited118Cents + credited119Cents;
-      const saldoFavorCents = Math.max(0, effectiveCreditedCents - ivaCobradoCents + retFavorCents);
+      const saldoFavorCents = Math.max(0, creditedCents - ivaCobradoCents + retFavorCents);
       if (saldoFavorCents > 0) {
-        movements.push({
-          accountId: accIvaFavor.id,
-          accountCode: accIvaFavor.code,
-          accountName: accIvaFavor.name,
-          referencia: `IVA-M${periodo}`,
-          concepto: `Determinación de IVA Saldo a Favor del periodo (${periodo}/${ejercicio})`,
-          cargo: fromCents(saldoFavorCents),
-          abono: 0
-        });
+        pushMov(movements, accIvaFavor, referencia,
+          `Determinación de IVA Saldo a Favor del periodo (${periodo}/${ejercicio})`, saldoFavorCents, 0);
       }
       if (retFavorCents > 0) {
-        const accRetFavor = resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_RETENIDO');
-        movements.push({
-          accountId: accRetFavor.id,
-          accountCode: accRetFavor.code,
-          accountName: accRetFavor.name,
-          referencia: `IVA-M${periodo}`,
-          concepto: 'Cancelación de IVA Retenido por Clientes contra Saldo a Favor',
-          cargo: 0,
-          abono: fromCents(retFavorCents)
-        });
+        pushMov(movements, resolveFiscalAccount(accounts, 'IVA_ACREDITABLE_RETENIDO'), referencia,
+          'Cancelación de IVA Retenido por Clientes contra Saldo a Favor', 0, retFavorCents);
       }
-      const uncoveredIvaCents = Math.max(0, ivaCobradoCents - effectiveCreditedCents - retFavorCents);
-      pushRoundedIvaPayable(
-        movements,
-        accounts,
-        accIvaPorPagar,
-        uncoveredIvaCents,
-        applyArt20,
-        `IVA-M${periodo}`,
-        `IVA trasladado pendiente por diferencia en saldo de 118 (${periodo}/${ejercicio})`
-      );
+      ivaNetoCents = Math.max(0, pendingCents - retFavorCents);
     }
-    appendIvaNoAcreditableMovements(
-      movements,
-      accounts,
-      slots118,
-      accIvaPagado,
-      enforce118Cap,
-      effIvaNoAcredCents,
-      periodo
-    );
-    appendIva119NoAcreditableMovements(movements, accounts, ivaRetEnteradoNoAcredCents, credited119Cents, `IVA-M${periodo}`);
+    pushTaxPayable(movements, accounts, accIvaPorPagar, computeTaxPayable(ivaNetoCents, applyArt20), 'IVA', referencia,
+      payable ? `IVA Definitivo por pagar SAT Día 17 (${periodo}/${ejercicio})`
+        : `IVA trasladado pendiente por diferencia en saldo de 118 (${periodo}/${ejercicio})`);
+    appendIvaNoAcreditableMovements(movements, accounts, slots118, accIvaPagado, enforce118Cap, effIvaNoAcredCents, periodo);
+    appendIva119NoAcreditableMovements(movements, accounts, ivaRetEnteradoNoAcredCents, credited119Cents, referencia);
   }
 
   assertAccountingInvariant(
