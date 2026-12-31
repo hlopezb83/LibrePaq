@@ -20,7 +20,7 @@ export interface WorkbookSheetSpec {
   columns: Array<{ width: number }>;
 }
 
-export interface ExportDeliverablesXlsxParams {
+export interface ExportDeliverablesParams {
   reportsData: FinancialStatementsResponse | null | undefined;
   prevMonthIncomeStatement?: FinancialStatementsResponse['incomeStatement'] | null;
   fiscalData: FiscalWorkpaperResponse | null | undefined;
@@ -31,7 +31,6 @@ export interface ExportDeliverablesXlsxParams {
   extendedStatements?: ExtendedFinancialStatementsResponse | null;
   bankReconciliations?: BankReconciliationResponse[] | null;
   agingData?: CxcCxpAgingResponse | null;
-  mesNombre?: string;
   hideZeroAccounts?: boolean;
   includeCoverRatios?: boolean;
   includeBalanza?: boolean;
@@ -40,9 +39,13 @@ export interface ExportDeliverablesXlsxParams {
   includeDia17?: boolean;
   includeNifAging?: boolean;
   branding?: Partial<DeliverableBrandingConfig> | null;
-  kpis?: ExecutiveDeliverableKpis | null;
   ratios?: ExecutiveFinancialRatios | null;
   selectedSegmentLabel?: string | null;
+}
+
+export interface ExportDeliverablesXlsxParams extends ExportDeliverablesParams {
+  mesNombre?: string;
+  kpis?: ExecutiveDeliverableKpis | null;
 }
 
 function withSegmentBanner(data: SheetData, segmentLabel?: string | null, consolidatedOnly = false): SheetData {

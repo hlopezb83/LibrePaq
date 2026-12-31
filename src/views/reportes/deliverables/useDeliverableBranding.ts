@@ -23,7 +23,7 @@ export function useDeliverableBranding(
   const effectivePeriod = period ?? company.currentPeriod;
 
   const {
-    cfg, updateField, isUserDirtyRef, lastPersistedJsonRef, autoSaveTimerRef,
+    cfg, updateField, isUserDirtyRef, lastPersistedJsonRef, cancelAutoSave,
     flushPendingSave
   } = useMembreteLocal(company, effectiveYear, effectivePeriod, isReadOnly, toast);
   const [issuanceDate, setIssuanceDate] = useState(() =>
@@ -38,10 +38,7 @@ export function useDeliverableBranding(
   const persistBranding = async (saveAtOrgLevel: boolean) => {
     if (isReadOnly) return;
     if (saveAtOrgLevel && !company.organizationId) return;
-    if (autoSaveTimerRef.current) {
-      clearTimeout(autoSaveTimerRef.current);
-      autoSaveTimerRef.current = null;
-    }
+    cancelAutoSave();
     const setLoading = saveAtOrgLevel ? setIsSavingOrgBranding : setIsSavingBranding;
     try {
       setLoading(true);
@@ -87,12 +84,7 @@ export function useDeliverableBranding(
   const handleSaveBranding = () => persistBranding(false);
   const handleSaveOrgBranding = () => persistBranding(true);
 
-  const isUsingDefaultSignatures = hasAnyDefaultSignature({
-    firmName: cfg.firmName,
-    auditorName: cfg.auditorName,
-    auditorCedula: cfg.auditorCedula,
-    legalRepName: cfg.legalRepName
-  });
+  const isUsingDefaultSignatures = hasAnyDefaultSignature(cfg);
 
   return {
     isSavingBranding,

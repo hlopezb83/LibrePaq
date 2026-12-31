@@ -1,7 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 import { downloadBlobFile } from '../../../lib/formatters';
 import { buildConciliacionBancariaCsvRows } from '../../../lib/excel-bancarios-cxc-sheets';
-import type { DeliverableBrandingConfig } from '../../../lib/deliverable-branding';
+import type { ExportDeliverablesParams } from '../../../lib/excel-export';
 import {
   buildBalanceGeneralCsvRows,
   buildBalanzaCsvRows,
@@ -10,15 +10,6 @@ import {
   buildResumenEjecutivoCsvRows
 } from '../../../shared/engine/deliverables-summary.helper';
 import { buildCsvContent, type CsvRow } from '../../../shared/csv';
-import type { ExecutiveFinancialRatios } from '../../../shared/engine/financial-ratios.engine';
-import type {
-  BankReconciliationResponse,
-  Company,
-  CxcCxpAgingResponse,
-  FinancialStatementsResponse,
-  FiscalWorkpaperResponse
-} from '../../../shared/types';
-import type { ExtendedFinancialStatementsResponse } from '../../../shared/types/extended-statements.types';
 import {
   buildAgingResumenCsv,
   buildAgingTopContrapartesCsv,
@@ -42,21 +33,7 @@ export function exportAllDeliverablesCsv({
   hideZeroAccounts = false, includeCoverRatios = false, includeBalanza = true, includeResultados = true,
   includeBalance = true, includeDia17 = true, includeNifAging = true,
   branding, ratios, selectedSegmentLabel
-}: {
-  reportsData: FinancialStatementsResponse | null | undefined;
-  prevMonthIncomeStatement?: FinancialStatementsResponse['incomeStatement'] | null;
-  fiscalData: FiscalWorkpaperResponse | null | undefined;
-  extendedStatements?: ExtendedFinancialStatementsResponse | null;
-  agingData?: CxcCxpAgingResponse | null;
-  bankReconciliations?: BankReconciliationResponse[] | null;
-  company: Company; year: number; period: number;
-  formatVerticalPct: (amount: number, base: number) => string;
-  hideZeroAccounts?: boolean; includeCoverRatios?: boolean; includeBalanza?: boolean;
-  includeResultados?: boolean; includeBalance?: boolean; includeDia17?: boolean; includeNifAging?: boolean;
-  branding?: Partial<DeliverableBrandingConfig> | null;
-  ratios?: ExecutiveFinancialRatios | null;
-  selectedSegmentLabel?: string | null;
-}): boolean {
+}: ExportDeliverablesParams): boolean {
   if (!reportsData || reportsData.simulation) return false;
   const files: Record<string, Uint8Array> = {};
   const addCsv = (
