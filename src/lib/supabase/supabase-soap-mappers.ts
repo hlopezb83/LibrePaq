@@ -1,26 +1,11 @@
+import { satRequestFields } from '../../shared/sat-request';
 import { soapRequests, readStoredValue } from '../storage-contracts';
 import type { SatDownloadRequestRecord } from '../../shared/types';
 
 const STORAGE_SOAP_KEY = 'librepaq_soap_requests_';
 
 export function mapDbSatRequest(r: Record<string, unknown>): SatDownloadRequestRecord {
-  return soapRequests.element.parse({
-    id: r.id,
-    companyId: r.company_id,
-    idSolicitudSat: r.id_solicitud_sat,
-    tipoSolicitud: r.tipo_solicitud,
-    fechaInicial: r.fecha_inicial,
-    fechaFinal: r.fecha_final,
-    estadoSolicitud: r.estado_solicitud,
-    codigoEstadoSat: r.codigo_estado_sat,
-    mensajeSat: r.mensaje_sat,
-    idPaqueteSat: r.id_paquete_sat,
-    cfdisDescargados: r.cfdis_descargados,
-    modoEjecucion: r.modo_ejecucion,
-    soapRequestXml: r.soap_request_xml,
-    soapResponseXml: r.soap_response_xml,
-    createdAt: r.created_at
-  });
+  return soapRequests.element.parse(satRequestFields(r));
 }
 
 export function readSoapRequestsFromStorage(companyId: string): SatDownloadRequestRecord[] {
