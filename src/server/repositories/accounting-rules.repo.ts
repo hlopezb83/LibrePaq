@@ -1,6 +1,7 @@
+import { ruleCriteria, rulePriority } from '../../shared/engine/auto-poliza-rule-matching';
 import { db } from '../connection';
 import { assertAccountingInvariant } from '../../shared/engine/invariants-and-math';
-import type { AccountingRuleDirection, AccountingRuleRecord, UpsertAccountingRulePayload } from '../../shared/types/accounting-rules.types';
+import type { AccountingRuleRecord, UpsertAccountingRulePayload } from '../../shared/types/accounting-rules.types';
 import { type AccountingRuleDbRow, ensureAccountingRulesTable, mapAccountingRuleRow } from './accounting-rules-storage';
 export { ensureAccountingRulesTable, listAccountingRulesRepo } from './accounting-rules-storage';
 
@@ -29,11 +30,6 @@ export function deactivateOrphanAccountingRules(companyId: string): { deactivate
   return { deactivated: orphans.map((o) => o.id) };
 }
 
-function normalizeOptionalUpper(val?: string | null): string | null {
-  const clean = val?.trim().toUpperCase() || '';
-  return clean.length > 0 ? clean : null;
-}
-
 export function upsertAccountingRuleRepo(
   payload: UpsertAccountingRulePayload
 ): AccountingRuleRecord {
@@ -52,17 +48,13 @@ export function upsertAccountingRuleRepo(
     'La cuenta operativa contable es obligatoria en la regla.'
   );
 
-  const matchRfc = normalizeOptionalUpper(payload.matchRfc);
-  const matchClaveProdServ = normalizeOptionalUpper(payload.matchClaveProdServ);
-  const matchUsoCfdi = normalizeOptionalUpper(payload.matchUsoCfdi);
+  const { matchRfc, matchClaveProdServ, matchUsoCfdi, direction } = ruleCriteria(payload);
   assertAccountingInvariant(
     Boolean(matchRfc || matchClaveProdServ || matchUsoCfdi),
     'MISSING_RULE_CRITERIA',
     'Debes especificar al menos un criterio: RFC, ClaveProdServ o Uso CFDI.'
   );
 
-  const direction: AccountingRuleDirection =
-    payload.direction === 'EMITIDO' ? 'EMITIDO' : 'RECIBIDO';
   const rawPct = payload.deductiblePct === undefined ? 100 : Number(payload.deductiblePct);
   assertAccountingInvariant(
     Number.isFinite(rawPct) && rawPct >= 0 && rawPct <= 100,
@@ -70,10 +62,7 @@ export function upsertAccountingRuleRepo(
     'El porcentaje deducible debe estar entre 0 y 100.'
   );
 
-  const priority =
-    payload.priority !== undefined && Number.isFinite(Number(payload.priority))
-      ? Math.round(Number(payload.priority))
-      : 10;
+  const priority = rulePriority(payload.priority);
   const counterCode = payload.counterAccountCode?.trim() || null;
   const now = new Date().toISOString();
 

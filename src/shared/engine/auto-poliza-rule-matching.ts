@@ -1,5 +1,20 @@
 import type { CfdiDocument } from '../types';
-import type { AccountingRuleRecord } from '../types/accounting-rules.types';
+import type { AccountingRuleDirection, AccountingRuleRecord, UpsertAccountingRulePayload } from '../types/accounting-rules.types';
+
+export function ruleCriteria(payload: UpsertAccountingRulePayload) {
+  const upper = (value?: string | null) => value?.trim().toUpperCase() || null;
+  const direction: AccountingRuleDirection = payload.direction === 'EMITIDO' ? 'EMITIDO' : 'RECIBIDO';
+  return {
+    matchRfc: upper(payload.matchRfc),
+    matchClaveProdServ: upper(payload.matchClaveProdServ),
+    matchUsoCfdi: upper(payload.matchUsoCfdi),
+    direction
+  };
+}
+
+export function rulePriority(priority?: number) {
+  return priority !== undefined && Number.isFinite(Number(priority)) ? Math.round(Number(priority)) : 10;
+}
 
 /**
  * Selecciona la regla contable aprendida de mayor especificidad y prioridad para un CFDI.

@@ -1,3 +1,4 @@
+import type { FiscalLossCarryforward } from './types/fiscal-annual.types';
 import { readTemplateMovements } from './accounting-json';
 import type { BackupExtraTables, ExportedOptionalBackupTables } from './backup-tables';
 import { computeCostOfSales } from './engine/cost-of-sales.engine';
@@ -129,18 +130,31 @@ export function backupTemplate(r: Row, companyId: string, isActive: boolean): Ba
   };
 }
 
+function lossBalance(r: Row) {
+  return {
+    remainingAmount: Number(r.remaining_amount ?? 0),
+    inpcFirstUpdateMonth: r.inpc_first_update_month != null ? Number(r.inpc_first_update_month) : null,
+    inpcLastApplied: r.inpc_last_applied != null ? Number(r.inpc_last_applied) : null
+  };
+}
+
+export function workpaperLoss(r: Row) {
+  return { lossYear: Number(r.loss_year), ...lossBalance(r) };
+}
+
 export function backupLoss(r: Row, companyId: string): BackupExtraTables['fiscalLossCarryforwards'][number] {
+  return mapAnnualFiscalLossRow({ ...r, company_id: r.company_id ?? companyId, notes: r.notes || '' });
+}
+
+export function mapAnnualFiscalLossRow(r: Row): FiscalLossCarryforward {
   return {
     id: String(r.id),
-    companyId: String(r.company_id ?? companyId),
+    companyId: String(r.company_id),
     lossYear: Number(r.loss_year),
     originalAmount: Number(r.original_amount ?? 0),
     appliedAmount: Number(r.applied_amount ?? 0),
-    remainingAmount: Number(r.remaining_amount ?? 0),
-    inpcFirstUpdateMonth:
-      r.inpc_first_update_month != null ? Number(r.inpc_first_update_month) : null,
-    inpcLastApplied: r.inpc_last_applied != null ? Number(r.inpc_last_applied) : null,
-    notes: r.notes ? String(r.notes) : '',
+    ...lossBalance(r),
+    notes: String(r.notes ?? ''),
     updatedAt: r.updated_at ? String(r.updated_at) : undefined
   };
 }

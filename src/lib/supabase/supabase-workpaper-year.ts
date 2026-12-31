@@ -1,3 +1,4 @@
+import { workpaperLoss } from '../../shared/accounting-rows';
 import { readRows } from './validated-rows';
 import { getRequiredSupabase, supabase } from '../supabase';
 import { fromCents, toCents } from '../../shared/accounting-engine';
@@ -56,12 +57,7 @@ export async function fetchSupabaseFiscalLosses(companyId: string): Promise<Fisc
       .eq('company_id', companyId)
       .order('loss_year', { ascending: true });
     if (res.error || !Array.isArray(res.data)) return [];
-    return readRows(res.data).map((r) => ({
-      lossYear: Number(r.loss_year),
-      remainingAmount: Number(r.remaining_amount ?? 0),
-      inpcFirstUpdateMonth: r.inpc_first_update_month !== null && r.inpc_first_update_month !== undefined ? Number(r.inpc_first_update_month) : null,
-      inpcLastApplied: r.inpc_last_applied !== null && r.inpc_last_applied !== undefined ? Number(r.inpc_last_applied) : null
-    }));
+    return readRows(res.data).map(workpaperLoss);
   } catch {
     return [];
   }
