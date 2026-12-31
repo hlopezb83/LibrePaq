@@ -1,3 +1,4 @@
+import { isPnlAccount } from './financial-reports-classification';
 import { getCfdiAccountingDate } from '../date-utils';
 import type { AccountWithBalance, CfdiDocument, DashboardSummary, FiscalWorkpaperResponse, Poliza } from '../types';
 import { classifyPnlBucket, getLeafIds, normalizePostCloseP13Accounts } from './financial-reports-helpers';
@@ -63,11 +64,7 @@ export function buildDashboardKpisFromTrialBalance(params: {
         : toCents(acc.periodCharges) - toCents(acc.periodCredits)
       : 0;
 
-  const pnlLeaves = erAccounts.filter(
-    (a) =>
-      (a.type === 'INGRESOS' || a.type === 'COSTOS' || a.type === 'GASTOS') &&
-      erLeafIds.has(a.id)
-  );
+  const pnlLeaves = erAccounts.filter(a => isPnlAccount(a) && erLeafIds.has(a.id));
 
   let ingresosCents = 0;
   let egresosCents = 0;

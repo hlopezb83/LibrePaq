@@ -1,3 +1,4 @@
+import { isPnlAccount } from './financial-reports-classification';
 import type { Account, AccountWithBalance } from '../types';
 import { resolveFiscalAccount } from './auto-poliza.engine';
 import { computeAnnualFixedAssetFiscalDeduction } from './annual-tax-assets.helper';
@@ -39,13 +40,7 @@ export function buildAnnualMonthlyBalancesFromMovements(
     accounts.filter((a) => isResultOfExerciseAccount(a)).map((a) => a.id)
   );
   const isPnlMap = new Map(
-    accounts.map((a) => [
-      a.id,
-      a.type === 'INGRESOS' ||
-        a.type === 'COSTOS' ||
-        a.type === 'GASTOS' ||
-        /^[45678]/.test(a.code || '')
-    ])
+    accounts.map(a => [a.id, isPnlAccount(a) || /^[45678]/.test(a.code || '')])
   );
 
   const openingCharges = new Map<string, number>();

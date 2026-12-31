@@ -1,3 +1,4 @@
+import { isPnlAccount } from './financial-reports-classification';
 import type { AccountWithBalance } from '../types';
 import { resolveFiscalAccount } from './auto-poliza-account-resolver';
 import {
@@ -29,7 +30,7 @@ export function buildYearCloseMovements(
   const resultAccounts = tb13.filter(
     (a) =>
       a.isAffectable &&
-      (a.type === 'INGRESOS' || a.type === 'COSTOS' || a.type === 'GASTOS') &&
+      isPnlAccount(a) &&
       Math.abs(toCents(a[balanceField])) >= 1
   );
 

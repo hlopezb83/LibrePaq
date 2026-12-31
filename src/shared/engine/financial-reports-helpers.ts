@@ -3,7 +3,7 @@ import { resolveFiscalAccount } from './auto-poliza.engine';
 import { isResultOfExerciseAccount } from './financial-reports-rollup';
 import { fromCents, toCents } from './invariants-and-math';
 export { getLeafIds, normalizePostCloseP13Accounts } from './financial-reports-postclose';
-import { type PnlBucket, classifyPnlBucket } from './financial-reports-classification';
+import { type PnlBucket, classifyPnlBucket, isPnlAccount } from './financial-reports-classification';
 export { type PnlBucket, getCodePrefixNumber, isNonDeductible801Account, isIsrExpenseAccount, classifyPnlBucket } from './financial-reports-classification';
 
 export { isResultOfExerciseAccount };
@@ -75,7 +75,7 @@ export function buildScopedBucketRows(
 ): AccountWithBalance[] {
   const matchingLeaves = accounts.filter(
     (a) =>
-      (a.type === 'INGRESOS' || a.type === 'COSTOS' || a.type === 'GASTOS') &&
+      isPnlAccount(a) &&
       leafIds.has(a.id) &&
       classifyPnlBucket(a) === bucket
   );

@@ -8,6 +8,10 @@ export type PnlBucket =
   | 'RIF_GASTOS'
   | 'ISR';
 
+export function isPnlAccount({ type }: Pick<Account, 'type'>): boolean {
+  return type === 'INGRESOS' || type === 'COSTOS' || type === 'GASTOS';
+}
+
 export function getCodePrefixNumber(acc: Pick<Account, 'code' | 'satGroupCode'>): number {
   // Ronda 16 (P1-06): el grupo SAT manda sobre el prefijo del código (catálogos personalizados).
   const satMatch = (acc.satGroupCode || '').trim().match(/^(\d{3})/);

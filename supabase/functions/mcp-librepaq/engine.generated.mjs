@@ -516,6 +516,19 @@ var NEGATIVE_INITIAL_BALANCE_ALLOWED_TYPES = new Set([
   "GASTOS"
 ]);
 
+// src/shared/engine/ledger-descendants.ts
+function indexAccountChildren(accounts) {
+  const children = new Map;
+  for (const acc of accounts) {
+    if (acc.parentCode === null)
+      continue;
+    const list = children.get(acc.parentCode) ?? [];
+    list.push(acc);
+    children.set(acc.parentCode, list);
+  }
+  return children;
+}
+
 // src/shared/engine/closing-movements.ts
 var closingMovementsRegistry = new WeakMap;
 function registerClosingMovementsForTrialBalance(trialBalance, closingMap) {
@@ -557,36 +570,32 @@ function backOutClosingMovementsFromAccounts(accounts, closingMap) {
       byCode.set(a.code, { ...a });
     }
   }
-  const childrenByParent = new Map;
-  for (const node of byCode.values()) {
-    if (!node.parentCode)
+  const childrenByParent = indexAccountChildren(byCode.values());
+  const parents = [...byCode.values()].filter((a) => a.code && !isLeaf(a)).sort((a, b) => b.level - a.level);
+  for (const parent of parents) {
+    const children = childrenByParent.get(parent.code);
+    if (!children)
       continue;
-    const list = childrenByParent.get(node.parentCode) ?? [];
-    list.push(node);
-    childrenByParent.set(node.parentCode, list);
-  }
-  const parentsDesc = [...byCode.values()].filter((a) => !isLeaf(a) && (childrenByParent.get(a.code)?.length ?? 0) > 0).sort((a, b) => b.level - a.level);
-  for (const parent of parentsDesc) {
-    const children = childrenByParent.get(parent.code) ?? [];
-    let initC = 0;
-    let chgC = 0;
-    let credC = 0;
-    let finC = 0;
-    for (const child of children) {
-      if (child.type === "ORDEN" && parent.type !== "ORDEN")
-        continue;
-      const sign = parent.nature === child.nature ? 1 : -1;
-      initC += sign * toCents(child.initialBalanceComputed);
-      chgC += toCents(child.periodCharges);
-      credC += toCents(child.periodCredits);
-      finC += sign * toCents(child.finalBalance);
-    }
-    parent.initialBalanceComputed = fromCents(initC);
-    parent.periodCharges = fromCents(chgC);
-    parent.periodCredits = fromCents(credC);
-    parent.finalBalance = fromCents(finC);
+    recalculateParentBalances(parent, parent.type === "ORDEN" ? children : children.filter((a) => a.type !== "ORDEN"));
   }
   return accounts.map((a) => byCode.get(a.code) ?? a);
+}
+function recalculateParentBalances(parent, children) {
+  let initial = 0;
+  let charges = 0;
+  let credits = 0;
+  let final = 0;
+  for (const child of children) {
+    const sign = parent.nature === child.nature ? 1 : -1;
+    initial += sign * toCents(child.initialBalanceComputed);
+    charges += toCents(child.periodCharges);
+    credits += toCents(child.periodCredits);
+    final += sign * toCents(child.finalBalance);
+  }
+  parent.initialBalanceComputed = fromCents(initial);
+  parent.periodCharges = fromCents(charges);
+  parent.periodCredits = fromCents(credits);
+  parent.finalBalance = fromCents(final);
 }
 
 // src/shared/engine/financial-reports-rollup.ts
@@ -918,102 +927,10 @@ var DED_211_TIPOS = new Set(["009", "010"]);
 
 // src/shared/engine/auto-poliza-nomina.ts
 var ASIMILADOS_TIPO_REGIMEN = new Set(["05", "06", "07", "08", "09", "10", "11"]);
-// src/shared/engine/financial-reports-postclose.ts
-function getLeafIds(accounts) {
-  const parentCodes = new Set(accounts.map((a) => a.parentCode).filter((p) => Boolean(p)));
-  const hasAffectable = accounts.some((a) => a.isAffectable);
-  const leafIds = new Set;
-  for (const a of accounts) {
-    if (parentCodes.has(a.code))
-      continue;
-    if (!hasAffectable || a.isAffectable) {
-      leafIds.add(a.id);
-    }
-  }
-  return leafIds;
-}
-function normalizePostCloseP13Accounts(accounts, periodo, closingMovementsByAccountId) {
-  if (periodo !== 13)
-    return { isPreCloseP13: false, accounts: [...accounts] };
-  const effectiveClosing = closingMovementsByAccountId ?? getRegisteredClosingMovements(accounts);
-  if (effectiveClosing && effectiveClosing.size > 0) {
-    const hasMatchingNonZero = accounts.some((a) => {
-      const cm = effectiveClosing.get(a.id);
-      return Boolean(cm && (cm.cargoCents !== 0 || cm.abonoCents !== 0));
-    });
-    if (hasMatchingNonZero) {
-      return {
-        isPreCloseP13: true,
-        accounts: backOutClosingMovementsFromAccounts(accounts, effectiveClosing)
-      };
-    }
-  }
-  const pnl = accounts.filter((a) => (a.type === "INGRESOS" || a.type === "COSTOS" || a.type === "GASTOS") && (a.isAffectable || a.level >= 2));
-  if (pnl.length === 0)
-    return { isPreCloseP13: false, accounts: [...accounts] };
-  const allClosed = pnl.every((a) => toCents(a.finalBalance) === 0);
-  const hadActivity = pnl.some((a) => toCents(a.initialBalanceComputed) !== 0 || toCents(a.periodCharges) > 0 || toCents(a.periodCredits) > 0);
-  if (!allClosed || !hadActivity)
-    return { isPreCloseP13: false, accounts: [...accounts] };
-  const leafIds = getLeafIds(accounts);
-  const adjusted = accounts.map((a) => {
-    if (a.type === "INGRESOS" || a.type === "COSTOS" || a.type === "GASTOS") {
-      const initCents = toCents(a.initialBalanceComputed);
-      const chgCents = toCents(a.periodCharges);
-      const credCents = toCents(a.periodCredits);
-      if (a.nature === "ACREEDORA") {
-        const normalSign = initCents >= 0;
-        const preCloseCents = normalSign ? initCents + credCents : initCents;
-        return {
-          ...a,
-          periodCharges: normalSign ? 0 : fromCents(chgCents),
-          periodCredits: normalSign ? fromCents(credCents) : 0,
-          finalBalance: fromCents(preCloseCents)
-        };
-      }
-      const normalSign = initCents >= 0;
-      const preCloseCents = normalSign ? initCents + chgCents : initCents;
-      return {
-        ...a,
-        periodCharges: normalSign ? fromCents(chgCents) : 0,
-        periodCredits: normalSign ? 0 : fromCents(credCents),
-        finalBalance: fromCents(preCloseCents)
-      };
-    }
-    if (isClosingTargetCapitalAccount(a)) {
-      return { ...a, finalBalance: a.initialBalanceComputed };
-    }
-    return a;
-  });
-  const byCode = new Map(adjusted.map((a) => [a.code, { ...a }]));
-  const pnlParents = [...byCode.values()].filter((a) => (a.type === "INGRESOS" || a.type === "COSTOS" || a.type === "GASTOS") && !leafIds.has(a.id)).sort((a, b) => b.level - a.level);
-  for (const parent of pnlParents) {
-    const children = [...byCode.values()].filter((c) => c.parentCode === parent.code);
-    if (children.length === 0)
-      continue;
-    let initC = 0;
-    let chgC = 0;
-    let credC = 0;
-    let finC = 0;
-    for (const child of children) {
-      const sign = parent.nature === child.nature ? 1 : -1;
-      initC += sign * toCents(child.initialBalanceComputed);
-      chgC += toCents(child.periodCharges);
-      credC += toCents(child.periodCredits);
-      finC += sign * toCents(child.finalBalance);
-    }
-    parent.initialBalanceComputed = fromCents(initC);
-    parent.periodCharges = fromCents(chgC);
-    parent.periodCredits = fromCents(credC);
-    parent.finalBalance = fromCents(finC);
-    byCode.set(parent.code, parent);
-  }
-  return {
-    isPreCloseP13: true,
-    accounts: adjusted.map((a) => byCode.get(a.code) ?? a)
-  };
-}
 // src/shared/engine/financial-reports-classification.ts
+function isPnlAccount({ type }) {
+  return type === "INGRESOS" || type === "COSTOS" || type === "GASTOS";
+}
 function getCodePrefixNumber(acc) {
   const satMatch = (acc.satGroupCode || "").trim().match(/^(\d{3})/);
   if (satMatch?.[1])
@@ -1048,6 +965,79 @@ function classifyPnlBucket(acc) {
     return "COSTOS";
   return "GASTOS";
 }
+
+// src/shared/engine/financial-reports-postclose.ts
+function getLeafIds(accounts) {
+  const parentCodes = new Set(accounts.map((a) => a.parentCode).filter((p) => Boolean(p)));
+  const hasAffectable = accounts.some((a) => a.isAffectable);
+  const leafIds = new Set;
+  for (const a of accounts) {
+    if (parentCodes.has(a.code))
+      continue;
+    if (!hasAffectable || a.isAffectable) {
+      leafIds.add(a.id);
+    }
+  }
+  return leafIds;
+}
+function normalizePostCloseP13Accounts(accounts, periodo, closingMovementsByAccountId) {
+  if (periodo !== 13)
+    return { isPreCloseP13: false, accounts: [...accounts] };
+  const effectiveClosing = closingMovementsByAccountId ?? getRegisteredClosingMovements(accounts);
+  if (effectiveClosing && effectiveClosing.size > 0) {
+    const hasMatchingNonZero = accounts.some((a) => {
+      const cm = effectiveClosing.get(a.id);
+      return Boolean(cm && (cm.cargoCents !== 0 || cm.abonoCents !== 0));
+    });
+    if (hasMatchingNonZero) {
+      return {
+        isPreCloseP13: true,
+        accounts: backOutClosingMovementsFromAccounts(accounts, effectiveClosing)
+      };
+    }
+  }
+  const pnl = accounts.filter((a) => isPnlAccount(a) && (a.isAffectable || a.level >= 2));
+  if (pnl.length === 0)
+    return { isPreCloseP13: false, accounts: [...accounts] };
+  const allClosed = pnl.every((a) => toCents(a.finalBalance) === 0);
+  const hadActivity = pnl.some((a) => toCents(a.initialBalanceComputed) !== 0 || toCents(a.periodCharges) > 0 || toCents(a.periodCredits) > 0);
+  if (!allClosed || !hadActivity)
+    return { isPreCloseP13: false, accounts: [...accounts] };
+  const leafIds = getLeafIds(accounts);
+  const adjusted = accounts.map((a) => {
+    if (isPnlAccount(a)) {
+      const initCents = toCents(a.initialBalanceComputed);
+      const chgCents = toCents(a.periodCharges);
+      const credCents = toCents(a.periodCredits);
+      const credit = a.nature === "ACREEDORA";
+      const normalSign = initCents >= 0;
+      const keepCredits = normalSign ? credit : !credit;
+      const preCloseCents = normalSign ? initCents + (credit ? credCents : chgCents) : initCents;
+      return {
+        ...a,
+        periodCharges: keepCredits ? 0 : fromCents(chgCents),
+        periodCredits: keepCredits ? fromCents(credCents) : 0,
+        finalBalance: fromCents(preCloseCents)
+      };
+    }
+    if (isClosingTargetCapitalAccount(a)) {
+      return { ...a, finalBalance: a.initialBalanceComputed };
+    }
+    return a;
+  });
+  const byCode = new Map(adjusted.map((a) => [a.code, { ...a }]));
+  const childrenByParent = indexAccountChildren(byCode.values());
+  const pnlParents = [...byCode.values()].filter((a) => isPnlAccount(a) && !leafIds.has(a.id)).sort((a, b) => b.level - a.level);
+  for (const parent of pnlParents) {
+    const children = childrenByParent.get(parent.code);
+    if (children)
+      recalculateParentBalances(parent, children);
+  }
+  return {
+    isPreCloseP13: true,
+    accounts: adjusted.map((a) => byCode.get(a.code) ?? a)
+  };
+}
 // src/shared/engine/financial-reports-helpers.ts
 function resolveAccumulatedEarningsAccount(accounts) {
   const byExact = accounts.find((a) => a.code === "301-02-001" && a.isAffectable);
@@ -1078,7 +1068,7 @@ function isCapitalGanadoAccount(acc) {
   return acc.code.startsWith("301-02") && sat.startsWith("304") || sat.startsWith("304") || acc.code.startsWith("303") || sat.startsWith("303") || acc.code.startsWith("304") || acc.code.startsWith("305") || sat.startsWith("305") || lower.includes("resultado") || lower.includes("utilidades acumuladas") || lower.includes("reserva");
 }
 function buildScopedBucketRows(accounts, bucket, leafIds) {
-  const matchingLeaves = accounts.filter((a) => (a.type === "INGRESOS" || a.type === "COSTOS" || a.type === "GASTOS") && leafIds.has(a.id) && classifyPnlBucket(a) === bucket);
+  const matchingLeaves = accounts.filter((a) => isPnlAccount(a) && leafIds.has(a.id) && classifyPnlBucket(a) === bucket);
   if (matchingLeaves.length === 0)
     return [];
   const byCode = new Map(accounts.map((a) => [a.code, a]));
