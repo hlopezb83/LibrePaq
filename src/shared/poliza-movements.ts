@@ -1,5 +1,5 @@
 import { fromCents, sumCents, toCents } from './engine/invariants-and-math';
-import type { PolizaMovementWriteInput } from './types/core.types';
+import type { MovementExtraFields, PolizaMovementWriteInput } from './types/core.types';
 export type { PolizaMovementWriteInput };
 
 export type BasicMovement = Pick<PolizaMovementWriteInput,
@@ -55,6 +55,20 @@ export function optFxAmount(value: unknown): number | null {
 export function optFxRate(value: unknown): number | null {
   const n = optionalMovementNumber(value);
   return n !== null && n > 0 ? Number(n.toFixed(6)) : null;
+}
+
+export function copyMovementExtras(m: MovementExtraFields): Required<MovementExtraFields> {
+  return {
+    paymentMethodSat: m.paymentMethodSat ?? null,
+    bankCodeOri: m.bankCodeOri ?? null,
+    accountOri: m.accountOri ?? null,
+    bankCodeDest: m.bankCodeDest ?? null,
+    accountDest: m.accountDest ?? null,
+    beneficiaryName: m.beneficiaryName ?? null,
+    beneficiaryRfc: m.beneficiaryRfc ?? null,
+    chequeNum: m.chequeNum ?? null,
+    businessSegmentId: m.businessSegmentId ?? null
+  };
 }
 
 export function movementPaymentDetails(m: Record<string, unknown>) {

@@ -1,5 +1,6 @@
 import type { Poliza, PolizaMovementWriteInput, PolizaType } from '../types';
-import { fromCents, sumCents, toCents } from './invariants-and-math';
+import { copyMovementExtras, polizaTotals } from '../poliza-movements';
+import { fromCents, toCents } from './invariants-and-math';
 
 export interface InversePolizaDraft {
   companyId: string;
@@ -48,19 +49,8 @@ export function buildInversePolizaDraft(
     abonoMe: m.cargoMe ?? null,
     tipoCambio: m.tipoCambio ?? null,
     cfdiUuid: null,
-    paymentMethodSat: m.paymentMethodSat ?? null,
-    bankCodeOri: m.bankCodeOri ?? null,
-    accountOri: m.accountOri ?? null,
-    bankCodeDest: m.bankCodeDest ?? null,
-    accountDest: m.accountDest ?? null,
-    beneficiaryName: m.beneficiaryName ?? null,
-    beneficiaryRfc: m.beneficiaryRfc ?? null,
-    chequeNum: m.chequeNum ?? null,
-    businessSegmentId: m.businessSegmentId ?? null
+    ...copyMovementExtras(m)
   }));
-
-  const totalCargosCents = sumCents(movements.map((m) => m.cargo));
-  const totalAbonosCents = sumCents(movements.map((m) => m.abono));
 
   return {
     companyId: source.companyId,
@@ -72,8 +62,6 @@ export function buildInversePolizaDraft(
     cfdiUuids: [],
     origin: 'MANUAL',
     movements,
-    totalCargos: fromCents(totalCargosCents),
-    totalAbonos: fromCents(totalAbonosCents),
-    isBalanced: totalCargosCents === totalAbonosCents && totalCargosCents > 0
+    ...polizaTotals(movements)
   };
 }

@@ -1,4 +1,5 @@
 import type { Account, Poliza, PolizaMovementWriteInput, PolizaType } from '../../shared/types';
+import { copyMovementExtras } from '../../shared/poliza-movements';
 import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice';
 import type { DraftMovement } from './poliza-editor.types';
 
@@ -166,14 +167,6 @@ export function mapPolizaMovementsToDraft(pol: Poliza, preserveIds: boolean): Dr
     abonoMe: m.abonoMe ?? null,
     tipoCambio: m.tipoCambio ?? null,
     ...(preserveIds ? { cfdiUuid: m.cfdiUuid ?? null } : {}),
-    paymentMethodSat: m.paymentMethodSat ?? null,
-    bankCodeOri: m.bankCodeOri ?? null,
-    accountOri: m.accountOri ?? null,
-    bankCodeDest: m.bankCodeDest ?? null,
-    accountDest: m.accountDest ?? null,
-    beneficiaryName: m.beneficiaryName ?? null,
-    beneficiaryRfc: m.beneficiaryRfc ?? null,
-    chequeNum: m.chequeNum ?? null,
-    businessSegmentId: m.businessSegmentId ?? null
+    ...copyMovementExtras(m)
   }));
 }
