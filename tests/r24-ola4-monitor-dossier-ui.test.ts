@@ -339,7 +339,7 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
   test('4. [ALTA-2 & INT-14] Portal Cliente en Dashboard, workspaceId con organizationId y bloqueo Support Impersonation a BILLING_OPS', () => {
     const dashSrc = readView('src/views/DashboardView.tsx', 'TableroFinanciero');
     const dashHeaderSrc = readSrc('src/views/dashboard/DashboardHeaderBar.tsx');
-    const portalSrc = readView('src/views/dashboard/DashboardClientPortalSection.tsx', 'ResumenCliente', 'AccesosCliente');
+    const portalSrc = readView('src/views/dashboard/DashboardClientPortalSection.tsx', 'IndicadoresFinancieros', 'AccesosCliente');
     expect(dashSrc).toContain('isReadOnlyClient ?');
     expect(dashSrc).toContain('<DashboardClientPortalSection');
     expect(dashHeaderSrc).toContain('isReadOnlyClient ?');

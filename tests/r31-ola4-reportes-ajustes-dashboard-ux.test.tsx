@@ -298,7 +298,7 @@ describe('R31 Ola 4 — Reportes, Ajustes y Dashboard UX', () => {
   });
 
   it('[UX-ME-09 + UX-BA-01] Dashboard focus-visible y title en nombre truncado', () => {
-    const kpisSrc = readView('src/views/dashboard/DashboardKpisGrid.tsx', 'IndicadoresOperativos');
+    const kpisSrc = readView('src/views/dashboard/DashboardKpisGrid.tsx', 'IndicadoresFinancieros');
     expect(kpisSrc).toContain('focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700');
 
     const closingSrc = readSrc('src/views/dashboard/DashboardClosingCycle.tsx');

@@ -2,31 +2,19 @@ import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 import { SectionCard } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
-import type { DashboardSummary } from '../../shared/types';
-import { ResumenCliente } from './ResumenCliente';
+import { IndicadoresFinancieros, IvaDelMes, type ResumenFinanciero } from './IndicadoresFinancieros';
 import { AccesosCliente } from './AccesosCliente';
-import { c0, c219, c54, c74 } from '../../components/ui/cls';
+import { c219, c54, c74 } from '../../components/ui/cls';
 
-export interface DashboardClientPortalSectionProps {
-  kpis: DashboardSummary['kpis'];
-  mesActualNombre: string;
-  proporcionGastoIngreso: string;
-  margenOperativo: string;
-  razonCoberturaBancos: string;
+export interface DashboardClientPortalSectionProps extends ResumenFinanciero {
   onOpenDeliverables: () => void;
 }
 
-export function DashboardClientPortalSection({
-  kpis,
-  mesActualNombre,
-  proporcionGastoIngreso,
-  margenOperativo,
-  razonCoberturaBancos,
-  onOpenDeliverables
-}: DashboardClientPortalSectionProps) {
+export function DashboardClientPortalSection(props: DashboardClientPortalSectionProps) {
+  const { kpis, mesActualNombre, onOpenDeliverables } = props;
   return (
     <div className="space-y-4">
-      <ResumenCliente kpis={kpis} mesActualNombre={mesActualNombre} proporcionGastoIngreso={proporcionGastoIngreso} margenOperativo={margenOperativo} razonCoberturaBancos={razonCoberturaBancos} />
+      <IndicadoresFinancieros datos={props} />
 
       <SectionCard bodyClassName="mt-0!" className="text-xs">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-0 sm:divide-x divide-slate-200">
@@ -63,12 +51,7 @@ export function DashboardClientPortalSection({
             className="min-w-0 space-y-1 border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0 p-1.5 sm:pl-3 block hover:bg-slate-50 rounded-lg transition"
           >
             <span className={c74}>IVA Neto del Mes (SAT)</span>
-            <div className={`flex flex-wrap items-baseline gap-1 font-bold text-sm ${kpis.ivaPorPagarNeto > 0 ? 'text-amber-800' : kpis.ivaPorPagarNeto < 0 ? 'text-emerald-800' : 'text-slate-700'}`}>
-              <span className={c0}>{formatCurrency(Math.abs(kpis.ivaPorPagarNeto))}</span>
-              <span className="text-xs font-semibold">
-                {kpis.ivaPorPagarNeto > 0 ? '(A Cargo)' : kpis.ivaPorPagarNeto < 0 ? '(A Favor)' : '(En ceros)'}
-              </span>
-            </div>
+            <IvaDelMes importe={kpis.ivaPorPagarNeto} />
             <span className={c54}>
               <span>Ver Cédula Día 17</span>
               <ArrowRight className="w-2.5 h-2.5" aria-hidden="true" />

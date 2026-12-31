@@ -2,76 +2,27 @@ import { useEffect, useRef } from 'react';
 import { useTable } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { AccountWithBalance } from '../../shared/types';
-import { catalogoTableFeatures, useCatalogoColumns } from './useCatalogoColumns';
+import { catalogoTableFeatures, useCatalogoColumns, type UseCatalogoColumnsProps } from './useCatalogoColumns';
 import { ArbolDeCuentas } from './ArbolDeCuentas';
 
-export interface CatalogoTableProps {
+export interface CatalogoTableProps extends UseCatalogoColumnsProps {
   filteredAccounts: AccountWithBalance[];
   totalAccountsCount?: number;
   isLoading: boolean;
-  isPeriodLocked?: boolean;
-  isReadOnlyClient?: boolean;
-  deletingAccountId?: string | null;
-  copiedCode?: string | null;
   selectedAccountId: string | null;
-  onSelectAccount: (id: string) => void;
-  collapsedCodes: Record<string, boolean>;
-  onToggleNodeCollapse: (code: string) => void;
-  onOpenLedger: (id: string) => void;
-  onOpenCreateSubaccount: (acc: AccountWithBalance) => void;
-  onOpenEditModal: (acc: AccountWithBalance) => void;
   onOpenCreateModal?: () => void;
   onTriggerImport?: () => void;
-  confirmDeleteId: string | null;
-  setConfirmDeleteId: (id: string | null) => void;
-  onConfirmDelete: (id: string) => void;
-  onCopyCode: (code: string) => void;
   onResetFilters?: () => void;
 }
 
-export function useArbolDeCuentas({
-  filteredAccounts,
-  totalAccountsCount,
-  isLoading,
-  isPeriodLocked = false,
-  isReadOnlyClient = false,
-  deletingAccountId = null,
-  copiedCode = null,
-  selectedAccountId,
-  onSelectAccount,
-  collapsedCodes,
-  onToggleNodeCollapse,
-  onOpenLedger,
-  onOpenCreateSubaccount,
-  onOpenEditModal,
-  onOpenCreateModal,
-  onTriggerImport,
-  confirmDeleteId,
-  setConfirmDeleteId,
-  onConfirmDelete,
-  onCopyCode,
-  onResetFilters
-}: CatalogoTableProps) {
+export function useArbolDeCuentas(props: CatalogoTableProps) {
+  const {
+    filteredAccounts, totalAccountsCount, isLoading, isPeriodLocked = false, isReadOnlyClient = false,
+    selectedAccountId, onSelectAccount, collapsedCodes, onOpenCreateModal, onTriggerImport, onResetFilters
+  } = props;
   const wrapperRef = useRef<HTMLDivElement>(null);
   const prevSelectedIdRef = useRef<string | null>(null);
-
-  const columns = useCatalogoColumns({
-    collapsedCodes,
-    isPeriodLocked,
-    isReadOnlyClient,
-    deletingAccountId,
-    copiedCode,
-    onToggleNodeCollapse,
-    onSelectAccount,
-    onOpenLedger,
-    onCopyCode,
-    onOpenCreateSubaccount,
-    onOpenEditModal,
-    confirmDeleteId,
-    setConfirmDeleteId,
-    onConfirmDelete
-  });
-
+  const columns = useCatalogoColumns(props);
   const table = useTable({
     features: catalogoTableFeatures,
     data: filteredAccounts,

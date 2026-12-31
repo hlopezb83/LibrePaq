@@ -73,6 +73,16 @@ export function useInicioSesion({ dialogRef, isOpen = false, initialMode = 'sign
     setErrorTarget(inferAuthErrorTarget(text));
   };
 
+  function abrirDespacho(text: string) {
+    setMessage({ type: 'success', text });
+    clearPendingCloseTimer();
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
+      handleClose();
+      if (currentPath === '/landing') void navigate({ to: '/' });
+    }, 350);
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitLock.isLocked()) return;
@@ -94,13 +104,7 @@ export function useInicioSesion({ dialogRef, isOpen = false, initialMode = 'sign
             setErrorMessage(error.message);
           } else {
             trackAnalyticsEvent('login', { method: 'email' });
-            setMessage({ type: 'success', text: 'Sesión iniciada con éxito. Abriendo tu despacho...' });
-            clearPendingCloseTimer();
-            closeTimerRef.current = setTimeout(() => {
-              closeTimerRef.current = null;
-              handleClose();
-              if (currentPath === '/landing') void navigate({ to: '/' });
-            }, 350);
+            abrirDespacho('Sesión iniciada con éxito. Abriendo tu despacho...');
           }
         } else if (mode === 'signup') {
           const { data, error } = await signUpWithEmail(email, password, fullName);
@@ -109,13 +113,7 @@ export function useInicioSesion({ dialogRef, isOpen = false, initialMode = 'sign
           } else if (data?.session) {
             trackAnalyticsEvent('sign_up_submitted', { method: 'email', auto_confirmed: true });
             trackDirectGoogleAdsSignupConversion('email_signup');
-            setMessage({ type: 'success', text: '¡Cuenta creada con éxito! Abriendo tu despacho...' });
-            clearPendingCloseTimer();
-            closeTimerRef.current = setTimeout(() => {
-              closeTimerRef.current = null;
-              handleClose();
-              if (currentPath === '/landing') void navigate({ to: '/' });
-            }, 350);
+            abrirDespacho('¡Cuenta creada con éxito! Abriendo tu despacho...');
           } else {
             trackAnalyticsEvent('sign_up_submitted', { method: 'email', auto_confirmed: false });
             trackDirectGoogleAdsSignupConversion('email_pending_confirm');

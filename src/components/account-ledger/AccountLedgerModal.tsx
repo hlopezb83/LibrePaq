@@ -1,6 +1,7 @@
 import { useAccountLedger } from './useAccountLedger';
-import { type RangePresetValue } from './rangoAuxiliar';
 import { VistaAuxiliar } from './VistaAuxiliar';
+
+export type RangePresetValue = 'CURRENT' | 'YTD' | 'FULL_YEAR' | 'CUSTOM';
 
 interface AccountLedgerModalProps {
   companyId: string;

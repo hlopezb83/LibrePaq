@@ -1,8 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import { MESES_SAT } from '../../shared/sat-constants';
 import { ClearFiltersButton, SearchInput, SectionCard, SegmentedControl, Select } from '../ui';
-import type { useVistaAuxiliar } from './AccountLedgerModal';
-import { type RangePresetValue } from './rangoAuxiliar';
+import type { RangePresetValue, useVistaAuxiliar } from './AccountLedgerModal';
 
 export function FiltrosAuxiliar(estado: ReturnType<typeof useVistaAuxiliar>) {
   const {
