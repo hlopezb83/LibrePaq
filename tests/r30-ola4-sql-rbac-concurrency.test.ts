@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { readComponent } from './componentes-codigo';
 import './setup-test-db';
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
@@ -374,15 +375,9 @@ describe('Ronda 30 Ola 4 — SQL RBAC, Integridad Cloud, Rutas Locales y Concurr
 
     const companiesSpy = spyOn(supabaseCompaniesAndAccounts, 'getCompanies').mockResolvedValue([
       {
-        id: 'comp_race',
-        name: 'Race SA',
-        rfc: 'RAC260101AA1',
-        regimenFiscal: '601',
-        codigoPostal: '06600',
-        maskFormat: 'XXX-XX-XXX',
-        currentYear: 2026,
-        currentPeriod: 2,
-        createdAt: '2026-01-01T00:00:00Z'
+        id: 'comp_race', name: 'Race SA', rfc: 'RAC260101AA1',
+        ...empresaDePrueba,
+        currentPeriod: 2
       }
     ]);
 

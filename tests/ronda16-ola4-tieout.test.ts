@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import type { AccountWithBalance, CfdiDocument, Company, DiotReportResponse, Poliza } from '../src/shared/types';
 import { computeThreeWayTieout } from '../src/shared/engine/three-way-tieout.engine';
@@ -9,15 +9,9 @@ import {
 } from '../src/shared/engine/three-way-tieout-libros';
 
 const company: Company = {
-  id: 'comp_r16_tie',
-  rfc: 'R16260101AA1',
-  name: 'Empresa R16 Tieout',
-  regimenFiscal: '626',
-  codigoPostal: '06700',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 6,
-  createdAt: '2026-01-01T00:00:00Z'
+  id: 'comp_r16_tie', rfc: 'R16260101AA1', name: 'Empresa R16 Tieout',
+  ...empresaDePrueba,
+  regimenFiscal: '626', codigoPostal: '06700', currentPeriod: 6
 };
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {

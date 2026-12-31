@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { cuentaFiscal, makeParams } from './cuentas-prueba';
 import { describe, expect, test } from 'bun:test';
 import { computeDiotReportData } from '../src/shared/engine/diot.engine';
@@ -9,15 +9,9 @@ import type { AccountWithBalance, CfdiDocument, Company, Poliza } from '../src/s
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp-ola2',
-    name: 'Empresa Ola 2 SA de CV',
-    rfc: 'EO2260101AA1',
-    regimenFiscal: '626',
-    codigoPostal: '06600',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 5,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp-ola2', name: 'Empresa Ola 2 SA de CV', rfc: 'EO2260101AA1',
+    ...empresaDePrueba,
+    regimenFiscal: '626', currentPeriod: 5,
     ...overrides
   };
 }

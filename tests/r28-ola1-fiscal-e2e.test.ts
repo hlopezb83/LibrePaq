@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import './setup-test-db';
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
@@ -53,15 +53,9 @@ import { PadronFiscalFieldsRow } from '../src/views/fiscal-bancos/PadronFiscalFi
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r28_o1',
-    name: 'R28 Ola 1 Fiscal SA',
-    rfc: 'ROF260101AA1',
-    regimenFiscal: '601 - General de Ley Personas Morales',
-    codigoPostal: '06600',
-    maskFormat: '###-##-###',
-    currentYear: 2026,
-    currentPeriod: 4,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r28_o1', name: 'R28 Ola 1 Fiscal SA', rfc: 'ROF260101AA1',
+    ...empresaDePrueba,
+    regimenFiscal: '601 - General de Ley Personas Morales', maskFormat: '###-##-###', currentPeriod: 4,
     ...overrides
   };
 }

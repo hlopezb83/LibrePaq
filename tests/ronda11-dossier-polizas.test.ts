@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { makeSeedCatalog } from './cuentas-prueba';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { buildDeliverablesSheets } from '../src/lib/excel-export';
@@ -33,15 +34,9 @@ import type {
 import { buildPolizaImportPreview } from '../src/lib/services/poliza-import-parser';
 
 const COMPANY: Company = {
-  id: 'comp_r11_test',
-  name: 'COMERCIALIZADORA RONDA 11 S.A. DE C.V.',
-  rfc: 'CRN210101AA1',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '06600',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01T00:00:00.000Z'
+  id: 'comp_r11_test', name: 'COMERCIALIZADORA RONDA 11 S.A. DE C.V.', rfc: 'CRN210101AA1',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', createdAt: '2026-01-01T00:00:00.000Z'
 };
 
 describe('Ronda 11 — Dossier Completo, Segmentos, Plantillas, Importador, Anexo 24 Bancario y Asamblea', () => {

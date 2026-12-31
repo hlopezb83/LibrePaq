@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { cuentaCaja } from './cuentas-prueba';
 import { readView } from './vistas-codigo';
 import { readComponent } from './componentes-codigo';
@@ -46,15 +47,9 @@ const ROOT = resolve(import.meta.dir, '..');
 const readRepo = (rel: string) => readFileSync(resolve(ROOT, rel), 'utf8');
 
 const COMPANY: Company = {
-  id: 'comp-r27-o4',
-  name: 'Comercializadora Regia SA de CV',
-  rfc: 'CRE200101XY9',
-  regimenFiscal: '601',
+  id: 'comp-r27-o4', name: 'Comercializadora Regia SA de CV', rfc: 'CRE200101XY9',
+  ...empresaDePrueba,
   codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01T00:00:00Z',
   organizationId: 'org-r27-1'
 };
 

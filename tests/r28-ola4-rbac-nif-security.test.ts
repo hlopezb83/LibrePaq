@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { cuentaCaja } from './cuentas-prueba';
 import { readView } from './vistas-codigo';
 import { readComponent } from './componentes-codigo';
@@ -46,15 +47,9 @@ const ROOT = resolve(import.meta.dir, '..');
 const readRepo = (rel: string) => readFileSync(resolve(ROOT, rel), 'utf8');
 
 const COMPANY: Company = {
-  id: 'comp-r28-test',
-  name: 'Industrial Regia S.A. de C.V.',
-  rfc: 'IRE200101XY9',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01T00:00:00Z',
+  id: 'comp-r28-test', name: 'Industrial Regia S.A. de C.V.', rfc: 'IRE200101XY9',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000',
   organizationId: 'org-r28-1'
 };
 

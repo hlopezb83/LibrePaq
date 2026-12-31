@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, it } from 'bun:test';
 import {
   ART_96_BRACKETS_2025,
@@ -31,15 +32,9 @@ import type {
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp-1',
-    name: 'Empresa Prueba SA de CV',
-    rfc: 'EPR200101XY9',
-    regimenFiscal: '601',
-    codigoPostal: '06600',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2025,
-    currentPeriod: 3,
-    createdAt: '2025-01-01T00:00:00Z',
+    id: 'comp-1', name: 'Empresa Prueba SA de CV', rfc: 'EPR200101XY9',
+    ...empresaDePrueba,
+    currentYear: 2025, currentPeriod: 3, createdAt: '2025-01-01T00:00:00Z',
     ...overrides
   };
 }

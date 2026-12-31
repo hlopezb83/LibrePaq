@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { makeSeedCatalog } from './cuentas-prueba';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -30,14 +31,9 @@ import { exportActiveReportCsv } from '../src/views/reportes/reportesCsvExport';
 const createdCompanyIds: string[] = [];
 
 const BASE_COMPANY: Company = {
-  id: 'comp_r12_f6',
-  name: 'EMPRESA RONDA 12 FASE 6 S.A. DE C.V.',
-  rfc: 'ERF260101AA1',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '06600',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 1,
+  id: 'comp_r12_f6', name: 'EMPRESA RONDA 12 FASE 6 S.A. DE C.V.', rfc: 'ERF260101AA1',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', currentPeriod: 1,
   createdAt: '2026-01-01T00:00:00.000Z'
 };
 

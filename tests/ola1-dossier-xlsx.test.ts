@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { makeSeedCatalog } from './cuentas-prueba';
 import { describe, expect, test } from 'bun:test';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -14,14 +15,9 @@ import { computeFinancialStatementsData } from '../src/shared/engine/financial-r
 import type { Company, FiscalWorkpaperResponse } from '../src/shared/types';
 
 const COMPANY: Company = {
-  id: 'comp_ola1_dossier',
-  name: 'COMERCIALIZADORA DEL NORTE S.A. DE C.V.',
-  rfc: 'CNO210101AB1',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
+  id: 'comp_ola1_dossier', name: 'COMERCIALIZADORA DEL NORTE S.A. DE C.V.', rfc: 'CNO210101AB1',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000',
   createdAt: '2026-01-01T00:00:00.000Z'
 };
 

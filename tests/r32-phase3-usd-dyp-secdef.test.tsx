@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,15 +21,10 @@ function makeAnnualSummary(
 ): AnnualTaxSummaryResponse {
   return {
     company: {
-      id: 'c_r32',
-      name: 'Despacho R32 S.A. de C.V.',
-      rfc: 'DRT260101AA1',
+      id: 'c_r32', name: 'Despacho R32 S.A. de C.V.', rfc: 'DRT260101AA1',
+      ...empresaDePrueba,
       regimenFiscal: regimen === 'PF_RESICO' || regimen === 'PM_RESICO' ? '626' : regimen === 'PF_ART152' ? '612' : '601',
-      codigoPostal: '64000',
-      maskFormat: 'XXX-XX-XXX',
-      currentYear: 2026,
-      currentPeriod: 12,
-      createdAt: '2026-01-01T00:00:00Z'
+      codigoPostal: '64000', currentPeriod: 12
     },
     ejercicio: 2026,
     inputs: {

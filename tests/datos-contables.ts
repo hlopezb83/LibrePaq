@@ -21,3 +21,12 @@ export const facturaDeServicios = {
   formaPago: '03',
   usoCfdi: 'G03'
 } as const;
+
+export const empresaDePrueba = {
+  regimenFiscal: '601',
+  codigoPostal: '06600',
+  maskFormat: 'XXX-XX-XXX',
+  currentYear: 2026,
+  currentPeriod: 10,
+  createdAt: '2026-01-01T00:00:00Z'
+} as const;

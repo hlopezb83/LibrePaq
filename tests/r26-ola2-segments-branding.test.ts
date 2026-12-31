@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { readComponent } from './componentes-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -18,14 +19,9 @@ import { ReportSegmentFilterBar } from '../src/views/reportes/ReportSegmentFilte
 const readSrc = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8');
 
 const COMPANY: Company = {
-  id: 'comp-r26-seg',
-  name: 'Grupo Industrial Norte SA de CV',
-  rfc: 'GIN210101AB1',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
+  id: 'comp-r26-seg', name: 'Grupo Industrial Norte SA de CV', rfc: 'GIN210101AB1',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000',
   createdAt: '2026-01-01T00:00:00.000Z',
   organizationId: 'org-despacho-1'
 };

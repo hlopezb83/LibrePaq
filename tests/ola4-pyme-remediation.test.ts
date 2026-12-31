@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { computeFiscalWorkpaperFromTrialBalance } from '../src/shared/engine/fiscal-trial-balance.engine';
 import {
@@ -36,15 +36,9 @@ import type {
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_ola4',
-    name: 'Empresa PyME Ola 4 S.A. de C.V.',
-    rfc: 'EPO240101AB1',
-    regimenFiscal: '601 - General de Ley Personas Morales',
-    codigoPostal: '06000',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 10,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_ola4', name: 'Empresa PyME Ola 4 S.A. de C.V.', rfc: 'EPO240101AB1',
+    ...empresaDePrueba,
+    regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '06000',
     ...overrides
   };
 }

@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
@@ -29,14 +29,9 @@ import {
 import { filterPolizas } from '../src/views/polizas/filterPolizas';
 
 const TEST_COMPANY: Company = {
-  id: 'comp_r7_ola5',
-  name: 'COMERCIALIZADORA OLA 5 S.A. DE C.V.',
-  rfc: 'COL220510AB1',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
+  id: 'comp_r7_ola5', name: 'COMERCIALIZADORA OLA 5 S.A. DE C.V.', rfc: 'COL220510AB1',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000',
   createdAt: '2026-01-01T00:00:00.000Z'
 };
 

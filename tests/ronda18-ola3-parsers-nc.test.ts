@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
 import { parseCfdiFull } from '../supabase/functions/sat-soap-sync/cfdi-full-parser';
@@ -11,15 +11,9 @@ import type { Account, CfdiDocument, Company } from '../src/shared/types';
 import { generateKeyPairSync } from 'node:crypto';
 
 const COMPANY: Company = {
-  id: 'cmp-r18',
-  name: 'Empresa R18 SA de CV',
-  rfc: 'ER9200101AA1',
-  regimenFiscal: '626',
-  codigoPostal: '06000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01T00:00:00Z'
+  id: 'cmp-r18', name: 'Empresa R18 SA de CV', rfc: 'ER9200101AA1',
+  ...empresaDePrueba,
+  regimenFiscal: '626', codigoPostal: '06000'
 };
 
 const ACCOUNTS: Account[] = [

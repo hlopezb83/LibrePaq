@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,15 +35,9 @@ const ROOT = join(import.meta.dir, '..');
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r25',
-    rfc: 'EMP260101AA1',
-    name: 'Empresa R25 SA de CV',
-    regimenFiscal: '626',
-    codigoPostal: '06700',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 5,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r25', rfc: 'EMP260101AA1', name: 'Empresa R25 SA de CV',
+    ...empresaDePrueba,
+    regimenFiscal: '626', codigoPostal: '06700', currentPeriod: 5,
     ...overrides
   };
 }

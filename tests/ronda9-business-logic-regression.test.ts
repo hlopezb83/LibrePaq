@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
 import { createAccountRecord } from '../src/server/repositories/accounts.repo';
@@ -59,15 +59,8 @@ import type {
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r9',
-    name: 'Empresa Ronda 9 SA de CV',
-    rfc: 'ER9200101AA1',
-    regimenFiscal: '601',
-    codigoPostal: '06600',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 10,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r9', name: 'Empresa Ronda 9 SA de CV', rfc: 'ER9200101AA1',
+    ...empresaDePrueba,
     ...overrides
   };
 }

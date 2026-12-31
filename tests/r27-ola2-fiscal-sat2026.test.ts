@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import './setup-test-db';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -64,15 +64,9 @@ function makeSeedAccounts(companyId = 'comp_r27'): AccountWithBalance[] {
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r27',
-    name: 'R27 Fiscal SA de CV',
-    rfc: 'RFI260101AA1',
-    regimenFiscal: '601 - General de Ley Personas Morales',
-    codigoPostal: '06600',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 3,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r27', name: 'R27 Fiscal SA de CV', rfc: 'RFI260101AA1',
+    ...empresaDePrueba,
+    regimenFiscal: '601 - General de Ley Personas Morales', currentPeriod: 3,
     ...overrides
   };
 }

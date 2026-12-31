@@ -1,18 +1,13 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { buildSatAnexo24Xml, type Anexo24CfdiMetadata } from '../src/shared/sat-anexo24';
 import { fmtAnexoAmount, normalizeMetPago, resolveMontoTotalMxn } from '../src/shared/sat-anexo24-helpers';
 import type { AccountWithBalance, Company, Poliza, PolizaMovement } from '../src/shared/types';
 
 const company: Company = {
-  id: 'c1',
-  name: 'EMPRESA PRUEBA SA DE CV',
-  rfc: 'CAN2001019K2',
-  regimenFiscal: '601',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01'
+  id: 'c1', name: 'EMPRESA PRUEBA SA DE CV', rfc: 'CAN2001019K2',
+  ...empresaDePrueba,
+  codigoPostal: '64000', createdAt: '2026-01-01'
 };
 
 const UUID_NAL = 'A1234567-89AB-CDEF-0123-456789ABCDEF';

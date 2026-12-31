@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, it } from 'bun:test';
 import type { AccountWithBalance, Company, FiscalWorkpaperResponse } from '../src/shared/types';
 import {
@@ -13,15 +14,9 @@ import {
 } from '../src/shared/engine/dashboard.engine';
 
 const COMPANY: Company = {
-  id: 'comp_r18_ola3',
-  rfc: 'ROLA180101AAA',
-  name: 'Ronda 18 Ola 3 SA de CV',
-  regimenFiscal: '601',
-  codigoPostal: '06000',
-  maskFormat: '3-2-3',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01T00:00:00Z'
+  id: 'comp_r18_ola3', rfc: 'ROLA180101AAA', name: 'Ronda 18 Ola 3 SA de CV',
+  ...empresaDePrueba,
+  codigoPostal: '06000', maskFormat: '3-2-3'
 };
 
 function makeAcc(

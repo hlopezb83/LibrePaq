@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { readView } from './vistas-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -15,15 +16,8 @@ import { CfdiDropzoneSecondaryActions } from '../src/views/cfdi/CfdiDropzoneSeco
 import { SatMetadataReconcileModal } from '../src/views/cfdi/SatMetadataReconcileModal';
 
 const COMPANY: Company = {
-  id: 'cmp-sat-meta',
-  name: 'Comercializadora =Maliciosa SA',
-  rfc: 'CMS260101AA1',
-  regimenFiscal: '601',
-  codigoPostal: '06600',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01T00:00:00Z'
+  id: 'cmp-sat-meta', name: 'Comercializadora =Maliciosa SA', rfc: 'CMS260101AA1',
+  ...empresaDePrueba
 };
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {

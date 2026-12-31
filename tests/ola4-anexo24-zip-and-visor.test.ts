@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { strFromU8, unzipSync } from 'fflate';
 import { parseCfdiPreview } from '../src/shared/cfdi-preview-parser';
@@ -7,15 +7,9 @@ import { buildSatAnexo24Zip } from '../src/shared/sat-anexo24-zip';
 import type { AccountWithBalance, CfdiDocument, Company, Poliza } from '../src/shared/types';
 
 const mockCompany: Company = {
-  id: 'comp_ola4b',
-  name: 'EMPRESA PRUEBA OLA 4B S.A. DE C.V.',
-  rfc: 'EPO260101AB9',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01'
+  id: 'comp_ola4b', name: 'EMPRESA PRUEBA OLA 4B S.A. DE C.V.', rfc: 'EPO260101AB9',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000', createdAt: '2026-01-01'
 };
 
 const mockAccounts: AccountWithBalance[] = [

@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { makeSeedCatalog, cuentaDeReporte } from './cuentas-prueba';
 import { describe, expect, spyOn, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -29,14 +30,9 @@ import type {
 } from '../src/shared/types';
 
 const COMPANY: Company = {
-  id: 'comp_r7_ola4',
-  name: 'GRUPO INDUSTRIAL REGIOMONTANO S.A. DE C.V.',
-  rfc: 'GIR200101AB1',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
+  id: 'comp_r7_ola4', name: 'GRUPO INDUSTRIAL REGIOMONTANO S.A. DE C.V.', rfc: 'GIR200101AB1',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000',
   createdAt: '2026-01-01T00:00:00.000Z'
 };
 

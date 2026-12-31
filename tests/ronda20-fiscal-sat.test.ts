@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, it } from 'bun:test';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
@@ -22,15 +23,9 @@ import type {
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp-1',
-    name: 'Empresa Prueba SA de CV',
-    rfc: 'EPR200101XY9',
-    regimenFiscal: '626',
-    codigoPostal: '06600',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 3,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp-1', name: 'Empresa Prueba SA de CV', rfc: 'EPR200101XY9',
+    ...empresaDePrueba,
+    regimenFiscal: '626', currentPeriod: 3,
     ...overrides
   };
 }

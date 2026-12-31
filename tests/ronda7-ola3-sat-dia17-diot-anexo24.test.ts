@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -51,15 +51,9 @@ import type {
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r7_o3',
-    rfc: 'R7O260101AB1',
-    name: 'Empresa Ronda 7 Ola 3 S.A. de C.V.',
-    regimenFiscal: '601',
-    codigoPostal: '06700',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 6,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r7_o3', rfc: 'R7O260101AB1', name: 'Empresa Ronda 7 Ola 3 S.A. de C.V.',
+    ...empresaDePrueba,
+    codigoPostal: '06700', currentPeriod: 6,
     ...overrides
   };
 }

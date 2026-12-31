@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { readComponent } from './componentes-codigo';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import './setup-test-db';
@@ -39,15 +40,9 @@ import { PapelDia17IsrCard, PapelDia17UsdCard } from '../src/views/fiscal-bancos
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r29_o2',
-    name: 'R29 Ola 2 Fiscal SA',
-    rfc: 'ROF260101AA1',
-    regimenFiscal: '601 - General de Ley Personas Morales',
-    codigoPostal: '06600',
-    maskFormat: '###-##-###',
-    currentYear: 2026,
-    currentPeriod: 4,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r29_o2', name: 'R29 Ola 2 Fiscal SA', rfc: 'ROF260101AA1',
+    ...empresaDePrueba,
+    regimenFiscal: '601 - General de Ley Personas Morales', maskFormat: '###-##-###', currentPeriod: 4,
     ...overrides
   };
 }

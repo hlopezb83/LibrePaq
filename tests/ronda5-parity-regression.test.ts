@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import {
   parseCalendarDate,
@@ -79,14 +80,9 @@ describe('Ronda 5 — Parity & Accounting Rigor Regression Suite', () => {
     test('buildTaxProvisionMovements generates strictly balanced movements with 801-01-001', () => {
       const mockWp: FiscalWorkpaperResponse = {
         company: {
-          id: 'comp-1',
-          name: 'TEST CORP SA DE CV',
-          rfc: 'TCO200101AA1',
-          regimenFiscal: '601 - General de Ley Personas Morales',
-          codigoPostal: '64000',
-          maskFormat: 'XXX-XX-XXX',
-          currentYear: 2026,
-          currentPeriod: 10,
+          id: 'comp-1', name: 'TEST CORP SA DE CV', rfc: 'TCO200101AA1',
+          ...empresaDePrueba,
+          regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000',
           createdAt: '2026-01-01'
         },
         ejercicio: 2026,

@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import './setup-test-db';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -38,15 +38,9 @@ const ROOT = join(import.meta.dir, '..');
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r24_o2',
-    name: 'Fiscal R24 SA de CV',
-    rfc: 'FR2260101AA1',
-    regimenFiscal: '601',
-    codigoPostal: '06700',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 3,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r24_o2', name: 'Fiscal R24 SA de CV', rfc: 'FR2260101AA1',
+    ...empresaDePrueba,
+    codigoPostal: '06700', currentPeriod: 3,
     ...overrides
   };
 }

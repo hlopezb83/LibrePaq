@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
@@ -19,15 +19,9 @@ import type {
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r11_s1',
-    rfc: 'R11260101AA1',
-    name: 'Empresa Ronda 11 Fiscal S.A. de C.V.',
-    regimenFiscal: '626',
-    codigoPostal: '06700',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 6,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r11_s1', rfc: 'R11260101AA1', name: 'Empresa Ronda 11 Fiscal S.A. de C.V.',
+    ...empresaDePrueba,
+    regimenFiscal: '626', codigoPostal: '06700', currentPeriod: 6,
     ...overrides
   };
 }

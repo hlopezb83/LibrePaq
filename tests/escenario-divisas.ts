@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { BASE_COMPANY_ACCOUNTS } from '../src/shared/catalogs/base-accounts.seed';
 import type { AccountWithBalance, Company, FiscalWorkpaperResponse } from '../src/shared/types';
 
@@ -23,12 +24,7 @@ export function papelDeDivisas(
   return {
     company: {
       ...empresa,
-      regimenFiscal: '601',
-      codigoPostal: '06600',
-      maskFormat: 'XXX-XX-XXX',
-      currentYear: 2026,
-      currentPeriod: 10,
-      createdAt: '2026-01-01T00:00:00Z'
+      ...empresaDePrueba
     },
     ejercicio: 2026,
     periodo: 10,

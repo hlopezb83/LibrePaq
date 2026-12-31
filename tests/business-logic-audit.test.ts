@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { computeFinancialStatementsData } from '../src/shared/engine/financial-reports.engine';
 import {
@@ -24,15 +25,9 @@ import type {
 
 describe('Business Logic Audit Suite — Deep Fiscal, Accounting & Invariant Coverage', () => {
   const demoCompany: Company = {
-    id: 'comp_audit',
-    name: 'CORPORATIVO INDUSTRIAL DEL NORTE SA DE CV',
-    rfc: 'CIN220101AA1',
-    regimenFiscal: '601 - General de Ley Personas Morales',
-    codigoPostal: '64000',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 10,
-    createdAt: '2026-01-01'
+    id: 'comp_audit', name: 'CORPORATIVO INDUSTRIAL DEL NORTE SA DE CV', rfc: 'CIN220101AA1',
+    ...empresaDePrueba,
+    regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000', createdAt: '2026-01-01'
   };
 
   function buildCatalogWithBalances(): AccountWithBalance[] {

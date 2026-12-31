@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { readView } from './vistas-codigo';
 import { readComponent } from './componentes-codigo';
 import { describe, expect, it } from 'bun:test';
@@ -39,14 +40,8 @@ function renderWithRouter(node: ReactNode) {
 }
 
 const SAMPLE_COMPANY: Company = {
-  id: 'comp-1',
-  name: '[DEMO] Comercializadora Ejemplo S.A. de C.V.',
-  rfc: 'CEJ2106158A0',
-  regimenFiscal: '601',
-  codigoPostal: '06600',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
+  id: 'comp-1', name: '[DEMO] Comercializadora Ejemplo S.A. de C.V.', rfc: 'CEJ2106158A0',
+  ...empresaDePrueba,
   createdAt: '2026-01-01'
 };
 

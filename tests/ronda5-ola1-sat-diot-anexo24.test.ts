@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { generateKeyPairSync } from 'node:crypto';
 import { strFromU8, unzipSync } from 'fflate';
@@ -26,15 +27,9 @@ import type {
 } from '../src/shared/types';
 
 const company: Company = {
-  id: 'comp_r5_ola1',
-  name: 'EMPRESA RONDA 5 SA DE CV',
-  rfc: ' erp260101ab1 ',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '06700',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01'
+  id: 'comp_r5_ola1', name: 'EMPRESA RONDA 5 SA DE CV', rfc: ' erp260101ab1 ',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '06700', createdAt: '2026-01-01'
 };
 
 function makeCfdi(overrides: Partial<CfdiDocument> & Pick<CfdiDocument, 'id' | 'uuid'>): CfdiDocument {

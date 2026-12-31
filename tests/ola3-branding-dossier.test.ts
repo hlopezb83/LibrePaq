@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, it } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -19,15 +20,8 @@ import type {
 } from '../src/shared/types';
 
 const COMPANY: Company = {
-  id: 'comp-1',
-  name: 'Empresa Demo SA de CV',
-  rfc: 'EDE200101XY9',
-  regimenFiscal: '601',
-  codigoPostal: '06600',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01T00:00:00Z',
+  id: 'comp-1', name: 'Empresa Demo SA de CV', rfc: 'EDE200101XY9',
+  ...empresaDePrueba,
   organizationId: 'org-1'
 };
 

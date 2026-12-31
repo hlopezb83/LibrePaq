@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { readView } from './vistas-codigo';
 import { readComponent } from './componentes-codigo';
 import { readFiscalAction } from './fiscal-bancos-codigo';
@@ -35,14 +36,9 @@ const readSrc = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_1',
-    name: 'Empresa Demo SA de CV',
-    rfc: 'EMP210101AB1',
-    regimenFiscal: '601 - General de Ley Personas Morales',
-    codigoPostal: '64000',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 10,
+    id: 'comp_1', name: 'Empresa Demo SA de CV', rfc: 'EMP210101AB1',
+    ...empresaDePrueba,
+    regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000',
     createdAt: '2026-01-01T00:00:00.000Z',
     ...overrides
   };

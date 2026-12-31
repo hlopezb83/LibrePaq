@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { unzipSync } from 'fflate';
 import { buildDeliverablesSheets } from '../src/lib/excel-export';
@@ -19,14 +20,9 @@ import { buildSatAnexo24CombinedMonthlyZip, validateAnexo24XmlXsd } from '../src
 import type { AccountWithBalance, CfdiDocument, Company, FixedAssetRecord, Poliza } from '../src/shared/types';
 
 const RESICO_PM: Company = {
-  id: 'comp_e2e_resico',
-  name: 'SOLUCIONES TECNOLOGICAS DEL NORTE S.A. DE C.V.',
-  rfc: 'STN220101AB1',
-  regimenFiscal: '626 - Régimen Simplificado de Confianza',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
+  id: 'comp_e2e_resico', name: 'SOLUCIONES TECNOLOGICAS DEL NORTE S.A. DE C.V.', rfc: 'STN220101AB1',
+  ...empresaDePrueba,
+  regimenFiscal: '626 - Régimen Simplificado de Confianza', codigoPostal: '64000',
   createdAt: '2026-01-01T00:00:00.000Z'
 };
 

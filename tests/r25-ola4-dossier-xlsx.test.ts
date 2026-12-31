@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { readComponent } from './componentes-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -36,14 +37,9 @@ import { EstadoResultadosTab } from '../src/views/reportes/EstadoResultadosTab';
 import { printDiarioOrAuxiliarReport } from '../src/views/reportes/auxiliaresDiarioExport';
 
 const COMPANY: Company = {
-  id: 'comp_r25_ola4',
-  name: 'COMERCIALIZADORA R25 S.A. DE C.V.',
-  rfc: 'CRV250101AB1',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
+  id: 'comp_r25_ola4', name: 'COMERCIALIZADORA R25 S.A. DE C.V.', rfc: 'CRV250101AB1',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000',
   createdAt: '2026-01-01T00:00:00.000Z'
 };
 

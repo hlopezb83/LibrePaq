@@ -1,4 +1,4 @@
-import { facturaDeServicios } from './datos-contables';
+import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -51,15 +51,9 @@ import type { FiscalLossCarryforward } from '../src/shared/types/fiscal-annual.t
 
 function makeCompany(overrides: Partial<Company> = {}): Company {
   return {
-    id: 'comp_r12_f2',
-    name: 'Ronda 12 Fiscal S.A. de C.V.',
-    rfc: 'R12260101AA1',
-    regimenFiscal: '626',
-    codigoPostal: '06700',
-    maskFormat: 'XXX-XX-XXX',
-    currentYear: 2026,
-    currentPeriod: 6,
-    createdAt: '2026-01-01T00:00:00Z',
+    id: 'comp_r12_f2', name: 'Ronda 12 Fiscal S.A. de C.V.', rfc: 'R12260101AA1',
+    ...empresaDePrueba,
+    regimenFiscal: '626', codigoPostal: '06700', currentPeriod: 6,
     ...overrides
   };
 }

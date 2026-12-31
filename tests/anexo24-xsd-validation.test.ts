@@ -1,3 +1,4 @@
+import { empresaDePrueba } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { join, resolve } from 'node:path';
 import { buildSatAnexo24Xml, type SatXmlType } from '../src/shared/sat-anexo24';
@@ -51,15 +52,9 @@ function assertValidAgainstXsd(type: SatXmlType, xml: string): void {
 }
 
 const sampleCompany: Company = {
-  id: 'comp_xsd_test',
-  name: 'EMPRESA PRUEBA & ASOCIADOS S.A. DE C.V.',
-  rfc: 'EPA2001019K2',
-  regimenFiscal: '601 - General de Ley Personas Morales',
-  codigoPostal: '64000',
-  maskFormat: 'XXX-XX-XXX',
-  currentYear: 2026,
-  currentPeriod: 10,
-  createdAt: '2026-01-01'
+  id: 'comp_xsd_test', name: 'EMPRESA PRUEBA & ASOCIADOS S.A. DE C.V.', rfc: 'EPA2001019K2',
+  ...empresaDePrueba,
+  regimenFiscal: '601 - General de Ley Personas Morales', codigoPostal: '64000', createdAt: '2026-01-01'
 };
 
 const sampleAccounts: AccountWithBalance[] = [
