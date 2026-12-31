@@ -7,7 +7,7 @@ import { parseForeignDocument } from '../../shared/foreign-input';
 import { isJsonRecord } from '../../shared/json-record';
 import { insertForeignNoCfdiRecord } from '../repositories/cfdi-batch.repo';
 import { unlinkReversedCancelledCfdisRepo } from '../repositories/cfdi-unlink.repo';
-import { assertRouteCompanyAccess, authorizeEntityWrite, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId, authorizedWriteId } from './route-helpers';
+import { assertRouteCompanyAccess, authorizeEntityWrite, resolveBodyCompany, routeErr, authorizedQueryId, authorizedWriteId } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { registrarPolizasCfdi } from './cfdi-posting.routes';
 
@@ -26,10 +26,8 @@ cfdiRoutes.post('/cfdis/upload', async (c) => {
   try {
     const body: unknown = await c.req.json();
     if (!isJsonRecord(body)) return c.json({ error: 'Se esperaba un comprobante.' }, 400);
-    const cid = authorizedWriteId(c, body, { minRole: 'CONTADOR' });
-    if (!cid.ok) return cid.response;
-    const company = getAuthorizedCompanyForRoute(c, cid.companyId);
-    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+    const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
+    if (err) return err;
 
     if (typeof body.xmlRaw === 'string' && body.xmlRaw.trim().length > 0 && !body.isForeignNoCfdi) {
       const parsed = parseCfdiXmlString(body.xmlRaw, { requireStamp: true });
@@ -39,7 +37,7 @@ cfdiRoutes.post('/cfdis/upload', async (c) => {
     }
 
     const foreign = parseForeignDocument(body);
-    if (!foreign || foreign.companyId !== cid.companyId) {
+    if (!foreign || foreign.companyId !== company.id) {
       return c.json({ error: 'Datos incompletos o inválidos del comprobante sin XML.' }, 400);
     }
     const created = insertForeignNoCfdiRecord(company, foreign);
@@ -53,10 +51,8 @@ cfdiRoutes.post('/cfdis/upload', async (c) => {
 cfdiRoutes.post('/cfdis/batch-upload', async (c) => {
   try {
     const body = (await c.req.json()) as Record<string, unknown>;
-    const cid = authorizedWriteId(c, body, { minRole: 'CONTADOR' });
-    if (!cid.ok) return cid.response;
-    const company = getAuthorizedCompanyForRoute(c, cid.companyId);
-    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+    const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
+    if (err) return err;
 
     const xmlList = Array.isArray(body.xmlList)
       ? body.xmlList.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)

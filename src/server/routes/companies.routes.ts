@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { isUserSuspended, resolveRequestActor, resolveRequestActorAsync } from '../auth-actor';
+import { resolveActiveActor, resolveRequestActor } from '../auth-actor';
 import { createCompanyRecord, deleteCompanyRecord, getCompanies, getCompanyById, updateCompanyPeriodRecord, updateCompanyRecord } from '../db';
 import { validateCompanyPayload, validatePeriodPayload } from '../validators';
 import { acceptPendingInvitesRepo } from '../repositories/workspace-members.repo';
@@ -9,12 +9,15 @@ import { assertCanCreateOrRestoreNewCompany } from './company-limits';
 
 export const companiesRoutes = new Hono();
 
+const companyWrite = {
+  requireWrite: true,
+  blockDemoWrite: true,
+  notFoundWhenNoAccess: true
+};
+
 companiesRoutes.use('/companies*', async (c, next) => {
-  const actor = await resolveRequestActorAsync(c);
-  if (actor.authError) return c.json({ error: actor.authError }, 401);
-  if (isUserSuspended(actor.userId, actor.userEmail)) {
-    return c.json({ error: 'USER_SUSPENDED: Tu cuenta ha sido suspendida por un administrador.' }, 403);
-  }
+  const { denied } = await resolveActiveActor(c);
+  if (denied) return denied;
   return next();
 });
 
@@ -50,12 +53,7 @@ companiesRoutes.post('/companies', async (c) => {
 companiesRoutes.put('/companies/:id', async (c) => {
   try {
     const id = c.req.param('id');
-    const denied = assertRouteCompanyAccess(c, id, {
-      requireWrite: true,
-      minRole: 'CONTADOR',
-      blockDemoWrite: true,
-      notFoundWhenNoAccess: true
-    });
+    const denied = assertRouteCompanyAccess(c, id, { ...companyWrite, minRole: 'CONTADOR' });
     if (denied) return denied;
 
     const actor = resolveRequestActor(c);
@@ -70,12 +68,7 @@ companiesRoutes.put('/companies/:id', async (c) => {
 
 companiesRoutes.delete('/companies/:id', (c) => {
   const id = c.req.param('id');
-  const denied = assertRouteCompanyAccess(c, id, {
-    requireWrite: true,
-    minRole: 'SOCIO',
-    blockDemoWrite: true,
-    notFoundWhenNoAccess: true
-  });
+  const denied = assertRouteCompanyAccess(c, id, { ...companyWrite, minRole: 'SOCIO' });
   if (denied) return denied;
 
   const actor = resolveRequestActor(c);
@@ -92,12 +85,7 @@ companiesRoutes.delete('/companies/:id', (c) => {
 companiesRoutes.patch('/companies/:id/period', async (c) => {
   try {
     const id = c.req.param('id');
-    const denied = assertRouteCompanyAccess(c, id, {
-      requireWrite: true,
-      minRole: 'CONTADOR',
-      blockDemoWrite: true,
-      notFoundWhenNoAccess: true
-    });
+    const denied = assertRouteCompanyAccess(c, id, { ...companyWrite, minRole: 'CONTADOR' });
     if (denied) return denied;
 
     const actor = resolveRequestActor(c);

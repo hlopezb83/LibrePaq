@@ -5,18 +5,14 @@ import type { BankN1ApplyItem, BankN1MatchProposal } from '../../shared/types/ba
 import { addBankStatementLinesTransaction } from '../repositories/bank.repo';
 import { applyManyToOneMatchesRepo, proposeManyToOneMatchesRepo } from '../repositories/bank-n1.repo';
 import { applyManyToManyMatchesRepo } from '../repositories/bank-nm.repo';
-import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr, queryPeriod } from './route-helpers';
+import { assertRouteCompanyAccess, resolveCompanyById, routeErr, queryPeriod } from './route-helpers';
 import { localBankAccountId } from '../repositories/local-bank-choice';
 
 export const bankN1Routes = new Hono();
 
 bankN1Routes.get('/companies/:companyId/bank-reconciliation/n-to-1', (c) => {
-  const companyId = c.req.param('companyId');
-  const accessErr = assertRouteCompanyAccess(c, companyId);
-  if (accessErr) return accessErr;
-
-  const company = getAuthorizedCompanyForRoute(c, companyId);
-  if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+  const { err, company } = resolveCompanyById(c, c.req.param('companyId'));
+  if (err) return err;
 
   const { year, period } = queryPeriod(c, company);
   const accountId = localBankAccountId(company.id, c.req.query('accountId'));
@@ -31,12 +27,8 @@ bankN1Routes.get('/companies/:companyId/bank-reconciliation/n-to-1', (c) => {
 
 bankN1Routes.post('/companies/:companyId/bank-reconciliation/n-to-1', async (c) => {
   try {
-    const companyId = c.req.param('companyId');
-    const accessErr = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
-    if (accessErr) return accessErr;
-
-    const company = getAuthorizedCompanyForRoute(c, companyId);
-    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+    const { err, company } = resolveCompanyById(c, c.req.param('companyId'), { requireWrite: true, minRole: 'CONTADOR' });
+    if (err) return err;
 
     const body = (await c.req.json().catch(() => ({}))) as {
       accountId?: string;
@@ -61,12 +53,8 @@ bankN1Routes.post('/companies/:companyId/bank-reconciliation/n-to-1', async (c) 
 
 bankN1Routes.post('/companies/:companyId/bank-reconciliation/n-to-m', async (c) => {
   try {
-    const companyId = c.req.param('companyId');
-    const accessErr = assertRouteCompanyAccess(c, companyId, { requireWrite: true, minRole: 'CONTADOR' });
-    if (accessErr) return accessErr;
-
-    const company = getAuthorizedCompanyForRoute(c, companyId);
-    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+    const { err, company } = resolveCompanyById(c, c.req.param('companyId'), { requireWrite: true, minRole: 'CONTADOR' });
+    if (err) return err;
 
     const body = (await c.req.json().catch(() => ({}))) as {
       accountId?: string;
@@ -92,12 +80,8 @@ bankN1Routes.post('/companies/:companyId/bank-reconciliation/n-to-m', async (c) 
 
 bankN1Routes.post('/companies/:companyId/bank-reconciliation/import-pdf-lines', async (c) => {
   try {
-    const companyId = c.req.param('companyId');
-    const accessErr = assertRouteCompanyAccess(c, companyId, { requireWrite: true });
-    if (accessErr) return accessErr;
-
-    const company = getAuthorizedCompanyForRoute(c, companyId);
-    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+    const { err, company } = resolveCompanyById(c, c.req.param('companyId'), { requireWrite: true });
+    if (err) return err;
 
     const body = (await c.req.json()) as {
       accountId?: string;

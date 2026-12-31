@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
-import { isUserSuspended, resolveRequestActor, resolveRequestActorAsync } from '../auth-actor';
+import { resolveActiveActor, resolveRequestActor } from '../auth-actor';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
 import { acceptPendingInvitesRepo, assignCompanyAccessRepo, getEffectiveCompanyRoleRepo, inviteWorkspaceMemberRepo, isWorkspaceSocioRepo, listWorkspaceMembersRepo, revokeWorkspaceMemberRepo, updateWorkspaceMemberRoleRepo } from '../repositories/workspace-members.repo';
-import { routeErr } from './route-helpers';
+import { isWriteMethod, routeErr } from './route-helpers';
 import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
 import { registrarBitacoraEmpresas } from './workspace-audit.routes';
 export { maskEmailValue, maskEmailsInMetadata } from './workspace-audit.routes';
@@ -10,18 +10,10 @@ export { maskEmailValue, maskEmailsInMetadata } from './workspace-audit.routes';
 export const workspaceMembersRoutes = new Hono();
 
 workspaceMembersRoutes.use('*', async (c, next) => {
-  const actor = await resolveRequestActorAsync(c);
-  if (actor.authError) return c.json({ error: actor.authError }, 401);
-  if (isUserSuspended(actor.userId, actor.userEmail)) {
-    return c.json({ error: 'USER_SUSPENDED: Tu cuenta ha sido suspendida por un administrador.' }, 403);
-  }
-  const isMutation =
-    c.req.method === 'POST' ||
-    c.req.method === 'PUT' ||
-    c.req.method === 'PATCH' ||
-    c.req.method === 'DELETE';
+  const { actor, denied } = await resolveActiveActor(c);
+  if (denied) return denied;
   if (
-    isMutation &&
+    isWriteMethod(c.req.method) &&
     resolveCallerPlatformRoleRepo(actor.userId || '', actor.userEmail || '') === 'SUPPORT_READONLY'
   ) {
     return c.json(

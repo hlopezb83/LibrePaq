@@ -4,7 +4,8 @@
 // ============================================================================
 
 import { Hono } from 'hono';
-import { isUserSuspended, resolveRequestActorAsync } from './auth-actor';
+import { resolveActiveActor } from './auth-actor';
+import { isWriteMethod } from './routes/route-helpers';
 import { companyExistsById, ensureDatabaseInitialized } from './db';
 import { getEntityCompanyIdRepo, type OwnedEntityTable } from './repositories/entity-ownership.repo';
 import { resolveCallerPlatformRoleRepo } from './repositories/admin-enterprise.helpers';
@@ -45,24 +46,12 @@ api.use('*', async (c, next) => {
     return next();
   }
 
-  const actor = await resolveRequestActorAsync(c);
-  if (actor.authError) {
-    return c.json({ error: actor.authError }, 401);
-  }
-  if (isUserSuspended(actor.userId, actor.userEmail)) {
-    return c.json(
-      { error: 'USER_SUSPENDED: Tu cuenta ha sido suspendida por un administrador.' },
-      403
-    );
-  }
+  const { actor, denied } = await resolveActiveActor(c);
+  if (denied) return denied;
 
-  const isWriteMethod =
-    c.req.method === 'POST' ||
-    c.req.method === 'PUT' ||
-    c.req.method === 'PATCH' ||
-    c.req.method === 'DELETE';
+  const isWrite = isWriteMethod(c.req.method);
   if (
-    isWriteMethod &&
+    isWrite &&
     !path.startsWith('/api/auth') &&
     resolveCallerPlatformRoleRepo(actor.userId || '', actor.userEmail || '') === 'SUPPORT_READONLY'
   ) {
@@ -92,7 +81,7 @@ api.use('*', async (c, next) => {
 
   if (
     !targetCompanyId &&
-    (c.req.method === 'POST' || c.req.method === 'PUT' || c.req.method === 'PATCH')
+    isWrite && c.req.method !== 'DELETE'
   ) {
     const ct = c.req.header('content-type') || '';
     const contentLength = Number(c.req.header('content-length') || 0);
@@ -119,11 +108,6 @@ api.use('*', async (c, next) => {
     if (!eff.role) {
       return c.json({ error: 'No tienes autorización sobre esta empresa' }, 403);
     }
-    const isWrite =
-      c.req.method === 'POST' ||
-      c.req.method === 'PUT' ||
-      c.req.method === 'PATCH' ||
-      c.req.method === 'DELETE';
     if (isWrite && !eff.canWrite) {
       return c.json(
         { error: `Tu rol (${eff.role}) es de solo lectura y no permite modificar datos de esta empresa.` },

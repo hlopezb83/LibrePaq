@@ -9,7 +9,7 @@ import {
 } from '../db';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
 import { MAX_SAT_69B_BATCH, upsertSat69BBatchRepo } from '../repositories/sat-69b.repo';
-import { errorStatus, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId, authorizedWriteId } from './route-helpers';
+import { errorStatus, resolveBodyCompany, routeErr, authorizedQueryId, authorizedWriteId } from './route-helpers';
 
 export const satRoutes = new Hono();
 
@@ -46,10 +46,8 @@ satRoutes.post('/sat/fiel/generate-test', async (c) => {
       return c.json({ error: 'Generación de e.firma de prueba deshabilitada en producción.' }, 403);
     }
     const body = (await c.req.json()) as Record<string, unknown>;
-    const cid = authorizedWriteId(c, body, { minRole: 'CONTADOR' });
-    if (!cid.ok) return cid.response;
-    const company = getAuthorizedCompanyForRoute(c, cid.companyId);
-    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+    const { err, company } = resolveBodyCompany(c, body, 'CONTADOR');
+    if (err) return err;
     const isDemoOrSandbox =
       company.id.includes('demo') ||
       company.id.includes('sandbox') ||
@@ -63,7 +61,7 @@ satRoutes.post('/sat/fiel/generate-test', async (c) => {
     }
 
     const passphrase = String(body.passphrase ?? 'Contpaq2026');
-    const result = generateAndInstallTestFielForCompany(cid.companyId, passphrase);
+    const result = generateAndInstallTestFielForCompany(company.id, passphrase);
     return c.json(result);
   } catch (err) {
     return routeErr(c, err);

@@ -12,6 +12,10 @@ import {
   isWorkspaceSocioRepo
 } from '../repositories/workspace-members.repo';
 
+export function isWriteMethod(method: string) {
+  return method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
+}
+
 export interface RouteCompanyAccessOptions {
   requireWrite?: boolean;
   minRole?: DespachoRole;
@@ -30,10 +34,7 @@ export function assertRouteCompanyAccess(
   }
   const isMutation =
     Boolean(options?.requireWrite) ||
-    ((c.req.method === 'POST' ||
-      c.req.method === 'PUT' ||
-      c.req.method === 'PATCH' ||
-      c.req.method === 'DELETE') &&
+    (isWriteMethod(c.req.method) &&
       !c.req.path.startsWith('/api/auth') &&
       !c.req.path.startsWith('/auth'));
   if (
@@ -163,6 +164,10 @@ function loadCompany(c: Context, id: CompanyIdResult) {
   if (!id.ok) return { err: id.response, company: null };
   const company = getAuthorizedCompanyForRoute(c, id.companyId);
   return company ? { err: null, company } : { err: c.json({ error: 'Empresa no encontrada' }, 404), company: null };
+}
+
+export function resolveCompanyById(c: Context, companyId: string, options?: RouteCompanyAccessOptions) {
+  return loadCompany(c, authorizeId(c, { ok: true, companyId }, options));
 }
 
 export function resolveQueryCompany(c: Context) {

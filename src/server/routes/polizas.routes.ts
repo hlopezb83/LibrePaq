@@ -9,7 +9,7 @@ import { resolveYearAndPeriod, validatePolizaPayload } from '../validators';
 import { resolvePolizaYearPeriod } from '../../shared/date-utils';
 import type { PolizaReviewStatus } from '../../shared/types';
 import { extractMovementExtraFields } from '../repositories/segments-templates.repo';
-import { assertRouteCompanyAccess, authorizeEntityWrite, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId } from './route-helpers';
+import { resolveCompanyById, authorizeEntityWrite, getAuthorizedCompanyForRoute, routeErr, authorizedQueryId } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { registrarCierresYSegmentos } from './polizas-special.routes';
 
@@ -91,10 +91,8 @@ polizasRoutes.post('/polizas', async (c) => {
     const nonStr = rejectNonStringBodyCompanyId(c, raw);
     if (nonStr) return nonStr;
     const payload = validatePolizaPayload(raw);
-    const denied = assertRouteCompanyAccess(c, payload.companyId, { requireWrite: true });
-    if (denied) return denied;
-    const company = getAuthorizedCompanyForRoute(c, payload.companyId);
-    if (!company) return c.json({ error: 'Empresa no encontrada' }, 404);
+    const { err, company } = resolveCompanyById(c, payload.companyId, { requireWrite: true });
+    if (err) return err;
 
     const resolved = resolvePolizaYearPeriod(
       payload.fecha,
