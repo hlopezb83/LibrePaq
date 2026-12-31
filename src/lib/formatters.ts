@@ -57,6 +57,12 @@ export function escapeHtml(value: string | number | null | undefined): string {
   return escapeHtmlText(String(value ?? '')).replace(/'/g, '&#39;');
 }
 
+export function reportSegmentSuffix(segmentLabel?: string | null): string {
+  return segmentLabel?.trim()
+    ? `_${segmentLabel.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 24)}`
+    : '';
+}
+
 export function downloadCsvFile(filename: string, headers: string[], rows: CsvRow[]): void {
   downloadBlobFile(filename, buildCsvContent(headers, rows), 'text/csv;charset=utf-8;');
 }

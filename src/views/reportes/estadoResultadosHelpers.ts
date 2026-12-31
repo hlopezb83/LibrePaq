@@ -87,9 +87,3 @@ export function buildFallbackReportResponse(
 export function hasSummary12Activity(summary: IncomeStatement12ColSummaryLine): boolean {
   return Math.abs(summary.annualTotal) >= 0.01 || summary.months.some((v) => Math.abs(v) >= 0.01);
 }
-
-export function buildEr12SegmentSlug(segmentLabel?: string | null): string {
-  return segmentLabel?.trim()
-    ? `_${segmentLabel.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 24)}`
-    : '';
-}

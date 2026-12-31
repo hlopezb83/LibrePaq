@@ -1,10 +1,10 @@
-import { downloadBlobFile, downloadCsvFile } from '../../lib/formatters';
+import { downloadBlobFile, downloadCsvFile, reportSegmentSuffix } from '../../lib/formatters';
 import { buildIncomeStatement12ColCsv, type IncomeStatement12ColData } from '../../shared/engine/income-statement-12m.engine';
 import type { AccountWithBalance, FinancialStatementsResponse } from '../../shared/types';
 import type { AnnualTaxSummaryResponse } from '../../shared/types/annual-tax.types';
 import type { ReportTabId } from './ReportesHeaderBar';
 import { buildBalanzaCsvRows } from '../../shared/engine/deliverables-financial-statements';
-import { buildEr12SegmentSlug, signedYtd } from './estadoResultadosHelpers';
+import { signedYtd } from './estadoResultadosHelpers';
 import { exportarResultadosCsv } from './exportarResultadosCsv';
 import { exportarDeclaracionCsv } from './exportarDeclaracionCsv';
 
@@ -73,7 +73,7 @@ export function exportActiveReportCsv(params: {
   if (activeTab === 'RESULTADOS' && incomeStatement12Col) {
     const csv = buildIncomeStatement12ColCsv(incomeStatement12Col, data.company, segmentLabel);
     const safeRfc = data.company.rfc.replace(/[^a-zA-Z0-9]/g, '');
-    const segSlug = buildEr12SegmentSlug(segmentLabel);
+    const segSlug = reportSegmentSuffix(segmentLabel);
     downloadBlobFile(
       `Estado_Resultados_12M_${safeRfc}_${data.ejercicio}${segSlug}.csv`,
       csv,

@@ -4,6 +4,7 @@ import type {
   IncomeStatement12ColData,
   IncomeStatement12ColSummaryLine
 } from '../shared/engine/income-statement-12m.engine';
+import { reportSegmentSuffix } from './formatters';
 import type { Company } from '../shared/types';
 import { buildSignatureFooterRows, xNum, xStr } from './excel-celdas';
 import type { DeliverableBrandingConfig } from './supabase/supabase-deliverables-branding';
@@ -116,9 +117,7 @@ export async function exportEr12ColXlsx(params: {
   const { data, company, branding, segmentLabel } = params;
   const sheetData = buildEr12ColSheetData(data, company, branding, segmentLabel);
   const safeRfc = company.rfc.replace(/[^a-zA-Z0-9]/g, '');
-  const segSlug = segmentLabel?.trim()
-    ? `_${segmentLabel.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 24)}`
-    : '';
+  const segSlug = reportSegmentSuffix(segmentLabel);
   const fileName = `Estado_Resultados_12M_${safeRfc}_${data.year}${segSlug}.xlsx`;
   await writeXlsx([
     {
