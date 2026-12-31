@@ -76,3 +76,26 @@ test('El respaldo en CSV exige una segunda verificación del ejercicio después 
       expect(exportCsv).toHaveBeenCalledTimes(1);
     } finally { warn.mockRestore(); }
   }));
+
+test('Excel y CSV exportan las mismas cifras, selección y firmas del expediente', () =>
+  operador(async ({ xlsx, exportCsv }) => {
+    const [, d] = exercise(() => useExecutiveDeliverables(params), [s => {
+      s.setFirmName('Firma de octubre');
+      s.setAuditorCedula('C-123');
+      s.setHideZeroAccounts(true);
+      s.setIncludeNifAging(false);
+      s.setIncludeBalance(false);
+    }], cache());
+    await d!.handleExportAllCsv();
+    await d!.handleExportAllXlsx();
+    const [csv] = exportCsv.mock.calls[0]!;
+    const [{ mesNombre, ...book }] = xlsx.mock.calls[0]!;
+    expect(mesNombre).toMatch(/octubre/i);
+    expect(book).toEqual(csv);
+    expect(csv).toMatchObject({
+      reportsData: ledger, prevMonthIncomeStatement: prev.incomeStatement, company, year:2026, period:10,
+      hideZeroAccounts: true, includeBalance: false, includeNifAging: false, includeResultados: true,
+      includeBalanza: true, includeCoverRatios: true, includeDia17: true,
+      branding: { firmName: 'Firma de octubre', auditorCedula: 'C-123' }
+    });
+  }));

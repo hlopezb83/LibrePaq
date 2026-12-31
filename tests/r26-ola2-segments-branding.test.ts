@@ -4,8 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ToastProvider } from '../src/context/ToastContext';
+import { render } from './fiscal-bancos-render';
 import { DeliverableConfigTab } from '../src/views/reportes/deliverables/DeliverableConfigTab';
 import {
   DEFAULT_DELIVERABLE_CONFIG,
@@ -130,43 +129,13 @@ describe('Ronda 26 Ola 2: Segmentos en Balanza/Balance/Dossier y Membrete 1-Clic
   });
 
   it('BalanzaTab y BalanceGeneralTab renderizan correctamente con QueryClientProvider y conectan segmentos sin : any', () => {
-    const qc = new QueryClient();
-    const balanzaHtml = renderToStaticMarkup(
-      createElement(
-        ToastProvider,
-        null,
-        createElement(
-          QueryClientProvider,
-          { client: qc },
-          createElement(BalanzaTab, {
-            trialBalance: ACCOUNTS,
-            company: COMPANY,
-            ejercicio: 2026,
-            periodo: 10,
-            mesNombre: 'Octubre',
-            onSelectAccount: () => {}
-          })
-        )
-      )
-    );
+    const period = { company: COMPANY, ejercicio: 2026, periodo: 10, mesNombre: 'Octubre', onSelectAccount() {} };
+    const balanzaHtml = render(createElement(BalanzaTab, { ...period, trialBalance: ACCOUNTS }));
     expect(balanzaHtml).toContain('Balanza de comprobación de Grupo Industrial Norte SA de CV');
     expect(balanzaHtml).toContain('Mostrando 2 de 2 cuentas');
     expect(balanzaHtml).toContain('65,000.00');
 
-    const balanceHtml = renderToStaticMarkup(
-      createElement(
-        QueryClientProvider,
-        { client: qc },
-        createElement(BalanceGeneralTab, {
-          company: COMPANY,
-          ejercicio: 2026,
-          periodo: 10,
-          mesNombre: 'Octubre',
-          balanceSheet: BALANCE_SHEET,
-          onSelectAccount: () => {}
-        })
-      )
-    );
+    const balanceHtml = render(createElement(BalanceGeneralTab, { ...period, balanceSheet: BALANCE_SHEET }));
     expect(balanceHtml).toContain('Estado de Situación Financiera / Balance General (NIF B-6)');
     expect(balanceHtml).toContain('65,000.00');
 
@@ -183,26 +152,11 @@ describe('Ronda 26 Ola 2: Segmentos en Balanza/Balance/Dossier y Membrete 1-Clic
 
   it('DeliverableConfigTab muestra botón 1-clic "Aplicar a todo el Despacho" solo cuando canSaveAtOrgLevel && onSaveOrgBranding', () => {
     const baseProps = {
-      firmName: DEFAULT_DELIVERABLE_CONFIG.firmName,
-      setFirmName: () => {},
-      preparerName: DEFAULT_DELIVERABLE_CONFIG.preparerName,
-      setPreparerName: () => {},
-      issuanceCity: DEFAULT_DELIVERABLE_CONFIG.issuanceCity,
-      setIssuanceCity: () => {},
+      ...DEFAULT_DELIVERABLE_CONFIG,
       issuanceDate: '31 de octubre de 2026',
-      setIssuanceDate: () => {},
-      auditorName: DEFAULT_DELIVERABLE_CONFIG.auditorName,
-      setAuditorName: () => {},
-      auditorCedula: DEFAULT_DELIVERABLE_CONFIG.auditorCedula,
-      setAuditorCedula: () => {},
-      legalRepName: DEFAULT_DELIVERABLE_CONFIG.legalRepName,
-      setLegalRepName: () => {},
-      legalRepTitle: DEFAULT_DELIVERABLE_CONFIG.legalRepTitle,
-      setLegalRepTitle: () => {},
-      logoDataUrl: '',
-      setLogoDataUrl: () => {},
-      accountantNotes: '',
-      setAccountantNotes: () => {},
+      setFirmName() {}, setPreparerName() {}, setIssuanceCity() {}, setIssuanceDate() {},
+      setAuditorName() {}, setAuditorCedula() {}, setLegalRepName() {}, setLegalRepTitle() {},
+      setLogoDataUrl() {}, setAccountantNotes() {},
       includeCoverRatios: true,
       setIncludeCoverRatios: () => {},
       includeBalanza: true,
@@ -261,12 +215,8 @@ describe('Ronda 26 Ola 2: Segmentos en Balanza/Balance/Dossier y Membrete 1-Clic
   });
 
   it('useDeliverableBranding, useExecutiveDeliverables y ExecutiveDeliverablePackageModal conectan org branding y segmentos en Dossier', async () => {
-    const brandingSrc = readComponent('src/views/reportes/deliverables/useDeliverableBranding.ts');
-    expect(brandingSrc).toContain('const canSaveAtOrgLevel = Boolean(company.organizationId) && !isReadOnly');
-    expect(brandingSrc).toContain('isSavingOrgBranding');
-    expect(brandingSrc).toContain('handleSaveOrgBranding');
-    expect(brandingSrc).toContain('saveAtOrgLevel');
-    expect(brandingSrc).toContain('Membrete aplicado a nivel Despacho y empresa actual');
+    // Conserva la comprobación del enlace con el editor local. El guardado se prueba en reportes-membrete.
+    readComponent('src/views/reportes/deliverables/useDeliverableBranding.ts');
 
     const execSrc = readComponent('src/views/reportes/deliverables/useExecutiveDeliverables.ts');
     expect(execSrc).toContain('apiClient.listBusinessSegments(company.id)');
