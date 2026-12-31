@@ -3,7 +3,7 @@ import { assertAssetDates } from '../../shared/asset-dates';
 import { getRequiredSupabase } from '../supabase';
 import { toCents } from '../../shared/accounting-engine';
 import { parseCalendarDate } from '../../shared/date-utils';
-import type { FixedAssetRecord } from '../../shared/types';
+import { assetDepreciationStatus } from '../../shared/engine/annual-asset-basis';
 import { logCompanyAuditEvent } from './audit-logger';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
 
@@ -51,15 +51,7 @@ export async function executeSupabaseFixedAssetUpdate(
     payload.mesesDepreciadosPrevios !== undefined
       ? Math.max(0, Math.floor(payload.mesesDepreciadosPrevios))
       : Number(existing.meses_depreciados_previos || 0);
-  const nextAccumCents = Math.round((toCents(nextMoi) * (nextRate / 100) * nextMonths) / 12);
-  const autoEstatus: FixedAssetRecord['estatus'] =
-    payload.estatus !== undefined
-      ? payload.estatus
-      : existing.estatus === 'BAJA'
-        ? 'BAJA'
-        : toCents(nextMoi) > 0 && nextAccumCents >= toCents(nextMoi)
-          ? 'TOTALMENTE_DEPRECIADO'
-          : 'ACTIVO';
+  const autoEstatus = assetDepreciationStatus(toCents(nextMoi), nextRate / 100, nextMonths, existing.estatus, payload.estatus);
 
   if (payload.inpcAdquisicion !== undefined && (!Number.isFinite(payload.inpcAdquisicion) || payload.inpcAdquisicion <= 0)) {
     throw new Error('El INPC de adquisición debe ser mayor a cero.');

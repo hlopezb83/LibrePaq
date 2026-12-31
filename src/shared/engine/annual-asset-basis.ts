@@ -54,6 +54,16 @@ export function accumulatedDepreciationCents(moiCents: number, annualRate: numbe
   return months > 0 ? nominalDepreciationCents(moiCents, annualRate, months) : 0;
 }
 
+export function assetDepreciationStatus(
+  moiCents: number, annualRate: number, months: number, previous?: string, override?: FaRecord['estatus']
+): FaRecord['estatus'] {
+  if (override !== undefined) return override;
+  if (previous === 'BAJA') return 'BAJA';
+  return moiCents > 0 && nominalDepreciationCents(moiCents, annualRate, months) >= moiCents
+    ? 'TOTALMENTE_DEPRECIADO'
+    : 'ACTIVO';
+}
+
 // Redondear los acumulados antes de restar conserva los centavos del último mes.
 export function depreciationForMonth(moiCents: number, annualRate: number, priorMonths: number, active = true) {
   const prior = accumulatedDepreciationCents(moiCents, annualRate, priorMonths);
