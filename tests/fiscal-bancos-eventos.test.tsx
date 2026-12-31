@@ -1,3 +1,7 @@
+import { usePanelInventario } from '../src/views/fiscal-bancos/InventarioCostoTab';
+import { InventarioCostoCaptura } from '../src/views/fiscal-bancos/InventarioCostoCaptura';
+import { base } from './fiscal-bancos-escenarios';
+import { exercise } from './fiscal-bancos-transiciones';
 import { test, expect } from 'bun:test';
 import { data, entry, invoice } from './conciliacion-contexto-datos';
 import { possibleEntries } from '../src/views/fiscal-bancos/evidenciaBancaria';
@@ -43,6 +47,28 @@ test('Una baja modificada pide confirmación antes de perder el importe de venta
     if(!confirmDiscard)expect(calls).toEqual(['true']);
   }
   expect(calls).toEqual(['true','false','cerrado']);
+});
+
+test('Inventario conserva cuatro decimales al escribir, redondea al salir y distingue compras vacías de cero', () => {
+  type Panel = ReturnType<typeof usePanelInventario>;
+  const input = (estado: Panel, id: string, value: string) =>
+    runHandler(InventarioCostoCaptura({ estado }), 'inv-' + id, 'onChange', {target:{value}});
+  const blur = (estado: Panel, id: string) =>
+    runHandler(InventarioCostoCaptura({ estado }), 'inv-' + id, 'onBlur', {});
+  const [,draft,ready,,empty,zero,excess] = exercise(() => usePanelInventario(base), [
+    s => { input(s,'initial','$11.12999'); input(s,'purchases','9.50'); input(s,'final','3.22'); },
+    s => { blur(s,'initial'); blur(s,'purchases'); blur(s,'final'); },
+    s => input(s,'purchases',''),
+    s => blur(s,'purchases'),
+    s => input(s,'purchases','0'),
+    s => input(s,'final','11.14')
+  ]);
+  expect(draft!.initialInput).toBe('11.1299');
+  expect(ready!).toMatchObject({ initialInput:'11.13', purchasesInput:'9.50', finalInput:'3.22',
+    liveCost:{costOfSales:17.41}, isDirty:true, hasOverride:true, exceedsAvailable:false });
+  expect(empty!).toMatchObject({ purchasesInput:'', hasOverride:false });
+  expect(zero!.hasOverride).toBe(true);
+  expect(excess!.exceedsAvailable).toBe(true);
 });
 
 test('El importe capturado descarta signos y separadores adicionales y vacía el cero',()=>{

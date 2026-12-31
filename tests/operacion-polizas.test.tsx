@@ -1,3 +1,6 @@
+import { conPantalla } from './piloto-dom';
+import { PolizaTemplateRow } from '../src/views/polizas/PolizaTemplateRow';
+import type { PolizaTemplateMovement } from '../src/shared/types';
 import * as React from 'react';
 import {MutationObserver} from '@tanstack/react-query';
 import {expect,mock,spyOn,test} from 'bun:test';
@@ -68,6 +71,33 @@ test('Aplicar pre-póliza prioriza importes fijos y no reemplaza con otra cuenta
     expect(success).toHaveBeenCalledTimes(2);
   }finally{warning.mockRestore();success.mockRestore();}
 });
+
+test('En plantillas, editar cargo o abono solo mantiene un importe y conserva el segmento', () => conPantalla(async p => {
+  let current: PolizaTemplateMovement;
+  function Row({ mode }: { mode:'FIXED'|'PCT' }) {
+    const [value, setRow] = React.useState<PolizaTemplateMovement>({ accountCode: sales.code, businessSegmentId: 'norte' });
+    current = value;
+    return <PolizaTemplateRow amountMode={mode} idx={1} rowsCount={2} validAffectable={[sales]}
+      activeSegments={[]} row={value} onRemoveRow={noop} onChangeRow={(_, fn) => setRow(fn)}/>;
+  }
+  for (const mode of ['FIXED', 'PCT'] as const) {
+    await p.render(<Row mode={mode}/>);
+    for (const field of ['Cargo','Abono'] as const) {
+      const label = field + (mode === 'PCT' ? ' %' : '') + ' plantilla partida 2';
+      const input = p.root.querySelector<HTMLInputElement>('[aria-label="' + label + '"]')!;
+      await React.act(async () => { input.focus(); });
+      await p.cambiar(input, '$8.9.126');
+      expect(input.value).toBe('8.91');
+      await p.cambiar(input, '5.');
+      expect(input.value).toBe('5.');
+      await React.act(async () => { input.blur(); });
+      expect(input.value).toBe('5.00');
+      const amounts = { cargoFixed:0, abonoFixed:0, cargoPct:0, abonoPct:0 };
+      const key = (field === 'Cargo' ? 'cargo' : 'abono') + (mode === 'PCT' ? 'Pct' : 'Fixed');
+      expect(current!).toEqual({ accountCode:sales.code, businessSegmentId:'norte', ...amounts, [key]:5 });
+    }
+  }
+}));
 
 test('Cambiar de plantilla con una captura pendiente exige confirmar, y el cambio de modalidad limpia importes',()=>{
   const onClose=mock(noop);
