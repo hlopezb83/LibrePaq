@@ -7,8 +7,7 @@ import {
   getTodayLocalIso
 } from '../src/shared/date-utils';
 import { chunkArray } from '../src/lib/supabase/supabase-pagination';
-import { buildTaxProvisionMovements } from '../src/shared/engine/tax-provision.engine';
-import { validateDoubleEntryMovements } from '../src/shared/accounting-engine';
+import { buildTaxProvisionMovements, validateDoubleEntryMovements } from '../src/shared/accounting-engine';
 import { cuentasDeImpuestos } from '../src/shared/__tests__/catalogoDeProvisiones';
 import type { CfdiDocument, FiscalWorkpaperResponse } from '../src/shared/types';
 
