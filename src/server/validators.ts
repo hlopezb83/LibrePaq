@@ -1,3 +1,4 @@
+import { basicMovement, type BasicMovement } from '../shared/poliza-movements';
 import { assertAccountingInvariant } from '../shared/accounting-engine';
 import type { AccountFields } from '../shared/types/chart.types';
 import type { AccountNature, AccountType, Company, PolizaType } from '../shared/types';
@@ -107,14 +108,7 @@ export function validatePolizaPayload(raw: unknown): {
   origin: 'MANUAL' | 'ADD_AUTO';
   reversedPolizaId: string | null;
   systemJobKey: string | null;
-  movements: Array<{
-    accountId: string;
-    referencia?: string;
-    concepto?: string;
-    cargo: number;
-    abono: number;
-    cfdiUuid?: string | null;
-  }>;
+  movements: BasicMovement[];
 } {
   const result = PolizaPayloadSchema.safeParse(raw);
   assertAccountingInvariant(
@@ -135,14 +129,7 @@ export function validatePolizaPayload(raw: unknown): {
     origin: data.origin,
     reversedPolizaId: data.reversedPolizaId || null,
     systemJobKey: data.systemJobKey || null,
-    movements: data.movements.map((m) => ({
-      accountId: m.accountId,
-      referencia: m.referencia,
-      concepto: m.concepto,
-      cargo: m.cargo,
-      abono: m.abono,
-      cfdiUuid: m.cfdiUuid
-    }))
+    movements: data.movements.map(basicMovement)
   };
 }
 

@@ -1,6 +1,15 @@
 import { fromCents, sumCents, toCents } from './engine/invariants-and-math';
+import type { PolizaMovementWriteInput } from './types/core.types';
+export type { PolizaMovementWriteInput };
 
-export type { PolizaMovementWriteInput } from './types/core.types';
+export type BasicMovement = Pick<PolizaMovementWriteInput,
+  'accountId' | 'referencia' | 'concepto' | 'cargo' | 'abono' | 'cfdiUuid'
+>;
+
+/** Campos de partida de la importación y el validador local de pólizas. */
+export function basicMovement({ accountId, referencia, concepto, cargo, abono, cfdiUuid }: BasicMovement) {
+  return { accountId, referencia, concepto, cargo, abono, cfdiUuid };
+}
 
 export function collectPolizaCfdiUuids(
   headerCfdiUuid?: string | null,
