@@ -7,6 +7,8 @@ import type { apiClient } from '../src/lib/api-client';
 import { useConciliacionTabActions } from '../src/views/fiscal-bancos/useConciliacionTabActions';
 import { useEstadoCuentaPdf } from '../src/views/fiscal-bancos/BankPdfImportModal';
 import { EstadoCuentaPdfContenido } from '../src/views/fiscal-bancos/EstadoCuentaPdfContenido';
+import { computeDossierBankReconSummary } from '../src/lib/excel-bancarios-cxc-sheets';
+import { formulaBanco } from '../src/views/fiscal-bancos/formulaBanco';
 import * as lib from '../src/views/fiscal-bancos/BankReconciliationExport';
 
 const accountId = SAMPLE_ACCOUNT.id;
@@ -96,4 +98,38 @@ test('La tolerancia bancaria sólo cubre hasta cinco centavos en ambos sentidos'
     expect(proof.isCuadrada).toBe(Math.abs(cents)<=5);
     expect(proof.redondeo).toBe(Math.abs(cents)<=5?cents/100:0);
   }
+});
+test('El expediente exige saldo capturado y cuadre exacto aunque la cédula acepte cinco centavos', () => {
+  const resumen = (saldoBancoCierre?: number | null) => computeDossierBankReconSummary({
+    ...SAMPLE_RECON, summary: { ...SAMPLE_RECON.summary, saldoBancoCierre }
+  });
+  for (const saldo of [undefined, null]) {
+    expect(resumen(saldo)).toMatchObject({
+      hasCapturedBankBalance: false, saldoConciliadoBanco: -250, saldoConciliadoLibros: 750,
+      diferenciaCuadre: 0, isCuadrada: false
+    });
+  }
+  expect(resumen(0)).toMatchObject({ hasCapturedBankBalance: true, diferenciaCuadre: -1000, isCuadrada: false });
+  const formula = formulaBanco(SAMPLE_RECON);
+  for (const cents of [-6, -5, 0, 5, 6]) {
+    const saldo = 1000 + cents / 100;
+    const cedula = lib.computeBankReconciliationProof(SAMPLE_RECON, formula, saldo);
+    expect(cedula.isCuadrada).toBe(Math.abs(cents) <= 5);
+    expect(resumen(saldo)).toMatchObject({
+      saldoConciliadoBanco: 750 + cents / 100, saldoConciliadoLibros: 750,
+      diferenciaCuadre: cents / 100, isCuadrada: cents === 0
+    });
+  }
+});
+
+test('El expediente redondea por partida y la cédula redondea el total de las partidas pendientes', () => {
+  const linea = { ...SAMPLE_RECON.statementLines[0]!, cargoBanco: 0.005 };
+  const recon = { ...SAMPLE_RECON, bookMovements: [],
+    summary: { ...SAMPLE_RECON.summary, saldoBancoCierre: 1000 },
+    statementLines: [linea, { ...linea, id: 'b' }, { ...linea, id: 'c', matchedMovementId: 'm' }] };
+  const expediente = computeDossierBankReconSummary(recon);
+  expect(expediente.pendingBank.map(l => l.id)).toEqual([linea.id, 'b']);
+  expect(expediente).toMatchObject({ cargosBancoNoRegistrados: 0.02, diferenciaCuadre: 0.02, isCuadrada: false });
+  expect(lib.computeBankReconciliationProof(recon, formulaBanco(recon), 1000))
+    .toMatchObject({ cargosBancoNoRegistrados: 0.01, diferenciaCuadre: 0.01, redondeo: 0.01, isCuadrada: true });
 });
