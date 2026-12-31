@@ -5,7 +5,7 @@ import { closeYearPolizaTransaction, reclassifyAccountMovements } from '../db';
 import { resolveYearAndPeriod } from '../validators';
 import type { PolizaType } from '../../shared/types';
 import { createBusinessSegmentRepo, createPolizaTemplateRepo, deleteBusinessSegmentRepo, deletePolizaTemplateRepo, getSegmentFinancialStatementsRepo, listBusinessSegmentsRepo, listPolizaTemplatesRepo, updateBusinessSegmentRepo, updatePolizaTemplateRepo } from '../repositories/segments-templates.repo';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
 
 export function registrarCierresYSegmentos(polizasRoutes: Hono) {
   polizasRoutes.post('/polizas/close-year', async (c) => {
@@ -32,8 +32,7 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
       const res = closeYearPolizaTransaction(company.id, targetEjercicio, switchToPeriod13);
       return c.json(res);
     } catch (err) {
-      const { message, status } = errorStatus(err);
-      return c.json({ error: message }, status);
+      return routeErr(c, err);
     }
   });
 
@@ -55,8 +54,7 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
       });
       return c.json(result);
     } catch (err) {
-      const { message, status } = errorStatus(err);
-      return c.json({ error: message }, status);
+      return routeErr(c, err);
     }
   });
 
@@ -82,8 +80,7 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
         conceptoDefault: String(raw.conceptoDefault ?? ''), movementsJson
       }), 201);
     } catch (err) {
-      const { message, status } = errorStatus(err);
-      return c.json({ error: message }, status);
+      return routeErr(c, err);
     }
   });
 
@@ -102,8 +99,7 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
       });
       return updated ? c.json(updated) : c.json({ error: 'Plantilla no encontrada' }, 404);
     } catch (err) {
-      const { message, status } = errorStatus(err);
-      return c.json({ error: message }, status);
+      return routeErr(c, err);
     }
   });
 
@@ -136,8 +132,7 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
         parentId: raw.parentId ? String(raw.parentId) : null, isActive: raw.isActive === undefined ? true : Boolean(raw.isActive)
       }), 201);
     } catch (err) {
-      const { message, status } = errorStatus(err);
-      return c.json({ error: message }, status);
+      return routeErr(c, err);
     }
   });
 
@@ -154,8 +149,7 @@ export function registrarCierresYSegmentos(polizasRoutes: Hono) {
       });
       return updated ? c.json(updated) : c.json({ error: 'Segmento no encontrado' }, 404);
     } catch (err) {
-      const { message, status } = errorStatus(err);
-      return c.json({ error: message }, status);
+      return routeErr(c, err);
     }
   });
 

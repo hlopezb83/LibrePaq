@@ -7,7 +7,7 @@ import { parseForeignDocument } from '../../shared/foreign-input';
 import { isJsonRecord } from '../../shared/json-record';
 import { insertForeignNoCfdiRecord } from '../repositories/cfdi-batch.repo';
 import { unlinkReversedCancelledCfdisRepo } from '../repositories/cfdi-unlink.repo';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { registrarPolizasCfdi } from './cfdi-posting.routes';
 
@@ -50,8 +50,7 @@ cfdiRoutes.post('/cfdis/upload', async (c) => {
     tryRecordCompanyAuditLog(c, company.id, 'UPLOAD_FOREIGN_CFDI', 'cfdi', created.id, { uuid: created.uuid });
     return c.json(created, 201);
   } catch (err) {
-    const { message, status } = errorStatus(err, 409);
-    return c.json({ error: message }, status);
+    return routeErr(c, err, 409);
   }
 });
 
@@ -72,8 +71,7 @@ cfdiRoutes.post('/cfdis/batch-upload', async (c) => {
     const result = batchUploadCfdiXmlStrings(company, xmlList);
     return c.json(result, 201);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -100,8 +98,7 @@ cfdiRoutes.delete('/cfdis/:id', (c) => {
     }
     return c.json({ deleted: true });
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -128,8 +125,7 @@ cfdiRoutes.post('/cfdis/:id/verify-sat', async (c) => {
     const res = await verifyCfdiStatusViaSatSoap(cfdiId);
     return c.json(res);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -148,8 +144,7 @@ cfdiRoutes.post('/companies/:companyId/cfdis/verify-sat-batch', async (c) => {
     const res = await verifyCfdisSatBatchRepo(companyId, cfdiIds, userId);
     return c.json(res);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -174,7 +169,6 @@ cfdiRoutes.post('/cfdis/unlink-reversed', async (c) => {
     const result = unlinkReversedCancelledCfdisRepo(cid.companyId, cfdiIds, reversePolizaId);
     return c.json(result);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });

@@ -14,7 +14,7 @@ import {
   validateAccountCreatePayload,
   validateAccountUpdatePayload
 } from '../validators';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { replaceCompanyCatalogAtomic } from '../repositories/accounts.repo';
 import { accountImports, catalogReplacement } from './accounting-import';
@@ -74,8 +74,7 @@ accountsRoutes.post('/accounts', async (c) => {
     tryRecordCompanyAuditLog(c, payload.companyId, 'CREATE_ACCOUNT', 'account', created.id, { code: created.code, name: created.name });
     return c.json(created, 201);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -96,8 +95,7 @@ accountsRoutes.put('/accounts/:id', async (c) => {
     tryRecordCompanyAuditLog(c, companyId, 'UPDATE_ACCOUNT', 'account', id);
     return c.json({ updated: true });
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -139,8 +137,7 @@ accountsRoutes.delete('/accounts/:id', (c) => {
     }
     return c.json({ deleted: true });
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -157,8 +154,7 @@ accountsRoutes.post('/accounts/batch-import', async (c) => {
     const res = batchImportAccountsCatalog(cid.companyId, rows);
     return c.json(res, 201);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -175,7 +171,6 @@ accountsRoutes.put('/companies/:id/accounts/catalog', async (c) => {
     tryRecordCompanyAuditLog(c, companyId, 'REPLACE_ACCOUNT_CATALOG', 'account', null, result);
     return c.json(result);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });

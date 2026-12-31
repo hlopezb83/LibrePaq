@@ -10,7 +10,7 @@ import { resolveYearAndPeriod, validatePolizaPayload } from '../validators';
 import { resolvePolizaYearPeriod } from '../../shared/date-utils';
 import type { PolizaReviewStatus } from '../../shared/types';
 import { extractMovementExtraFields } from '../repositories/segments-templates.repo';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { registrarCierresYSegmentos } from './polizas-special.routes';
 
@@ -118,8 +118,7 @@ polizasRoutes.post('/polizas', async (c) => {
     tryRecordCompanyAuditLog(c, payload.companyId, 'CREATE_POLIZA', 'poliza', created.id, { tipo: created.tipo, folio: created.folio });
     return c.json(created, 201);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -153,8 +152,7 @@ polizasRoutes.put('/polizas/:id', async (c) => {
     tryRecordCompanyAuditLog(c, companyId, 'UPDATE_POLIZA', 'poliza', polizaId, { tipo: payload.tipo });
     return c.json({ updated: true });
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -170,8 +168,7 @@ polizasRoutes.delete('/polizas/:id', (c) => {
     tryRecordCompanyAuditLog(c, companyId, 'DELETE_POLIZA', 'poliza', id);
     return c.json({ deleted: true });
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -187,7 +184,7 @@ polizasRoutes.patch('/polizas/:id/review-status', async (c) => {
     const res = transitionPolizaReviewStatus({ companyId, polizaId: id, targetStatus: body.reviewStatus as PolizaReviewStatus, actorRole: role, actorLabel: label });
     tryRecordCompanyAuditLog(c, companyId, 'POLIZA_REVIEW_STATUS', 'poliza', id, { reviewStatus: body.reviewStatus });
     return c.json(res);
-  } catch (err) { const { message, status } = errorStatus(err); return c.json({ error: message }, status); }
+  } catch (err) { return routeErr(c, err); }
 });
 
 registrarCierresYSegmentos(polizasRoutes);

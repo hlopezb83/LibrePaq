@@ -4,7 +4,7 @@ import {
   listAccountingRulesRepo,
   upsertAccountingRuleRepo
 } from '../repositories/accounting-rules.repo';
-import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
+import { assertRouteCompanyAccess, routeErr } from './route-helpers';
 import type { AccountingRuleDirection } from '../../shared/types/accounting-rules.types';
 
 export const accountingRulesRoutes = new Hono();
@@ -16,8 +16,7 @@ accountingRulesRoutes.get('/companies/:companyId/accounting-rules', (c) => {
     if (denied) return denied;
     return c.json(listAccountingRulesRepo(companyId));
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -51,8 +50,7 @@ accountingRulesRoutes.post('/companies/:companyId/accounting-rules', async (c) =
 
     return c.json(saved, 201);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -69,7 +67,6 @@ accountingRulesRoutes.delete('/companies/:companyId/accounting-rules/:ruleId', (
     }
     return c.json({ deleted: true });
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });

@@ -6,7 +6,7 @@ import { deleteBankStatementLineTransaction, manualMatchBankLineTransaction } fr
 import { getEntityCompanyIdRepo, upsertBankClosureBalanceRepo } from '../repositories/entity-ownership.repo';
 import { counterLinesInput } from './accounting-import';
 import { resolveYearAndPeriod } from '../validators';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
 import { localBankAccountId } from '../repositories/local-bank-choice';
 
 export function registrarOperacionesBancarias(bankRoutes: Hono) {
@@ -45,8 +45,7 @@ export function registrarOperacionesBancarias(bankRoutes: Hono) {
         reconciliation: res.reconciliation
       });
     } catch (err) {
-      const errObj = errorStatus(err, 400);
-      return c.json({ error: errObj.message }, errObj.status);
+      return routeErr(c, err);
     }
   });
 
@@ -65,8 +64,7 @@ export function registrarOperacionesBancarias(bankRoutes: Hono) {
         reconciliation: res.reconciliation
       });
     } catch (err) {
-      const errObj = errorStatus(err, 400);
-      return c.json({ error: errObj.message }, errObj.status);
+      return routeErr(c, err);
     }
   });
 
@@ -86,8 +84,7 @@ export function registrarOperacionesBancarias(bankRoutes: Hono) {
       const res = manualMatchBankLineTransaction(lineId, movementId);
       return c.json(res);
     } catch (err) {
-      const errObj = errorStatus(err, 400);
-      return c.json({ error: errObj.message }, errObj.status);
+      return routeErr(c, err);
     }
   });
 
@@ -103,8 +100,7 @@ export function registrarOperacionesBancarias(bankRoutes: Hono) {
       if (!res.deleted) return c.json({ error: 'Línea bancaria no encontrada' }, 404);
       return c.json({ deleted: true, reconciliation: res.reconciliation });
     } catch (err) {
-      const errObj = errorStatus(err, 400);
-      return c.json({ error: errObj.message }, errObj.status);
+      return routeErr(c, err);
     }
   });
 
@@ -133,8 +129,7 @@ export function registrarOperacionesBancarias(bankRoutes: Hono) {
       upsertBankClosureBalanceRepo(company.id, accountId, year, period, saldo);
       return c.json({ ok: true });
     } catch (err) {
-      const errObj = errorStatus(err, 400);
-      return c.json({ error: errObj.message }, errObj.status);
+      return routeErr(c, err);
     }
   });
 }

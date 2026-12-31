@@ -4,7 +4,7 @@ import { manageTeam } from '../repositories/fiscal-team.repo';
 import { runDossierCommand } from '../repositories/fiscal-dossier.repo';
 import { resolveRequestActor } from '../auth-actor';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-company-schema';
-import { resolveBodyCompany, routeErr } from './fiscal-context';
+import { resolveBodyCompany, routeErr } from './route-helpers';
 import { maxPdfBytes } from '../../shared/fiscal-dossier';
 
 export const dossierRoutes = new Hono();

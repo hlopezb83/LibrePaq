@@ -4,10 +4,9 @@ import { createFixedAssetRecord, deleteFixedAssetRecord, generateMonthlyDeprecia
 import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import { retireFixedAssetRecord, updateFixedAssetRecord } from '../repositories/fixed-assets.repo';
 import { resolveYearAndPeriod } from '../validators';
-import { assertRouteCompanyAccess } from './route-helpers';
+import { assertRouteCompanyAccess, resolveQueryCompany, resolveBodyCompany, routeErr } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import type { FixedAssetCategory, VehicleCapType } from '../../shared/types';
-import { resolveQueryCompany, resolveBodyCompany, routeErr } from './fiscal-context';
 
 export function registrarActivosFijos(fiscalRoutes: Hono) {
   // Fixed Assets (Activos Fijos)

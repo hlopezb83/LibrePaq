@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { isUserSuspended, resolveRequestActorAsync } from '../auth-actor';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
 import { acceptPendingInvitesRepo, assignCompanyAccessRepo, getEffectiveCompanyRoleRepo, inviteWorkspaceMemberRepo, isWorkspaceSocioRepo, listWorkspaceMembersRepo, revokeWorkspaceMemberRepo, updateWorkspaceMemberRoleRepo } from '../repositories/workspace-members.repo';
-import { errorStatus } from './route-helpers';
+import { routeErr } from './route-helpers';
 import type { DespachoRole } from '../../shared/types/despacho-rbac.types';
 import { registrarBitacoraEmpresas } from './workspace-audit.routes';
 import { readActor } from './workspace-actor';
@@ -70,8 +70,7 @@ workspaceMembersRoutes.post('/workspaces/:workspaceId/members/invite', async (c)
     });
     return c.json(created, 201);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -83,8 +82,7 @@ workspaceMembersRoutes.patch('/workspaces/:workspaceId/members/:memberId/role', 
     const body = (await c.req.json()) as { role: DespachoRole };
     return c.json(updateWorkspaceMemberRoleRepo(workspaceId, memberId, body.role, { userId, userEmail }));
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -95,8 +93,7 @@ workspaceMembersRoutes.post('/workspaces/:workspaceId/members/:memberId/revoke',
     if (!isWorkspaceSocioRepo(workspaceId, userId, userEmail)) return c.json({ error: 'Solo un SOCIO o dueño puede revocar' }, 403);
     return c.json(revokeWorkspaceMemberRepo(workspaceId, memberId, { userId, userEmail }));
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -113,8 +110,7 @@ workspaceMembersRoutes.put('/workspaces/:workspaceId/members/:memberId/companies
       )
     );
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 

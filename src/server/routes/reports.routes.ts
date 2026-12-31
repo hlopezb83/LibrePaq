@@ -16,7 +16,7 @@ import {
 import { getThirdPartiesByCompany } from '../repositories/third-parties.repo';
 import { readQueryCompanyId, resolveRequestActor } from '../auth-actor';
 import { buildSatAnexo24Xml, resolveYearAndPeriod } from '../validators';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
 
 export const reportsRoutes = new Hono();
 const enrichSqlitePolizaBankFields = enrichSqlitePolizaBankFieldsRepo;
@@ -170,7 +170,6 @@ reportsRoutes.get('/diot', (c) => {
     );
     return c.json(getDiotReport(company.id, year, period, userId, userEmail));
   } catch (err: unknown) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });

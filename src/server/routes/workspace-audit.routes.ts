@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { getEffectiveCompanyRoleRepo, listCompanyAuditLogsRepo, recordCompanyAuditLogRepo } from '../repositories/workspace-members.repo';
-import { errorStatus } from './route-helpers';
+import { routeErr } from './route-helpers';
 import { readActor } from './workspace-actor';
 
 import { maskEmailValue, maskEmailsInMetadata } from '../../../supabase/functions/_shared/audit-email';
@@ -47,8 +47,7 @@ export function registrarBitacoraEmpresas(workspaceMembersRoutes: Hono) {
         201
       );
     } catch (err) {
-      const { message, status } = errorStatus(err);
-      return c.json({ error: message }, status);
+      return routeErr(c, err);
     }
   });
 }

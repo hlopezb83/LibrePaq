@@ -3,7 +3,7 @@ import { isUserSuspended, resolveRequestActor, resolveRequestActorAsync } from '
 import { createCompanyRecord, deleteCompanyRecord, getCompanies, getCompanyById, updateCompanyPeriodRecord, updateCompanyRecord } from '../db';
 import { validateCompanyPayload, validatePeriodPayload } from '../validators';
 import { acceptPendingInvitesRepo } from '../repositories/workspace-members.repo';
-import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
+import { assertRouteCompanyAccess, routeErr } from './route-helpers';
 import { registrarRespaldoEmpresas } from './company-backup.routes';
 import { assertCanCreateOrRestoreNewCompany } from './company-limits';
 
@@ -43,8 +43,7 @@ companiesRoutes.post('/companies', async (c) => {
     const created = createCompanyRecord({ ...payload, userId: actor.userId }, 'onboarding');
     return c.json(created, 201);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -65,8 +64,7 @@ companiesRoutes.put('/companies/:id', async (c) => {
     if (!updated) return c.json({ error: 'Empresa no encontrada o no autorizada.' }, 404);
     return c.json(updated);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -108,8 +106,7 @@ companiesRoutes.patch('/companies/:id/period', async (c) => {
     if (!updated) return c.json({ error: 'Empresa no encontrada o no autorizada.' }, 404);
     return c.json(updated);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 

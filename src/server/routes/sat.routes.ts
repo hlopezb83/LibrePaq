@@ -9,7 +9,7 @@ import {
 } from '../db';
 import { resolveCallerPlatformRoleRepo } from '../repositories/admin-enterprise.helpers';
 import { MAX_SAT_69B_BATCH, upsertSat69BBatchRepo } from '../repositories/sat-69b.repo';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
 
 export const satRoutes = new Hono();
 
@@ -43,8 +43,7 @@ satRoutes.post('/sat/fiel', async (c) => {
     });
     return c.json(status);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -79,8 +78,7 @@ satRoutes.post('/sat/fiel/generate-test', async (c) => {
     const result = generateAndInstallTestFielForCompany(cid.companyId, passphrase);
     return c.json(result);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -119,8 +117,7 @@ satRoutes.post('/sat/soap-download', async (c) => {
     });
     return c.json(res, 201);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -180,7 +177,6 @@ satRoutes.post('/sat/verify-pending', async (c) => {
       results: requests
     });
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });

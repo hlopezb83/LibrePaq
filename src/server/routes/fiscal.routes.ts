@@ -4,10 +4,9 @@ import { generateExchangeFluctuationPoliza, generateTaxProvisionPoliza, getCxcCx
 import { deleteCustomInpcEntrySqlite, listCustomInpcEntriesSqlite, upsertCustomInpcEntrySqlite } from '../repositories/fixed-assets.repo';
 import { resolveYearAndPeriod } from '../validators';
 import { fiscalParamsTpRoutes } from './fiscal-params-tp.routes';
-import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
+import { assertRouteCompanyAccess, resolveQueryCompany, resolveBodyCompany, routeErr } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 import { registrarActivosFijos } from './fixed-assets.routes';
-import { resolveQueryCompany, resolveBodyCompany, routeErr } from './fiscal-context';
 
 import { dossierRoutes } from './fiscal-dossier.routes';
 
@@ -113,8 +112,7 @@ fiscalRoutes.put('/custom-inpc', async (c) => {
     }
     return c.json(upsertCustomInpcEntrySqlite({ companyId: company.id, year, month, inpcValue, source: String(body.source ?? 'MANUAL') }));
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 

@@ -10,7 +10,7 @@ import {
   saveAnnualTaxInputsRepo,
   upsertFiscalLossRepo
 } from '../repositories/annual-tax.repo';
-import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
+import { assertRouteCompanyAccess, routeErr } from './route-helpers';
 
 export const annualTaxRoutes = new Hono();
 
@@ -44,8 +44,7 @@ annualTaxRoutes.get('/companies/:companyId/annual-tax', (c) => {
 
     return c.json(getAnnualTaxSummaryRepo(companyId, ejercicio, userId));
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -67,8 +66,7 @@ annualTaxRoutes.post('/companies/:companyId/annual-tax', async (c) => {
 
     return c.json(getAnnualTaxSummaryRepo(companyId, ejercicio, userId));
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -80,8 +78,7 @@ annualTaxRoutes.get('/companies/:companyId/annual-tax/losses', (c) => {
     const { userId } = resolveRequestActor(c);
     return c.json(listFiscalLossesRepo(companyId, userId));
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -123,8 +120,7 @@ annualTaxRoutes.post('/companies/:companyId/annual-tax/losses', async (c) => {
     );
     return c.json(rows);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -138,7 +134,6 @@ annualTaxRoutes.delete('/companies/:companyId/annual-tax/losses/:lossId', (c) =>
     const ejercicio = rawYear !== undefined && Number.isFinite(Number(rawYear)) ? Math.round(Number(rawYear)) : undefined;
     return c.json(deleteFiscalLossRepo(companyId, c.req.param('lossId'), userId, ejercicio));
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });

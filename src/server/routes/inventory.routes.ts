@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { resolveRequestActor } from '../auth-actor';
 import { getInventoryPeriodRepo, saveInventoryPeriodRepo } from '../repositories/inventory.repo';
-import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
+import { assertRouteCompanyAccess, routeErr } from './route-helpers';
 
 export const inventoryRoutes = new Hono();
 
@@ -19,8 +19,7 @@ inventoryRoutes.get('/companies/:companyId/inventory-cost', (c) => {
 
     return c.json(getInventoryPeriodRepo(companyId, ejercicio, periodo, userId));
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -65,7 +64,6 @@ inventoryRoutes.post('/companies/:companyId/inventory-cost', async (c) => {
     );
     return c.json(saved);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });

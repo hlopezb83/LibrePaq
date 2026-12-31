@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { readBodyCompanyId, readQueryCompanyId } from '../auth-actor';
 import { addBankStatementLinesTransaction, autoMatchBankLinesTransaction, getBankReconciliation } from '../db';
 import { resolveYearAndPeriod } from '../validators';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
 import { localBankAccountId } from '../repositories/local-bank-choice';
 import { registrarOperacionesBancarias } from './bank-lines.routes';
 
@@ -47,8 +47,7 @@ bankRoutes.post('/bank-reconciliation/lines', async (c) => {
     const reconciliation = addBankStatementLinesTransaction(company, accountId, lines);
     return c.json(reconciliation, 201);
   } catch (err) {
-    const errObj = errorStatus(err, 400);
-    return c.json({ error: errObj.message }, errObj.status);
+    return routeErr(c, err);
   }
 });
 
@@ -70,8 +69,7 @@ bankRoutes.post('/bank-reconciliation/auto-match', async (c) => {
     if (!res) return c.json({ error: 'Cuenta bancaria no encontrada' }, 404);
     return c.json(res);
   } catch (err) {
-    const errObj = errorStatus(err, 400);
-    return c.json({ error: errObj.message }, errObj.status);
+    return routeErr(c, err);
   }
 });
 

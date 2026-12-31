@@ -3,9 +3,8 @@ import { resolveRequestActor } from '../auth-actor';
 import { getTaxParameters, saveTaxParameters, syncThirdPartiesFromCfdis } from '../db';
 import { getEntityCompanyIdRepo } from '../repositories/entity-ownership.repo';
 import { deleteThirdPartyRecord, upsertThirdPartyRecord as upsertTpDirect } from '../repositories/third-parties.repo';
-import { assertRouteCompanyAccess } from './route-helpers';
+import { assertRouteCompanyAccess, resolveBodyCompany, resolveQueryCompany, routeErr } from './route-helpers';
 import type { Efos69BStatus } from '../../shared/types';
-import { resolveBodyCompany, resolveQueryCompany, routeErr } from './fiscal-context';
 
 export const fiscalParamsTpRoutes = new Hono();
 

@@ -3,7 +3,7 @@ import { rejectNonStringBodyCompanyId, resolveRequestActor } from '../auth-actor
 import { batchGenerateAutoPolizasFromCfdiIds, generateAutoPolizaFromCfdiId } from '../db';
 import { getEntityCompanyIdRepo, listDistinctCfdiCompanyIdsRepo } from '../repositories/entity-ownership.repo';
 import type { BatchPolizaGroupingMode } from '../../shared/engine/auto-poliza-types';
-import { assertRouteCompanyAccess, errorStatus } from './route-helpers';
+import { assertRouteCompanyAccess, routeErr } from './route-helpers';
 import { tryRecordCompanyAuditLog } from './audit-log-helper';
 
 function parseAutoPolizaOverrides(body: Record<string, unknown>) {
@@ -59,8 +59,7 @@ export function registrarPolizasCfdi(cfdiRoutes: Hono) {
       }
       return c.json(result, 201);
     } catch (err) {
-      const { message, status } = errorStatus(err);
-      return c.json({ error: message }, status);
+      return routeErr(c, err);
     }
   });
 
@@ -80,8 +79,7 @@ export function registrarPolizasCfdi(cfdiRoutes: Hono) {
       tryRecordCompanyAuditLog(c, companyId, 'AUTO_POLIZA_CFDI', 'poliza', created.id, { cfdiId });
       return c.json(created, 201);
     } catch (err) {
-      const { message, status } = errorStatus(err);
-      return c.json({ error: message }, status);
+      return routeErr(c, err);
     }
   });
 }

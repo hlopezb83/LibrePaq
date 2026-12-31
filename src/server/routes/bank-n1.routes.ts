@@ -6,7 +6,7 @@ import { addBankStatementLinesTransaction } from '../repositories/bank.repo';
 import { applyManyToOneMatchesRepo, proposeManyToOneMatchesRepo } from '../repositories/bank-n1.repo';
 import { applyManyToManyMatchesRepo } from '../repositories/bank-nm.repo';
 import { resolveYearAndPeriod } from '../validators';
-import { assertRouteCompanyAccess, errorStatus, getAuthorizedCompanyForRoute } from './route-helpers';
+import { assertRouteCompanyAccess, getAuthorizedCompanyForRoute, routeErr } from './route-helpers';
 import { localBankAccountId } from '../repositories/local-bank-choice';
 
 export const bankN1Routes = new Hono();
@@ -56,8 +56,7 @@ bankN1Routes.post('/companies/:companyId/bank-reconciliation/n-to-1', async (c) 
     if (!applied) return c.json({ error: 'Cuenta bancaria no encontrada' }, 404);
     return c.json(applied);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -88,8 +87,7 @@ bankN1Routes.post('/companies/:companyId/bank-reconciliation/n-to-m', async (c) 
     if (!result) return c.json({ error: 'Cuenta bancaria no encontrada' }, 404);
     return c.json(result);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
@@ -121,8 +119,7 @@ bankN1Routes.post('/companies/:companyId/bank-reconciliation/import-pdf-lines', 
     if (!reconciliation) return c.json({ error: 'Cuenta bancaria no encontrada' }, 404);
     return c.json(reconciliation, 201);
   } catch (err) {
-    const { message, status } = errorStatus(err);
-    return c.json({ error: message }, status);
+    return routeErr(c, err);
   }
 });
 
