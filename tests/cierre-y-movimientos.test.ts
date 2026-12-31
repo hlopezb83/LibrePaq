@@ -161,6 +161,38 @@ test('La provisión cambiaria se detiene si el concepto o la referencia ya ident
   }
 });
 
+test('La provisión usa el periodo de la empresa y guarda un solo ajuste de redondeo', async () => {
+  const company = openBooks();
+  const { id } = company;
+  const list = spyOn(supabaseCompaniesAndAccounts, 'getCompanies').mockResolvedValue([company]);
+  const policies = spyOn(supabasePolizas, 'getPolizas').mockResolvedValue([]);
+  const accounts = spyOn(supabaseCompaniesAndAccounts, 'getAccounts');
+  const workpaper = spyOn(supabaseFiscalWorkpaper, 'getFiscalWorkpaper');
+  const save = spyOn(supabasePolizas, 'createPoliza').mockRejectedValue(Error('Póliza no guardada'));
+  try {
+    await expect(supabaseFiscalWorkpaper.generateTaxProvisionPoliza('otra')).rejects.toThrow('Empresa no encontrada: otra');
+    expect(policies).not.toHaveBeenCalled();
+    const wp = getFiscalWorkpaperReport(id, 2026, 10);
+    wp.isrProvisional.isrNetoAPagar = 151.51;
+    workpaper.mockResolvedValue(wp);
+    accounts.mockResolvedValue(computeTrialBalance(id, 2026, 10));
+    await expect(supabaseFiscalWorkpaper.generateTaxProvisionPoliza(id)).rejects.toThrow('Póliza no guardada');
+    for (const read of [policies, accounts, workpaper]) expect(read.mock.calls).toEqual([[id, 2026, 10]]);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0]![0]).toMatchObject({
+      companyId: id, tipo: 'DIARIO', fecha: '2026-10-31', ejercicio: 2026, periodo: 10, cfdiUuid: null,
+      concepto: 'Póliza de Provisión de Impuestos Federales ISR e IVA (10/2026)', systemJobKey: 'TAX_PROVISION:2026-10',
+      movements: [
+        { referencia: 'ISR-M10', cargo: 151.51, abono: 0 }, { cargo: 0, abono: 152 },
+        { concepto: 'Ajuste por redondeo fiscal Art. 20 CFF (ISR)', cargo: 0.49, abono: 0 }
+      ]
+    });
+  } finally {
+    for (const stub of [list, accounts, policies, workpaper, save]) stub.mockRestore();
+    deleteCompanyRecord(id);
+  }
+});
+
 test('Dos cargos en dólares conservan el redondeo al sumar en SQLite y por movimiento en nube', async () => {
   const company = openBooks();
   const { id } = company;
