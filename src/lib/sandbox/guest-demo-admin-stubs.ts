@@ -1,5 +1,5 @@
-import type { Sat69BRecord } from '../../shared/sat-69b';
-import { dedupe69BRecordsByPrecedence } from '../../shared/sat-69b';
+import { emptyFielStatus } from '../../shared/fiel-status';
+import { dedupe69BRecordsByPrecedence, type Sat69BRecord } from '../../shared/sat-69b';
 import type { FielCredentialStatus, SatDownloadRequestRecord } from '../../shared/types';
 import type { Cloud69BMatch } from '../data-client.types';
 
@@ -33,19 +33,7 @@ export const guestDemoAdminStubs = {
   updateAdminPlatformAlertStatus: async () => demoAdminUnsupported('updateAdminPlatformAlertStatus'),
 
   async getFielStatus(companyId: string): Promise<FielCredentialStatus> {
-    return {
-      companyId,
-      hasCredentials: false,
-      rfcTitular: null,
-      nombreTitular: null,
-      numeroSerieCertificado: null,
-      validFrom: null,
-      validTo: null,
-      isExpired: false,
-      sha1Fingerprint: null,
-      certificateBase64: null,
-      updatedAt: null
-    };
+    return emptyFielStatus(companyId);
   },
 
   async getSatDownloadRequests(_companyId: string): Promise<SatDownloadRequestRecord[]> {

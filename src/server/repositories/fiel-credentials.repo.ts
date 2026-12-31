@@ -1,3 +1,4 @@
+import { emptyFielStatus } from '../../shared/fiel-status';
 import crypto from 'node:crypto';
 import { db, mapCompanyRow, type CompanyDbRow } from '../connection';
 import { assertAccountingInvariant } from '../../shared/accounting-engine';
@@ -82,21 +83,7 @@ export function getFielCredentialStatus(companyId: string): FielCredentialStatus
     .query('SELECT * FROM fiel_credentials WHERE company_id = ?')
     .get(companyId) as FielDbRow | null;
 
-  if (!row) {
-    return {
-      companyId,
-      hasCredentials: false,
-      rfcTitular: null,
-      nombreTitular: null,
-      numeroSerieCertificado: null,
-      validFrom: null,
-      validTo: null,
-      isExpired: false,
-      sha1Fingerprint: null,
-      certificateBase64: null,
-      updatedAt: null
-    };
-  }
+  if (!row) return emptyFielStatus(companyId);
 
   return {
     companyId,
