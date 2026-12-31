@@ -212,18 +212,18 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
       initialBalance: 0
     });
 
+    const changeToMxn = () => updateAccountRecord(createdUsd.id, {
+      name: 'BBVA USD',
+      satGroupCode: '102.02',
+      nature: 'DEUDORA',
+      type: 'ACTIVO',
+      currency: 'MXN',
+      initialBalance: 0
+    });
+
     // Con periodo cerrado bloquea cambio de moneda
     setPeriodLock(company.id, 2026, 9, true, 'Cerrado');
-    expect(() =>
-      updateAccountRecord(createdUsd.id, {
-        name: 'BBVA USD',
-        satGroupCode: '102.02',
-        nature: 'DEUDORA',
-        type: 'ACTIVO',
-        currency: 'MXN',
-        initialBalance: 0
-      })
-    ).toThrow(/CERRADO|PERIOD_LOCKED/i);
+    expect(changeToMxn).toThrow(/CERRADO|PERIOD_LOCKED/i);
     setPeriodLock(company.id, 2026, 9, false, '');
 
     // Con movimientos bloquea cambio de moneda
@@ -242,16 +242,7 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
         { accountId: accCap.id, cargo: 0, abono: 1000 }
       ]
     });
-    expect(() =>
-      updateAccountRecord(createdUsd.id, {
-        name: 'BBVA USD',
-        satGroupCode: '102.02',
-        nature: 'DEUDORA',
-        type: 'ACTIVO',
-        currency: 'MXN',
-        initialBalance: 0
-      })
-    ).toThrow(/movimientos/i);
+    expect(changeToMxn).toThrow(/movimientos/i);
 
     // batchImport & replaceCompanyCatalogAtomic soportan currency USD
     const compFresh = createCompanyRecord({

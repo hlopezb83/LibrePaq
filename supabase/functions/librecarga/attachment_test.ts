@@ -7,6 +7,11 @@ import { MAX_PDF, pdfSupport } from "./pdf.ts";
 
 type SupabaseClient = Parameters<typeof archivePdf>[0];
 
+function noPriorAttachment() {
+  const query = { select: () => query, eq: () => query, maybeSingle: () => ({ data: null }) };
+  return query;
+}
+
 function samplePdf(marker = "A") {
   let body = "%PDF-1.7\n% " + marker + "\n";
   const objects = [
@@ -102,10 +107,7 @@ test("Una interrupción de Storage se reintenta y un conflicto no sustituye el P
   event.data.support = (await pdfSupport(sample))!;
   let stored: Blob | null = null;
   const db = {
-    from() {
-      const query = { select: () => query, eq: () => query, maybeSingle: () => ({ data: null }) };
-      return query;
-    },
+    from: noPriorAttachment,
     storage: {
       from: () => ({
         upload: (path: string, _bytes: Uint8Array, options: { upsert: boolean }) => {
@@ -128,10 +130,7 @@ test("Una suspensión durante la lectura del PDF impide escribir en Storage", as
   const event = subject();
   event.data.support = (await pdfSupport(sample))!;
   const db = {
-    from() {
-      const query = { select: () => query, eq: () => query, maybeSingle: () => ({ data: null }) };
-      return query;
-    },
+    from: noPriorAttachment,
     storage: { from: () => assert.fail("No se debe abrir el bucket") },
   } as unknown as SupabaseClient;
   await assert.rejects(
@@ -154,10 +153,7 @@ test("El alta de un PDF debe releer y cotejar bytes privados aun con acuse corre
   event.data.support = (await pdfSupport(sample))!;
   let stored = new Blob([samplePdf("otro")], { type: "application/pdf" });
   const db = {
-    from() {
-      const query = { select: () => query, eq: () => query, maybeSingle: () => ({ data: null }) };
-      return query;
-    },
+    from: noPriorAttachment,
     storage: {
       from: (name: string) => {
         assert.equal(name, "librecarga-pdf");

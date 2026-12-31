@@ -11,7 +11,8 @@ if (!process.env.VITE_SUPABASE_ANON_KEY) {
   process.env.VITE_SUPABASE_ANON_KEY = 'ci-mock-anon-key-for-unit-tests-only';
 }
 
-const { supabase } = await import('../src/lib/supabase');
+const { getRequiredSupabase } = await import('../src/lib/supabase');
+const supabase = getRequiredSupabase();
 const { supabaseAccountLedger } = await import('../src/lib/supabase/supabase-account-ledger');
 const { supabaseAdminApi } = await import('../src/lib/supabase/supabase-admin');
 const { supabaseBank } = await import('../src/lib/supabase/supabase-bank');
@@ -39,52 +40,32 @@ function makeQueryMock(
     ops.push(op);
     return resolver(table, op);
   };
+  const filter = (kind: string) => (...args: unknown[]) => {
+    op.filters.push({ kind, args });
+    return builder;
+  };
+  const single = async () => {
+    const res = finish();
+    const row = Array.isArray(res.data) ? (res.data[0] ?? null) : res.data;
+    return { data: row, error: res.error };
+  };
   const builder: Record<string, unknown> = {
     select: (cols?: string, _opts?: unknown) => {
       op.selectCols = cols;
       return builder;
     },
-    eq: (...args: unknown[]) => {
-      op.filters.push({ kind: 'eq', args });
-      return builder;
-    },
-    neq: (...args: unknown[]) => {
-      op.filters.push({ kind: 'neq', args });
-      return builder;
-    },
-    lte: (...args: unknown[]) => {
-      op.filters.push({ kind: 'lte', args });
-      return builder;
-    },
-    gte: (...args: unknown[]) => {
-      op.filters.push({ kind: 'gte', args });
-      return builder;
-    },
-    in: (...args: unknown[]) => {
-      op.filters.push({ kind: 'in', args });
-      return builder;
-    },
-    or: (...args: unknown[]) => {
-      op.filters.push({ kind: 'or', args });
-      return builder;
-    },
-    is: (...args: unknown[]) => {
-      op.filters.push({ kind: 'is', args });
-      return builder;
-    },
+    eq: filter('eq'),
+    neq: filter('neq'),
+    lte: filter('lte'),
+    gte: filter('gte'),
+    in: filter('in'),
+    or: filter('or'),
+    is: filter('is'),
     order: () => builder,
     limit: () => builder,
     range: async () => finish(),
-    maybeSingle: async () => {
-      const res = finish();
-      const row = Array.isArray(res.data) ? (res.data[0] ?? null) : res.data;
-      return { data: row, error: res.error };
-    },
-    single: async () => {
-      const res = finish();
-      const row = Array.isArray(res.data) ? (res.data[0] ?? null) : res.data;
-      return { data: row, error: res.error };
-    },
+    maybeSingle: single,
+    single,
     insert: () => builder,
     update: () => builder,
     delete: () => builder,
@@ -166,6 +147,19 @@ const SAMPLE_ACCOUNTS_ROWS = [
   }
 ];
 
+function spyOnSampleTables(
+  ops: QueryOp[],
+  company: typeof SAMPLE_COMPANY_ROW | Array<typeof SAMPLE_COMPANY_ROW> = SAMPLE_COMPANY_ROW
+) {
+  return spyOn(supabase, 'from').mockImplementation((t: string) =>
+    makeQueryMock(t, ops, table => {
+      if (table === 'companies') return { data: company, error: null };
+      if (table === 'accounts') return { data: SAMPLE_ACCOUNTS_ROWS, error: null };
+      return { data: [], error: null };
+    }) as never
+  );
+}
+
 describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', () => {
   const origUrl = process.env.VITE_SUPABASE_URL;
   let spies: Array<{ mockRestore: () => void }> = [];
@@ -202,7 +196,6 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
 
   test('2. getPeriodLocksByYear uses get_period_locks_by_year_rpc and falls back to filtered year query', async () => {
     expect(supabase).not.toBeNull();
-    if (!supabase) return;
     const ops: QueryOp[] = [];
     const rpcSpy = spyOn(supabase, 'rpc').mockResolvedValueOnce({
       data: [{ company_id: 'comp_perf', ejercicio: 2026, periodo: 2, is_locked: true, locked_at: '2026-03-01T00:00:00Z', notes: 'Cerrado' }],
@@ -226,7 +219,6 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
   });
 
   test('3. getReports & getDashboard use SQL aggregation RPCs and scoped getCfdis', async () => {
-    if (!supabase) return;
     const ops: QueryOp[] = [];
     const rpcCalls: Array<{ fn: string; params: unknown }> = [];
     const rpcSpy = spyOn(supabase, 'rpc').mockImplementation((async (fn: string, params: unknown) => {
@@ -252,13 +244,7 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
       }
       return { data: [], error: null };
     }) as never);
-    const fromSpy = spyOn(supabase, 'from').mockImplementation((t: string) =>
-      makeQueryMock(t, ops, (table) => {
-        if (table === 'companies') return { data: SAMPLE_COMPANY_ROW, error: null };
-        if (table === 'accounts') return { data: SAMPLE_ACCOUNTS_ROWS, error: null };
-        return { data: [], error: null };
-      }) as never
-    );
+    const fromSpy = spyOnSampleTables(ops);
     const wpSpy = spyOn(supabaseFiscalWorkpaper, 'getFiscalWorkpaper').mockResolvedValue(null as never);
     spies.push(rpcSpy, fromSpy, wpSpy);
 
@@ -277,7 +263,6 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
   });
 
   test('4. getAccountLedger runs single movement summary RPC + single accounts fetch across multi-period range', async () => {
-    if (!supabase) return;
     const ops: QueryOp[] = [];
     const summaryCalls: unknown[] = [];
     const rpcSpy = spyOn(supabase, 'rpc').mockImplementation((async (fn: string, params: unknown) => {
@@ -297,13 +282,7 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
       data: { user: { id: 'u1', email: 'test@librepaq.mx' } },
       error: null
     } as never);
-    const fromSpy = spyOn(supabase, 'from').mockImplementation((t: string) =>
-      makeQueryMock(t, ops, (table) => {
-        if (table === 'companies') return { data: [SAMPLE_COMPANY_ROW], error: null };
-        if (table === 'accounts') return { data: SAMPLE_ACCOUNTS_ROWS, error: null };
-        return { data: [], error: null };
-      }) as never
-    );
+    const fromSpy = spyOnSampleTables(ops, [SAMPLE_COMPANY_ROW]);
     spies.push(rpcSpy, authSpy, fromSpy);
 
     const ledger = await supabaseAccountLedger.getAccountLedger('comp_perf', 'comp_perf_102-01-001', 2026, 1, 2);
@@ -315,7 +294,6 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
   });
 
   test('5. getFiscalWorkpaper performs single-pass prefetch (no 11x getAccounts or 12x getPolizas loop)', async () => {
-    if (!supabase) return;
     const ops: QueryOp[] = [];
     const summaryCalls: unknown[] = [];
     const rpcSpy = spyOn(supabase, 'rpc').mockImplementation((async (fn: string, params: unknown) => {
@@ -335,13 +313,7 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
       data: { user: { id: 'u1', email: 'test@librepaq.mx' } },
       error: null
     } as never);
-    const fromSpy = spyOn(supabase, 'from').mockImplementation((t: string) =>
-      makeQueryMock(t, ops, (table) => {
-        if (table === 'companies') return { data: [SAMPLE_COMPANY_ROW], error: null };
-        if (table === 'accounts') return { data: SAMPLE_ACCOUNTS_ROWS, error: null };
-        return { data: [], error: null };
-      }) as never
-    );
+    const fromSpy = spyOnSampleTables(ops, [SAMPLE_COMPANY_ROW]);
     spies.push(rpcSpy, authSpy, fromSpy);
 
     const wp = await supabaseFiscalWorkpaper.getFiscalWorkpaper('comp_perf', 2026, 6);
@@ -354,7 +326,6 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
   });
 
   test('6. getCfdis(companyId, opts) scopes by year/month, skips xml_raw when includeXml=false, and respects CDMX/fechaPago', async () => {
-    if (!supabase) return;
     const ops: QueryOp[] = [];
     const fromSpy = spyOn(supabase, 'from').mockImplementation((t: string) =>
       makeQueryMock(t, ops, (table) => {
@@ -382,19 +353,12 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
   });
 
   test('7. getBankReconciliation & addBankStatementLines scope polizas and dedup queries to cutoff/periods', async () => {
-    if (!supabase) return;
     const ops: QueryOp[] = [];
     const getPolSpy = spyOn(supabasePolizas, 'getPolizas');
     const rpcSpy = spyOn(supabase, 'rpc').mockImplementation((async (fn: string) => ({
       data: fn === 'bank_registry' ? inactiveRegistry : [], error: null
     })) as never);
-    const fromSpy = spyOn(supabase, 'from').mockImplementation((t: string) =>
-      makeQueryMock(t, ops, (table) => {
-        if (table === 'companies') return { data: SAMPLE_COMPANY_ROW, error: null };
-        if (table === 'accounts') return { data: SAMPLE_ACCOUNTS_ROWS, error: null };
-        return { data: [], error: null };
-      }) as never
-    );
+    const fromSpy = spyOnSampleTables(ops);
     spies.push(getPolSpy, rpcSpy, fromSpy);
 
     await supabaseBank.getBankReconciliation('comp_perf', 'comp_perf_102-01-001', 2026, 3);
@@ -414,19 +378,12 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
   });
 
   test('8. getSatXml skips redundant enrichPolizaBankFields poliza_movements query', async () => {
-    if (!supabase) return;
     const ops: QueryOp[] = [];
     const rpcSpy = spyOn(supabase, 'rpc').mockImplementation((async (fn: string) => ({
       data: fn === 'bank_registry' ? inactiveRegistry : [], error: null
     })) as never);
     const getPolSpy = spyOn(supabasePolizas, 'getPolizas').mockResolvedValue([]);
-    const fromSpy = spyOn(supabase, 'from').mockImplementation((t: string) =>
-      makeQueryMock(t, ops, (table) => {
-        if (table === 'companies') return { data: SAMPLE_COMPANY_ROW, error: null };
-        if (table === 'accounts') return { data: SAMPLE_ACCOUNTS_ROWS, error: null };
-        return { data: [], error: null };
-      }) as never
-    );
+    const fromSpy = spyOnSampleTables(ops);
     spies.push(rpcSpy, getPolSpy, fromSpy);
 
     await getSatXml('comp_perf', 'polizas', 2026, 3);
@@ -434,7 +391,6 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
   });
 
   test('9. updatePoliza & deletePoliza skip pre-RPC snapshots when !isCiMockSupabaseMode()', async () => {
-    if (!supabase) return;
     process.env.VITE_SUPABASE_URL = 'https://prod-project.supabase.co';
     const ops: QueryOp[] = [];
     const rpcSpy = spyOn(supabase, 'rpc').mockImplementation((async (fn: string) => {
@@ -526,7 +482,6 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
   });
 
   test('11. getAdminCompanies uses admin_list_companies_paginated RPC for batched company counts', async () => {
-    if (!supabase) return;
     const ops: QueryOp[] = [];
     const rpcSpy = spyOn(supabase, 'rpc').mockImplementation((async (fn: string) => {
       if (fn === 'admin_list_companies_paginated') {
