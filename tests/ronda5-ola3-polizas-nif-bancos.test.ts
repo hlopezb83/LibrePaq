@@ -1,7 +1,8 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { empresaDePrueba } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { initDatabase } from '../src/server/schema';
-import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
+import { createCompanyRecord } from '../src/server/repositories/companies.repo';
 import {
   batchImportAccountsCatalog,
   createAccountRecord,
@@ -77,15 +78,9 @@ const mockCompany: Company = {
 describe('Ronda 5 Ola 3 — Pólizas P13/Multi-CFDI, Catálogo SAT, NIF/Dossier/Auxiliares y Tesorería', () => {
   const createdCompanyIds: string[] = [];
 
-  beforeAll(() => {
-    initDatabase();
-  });
+  beforeAll(initDatabase);
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds));
 
   test('1. Cierre Anual (P13) preserva pólizas manuales de ajuste en Mes 13 y calcula sobre finalBalance + Multi-CFDI hereda primaryUuid', () => {
     const comp = createCompanyRecord({

@@ -1,9 +1,9 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import {
   createCompanyRecord,
   createPolizaTransaction,
-  deleteCompanyRecord,
   getAccounts,
   initDatabase,
   setPeriodLock
@@ -49,16 +49,9 @@ function makeAccount(
 describe('Ola 4A — Costo de Ventas e Inventarios Básicos (PyME Comercial)', () => {
   const createdCompanyIds: string[] = [];
 
-  beforeAll(() => {
-    initDatabase();
-  });
+  beforeAll(initDatabase);
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id, 'owner_4a');
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds, { propietario: 'owner_4a' }));
 
   test('1. Fórmula exacta Inv Inicial + Compras - Inv Final en centavos y piso en 0', () => {
     const res = computeCostOfSales({

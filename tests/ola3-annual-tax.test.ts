@@ -1,3 +1,4 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { saldosEnCero } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
@@ -5,7 +6,6 @@ import {
   createCompanyRecord,
   createPolizaTransaction,
   db,
-  deleteCompanyRecord,
   getAccounts,
   initDatabase,
   saveTaxParameters
@@ -78,16 +78,9 @@ function makeUniformMonthlyBalances(
 describe('Ola 3A — Declaración Anual, Ajuste Inflación INPC, CUCA, CUFIN y PTU', () => {
   const createdCompanyIds: string[] = [];
 
-  beforeAll(() => {
-    initDatabase();
-  });
+  beforeAll(initDatabase);
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id, 'owner_3a');
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds, { propietario: 'owner_3a' }));
 
   test('1. Ajuste Anual por Inflación acumulable vs deducible usando INPC oficial', () => {
     const inpc2024Dic = getOfficialInpc(2024, 12)!; // 137.949

@@ -1,3 +1,4 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { facturaDeServicios } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
@@ -12,7 +13,6 @@ import type { AccountingRuleRecord } from '../src/shared/types/accounting-rules.
 import {
   createCompanyRecord,
   db,
-  deleteCompanyRecord,
   initDatabase
 } from '../src/server/db';
 import {
@@ -93,16 +93,9 @@ describe('Ola 2B — Reglas Contables Aprendidas y No Deducibles (801)', () => {
 
   const createdCompanyIds: string[] = [];
 
-  beforeAll(() => {
-    initDatabase();
-  });
+  beforeAll(initDatabase);
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id, 'owner_2b');
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds, { propietario: 'owner_2b' }));
 
   test('1. Prioridad de coincidencia: matchRfc > matchClaveProdServ > matchUsoCfdi y priority DESC', () => {
     const cfdi = makeRecibidoCfdi();

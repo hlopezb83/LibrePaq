@@ -1,7 +1,8 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { api } from '../src/server/api';
 import { initDatabase } from '../src/server/schema';
-import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
+import { createCompanyRecord } from '../src/server/repositories/companies.repo';
 import { getAccounts } from '../src/server/repositories/accounts.repo';
 import {
   createPolizaTransaction,
@@ -26,15 +27,9 @@ import type { AccountWithBalance, Company } from '../src/shared/types';
 describe('Ronda 6 — Remediation & Architectural Integrity Suite', () => {
   const createdCompanyIds: string[] = [];
 
-  beforeAll(() => {
-    initDatabase();
-  });
+  beforeAll(initDatabase);
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds));
 
   test('1. getSeedAccountsForPreset generates distinct, valid, fiscally complete catalogs', () => {
     const sat = getSeedAccountsForPreset('SAT_STANDARD');

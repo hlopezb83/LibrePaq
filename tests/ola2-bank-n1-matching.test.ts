@@ -1,10 +1,10 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import {
   createCompanyRecord,
   createPolizaTransaction,
   db,
-  deleteCompanyRecord,
   getAccounts,
   initDatabase
 } from '../src/server/db';
@@ -32,12 +32,7 @@ describe('Ola 2C — Conciliación Bancaria N-a-1 & Extractor PDF Gemini', () =>
     ensureBankN1MatchesTable(db);
   });
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id, 'owner_2c');
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds, { propietario: 'owner_2c' }));
 
   test('1. Motor N-a-1 empareja 1 depósito ↔ 3 pólizas dentro de tolerancia de centavos', () => {
     const lines: BankStatementLine[] = [

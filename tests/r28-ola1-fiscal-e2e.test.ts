@@ -1,3 +1,4 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { empresaDePrueba, facturaDeServicios } from './datos-contables';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import './setup-test-db';
@@ -8,7 +9,6 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   createCompanyRecord,
-  deleteCompanyRecord,
   getCfdiById,
   getTaxParameters,
   initDatabase,
@@ -128,15 +128,7 @@ describe('Ronda 28 / Ola 1 — Fiscal IVA/DIOT, Art. 5-IV/V, Tie-out y UI Día 1
     fromSpy = null;
   });
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      try {
-        deleteCompanyRecord(id);
-      } catch {
-        // ignore cleanup error
-      }
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds, { ignorarErrores: true }));
 
   test('CR-01: tax-provision separa 118 y 119-01-002 (cargo y saldo a favor) con tope contable vía creditIva119RetenidoAccount', () => {
     const baseWp = computeFiscalWorkpaper({

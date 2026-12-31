@@ -1,3 +1,4 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import './setup-test-db';
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -7,7 +8,6 @@ import {
   createAccountRecord,
   createCompanyRecord,
   createPolizaTransaction,
-  deleteCompanyRecord,
   getAccounts,
   getFiscalWorkpaperReport,
   getTaxParameters,
@@ -93,11 +93,7 @@ function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
 describe('Ronda 24 Ola 2 — Motores Fiscales SAT 2026', () => {
   const createdCompanyIds: string[] = [];
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds));
 
   test('[INT-03] getYtd113IsrCharges y Supabase helper excluyen 113-02-002 (Art. 54) para evitar doble conteo', () => {
     const comp = createCompanyRecord({

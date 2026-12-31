@@ -1,3 +1,4 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { readText, fnBody } from './codigo-proyecto';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -6,7 +7,6 @@ import {
   createCompanyRecord,
   createPolizaTransaction,
   db,
-  deleteCompanyRecord,
   getAccounts,
   initDatabase,
   setPeriodLock
@@ -33,12 +33,7 @@ describe('Ronda 24 / Ola 1 — Migración SQL, Integridad Contable BD/SQLite y S
     ensureBankN1MatchesTable(db);
   });
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id, 'owner_r24');
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds, { propietario: 'owner_r24' }));
 
   test('1. [INT-01 & INT-10 SQL] upsert_poliza_atomic preserva origin/reversed_poliza_id/system_job_key y recorre componente conexa', () => {
     const body = fnBody(SQL_R24, 'upsert_poliza_atomic');

@@ -1,7 +1,8 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { facturaDeServicios } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { initDatabase } from '../src/server/schema';
-import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
+import { createCompanyRecord } from '../src/server/repositories/companies.repo';
 import { getAccounts } from '../src/server/repositories/accounts.repo';
 import { createPolizaTransaction } from '../src/server/repositories/polizas.repo';
 import { computeTrialBalance } from '../src/server/repositories/trial-balance.repo';
@@ -52,15 +53,9 @@ function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
 describe('Ronda 7 — Ola 2: Core, ADD/CFDI 4.0, CxC/CxP, Nómina, Catálogos y Bancos', () => {
   const createdCompanyIds: string[] = [];
 
-  beforeAll(() => {
-    initDatabase();
-  });
+  beforeAll(initDatabase);
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds));
 
   test('1. Addenda isolation prevents Addenda tags from corrupting Conceptos, Taxes, Payments, and Preview', () => {
     const xmlWithAddenda = `<?xml version="1.0" encoding="utf-8"?>

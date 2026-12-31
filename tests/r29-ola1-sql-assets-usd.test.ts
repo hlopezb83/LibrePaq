@@ -1,3 +1,4 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { comprobarFuentes } from './componentes-codigo';
 import { saldosEnCero } from './datos-contables';
 import './setup-test-db';
@@ -12,7 +13,6 @@ import {
   createCompanyRecord,
   createPolizaTransaction,
   db,
-  deleteCompanyRecord,
   getPolizas,
   initDatabase,
   setPeriodLock
@@ -60,11 +60,7 @@ describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Ca
     }
   });
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      try { deleteCompanyRecord(id); } catch { /* ignore */ }
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds, { ignorarErrores: true }));
 
   test('1. [SQL Migration] 20261207000001 cubre CR-01, CR-02, CR-03, CR-04, AL-02, AL-13 y AL-14', () => {
     expect(SQL_R29).toContain('DROP CONSTRAINT IF EXISTS chk_despacho_branding_scope_key');

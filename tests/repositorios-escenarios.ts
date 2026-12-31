@@ -3,6 +3,20 @@ import { getAccounts } from '../src/server/repositories/accounts.repo';
 import { createPolizaTransaction } from '../src/server/repositories/polizas-write.repo';
 import type { Company } from '../src/shared/types';
 
+export function limpiarEmpresas(
+  ids: readonly string[],
+  { propietario, ignorarErrores }: { propietario?: string; ignorarErrores?: boolean } = {}
+) {
+  for (const id of ids) {
+    try {
+      if (propietario) deleteCompanyRecord(id, propietario);
+      deleteCompanyRecord(id);
+    } catch (error) {
+      if (!ignorarErrores) throw error;
+    }
+  }
+}
+
 export function openBooks() {
   return createCompanyRecord({
     name: 'Prueba de repositorio', rfc: 'RPO' + crypto.randomUUID().slice(0, 6).toUpperCase() + 'AA1',

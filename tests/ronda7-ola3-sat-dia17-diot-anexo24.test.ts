@@ -1,10 +1,10 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { empresaDePrueba, facturaDeServicios, saldosEnCero } from './datos-contables';
 import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
   createCompanyRecord,
-  deleteCompanyRecord,
   getTaxParameters,
   initDatabase,
   saveTaxParameters
@@ -95,19 +95,9 @@ function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
 
 const createdCompanyIds: string[] = [];
 
-beforeAll(() => {
-  initDatabase();
-});
+beforeAll(initDatabase);
 
-afterAll(() => {
-  for (const id of createdCompanyIds) {
-    try {
-      deleteCompanyRecord(id);
-    } catch {
-      // ignore cleanup
-    }
-  }
-});
+afterAll(() => limpiarEmpresas(createdCompanyIds, { ignorarErrores: true }));
 
 describe('Ronda 7 Ola 3 — INPC Oficial INEGI, Día 17, DyP Art. 20 CFF, DIOT, 69-B, Anexo 24 & Anual', () => {
   test('1. INPC Oficial INEGI 2024/2025/2026 y anclas históricas 2015–2019', () => {

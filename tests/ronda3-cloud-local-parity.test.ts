@@ -1,3 +1,4 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import { accountingRulesClient } from '../src/lib/accounting-rules-client';
@@ -20,7 +21,6 @@ import {
   createCompanyRecord,
   createPolizaTransaction,
   db,
-  deleteCompanyRecord,
   deletePolizaTransaction,
   generateAutoPolizaFromCfdiId,
   getAccounts,
@@ -60,11 +60,7 @@ describe('Ronda 3 — Paridad Cloud-Local & Seguridad Cliente (BUG-12, BUG-20, B
     endSupportSession();
   });
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds));
 
   test('BUG-12: setClientReadOnlyMode bloquea escrituras en apiClient, accountingRulesClient, workspaceRbacClient y clientes especializados', async () => {
     let changes = 0;

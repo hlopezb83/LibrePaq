@@ -1,3 +1,4 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { empresaDePrueba } from './datos-contables';
 import { makeSeedCatalog } from './cuentas-prueba';
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -9,7 +10,7 @@ import {
   computeDossierBankReconSummary
 } from '../src/lib/excel-bancarios-cxc-sheets';
 import { getAccounts } from '../src/server/repositories/accounts.repo';
-import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
+import { createCompanyRecord } from '../src/server/repositories/companies.repo';
 import { getPolizas } from '../src/server/repositories/polizas.repo';
 import { createPolizaTransaction } from '../src/server/repositories/polizas-write.repo';
 import {
@@ -42,15 +43,7 @@ const COMPANY: Company = {
 describe('Ronda 11 — Dossier Completo, Segmentos, Plantillas, Importador, Anexo 24 Bancario y Asamblea', () => {
   const createdCompanyIds: string[] = [];
 
-  afterAll(() => {
-    for (const cid of createdCompanyIds) {
-      try {
-        deleteCompanyRecord(cid);
-      } catch {
-        // ignore cleanup error
-      }
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds, { ignorarErrores: true }));
 
   test('1. Asamblea Traspaso (Enero): genera borrador 305-01-001 -> 301-02-001 y bloquea doble conteo si hay póliza manual previa', () => {
     const accounts = makeSeedCatalog(COMPANY.id).map((a) =>

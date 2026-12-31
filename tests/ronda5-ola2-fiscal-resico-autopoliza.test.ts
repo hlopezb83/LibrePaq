@@ -1,10 +1,10 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { facturaDeServicios, saldosEnCero } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import {
   createCompanyRecord,
   createPolizaTransaction,
-  deleteCompanyRecord,
   getAccounts,
   initDatabase,
   insertParsedCfdiRecord
@@ -102,15 +102,9 @@ const defaultParams: TaxParametersRecord = {
 describe('Ronda 5 Ola 2 — Día 17 PyME/RESICO, Anual en Flujo, Auto-Póliza FX/Locales y Reglas', () => {
   const createdCompanyIds: string[] = [];
 
-  beforeAll(() => {
-    initDatabase();
-  });
+  beforeAll(initDatabase);
 
-  afterAll(() => {
-    for (const id of createdCompanyIds) {
-      deleteCompanyRecord(id);
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds));
 
   test('1. Día 17: PM 601 excluye 402 nominal (Art. 14-III), Tipo N EMITIDO + IMSS/ISN pagados (211-01-002/213-01-004)/Depreciación en RESICO PM / PF 612, y sat-dyp Art. 106', () => {
     const tbPm = makeSeedCatalog().map((a) => {

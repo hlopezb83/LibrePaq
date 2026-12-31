@@ -1,3 +1,4 @@
+import { limpiarEmpresas } from './repositorios-escenarios';
 import { empresaDePrueba, saldosEnCero } from './datos-contables';
 import { makeSeedCatalog } from './cuentas-prueba';
 import './setup-test-db';
@@ -7,7 +8,6 @@ import { api } from '../src/server/api';
 import {
   createCompanyRecord,
   createPolizaTransaction,
-  deleteCompanyRecord,
   getAccounts,
   getAccountLedger,
   initDatabase
@@ -61,19 +61,9 @@ function makeMinimalXlsx(rows: Array<Array<string | number>>): ArrayBuffer {
 }
 
 describe('Ronda 12 Fase 6 — EEFF NIF, Asamblea 305, Auxiliares, Pólizas, Dossier y Rollup', () => {
-  beforeAll(() => {
-    initDatabase();
-  });
+  beforeAll(initDatabase);
 
-  afterAll(() => {
-    for (const cid of createdCompanyIds) {
-      try {
-        deleteCompanyRecord(cid);
-      } catch {
-        // ignore cleanup
-      }
-    }
-  });
+  afterAll(() => limpiarEmpresas(createdCompanyIds, { ignorarErrores: true }));
 
   test('1. [Bug 1] 305-01-001 persiste tras cierre formal en Enero siguiente, Asamblea ignora dividendos 301-02 y NIF B-4 no fabrica movimientos', () => {
     const catalog = makeSeedCatalog(BASE_COMPANY.id).map((a) => {
