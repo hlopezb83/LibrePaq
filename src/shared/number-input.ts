@@ -24,3 +24,9 @@ export function parseDraftNumber(raw: string, max?: number): number {
   if (!Number.isFinite(n) || n < 0) return 0;
   return max !== undefined ? Math.min(n, max) : n;
 }
+
+/** Inventarios y pedimentos aceptan el prefijo numérico sin limitar decimales. */
+export function parseNonNegativeFloat(raw: string): number {
+  const value = Number.parseFloat(raw);
+  return Number.isFinite(value) && value >= 0 ? value : 0;
+}

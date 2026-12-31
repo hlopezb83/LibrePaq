@@ -1,5 +1,6 @@
 import { Landmark } from 'lucide-react';
 import { AlertBanner, Button, FormField, InlineConfirm, Input, ModalShell, Select } from '../../components/ui';
+import { parseDraftNumber, sanitizeDecimalInput } from '../../shared/number-input';
 import type { useRegistroMovimiento } from './AddBankStatementLineModal';
 import { c135, c80 } from '../../components/ui/cls';
 
@@ -94,12 +95,9 @@ export function RegistroMovimientoFormulario(estado: ReturnType<typeof useRegist
               disabled={isWriteLocked}
               value={montoDraft}
               onChange={(e) => {
-                const raw = e.target.value.replace(/[^0-9.]/g, '');
-                const dotIdx = raw.indexOf('.');
-                const cleaned = dotIdx === -1 ? raw : raw.slice(0, dotIdx + 1) + raw.slice(dotIdx + 1).replace(/\./g, '');
+                const cleaned = sanitizeDecimalInput(e.target.value);
                 setMontoDraft(cleaned);
-                const n = Number(cleaned);
-                setBMonto(Number.isFinite(n) && n >= 0 ? n : 0);
+                setBMonto(parseDraftNumber(cleaned));
               }}
               onBlur={() => {
                 const n = Number(montoDraft);

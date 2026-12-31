@@ -2,7 +2,7 @@ import { Anchor, Calculator, CheckCircle2 } from 'lucide-react';
 import { AccountPickerCombobox } from '../../components/account-picker/AccountPickerCombobox';
 import { AlertBanner, Button, FormField, InlineConfirm, Input, ModalShell } from '../../components/ui';
 import { formatCurrency } from '../../lib/formatters';
-import { sanitizeDecimalInput } from './usePedimentoForm';
+import { sanitizeDecimalInput } from '../../shared/number-input';
 import type { useEditorPedimento } from './PedimentoEditorModal';
 import { DatosPedimento } from './DatosPedimento';
 import { c0, c112, c226 } from '../../components/ui/cls';

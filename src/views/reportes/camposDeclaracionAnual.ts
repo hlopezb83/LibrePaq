@@ -1,4 +1,3 @@
-import { parseDecimalDraft } from '../../lib/decimal-input';
 import type { AnnualTaxInputs } from '../../shared/types/annual-tax.types';
 
 export type InputFieldKey = keyof Omit<
@@ -52,10 +51,6 @@ export function buildDrafts(inputs: AnnualTaxInputs): Record<InputFieldKey, stri
     noDeduciblesManual: String(inputs.noDeduciblesManual),
     deduccionesPersonales: String(inputs.deduccionesPersonales ?? 0)
   };
-}
-
-export function parseDraftNumber(raw: string, maxDecimals = 2): number {
-  return Math.max(0, parseDecimalDraft(raw, maxDecimals));
 }
 
 export function formatUpdatedAt(iso?: string): string | null {

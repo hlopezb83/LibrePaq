@@ -6,11 +6,6 @@ import { computeInventoryInputsFromMovements, computePurchasesFromMovements, typ
 import type { AccountWithBalance } from '../../shared/types';
 import type { InventoryMethod } from '../../shared/types/cost-of-sales.types';
 
-export function parseNonNeg(val: string): number {
-  const n = Number.parseFloat(val);
-  return Number.isFinite(n) && n >= 0 ? n : 0;
-}
-
 export function useSaldosInventario(params: {
   targetCompanyId: string;
   targetYear: number;

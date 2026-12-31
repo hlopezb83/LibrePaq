@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getDefaultDateForPeriod } from '../../lib/formatters';
+import { parseNonNegativeFloat } from '../../shared/number-input';
 import { getOfficialDofExchangeRate } from '../../shared/sat-inpc-catalog';
 import type { Account } from '../../shared/types';
 import { isBankAccount } from '../../shared/bank-registry';
@@ -7,18 +8,6 @@ import { bankChoiceRequired } from '../../shared/engine/add-posting-bank-choice'
 import { cuentasParaPoliza, cuentasSinBanco } from './bancosDePoliza';
 import { isPolizaDateInDifferentPeriod } from './filterPolizas';
 import { buildPedimentoDraftMovements, pickDefaultAffectableAccount } from './pedimentoMovements';
-
-function parseNonNegNumber(raw: string): number {
-  const val = Number.parseFloat(raw);
-  return Number.isFinite(val) && val >= 0 ? val : 0;
-}
-
-export function sanitizeDecimalInput(raw: string): string {
-  const cleaned = raw.replace(/[^0-9.]/g, '');
-  const parts = cleaned.split('.');
-  if (parts.length <= 1) return cleaned;
-  return `${parts[0]}.${parts.slice(1).join('')}`;
-}
 
 export interface UsePedimentoFormParams {
   isOpen: boolean;
@@ -94,10 +83,10 @@ export function usePedimentoForm({
     setCuentaBancoId(defaultBancoAcc?.id || '');
   }, [isOpen, currentYear, currentPeriod, defaultIvaAcc?.id, defaultGastoAcc?.id, defaultBancoAcc?.id]);
 
-  const valorAduana = parseNonNegNumber(valorAduanaRaw);
-  const dta = parseNonNegNumber(dtaRaw);
-  const prv = parseNonNegNumber(prvRaw);
-  const ivaPagado = parseNonNegNumber(ivaPagadoRaw);
+  const valorAduana = parseNonNegativeFloat(valorAduanaRaw);
+  const dta = parseNonNegativeFloat(dtaRaw);
+  const prv = parseNonNegativeFloat(prvRaw);
+  const ivaPagado = parseNonNegativeFloat(ivaPagadoRaw);
 
   const tcSugerido = useMemo(
     () => getOfficialDofExchangeRate(currentYear, currentPeriod),

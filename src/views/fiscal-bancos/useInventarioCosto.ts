@@ -8,8 +8,7 @@ import { buildCostOfSalesPolizaPlan, computeCostOfSales } from '../../shared/eng
 import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import type { InventoryMethod } from '../../shared/types/cost-of-sales.types';
 import { useSaldosInventario } from './useSaldosInventario';
-import { parseNonNeg } from './useSaldosInventario';
-export { parseNonNeg };
+import { parseNonNegativeFloat } from '../../shared/number-input';
 
 export function buildCostOfSalesPolizaPayload(params: {
   polizaPlan: NonNullable<ReturnType<typeof buildCostOfSalesPolizaPlan>>;
@@ -47,22 +46,19 @@ export function useInventarioCosto(params: Parameters<typeof useSaldosInventario
     setFinalInput, isDirty, setIsDirty, confirmPoliza, setConfirmPoliza, purchasesFromBalance
   } = datos;
 
+  const initialInventory = parseNonNegativeFloat(initialInput);
+  const finalInventory = parseNonNegativeFloat(finalInput);
   const hasOverride = purchasesInput.trim() !== '';
-  const effectivePurchases = hasOverride ? parseNonNeg(purchasesInput) : purchasesFromBalance;
-
+  const purchasesOverride = hasOverride ? parseNonNegativeFloat(purchasesInput) : null;
+  const purchasesPeriod = purchasesOverride ?? purchasesFromBalance;
   const liveCost = useMemo(
-    () =>
-      computeCostOfSales({
-        initialInventory: parseNonNeg(initialInput),
-        purchasesPeriod: effectivePurchases,
-        finalInventory: parseNonNeg(finalInput)
-      }),
-    [initialInput, effectivePurchases, finalInput]
+    () => computeCostOfSales({ initialInventory, purchasesPeriod, finalInventory }),
+    [initialInventory, purchasesPeriod, finalInventory]
   );
 
-  const exceedsAvailable = parseNonNeg(finalInput) > liveCost.availableMerchandise;
+  const exceedsAvailable = finalInventory > liveCost.availableMerchandise;
   const effectiveFinalInventory = fromCents(
-    Math.min(toCents(parseNonNeg(finalInput)), toCents(liveCost.availableMerchandise))
+    Math.min(toCents(finalInventory), toCents(liveCost.availableMerchandise))
   );
   const hasAnalyticalAdjustment =
     method === 'ANALITICO' &&
@@ -111,8 +107,8 @@ export function useInventarioCosto(params: Parameters<typeof useSaldosInventario
   const buildSavePayload = (polizaId?: string | null) => ({
     ejercicio: targetYear,
     periodo: targetPeriod,
-    initialInventory: parseNonNeg(initialInput),
-    purchasesOverride: hasOverride ? parseNonNeg(purchasesInput) : null,
+    initialInventory,
+    purchasesOverride,
     finalInventory: effectiveFinalInventory,
     method,
     ...(polizaId !== undefined ? { polizaId } : {})
