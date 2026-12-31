@@ -1,11 +1,6 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const erp = 'LibrePaq';
-const reference = '823f76e7be2d';
-const qualityJob = 'quality-gate';
-const coverageLabel = 'Cobertura ejecutable';
-
 // Auditoría inicial de quality-baseline.json. Cada clave representa una relación
 // archivo/regla o archivo/símbolo. El valor puede contar varias incidencias.
 const categories = {
@@ -65,7 +60,7 @@ function coverage(job) {
     ? Number(pct).toFixed(2) + ' %' : 'Sin medición';
   const time = typeof seconds === 'string' && /^\d{1,6}$/.test(seconds) ? Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s' : 'Sin dato';
   return [
-    '| ' + coverageLabel + ' | ' + value + ' |',
+    '| Cobertura ejecutable | ' + value + ' |',
     '| Paso de cobertura | ' + state(status) + ' |',
     '| Duración del paso de cobertura | ' + time + ' |',
   ];
@@ -84,9 +79,9 @@ export function summary(env, rows = inventory()) {
   try { jobs = JSON.parse(env.RESULTS || '{}') ?? {}; }
   catch { jobs = {}; } // El texto crudo de una salida nunca debe llegar al log.
   return [
-    '## Calidad acumulada de ' + erp,
+    '## Calidad acumulada de LibrePaq',
     '',
-    'Inventario versionado desde `' + reference + '`. ' + note,
+    'Inventario versionado desde `823f76e7be2d`. ' + note,
     '',
     '| Categoría | Inicial | Eliminada | Restante |',
     '|---|---:|---:|---:|',
@@ -95,7 +90,7 @@ export function summary(env, rows = inventory()) {
     '| Control | Resultado |',
     '|---|---|',
     '| CI hasta este paso | ' + state(env.CI_RESULT) + ' |',
-    ...coverage(jobs[qualityJob]),
+    ...coverage(jobs['quality-gate']),
     '| Integración contable | ' + bridge(jobs, env.BRIDGE_CHECK) + ' |',
     ...(jobs['full-pilot'] ? ['| Piloto completo | ' + state(jobs['full-pilot'].result) + ' |'] : []),
     '',

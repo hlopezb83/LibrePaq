@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { setImmediate as tick } from 'node:timers/promises';
 import { diagnosis, pullImage, pullImages } from './pull-image.mjs';
 import { pin, selection } from './image-lock.mjs';
 
@@ -86,4 +87,26 @@ test('Fallo cerrado ante corrupción del espejo, la caché o el lote descargado'
   for (const responses of [[{status:0,stdout:'otro'}], [missing,ok,{status:0,stdout:'otro'}]]) {
     await assert.rejects(pullImage(image,()=>responses.shift()),/ID inesperado/);
   }
+});
+
+test('Las seis imágenes se descargan una vez, como máximo dos simultáneas', async () => {
+  const images = selection('both');
+  const seen = [];
+  let active = 0, peak = 0;
+  await pullImages(images, async image => {
+    seen.push(image);
+    peak = Math.max(peak, ++active);
+    await tick();
+    active--;
+  });
+  assert.equal(peak, 2);
+  assert.deepEqual(seen.slice(0, 2), [images.db, images.storage]);
+  assert.deepEqual(seen.sort(), Object.values(images).sort());
+  let settled = false;
+  await assert.rejects(pullImages(images, async image => {
+    if (image === images.db) throw Error('fallo de Docker');
+    await tick();
+    settled = true;
+  }), /fallo de Docker/);
+  assert.equal(settled, true);
 });

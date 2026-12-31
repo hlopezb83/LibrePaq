@@ -4,6 +4,7 @@ import { SourceMap } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import ts from './tools/node_modules/typescript/lib/typescript.js';
+import { priorFloor } from './inventario-deuda.mjs';
 import { parseLcov, production } from './line-coverage.mjs';
 
 // El mismo denominador para archivos cargados y ausentes. No se importa código de la aplicación.
@@ -46,21 +47,13 @@ export function validate(percent, floor, prior) {
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64e6 });
-  const files = git('ls-files', '-z', '--', 'src').split('\0');
+  const files = execFileSync('git', ['ls-files', '-z', '--', 'src'], { encoding: 'utf8', maxBuffer: 64e6 }).split('\0');
   const stats = parseLcov(readFileSync('reports/coverage/lcov.info', 'utf8'));
   const report = inventory(files, stats);
   const count = status => report.rows.filter(r => r.status === status).length;
   const path = 'scripts/ci/executable-floor.txt';
   const floor = Number(readFileSync(path, 'utf8'));
-  const base = process.env.BASE_SHA;
-  let prior = 58.35;
-  if (base && !/^0+$/.test(base)) {
-    assert.match(base, /^[0-9a-f]{40}$/);
-    if (git('ls-tree', '--name-only', base, '--', path).trim()) {
-      prior = Math.max(prior, Number(git('show', base+':'+path)));
-    }
-  }
+  const prior = priorFloor(path, 58.35);
   const next = [70,75,80,85].find(value => report.percent < value);
   const summary = [
     '### Cobertura corregida de LibrePaq',

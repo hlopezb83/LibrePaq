@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setImmediate as tick } from 'node:timers/promises';
 import { isLocalDocker } from './docker-local.mjs';
+import { verify } from './line-coverage.mjs';
+import { diagnosis } from './puente-diagnostico.mjs';
+import { prepareLab } from './puente-lab.mjs';
+import { companion, relevant, resolvePlan, stableRevision } from './puente-plan.mjs';
+import { gate, latestSuccessfulRun, validate } from './puente-verify.mjs';
+import './images.test.mjs';
 
 test('El laboratorio sólo acepta sockets locales y respeta el contexto de Docker', () => {
   const unexpected = () => assert.fail('No se debe consultar otro destino');
@@ -14,8 +24,6 @@ test('El laboratorio sólo acepta sockets locales y respeta el contexto de Docke
   assert.equal(isLocalDocker(() => 'ssh://remote', context), false);
   assert.equal(isLocalDocker(() => 'unix:///var/run/docker.sock', {}), true);
 });
-import { companion, relevant, resolvePlan, stableRevision } from './puente-plan.mjs';
-import { gate, latestSuccessfulRun, validate } from './puente-verify.mjs';
 const lc='1'.repeat(40),lp='2'.repeat(40),base='3'.repeat(40);
 const source='jfcaicedoobando-arch/librecarga',target='hlopezb83/LibrePaq';
 const link=(repo,num)=>'Puente-PR: https://github.com/'+repo+'/pull/'+num;
@@ -56,21 +64,16 @@ test('Bloquea evidencia cancelada, casos ausentes, rol cambiado y repositorio di
   assert.throws(()=>gate([pair],[pair],'cancelled',[]));
   assert.throws(()=>gate([pair],[pair],'success',[{...pair,tests:[],stages:30}]));
   const event={pull_request:pr(source,lc,12,link(target,8))};
-  const foreign=pr('otro/repo',lp,8,link(source,12));
-  await assert.rejects(resolvePlan(source,event,lc,async(_,path)=>path.startsWith('commits/')?{sha:base}:foreign));
-  const counterpart=pr(target,lp,8,link(source,12));
-  counterpart.state='closed';
-  await assert.rejects(resolvePlan(source,event,lc,async(_,path)=>path.startsWith('commits/')?{sha:base}:counterpart));
+  for (const peer of [pr('otro/repo', lp, 8, link(source, 12)), { ...pr(target, lp, 8, link(source, 12)), state: 'closed' }]) {
+    await assert.rejects(resolvePlan(source, event, lc, async (_, path) => path.startsWith('commits/') ? { sha: base } : peer));
+  }
 });
-test('No acepta informes de cobertura vacíos o por debajo del mínimo', async()=>{
-  const { verify }=await import('./line-coverage.mjs');
+test('No acepta informes de cobertura vacíos o por debajo del mínimo', () => {
   assert.throws(()=>verify('',[],0));
   const data='SF:src/model.ts\nDA:1,1\nDA:2,0\nend_of_record\n';
   assert.throws(()=>verify(data,[],51));
   assert.equal(verify(data,[],50),50);
 });
-
-import './images.test.mjs';
 
 test('La transición sólo usa la rama inicial mientras falte el puente en main', async()=>{
   const bootstrap='codex/puente-contable';
@@ -93,10 +96,9 @@ test('La transición sólo usa la rama inicial mientras falte el puente en main'
   await assert.rejects(stableRevision('lc',current,false,get));
 });
 
-test('Las líneas antiguas no diluyen el 80 % general ni el 90 % financiero', async()=>{
-  const {verify}=await import('./line-coverage.mjs');
+test('Las líneas antiguas no diluyen el 80 % general ni el 90 % financiero', () => {
+  const lines=Array.from({length:10},(_,i)=>i+1);
   for(const [file,limit] of [['src/catalog.ts',8],['src/pagos.ts',9],['src/facturacion.ts',9],['src/cfdi.ts',9],['src/bancos.ts',9],['src/types/poliza.ts',9]]){
-    const lines=Array.from({length:10},(_,i)=>i+1);
     const report=n=>'SF:'+file+'\n'+lines.map(i=>'DA:'+i+','+Number(i<=n)).join('\n')+'\nDA:15,1\nend_of_record\n';
     assert.ok(verify(report(limit),[{file,lines}],0)>limit*10);
     assert.throws(()=>verify(report(limit-1),[{file,lines}],0),/líneas nuevas/);
@@ -154,34 +156,7 @@ test('LibrePaq detecta el puente en main tras la migración 0156 de crédito', a
   assert.equal(await stableRevision('lp',undefined,true,get),base);
 });
 
-test('Las seis imágenes se descargan una vez, como máximo dos simultáneas', async () => {
-  const { pullImages } = await import('./pull-image.mjs');
-  const images = { db:1, auth:2, rest:3, storage:4, edge:5, gateway:6 };
-  const seen = [];
-  let active = 0, peak = 0;
-  await pullImages(images, async image => {
-    seen.push(image);
-    peak = Math.max(peak, ++active);
-    await new Promise(resolve => setImmediate(resolve));
-    active--;
-  });
-  assert.equal(peak, 2);
-  assert.deepEqual(seen.slice(0, 2), [images.db, images.storage]);
-  assert.deepEqual(seen.sort(), [1,2,3,4,5,6]);
-  let settled = false;
-  await assert.rejects(pullImages(images, async image => {
-    if (image === 1) throw Error('fallo de Docker');
-    await new Promise(resolve => setImmediate(resolve));
-    settled = true;
-  }), /fallo de Docker/);
-  assert.equal(settled, true);
-});
-
 test('El build espera la plataforma y el navegador exige éxito de ambos procesos', async t => {
-  const { prepareLab } = await import('./puente-lab.mjs');
-  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
-  const { join } = await import('node:path');
-  const { tmpdir } = await import('node:os');
   const root = mkdtempSync(join(tmpdir(), 'ci-puente-'));
   t.after(() => rmSync(root, { recursive:true, force:true }));
   for (const failure of ['ninguno','inicio','api','build']) {
@@ -193,7 +168,7 @@ test('El build espera la plataforma y el navegador exige éxito de ambos proceso
         assert.deepEqual(args, ['--run','--out',out]);
         mkdirSync(out);
         if (failure === 'inicio') throw Error('inicio');
-        await new Promise(resolve => setImmediate(resolve));
+        await tick();
         writeFileSync(join(out, 'resultado.json'), JSON.stringify({etapas:[{estado:'aprobado'}]}));
         order.push('plataforma');
         await started.promise;
@@ -214,8 +189,7 @@ test('El build espera la plataforma y el navegador exige éxito de ambos proceso
   }
 });
 
-test('El diagnóstico muestra exclusivamente el primer archivo sin confirmar y la categoría de la causa', async()=>{
-  const {diagnosis} = await import('./puente-diagnostico.mjs');
+test('El diagnóstico muestra exclusivamente el primer archivo sin confirmar y la categoría de la causa', () => {
   const first='supabase/migrations/20261229000038_erp_rutas_de_acceso.sql';
   const next='supabase/migrations/20261229000039_erp_funciones_heredadas.sql';
   const secret='secreto-ficticio';
@@ -236,8 +210,7 @@ test('El diagnóstico muestra exclusivamente el primer archivo sin confirmar y l
   assert.equal(diagnosis({etapas:[]}),null);
 });
 
-test('Un comando de diagnóstico inesperado no consulta Docker ni expone contenido de la etapa',async()=>{
-  const {diagnosis} = await import('./puente-diagnostico.mjs');
+test('Un comando de diagnóstico inesperado no consulta Docker ni expone contenido de la etapa', () => {
   let queries=0;
   const text=diagnosis({etapas:[{estado:'fallido',comando:['node','scripts/puente/local-replay.mjs','lp\n::error::privado'],
     errorEjecucion:'ENOENT'}]},()=>{queries++;});

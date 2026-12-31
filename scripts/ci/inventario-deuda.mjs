@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 
-const path = 'scripts/ci/coverage-floor.txt';
-const initialFloor = 68.71;
+export const historicalFloor = base => priorFloor('scripts/ci/coverage-floor.txt', 68.71, base);
 
-export function historicalFloor(base = process.env.BASE_SHA) {
-  if (!base || /^0+$/.test(base)) return initialFloor;
+export function priorFloor(path, minimum, base = process.env.BASE_SHA) {
+  if (!base || /^0+$/.test(base)) return minimum;
   assert.match(base, /^[a-f0-9]{40}$/);
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
-  if (!git('ls-tree', '--name-only', base, '--', path).trim()) return initialFloor;
-  return Math.max(initialFloor, Number(git('show', base + ':' + path)));
+  if (!git('ls-tree', '--name-only', base, '--', path).trim()) return minimum;
+  return Math.max(minimum, Number(git('show', base + ':' + path)));
 }
 
 export function checkInventory({ debt, historical, executable }, prior) {
