@@ -1,5 +1,7 @@
 import { expect, spyOn, test } from 'bun:test';
 import * as router from '@tanstack/react-router';
+import { buildEstadoResultadosCsvRows } from '../src/shared/engine/deliverables-summary.helper';
+import { buildEstadoResultadosSheetData } from '../src/lib/excel-deliverable-sheets';
 import { exercise } from './fiscal-bancos-transiciones';
 import { company } from './fiscal-bancos-escenarios';
 import { reportData } from './reportes-escenarios';
@@ -22,6 +24,33 @@ test('Los exportadores operativos rechazan el libro del laboratorio antes de sep
   expect(()=>exportarResultadosCsv(data,'P10')).toThrow('laboratorio');
   expect(()=>exportarDeclaracionCsv(data,annual)).toThrow('laboratorio');
   await expect(exportBalanzaXlsx({...data,mesNombre:'Octubre'})).rejects.toThrow('laboratorio');
+});
+
+test('Resultados conserva la pérdida, los rótulos de cada formato y el ISR aun sin desglose de cuentas', () => {
+  const incomeStatement = {
+    ...current.incomeStatement, ingresos: [], costos: [], gastos: [], rifProductos: [], rifGastos: [],
+    isrEjercicio: [], totalIsr: 13, totalIngresos: 0.009, utilidadNeta: -53
+  };
+  const data = { ...current, incomeStatement };
+  const rows = buildEstadoResultadosCsvRows({ reportsData: data, period: 13 });
+  expect(rows.at(-2)).toMatchObject({ 0: 'PROVISION ISR', 7: 13 });
+  expect(rows.at(-1)).toMatchObject({ 0: 'UTILIDAD NETA', 2: 'Utilidad Neta del Ejercicio (NIF B-3)', 6: 'N/A — Cierre', 7: -53, 8: '0.0%' });
+
+  const sheet = buildEstadoResultadosSheetData(data, data.company, 2026, 10, 'Octubre', () => 'vertical', false);
+  const [isr, net] = sheet.slice(12, 14);
+  expect(isr?.[0]).toMatchObject({ value: 'PROVISIÓN ISR', fontWeight: 'bold' });
+  expect(net?.[0]).toMatchObject({ value: 'PÉRDIDA NETA DEL EJERCICIO', fontWeight: 'bold' });
+  expect(net?.[4]).toMatchObject({ value: 'vertical' });
+  expect(net?.[7]).toMatchObject({ value: -53, fontWeight: 'bold' });
+  expect(net?.[8]).toMatchObject({ value: '0.0%' });
+
+  const download = spyOn(format, 'downloadCsvFile').mockImplementation(() => {});
+  try {
+    exportarResultadosCsv(data, 'P10', null, ' Norte / Sur ');
+    const [file, , csv] = download.mock.calls[0]!;
+    expect(file).toEndWith('_P10_Norte_Sur.csv');
+    expect(csv.at(-1)).toMatchObject({ 0: 'UTILIDAD NETA', 1: 'Norte / Sur', 3: 'Utilidad Neta del Periodo (NIF B-3)', 8: -53, 9: '0.0%' });
+  } finally { download.mockRestore(); }
 });
 
 test('El gestor operativo bloquea la simulación desde la vista, el segmento y el XML', () => {
