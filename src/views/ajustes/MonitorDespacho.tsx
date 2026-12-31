@@ -80,6 +80,9 @@ export function MonitorDespacho(estado: ReturnType<typeof useMonitorDespacho>) {
     </div>
   );
 
+  const listado = {
+    rows: filteredRows, activeCompanyId, onSelectCompany, onDrillDown: handleDrillDown, renderOverallPill, renderFielBadge
+  };
   const body = isLoading ? (
     <LoadingState
       className="border-0! shadow-none! rounded-none!"
@@ -124,22 +127,8 @@ export function MonitorDespacho(estado: ReturnType<typeof useMonitorDespacho>) {
     />
   ) : (
     <>
-      <DespachoMonitorMobileList
-        rows={filteredRows}
-        activeCompanyId={activeCompanyId}
-        onSelectCompany={onSelectCompany}
-        onDrillDown={handleDrillDown}
-        renderOverallPill={renderOverallPill}
-        renderFielBadge={renderFielBadge}
-      />
-      <DespachoMonitorTable
-        rows={filteredRows}
-        activeCompanyId={activeCompanyId}
-        onSelectCompany={onSelectCompany}
-        onDrillDown={handleDrillDown}
-        renderOverallPill={renderOverallPill}
-        renderFielBadge={renderFielBadge}
-      />
+      <DespachoMonitorMobileList {...listado} />
+      <DespachoMonitorTable {...listado} />
     </>
   );
 
