@@ -1,4 +1,5 @@
 import {expect,mock,spyOn,test} from 'bun:test';
+import type { QueryClient } from '@tanstack/react-query';
 import {toast} from 'sonner';
 import {localApiClient} from '../src/lib/api-client';
 import {supabaseCloudApi} from '../src/lib/supabase/supabase-client-facade';
@@ -10,6 +11,11 @@ import {SAMPLE_ACCOUNT as bank,SAMPLE_RECON as reconciliation} from './fiscal-ba
 const args={activeCompanyId:bank.companyId,currentYear:2026,currentPeriod:10,accounts:[bank],isPeriodLocked:false,enabled:true};
 const event={preventDefault:()=>{}};
 const file=()=>new File(['fecha,descripcion,monto\n2026-10-22,Pago de prueba,-45.67\n2026-10-23,Abono,128.10'],'banco.csv');
+
+const bankScopes=['bank-reconciliation','dashboard','fiscal-workpaper','diot','auxiliares-diario','annual-tax','sat-xml'];
+const refreshed=(scopes:string[])=>scopes.map<Parameters<QueryClient['invalidateQueries']>>(
+  key=>[{queryKey:[key,bank.companyId],refetchType:'active'}]
+);
 
 function simulateBank(){
   const save=mock<typeof localApiClient.addBankStatementLines>().mockResolvedValue(reconciliation);
@@ -51,14 +57,18 @@ test('La conciliación usa solo cuentas de banco afectables y excluye las partid
 test('Un doble envío de CSV respeta los signos, permite reintentar tras un fallo y libera el selector',async()=>{
   const api=simulateBank();
   try {
-    const state=exercise(()=>useBancosTabState(args),[])[0]!;
+    const client=fiscalClient();
+    const refresh=spyOn(client,'invalidateQueries');
+    const state=exercise(()=>useBancosTabState(args),[],client)[0]!;
     const target={files:[file()],value:'banco.csv'};
     api.save.mockRejectedValueOnce(new Error('Fallo de escritura controlado'));
     await Promise.all([Reflect.apply(state.handleCsvUpload,undefined,[{target}]),state.handleCsvFile(file())]);
     expect(target.value).toBe('');
     expect(api.save).toHaveBeenCalledTimes(1);
     expect(api.error).toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
     await state.handleCsvFile(file());
+    expect(refresh.mock.calls).toEqual(refreshed(bankScopes));
     expect(api.save).toHaveBeenCalledTimes(2);
     expect(api.save.mock.calls[1]?.[0]).toMatchObject({companyId:bank.companyId,accountId:bank.id,lines:[
       {fecha:'2026-10-22',cargoBanco:45.67,abonoBanco:0},{fecha:'2026-10-23',cargoBanco:0,abonoBanco:128.10}
@@ -112,7 +122,9 @@ test('El bloqueo del periodo y la consulta de cliente impiden altas, conciliaci�
 test('Conciliación, generación con IVA opcional y desvinculación se aplican a las partidas indicadas',async()=>{
   const api=simulateBank();
   try{
-    const state=exercise(()=>useBancosTabState(args),[])[0]!;
+    const client=fiscalClient();
+    const refresh=spyOn(client,'invalidateQueries');
+    const state=exercise(()=>useBancosTabState(args),[],client)[0]!;
     await state.autoMatchMutation.mutateAsync();
     expect(api.auto).toHaveBeenCalledWith(bank.companyId,bank.id,2026,10);
     api.auto.mockResolvedValueOnce({matchedCount:0,reconciliation});
@@ -123,5 +135,7 @@ test('Conciliación, generación con IVA opcional y desvinculación se aplican a
     expect(api.post.mock.calls).toEqual([['line-1',{desglosarIva:true}],['line-2',{counterAccountCode:'601.01',desglosarIva:false}]]);
     await state.unmatchBankLineMutation.mutateAsync('line-1');
     expect(api.revert).toHaveBeenCalledWith('line-1');
+    const posted=['bank-reconciliation','polizas','accounts','account-ledger','reports',...bankScopes.slice(1)];
+    expect(refresh.mock.calls).toEqual(refreshed([...bankScopes,...bankScopes,...posted,...posted,...bankScopes]));
   }finally{api.restore();}
 });
