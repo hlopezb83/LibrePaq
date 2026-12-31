@@ -1,9 +1,9 @@
 import { buildDashboardKpisFromTrialBalance, buildMonthlyTrendFromPolizas } from '../../shared/engine/dashboard.engine';
 import { demoFinancialStatements } from './guest-demo-trial-balance';
-import { computeProgressiveLedgerEntries } from '../../shared/engine/ledger-balance.engine';
+import { buildAccountLedger } from '../../shared/engine/ledger-balance.engine';
 import { collectLedgerDescendants } from '../../shared/engine/ledger-descendants';
 import { buildSatAnexo24Xml, type Anexo24CfdiMetadata, type SatAnexo24Options, type SatXmlType } from '../../shared/sat-anexo24';
-import type { AccountLedgerEntry, AccountLedgerResponse, DashboardSummary, FinancialStatementsResponse } from '../../shared/types';
+import type { AccountLedgerResponse, DashboardSummary, FinancialStatementsResponse } from '../../shared/types';
 import { requireDemoCompany, getGuestDemoState } from './guest-demo-store';
 import { guestDemoPolizasCfdi } from './guest-demo-polizas-cfdi';
 
@@ -72,49 +72,26 @@ export const guestDemoReports = {
     const accEnd = repEnd.trialBalance.find((a) => a.id === acc.id || a.code === acc.code) ?? acc;
 
     const { ids: descendantIds, codes: descendantCodes } = collectLedgerDescendants(rep.trialBalance, acc);
-    if (descendantIds.size === 0) {
-      return {
-        account: acc,
-        ejercicio: rep.ejercicio,
-        periodo: pFrom,
-        initialBalance: acc.initialBalanceComputed,
-        totalCharges: 0,
-        totalCredits: 0,
-        finalBalance: accEnd.finalBalance,
-        entries: []
-      };
-    }
+    const ledger = {
+      account: acc, ejercicio: rep.ejercicio, periodo: pFrom, isRange, finalBalance: accEnd.finalBalance,
+      roundAmounts: false
+    };
+    if (!descendantIds.size) return buildAccountLedger(ledger);
 
     const pols = (await guestDemoPolizasCfdi.getPolizas(rep.company.id, rep.ejercicio, 'ALL'))
       .filter((p) => p.periodo >= pFrom && p.periodo <= pTo);
-    const rawEntries: AccountLedgerEntry[] = pols.flatMap((p) =>
+    const rawEntries = pols.flatMap((p) =>
       p.movements
         .filter((m) => descendantIds.has(m.accountId) || descendantCodes.has(m.accountCode))
         .map((m) => ({
           movementId: m.id, polizaId: p.id, fecha: p.fecha, periodo: p.periodo,
           tipoPoliza: p.tipo, folioPoliza: p.folio, accountCode: m.accountCode, accountName: m.accountName,
           referencia: m.referencia, concepto: m.concepto, cfdiUuid: m.cfdiUuid,
-          cargo: m.cargo, abono: m.abono, runningBalance: 0
+          cargo: m.cargo, abono: m.abono
         }))
     );
 
-    const { entries, totalCharges, totalCredits } = computeProgressiveLedgerEntries({
-      initialBalance: acc.initialBalanceComputed,
-      nature: acc.nature,
-      entries: rawEntries,
-      sortChronologically: true
-    });
-
-    return {
-      account: acc,
-      ejercicio: rep.ejercicio,
-      periodo: pFrom,
-      initialBalance: acc.initialBalanceComputed,
-      totalCharges: isRange ? totalCharges : acc.periodCharges,
-      totalCredits: isRange ? totalCredits : acc.periodCredits,
-      finalBalance: accEnd.finalBalance,
-      entries
-    };
+    return buildAccountLedger(ledger, rawEntries);
   },
 
   async getSatXml(
