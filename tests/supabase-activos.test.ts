@@ -38,6 +38,26 @@ test('editar el activo valida INPC y periodos, y respeta los centavos al calcula
   });
 });
 
+test('editar los meses conserva una baja hasta recibir un estatus explícito', async () => {
+  let estado = 'BAJA';
+  const cambios: string[] = [];
+  await withLocalQueries((url, init) => {
+    if (!url.pathname.endsWith('/fixed_assets')) return Response.json([]);
+    if (init?.method === 'PATCH') {
+      estado = JSON.parse(String(init.body)).estatus;
+      cambios.push(estado);
+      return new Response(null, { status: 204 });
+    }
+    return Response.json([{ ...row, estatus: estado }]);
+  }, async () => {
+    await executeSupabaseFixedAssetUpdate('fa', { mesesDepreciadosPrevios: 48 });
+    await executeSupabaseFixedAssetUpdate('fa', { mesesDepreciadosPrevios: 48, estatus: 'ACTIVO' });
+    await executeSupabaseFixedAssetUpdate('fa', { mesesDepreciadosPrevios: 47 });
+    await executeSupabaseFixedAssetUpdate('fa', { mesesDepreciadosPrevios: 48 });
+    expect(cambios).toEqual(['BAJA', 'ACTIVO', 'ACTIVO', 'TOTALMENTE_DEPRECIADO']);
+  });
+});
+
 test('si falla el segundo registro de depreciación se revierten los meses y la primera partida', async () => {
   const updates: number[] = [], deletes: URL[] = [];
   let recorded = 0;

@@ -59,6 +59,23 @@ test('Dos restauraciones conservan el corte bancario, nómina y personalización
   });
 });
 
+test('El alta y los cambios de meses conservan el estado contable del activo en SQLite', () => {
+  withBooks(({ id }) => {
+    const [activo] = createFixedAssetRecord(id, {
+      codigo: 'EQ-40', nombre: 'Equipo', categoria: 'COMPUTO_30', fechaAdquisicion: '2023-01-01',
+      montoOriginalInversion: 12500.01, tasaAnualPct: 30, mesesDepreciadosPrevios: 40
+    }).assets;
+    expect(activo?.estatus).toBe('TOTALMENTE_DEPRECIADO');
+    const estado = (meses: number, estatus?: 'ACTIVO' | 'BAJA') =>
+      updateFixedAssetRecord(activo!.id, { mesesDepreciadosPrevios: meses, estatus })?.assets[0]?.estatus;
+    expect(estado(39)).toBe('ACTIVO');
+    expect(estado(40)).toBe('TOTALMENTE_DEPRECIADO');
+    expect(estado(40, 'BAJA')).toBe('BAJA');
+    expect(estado(39)).toBe('BAJA');
+    expect(estado(40, 'ACTIVO')).toBe('ACTIVO');
+  });
+});
+
 test('Edición y reversión de depreciación actualizan sólo el activo correspondiente', () => {
   withBooks(company => {
     const created = createFixedAssetRecord(company.id, {
