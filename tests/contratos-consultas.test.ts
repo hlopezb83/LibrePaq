@@ -7,6 +7,9 @@ import { fetchActiveN1MatchedMap } from '../src/lib/supabase/supabase-bank-helpe
 import { fetchSupabaseDepreciationHistoryMap } from '../src/lib/supabase/supabase-fiscal-assets-history';
 import { getPeriodLocksByYear } from '../src/lib/supabase/supabase-period-locks-batch';
 import { exportPolizaPedimentos } from '../src/lib/supabase/supabase-backup-pedimentos';
+import { guestDemoApi } from '../src/lib/sandbox/guest-demo-api';
+import { statusReader } from '../src/lib/supabase/supabase-fiel-status';
+import { getFielCredentialStatus } from '../src/server/repositories/fiel-credentials.repo';
 import { requestHistory } from '../src/lib/supabase/supabase-soap-history';
 import { parseAnexo24PolizasXmlGroups } from '../src/lib/services/poliza-anexo24-pl-parser';
 import { parseAnexo24XmlCatalogOrBalanza } from '../src/lib/services/catalogo-anexo24-xml-parser';
@@ -55,6 +58,20 @@ test('La exportación rechaza pedimentos fuera de la póliza y cierres de otro e
       await expect(getPeriodLocksByYear('empresa', 2026)).rejects.toThrow(/cierres/);
     });
   }
+});
+
+test('Sin e.firma, demo, SQLite y nube devuelven sólo el estado vacío de la empresa solicitada', async () => {
+  await withLocalQueries(() => Response.json([]), async () => {
+    for (const companyId of ['empresa-A', 'empresa-B']) {
+      const expected = {
+        companyId, hasCredentials: false, rfcTitular: null, nombreTitular: null, numeroSerieCertificado: null,
+        validFrom: null, validTo: null, isExpired: false, sha1Fingerprint: null, certificateBase64: null, updatedAt: null
+      };
+      expect(getFielCredentialStatus(companyId)).toStrictEqual(expected);
+      expect(await guestDemoApi.getFielStatus(companyId)).toStrictEqual(expected);
+      expect(await statusReader.getFielStatus(companyId)).toStrictEqual(expected);
+    }
+  });
 });
 
 test('El historial de solicitudes SOAP no presenta un RFC ajeno ni un estado inventado', async () => {
