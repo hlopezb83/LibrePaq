@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { readView } from './vistas-codigo';
 import { readComponent } from './componentes-codigo';
 import { readVaultComponent } from './cfdi-codigo';
@@ -62,34 +63,14 @@ function makePoliza(overrides: Partial<Poliza> & { reversedPolizaId?: string | n
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi-1',
-    companyId: 'comp-1',
-    uuid: 'UUID-CANC-1',
-    fecha: '2025-12-15',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
+    id: 'cfdi-1', companyId: 'comp-1',
+    uuid: 'UUID-CANC-1', fecha: '2025-12-15',
+    ...facturaDeServicios,
     folio: '101',
     emisorRfc: 'AAA010101AAA',
-    emisorNombre: 'Proveedor SA',
     receptorRfc: 'BBB010101BBB',
-    receptorNombre: 'Empresa SA',
-    conceptoPrincipal: 'Servicio',
-    claveProdServ: '80101500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    statusSat: 'CANCELADO',
-    polizaId: 'pol-orig-1',
-    xmlRaw: '',
+    conceptoPrincipal: 'Servicio', claveProdServ: '80101500',
+    statusSat: 'CANCELADO', polizaId: 'pol-orig-1', xmlRaw: '',
     ...overrides
   };
 }

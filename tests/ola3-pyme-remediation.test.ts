@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { initDatabase } from '../src/server/schema';
 import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
@@ -37,35 +38,14 @@ function makeBalanceAccounts(): AccountWithBalance[] {
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_1',
-    companyId: 'comp_test',
-    uuid: '11111111-1111-1111-1111-111111111111',
-    fecha: '2026-10-15',
-    tipoComprobante: 'I',
-    direction: 'EMITIDO',
-    serie: 'F',
-    folio: '100',
-    emisorRfc: 'EMP200101AA1',
-    emisorNombre: 'Mi Empresa SA',
-    receptorRfc: 'CLI200101BB2',
-    receptorNombre: 'Cliente SA',
-    conceptoPrincipal: 'Servicio de consultoría',
-    claveProdServ: '81112501',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    id: 'cfdi_1', companyId: 'comp_test',
+    uuid: '11111111-1111-1111-1111-111111111111', fecha: '2026-10-15',
+    ...facturaDeServicios,
+    direction: 'EMITIDO', serie: 'F', folio: '100',
+    emisorRfc: 'EMP200101AA1', emisorNombre: 'Mi Empresa SA',
+    receptorRfc: 'CLI200101BB2', receptorNombre: 'Cliente SA',
+    conceptoPrincipal: 'Servicio de consultoría', claveProdServ: '81112501',
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }

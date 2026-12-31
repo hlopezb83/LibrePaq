@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import './setup-test-db';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -92,34 +93,13 @@ function makeParams(overrides: Partial<TaxParametersRecord> = {}): TaxParameters
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: `cfdi_${Math.random().toString(36).slice(2, 8)}`,
-    companyId: 'comp_r27',
-    uuid: crypto.randomUUID().toUpperCase(),
-    fecha: '2026-03-15',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'PROV010101AA1',
-    emisorNombre: 'Proveedor SA',
-    receptorRfc: 'RFI260101AA1',
-    receptorNombre: 'R27 Fiscal SA de CV',
-    conceptoPrincipal: 'Servicios profesionales',
-    claveProdServ: '80101500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    id: `cfdi_${Math.random().toString(36).slice(2, 8)}`, companyId: 'comp_r27',
+    uuid: crypto.randomUUID().toUpperCase(), fecha: '2026-03-15',
+    ...facturaDeServicios,
+    receptorRfc: 'RFI260101AA1', receptorNombre: 'R27 Fiscal SA de CV',
+    conceptoPrincipal: 'Servicios profesionales', claveProdServ: '80101500',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }

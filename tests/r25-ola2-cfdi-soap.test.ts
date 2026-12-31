@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -42,35 +43,12 @@ function buildRepXml(doctoAttrs: string, extraBody = ''): string {
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_r25_1',
-    companyId: 'comp_r25',
-    uuid: 'AAAA1111-2222-4333-8444-555555555555',
-    fecha: '2026-06-15',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
+    id: 'cfdi_r25_1', companyId: 'comp_r25',
+    uuid: 'AAAA1111-2222-4333-8444-555555555555', fecha: '2026-06-15',
+    ...facturaDeServicios,
     folio: '101',
-    emisorRfc: 'PROV010101AA1',
-    emisorNombre: 'Proveedor SA',
-    receptorRfc: 'EMP260101AA1',
     receptorNombre: 'Empresa Test SA',
-    conceptoPrincipal: 'Servicios',
-    claveProdServ: '81112100',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }

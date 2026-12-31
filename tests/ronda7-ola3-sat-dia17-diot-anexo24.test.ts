@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -95,35 +96,15 @@ function makeAcc(
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_1',
-    companyId: 'comp_r7_o3',
-    uuid: '11111111-1111-4111-8111-111111111111',
-    fecha: '2026-06-15',
-    tipoComprobante: 'I',
+    id: 'cfdi_1', companyId: 'comp_r7_o3',
+    uuid: '11111111-1111-4111-8111-111111111111', fecha: '2026-06-15',
+    ...facturaDeServicios,
     direction: 'EMITIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'R7O260101AB1',
-    emisorNombre: 'Empresa Ronda 7',
-    receptorRfc: 'CLI010101AA1',
-    receptorNombre: 'Cliente S.A.',
+    emisorRfc: 'R7O260101AB1', emisorNombre: 'Empresa Ronda 7',
+    receptorRfc: 'CLI010101AA1', receptorNombre: 'Cliente S.A.',
     conceptoPrincipal: 'Servicios profesionales',
-    claveProdServ: '81112100',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '<cfdi:Comprobante/>',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '<cfdi:Comprobante/>',
     ...overrides
   };
 }

@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { computeFiscalWorkpaperFromTrialBalance } from '../src/shared/engine/fiscal-trial-balance.engine';
 import {
@@ -80,35 +81,14 @@ function makeAccount(
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_1',
-    companyId: 'comp_ola4',
-    uuid: 'UUID-1',
-    fecha: '2026-10-15',
-    tipoComprobante: 'I',
+    id: 'cfdi_1', companyId: 'comp_ola4',
+    uuid: 'UUID-1', fecha: '2026-10-15',
+    ...facturaDeServicios,
     direction: 'EMITIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'EPO240101AB1',
-    emisorNombre: 'EMPRESA',
-    receptorRfc: 'CLI010101AA1',
-    receptorNombre: 'CLIENTE',
-    conceptoPrincipal: 'Servicio',
-    claveProdServ: '84111506',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    emisorRfc: 'EPO240101AB1', emisorNombre: 'EMPRESA',
+    receptorRfc: 'CLI010101AA1', receptorNombre: 'CLIENTE',
+    conceptoPrincipal: 'Servicio', claveProdServ: '84111506',
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }

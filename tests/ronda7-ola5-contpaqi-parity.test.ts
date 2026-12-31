@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
@@ -59,34 +60,15 @@ function makeTrialBalance(overrides: Record<string, { charges?: number; credits?
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_1',
-    companyId: TEST_COMPANY.id,
-    uuid: 'AAAA1111-1111-4111-8111-111111111111',
-    fecha: '2026-10-10',
-    tipoComprobante: 'I',
-    direction: 'EMITIDO',
-    serie: 'A',
-    folio: '100',
-    emisorRfc: TEST_COMPANY.rfc,
-    emisorNombre: TEST_COMPANY.name,
-    receptorRfc: 'XAXX010101000',
-    receptorNombre: 'PUBLICO EN GENERAL',
-    conceptoPrincipal: 'Venta de mercancías',
-    claveProdServ: '43211500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10000,
-    descuento: 0,
-    ivaTrasladado: 1600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    statusSat: 'VIGENTE',
-    polizaId: 'pol_1',
-    xmlRaw: '',
+    id: 'cfdi_1', companyId: TEST_COMPANY.id,
+    uuid: 'AAAA1111-1111-4111-8111-111111111111', fecha: '2026-10-10',
+    ...facturaDeServicios,
+    direction: 'EMITIDO', folio: '100',
+    emisorRfc: TEST_COMPANY.rfc, emisorNombre: TEST_COMPANY.name,
+    receptorRfc: 'XAXX010101000', receptorNombre: 'PUBLICO EN GENERAL',
+    conceptoPrincipal: 'Venta de mercancías', claveProdServ: '43211500',
+    subtotal: 10000, ivaTrasladado: 1600, total: 11600,
+    statusSat: 'VIGENTE', polizaId: 'pol_1', xmlRaw: '',
     ...overrides
   };
 }

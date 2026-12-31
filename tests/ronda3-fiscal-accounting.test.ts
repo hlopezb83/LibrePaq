@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.seed';
 import { buildAutoPolizaPlan } from '../src/shared/engine/auto-poliza.engine';
@@ -74,34 +75,15 @@ function makeAcc(
 
 function makeBaseCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_r3',
-    companyId: 'comp_r3',
-    uuid: '11112222-3333-4444-8555-666677778888',
-    fecha: '2026-10-15',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'R3',
-    folio: '100',
-    emisorRfc: 'PRO900101AA1',
-    emisorNombre: 'PROVEEDOR PRUEBA SA DE CV',
-    receptorRfc: 'AFR220101AB1',
-    receptorNombre: 'AUDITORIA FISCAL RONDA 3 SA DE CV',
-    conceptoPrincipal: 'Operación de prueba Ronda 3',
-    claveProdServ: '84111500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 100,
-    descuento: 0,
-    ivaTrasladado: 16,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 116,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '<cfdi:Comprobante/>',
+    id: 'cfdi_r3', companyId: 'comp_r3',
+    uuid: '11112222-3333-4444-8555-666677778888', fecha: '2026-10-15',
+    ...facturaDeServicios,
+    serie: 'R3', folio: '100',
+    emisorRfc: 'PRO900101AA1', emisorNombre: 'PROVEEDOR PRUEBA SA DE CV',
+    receptorRfc: 'AFR220101AB1', receptorNombre: 'AUDITORIA FISCAL RONDA 3 SA DE CV',
+    conceptoPrincipal: 'Operación de prueba Ronda 3', claveProdServ: '84111500',
+    subtotal: 100, ivaTrasladado: 16, total: 116,
+    statusSat: 'VIGENTE', polizaId: null, xmlRaw: '<cfdi:Comprobante/>',
     ...overrides
   };
 }

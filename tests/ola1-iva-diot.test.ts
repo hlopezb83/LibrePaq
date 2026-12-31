@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { cuentaFiscal, makeParams } from './cuentas-prueba';
 import { describe, expect, test } from 'bun:test';
 import {
@@ -26,34 +27,14 @@ function makeCompany(overrides: Partial<Company> = {}): Company {
 
 function makeCfdi(overrides: Partial<CfdiDocument> & Record<string, unknown> = {}): CfdiDocument {
   return {
-    id: crypto.randomUUID(),
-    companyId: 'comp-1',
-    uuid: crypto.randomUUID().toUpperCase(),
-    fecha: '2026-02-10',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'PRO010101AA1',
-    emisorNombre: 'Proveedor Uno SA',
-    receptorRfc: 'EMP260101AA1',
+    id: crypto.randomUUID(), companyId: 'comp-1',
+    uuid: crypto.randomUUID().toUpperCase(), fecha: '2026-02-10',
+    ...facturaDeServicios,
+    emisorRfc: 'PRO010101AA1', emisorNombre: 'Proveedor Uno SA',
     receptorNombre: 'Empresa Prueba SA de CV',
-    conceptoPrincipal: 'Servicios generales',
-    claveProdServ: '80101500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    conceptoPrincipal: 'Servicios generales', claveProdServ: '80101500',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   } as CfdiDocument;
 }

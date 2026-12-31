@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
@@ -47,35 +48,15 @@ function makeParams(companyId: string, overrides: Partial<TaxParametersRecord> =
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_r11_1',
-    companyId: 'comp_r11_s1',
-    uuid: '11111111-1111-4111-8111-111111111111',
-    fecha: '2026-06-15',
-    tipoComprobante: 'I',
+    id: 'cfdi_r11_1', companyId: 'comp_r11_s1',
+    uuid: '11111111-1111-4111-8111-111111111111', fecha: '2026-06-15',
+    ...facturaDeServicios,
     direction: 'EMITIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'R11260101AA1',
-    emisorNombre: 'Empresa Ronda 11',
-    receptorRfc: 'CLI010101AA1',
-    receptorNombre: 'Cliente Nacional S.A.',
+    emisorRfc: 'R11260101AA1', emisorNombre: 'Empresa Ronda 11',
+    receptorRfc: 'CLI010101AA1', receptorNombre: 'Cliente Nacional S.A.',
     conceptoPrincipal: 'Servicios generales',
-    claveProdServ: '81112100',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: 'pol_1',
-    xmlRaw: '<cfdi:Comprobante/>',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: 'pol_1', xmlRaw: '<cfdi:Comprobante/>',
     ...overrides
   };
 }

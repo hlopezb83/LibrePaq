@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import {
@@ -75,35 +76,14 @@ function makeCompany(overrides: Partial<Company> = {}): Company {
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_r5',
-    companyId: 'comp_r5_o2',
-    uuid: 'AAAA1111-1111-4111-8111-111111111111',
-    fecha: '2026-06-15',
-    tipoComprobante: 'I',
-    direction: 'EMITIDO',
-    serie: 'F',
-    folio: '100',
-    emisorRfc: 'ERO240101AB1',
-    emisorNombre: 'Empresa Ronda 5 Ola 2',
-    receptorRfc: 'CLI200101AA1',
-    receptorNombre: 'Cliente Uno',
-    conceptoPrincipal: 'Servicio consultoría',
-    claveProdServ: '81112501',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    id: 'cfdi_r5', companyId: 'comp_r5_o2',
+    uuid: 'AAAA1111-1111-4111-8111-111111111111', fecha: '2026-06-15',
+    ...facturaDeServicios,
+    direction: 'EMITIDO', serie: 'F', folio: '100',
+    emisorRfc: 'ERO240101AB1', emisorNombre: 'Empresa Ronda 5 Ola 2',
+    receptorRfc: 'CLI200101AA1', receptorNombre: 'Cliente Uno',
+    conceptoPrincipal: 'Servicio consultoría', claveProdServ: '81112501',
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }

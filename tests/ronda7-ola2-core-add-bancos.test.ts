@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { initDatabase } from '../src/server/schema';
 import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
@@ -36,35 +37,14 @@ function makeSeedAccounts(companyId = 'c_r7'): Account[] {
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_1',
-    companyId: 'c_r7',
-    uuid: '11111111-1111-4111-8111-111111111111',
-    fecha: '2026-10-10',
-    tipoComprobante: 'I',
+    id: 'cfdi_1', companyId: 'c_r7',
+    uuid: '11111111-1111-4111-8111-111111111111', fecha: '2026-10-10',
+    ...facturaDeServicios,
     direction: 'EMITIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'AAA010101AAA',
-    emisorNombre: 'EMISOR SA',
-    receptorRfc: 'BBB010101BBB',
-    receptorNombre: 'RECEPTOR SA',
-    conceptoPrincipal: 'Servicios generales',
-    claveProdServ: '80101500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '<cfdi:Comprobante/>',
+    emisorRfc: 'AAA010101AAA', emisorNombre: 'EMISOR SA',
+    receptorRfc: 'BBB010101BBB', receptorNombre: 'RECEPTOR SA',
+    conceptoPrincipal: 'Servicios generales', claveProdServ: '80101500',
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '<cfdi:Comprobante/>',
     ...overrides
   };
 }

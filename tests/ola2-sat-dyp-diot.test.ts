@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { cuentaFiscal, makeParams } from './cuentas-prueba';
 import { describe, expect, test } from 'bun:test';
 import { computeDiotReportData } from '../src/shared/engine/diot.engine';
@@ -25,34 +26,14 @@ const makeAccount = cuentaFiscal.bind(null, 'comp-ola2');
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: crypto.randomUUID(),
-    companyId: 'comp-ola2',
-    uuid: crypto.randomUUID().toUpperCase(),
-    fecha: '2026-05-10',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
-    folio: '1',
+    id: crypto.randomUUID(), companyId: 'comp-ola2',
+    uuid: crypto.randomUUID().toUpperCase(), fecha: '2026-05-10',
+    ...facturaDeServicios,
     emisorRfc: 'PRO010101AA1',
-    emisorNombre: 'Proveedor SA',
-    receptorRfc: 'EO2260101AA1',
-    receptorNombre: 'Empresa Ola 2 SA de CV',
-    conceptoPrincipal: 'Servicios profesionales',
-    claveProdServ: '80101500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    statusSat: 'VIGENTE',
-    polizaId: 'pol-1',
-    xmlRaw: '',
+    receptorRfc: 'EO2260101AA1', receptorNombre: 'Empresa Ola 2 SA de CV',
+    conceptoPrincipal: 'Servicios profesionales', claveProdServ: '80101500',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    statusSat: 'VIGENTE', polizaId: 'pol-1', xmlRaw: '',
     ...overrides
   };
 }

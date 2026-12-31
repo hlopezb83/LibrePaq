@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -79,35 +80,15 @@ function makeParams(companyId = 'comp_r12_f2', overrides: Partial<TaxParametersR
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: `cfdi_${crypto.randomUUID().slice(0, 8)}`,
-    companyId: 'comp_r12_f2',
-    uuid: crypto.randomUUID().toUpperCase(),
-    fecha: '2026-06-15',
-    tipoComprobante: 'I',
+    id: `cfdi_${crypto.randomUUID().slice(0, 8)}`, companyId: 'comp_r12_f2',
+    uuid: crypto.randomUUID().toUpperCase(), fecha: '2026-06-15',
+    ...facturaDeServicios,
     direction: 'EMITIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'R12260101AA1',
-    emisorNombre: 'Empresa R12',
-    receptorRfc: 'CLI010101AA1',
-    receptorNombre: 'Cliente Nacional',
+    emisorRfc: 'R12260101AA1', emisorNombre: 'Empresa R12',
+    receptorRfc: 'CLI010101AA1', receptorNombre: 'Cliente Nacional',
     conceptoPrincipal: 'Servicios profesionales',
-    claveProdServ: '81112100',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: 'pol_1',
-    xmlRaw: '<cfdi:Comprobante/>',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: 'pol_1', xmlRaw: '<cfdi:Comprobante/>',
     ...overrides
   };
 }

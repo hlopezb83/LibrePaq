@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import {
@@ -43,34 +44,14 @@ function makeRule(overrides: Partial<AccountingRuleRecord>): AccountingRuleRecor
 
 function makeRecibidoCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi-rule-1',
-    companyId: 'comp-test',
-    uuid: 'AA111111-1111-4111-8111-111111111111',
-    fecha: '2026-10-15',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'F',
-    folio: '100',
-    emisorRfc: 'PRO180214A99',
-    emisorNombre: 'RESTAURANTE CORPORATIVO SA',
-    receptorRfc: 'TNN2105148K2',
-    receptorNombre: 'TECNOLOGIAS NUBE DEL NORTE',
-    conceptoPrincipal: 'Consumo de alimentos',
-    claveProdServ: '90101501',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '<cfdi:Comprobante/>',
+    id: 'cfdi-rule-1', companyId: 'comp-test',
+    uuid: 'AA111111-1111-4111-8111-111111111111', fecha: '2026-10-15',
+    ...facturaDeServicios,
+    serie: 'F', folio: '100',
+    emisorRfc: 'PRO180214A99', emisorNombre: 'RESTAURANTE CORPORATIVO SA',
+    receptorRfc: 'TNN2105148K2', receptorNombre: 'TECNOLOGIAS NUBE DEL NORTE',
+    conceptoPrincipal: 'Consumo de alimentos', claveProdServ: '90101501',
+    statusSat: 'VIGENTE', polizaId: null, xmlRaw: '<cfdi:Comprobante/>',
     ...overrides
   };
 }

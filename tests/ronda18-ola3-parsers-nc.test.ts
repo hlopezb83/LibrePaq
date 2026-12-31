@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { describe, expect, test } from 'bun:test';
 import { parseCfdiXmlString } from '../src/shared/cfdi-xml';
 import { parseCfdiFull } from '../supabase/functions/sat-soap-sync/cfdi-full-parser';
@@ -29,34 +30,14 @@ const ACCOUNTS: Account[] = [
 
 function makeCfdi(overrides: Partial<CfdiDocument>): CfdiDocument {
   return {
-    id: overrides.id ?? 'cfdi-1',
-    companyId: COMPANY.id,
-    uuid: overrides.uuid ?? '11111111-1111-4111-8111-111111111111',
-    fecha: '2026-10-15',
-    tipoComprobante: 'I',
+    id: overrides.id ?? 'cfdi-1', companyId: COMPANY.id,
+    uuid: overrides.uuid ?? '11111111-1111-4111-8111-111111111111', fecha: '2026-10-15',
+    ...facturaDeServicios,
     direction: 'EMITIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: COMPANY.rfc,
-    emisorNombre: COMPANY.name,
-    receptorRfc: 'CLI010101AA1',
-    receptorNombre: 'Cliente Demo',
-    conceptoPrincipal: 'Servicios',
+    emisorRfc: COMPANY.rfc, emisorNombre: COMPANY.name,
+    receptorRfc: 'CLI010101AA1', receptorNombre: 'Cliente Demo',
     claveProdServ: '80101500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }

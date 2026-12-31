@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import './setup-test-db';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -95,35 +96,12 @@ function makeAcc(
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_r24',
-    companyId: 'comp_r24_o2',
-    uuid: 'AAAA1111-1111-4111-8111-111111111111',
-    fecha: '2026-03-15',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'PROV010101AA1',
-    emisorNombre: 'Proveedor SA',
-    receptorRfc: 'FR2260101AA1',
-    receptorNombre: 'Fiscal R24 SA de CV',
-    conceptoPrincipal: 'Servicios',
-    claveProdServ: '81112100',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10_000,
-    descuento: 0,
-    ivaTrasladado: 1_600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11_600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    id: 'cfdi_r24', companyId: 'comp_r24_o2',
+    uuid: 'AAAA1111-1111-4111-8111-111111111111', fecha: '2026-03-15',
+    ...facturaDeServicios,
+    receptorRfc: 'FR2260101AA1', receptorNombre: 'Fiscal R24 SA de CV',
+    subtotal: 10_000, ivaTrasladado: 1_600, total: 11_600,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }

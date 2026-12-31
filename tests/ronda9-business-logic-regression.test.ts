@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { createCompanyRecord, deleteCompanyRecord } from '../src/server/repositories/companies.repo';
 import { createAccountRecord } from '../src/server/repositories/accounts.repo';
@@ -86,35 +87,14 @@ function makeSeedTb(companyId = 'comp_r9'): AccountWithBalance[] {
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: 'cfdi_r9_1',
-    companyId: 'comp_r9',
-    uuid: '11111111-1111-4111-8111-111111111111',
-    fecha: '2026-10-15T12:00:00',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
+    id: 'cfdi_r9_1', companyId: 'comp_r9',
+    uuid: '11111111-1111-4111-8111-111111111111', fecha: '2026-10-15T12:00:00',
+    ...facturaDeServicios,
     serie: 'F',
-    folio: '1',
-    emisorRfc: 'PRO010101AA1',
-    emisorNombre: 'Proveedor SA de CV',
-    receptorRfc: 'ER9200101AA1',
-    receptorNombre: 'Empresa Ronda 9 SA de CV',
-    conceptoPrincipal: 'Servicio',
-    claveProdServ: '84111506',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 1000,
-    descuento: 0,
-    ivaTrasladado: 160,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 1160,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: null,
-    xmlRaw: '',
+    emisorRfc: 'PRO010101AA1', emisorNombre: 'Proveedor SA de CV',
+    receptorRfc: 'ER9200101AA1', receptorNombre: 'Empresa Ronda 9 SA de CV',
+    conceptoPrincipal: 'Servicio', claveProdServ: '84111506',
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: null, xmlRaw: '',
     ...overrides
   };
 }

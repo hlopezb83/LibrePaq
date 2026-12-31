@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { readFiscalPanel } from './fiscal-bancos-codigo';
 import './setup-test-db';
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
@@ -105,35 +106,14 @@ function makeAccounts(
 
 function makeCfdi(overrides: Partial<CfdiDocument> = {}): CfdiDocument {
   return {
-    id: `cfdi_${Math.random().toString(36).slice(2, 8)}`,
-    companyId: 'comp_r28_o1',
-    uuid: '11111111-1111-4111-8111-111111111111',
-    fecha: '2026-04-10',
-    tipoComprobante: 'I',
-    direction: 'RECIBIDO',
-    serie: 'A',
-    folio: '1',
-    emisorRfc: 'PROV010101AA1',
+    id: `cfdi_${Math.random().toString(36).slice(2, 8)}`, companyId: 'comp_r28_o1',
+    uuid: '11111111-1111-4111-8111-111111111111', fecha: '2026-04-10',
+    ...facturaDeServicios,
     emisorNombre: 'Proveedor Test SA',
-    receptorRfc: 'ROF260101AA1',
-    receptorNombre: 'R28 Ola 1 Fiscal SA',
-    conceptoPrincipal: 'Servicios profesionales',
-    claveProdServ: '80101500',
-    moneda: 'MXN',
-    tipoCambio: 1,
-    subtotal: 10000,
-    descuento: 0,
-    ivaTrasladado: 1600,
-    isrRetenido: 0,
-    ivaRetenido: 0,
-    total: 11600,
-    metodoPago: 'PUE',
-    formaPago: '03',
-    usoCfdi: 'G03',
-    uuidRelacionado: null,
-    statusSat: 'VIGENTE',
-    polizaId: 'pol_1',
-    xmlRaw: '',
+    receptorRfc: 'ROF260101AA1', receptorNombre: 'R28 Ola 1 Fiscal SA',
+    conceptoPrincipal: 'Servicios profesionales', claveProdServ: '80101500',
+    subtotal: 10000, ivaTrasladado: 1600, total: 11600,
+    uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: 'pol_1', xmlRaw: '',
     ...overrides
   };
 }

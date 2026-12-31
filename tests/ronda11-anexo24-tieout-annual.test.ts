@@ -1,3 +1,4 @@
+import { facturaDeServicios } from './datos-contables';
 import { makeSeedTrialBalance } from './cuentas-prueba';
 import './setup-test-db';
 import { describe, expect, test } from 'bun:test';
@@ -210,35 +211,16 @@ describe('Ronda 11 Suite 2 — Anexo 24 v1.3, Amarre 3-Vías PM 601 y Declaraci�
   test('2. Amarre 3-Vías PM 601 devengado con PPD sin falsos rojos y detección UUID cancelado con póliza viva', () => {
     const company = makeCompany({ regimenFiscal: '601' });
     const ppdVenta: CfdiDocument = {
-      id: 'cfdi_ppd',
-      companyId: company.id,
-      uuid: '12345678-1234-4123-8123-1234567890AB',
-      fecha: '2026-06-12',
-      tipoComprobante: 'I',
-      direction: 'EMITIDO',
-      serie: 'F',
-      folio: '100',
-      emisorRfc: company.rfc,
-      emisorNombre: company.name,
-      receptorRfc: 'CLI010101AA1',
-      receptorNombre: 'Cliente Crédito S.A.',
+      id: 'cfdi_ppd', companyId: company.id,
+      uuid: '12345678-1234-4123-8123-1234567890AB', fecha: '2026-06-12',
+      ...facturaDeServicios,
+      direction: 'EMITIDO', serie: 'F', folio: '100',
+      emisorRfc: company.rfc, emisorNombre: company.name,
+      receptorRfc: 'CLI010101AA1', receptorNombre: 'Cliente Crédito S.A.',
       conceptoPrincipal: 'Venta a crédito PPD',
-      claveProdServ: '81112100',
-      moneda: 'MXN',
-      tipoCambio: 1,
-      subtotal: 50_000,
-      descuento: 0,
-      ivaTrasladado: 8_000,
-      isrRetenido: 0,
-      ivaRetenido: 0,
-      total: 58_000,
-      metodoPago: 'PPD',
-      formaPago: '99',
-      usoCfdi: 'G03',
-      uuidRelacionado: null,
-      statusSat: 'VIGENTE',
-      polizaId: 'pol_ppd',
-      xmlRaw: '<cfdi:Comprobante/>'
+      subtotal: 50_000, ivaTrasladado: 8_000, total: 58_000,
+      metodoPago: 'PPD', formaPago: '99',
+      uuidRelacionado: null, statusSat: 'VIGENTE', polizaId: 'pol_ppd', xmlRaw: '<cfdi:Comprobante/>'
     };
 
     const tb = makeSeedTrialBalance(company.id).map((a) => {
