@@ -118,6 +118,6 @@ test('La ruta local de extracción conserva permisos, estados y mensajes sin lla
       else process.env[k] = v;
     }
     provider.mockRestore();
-    deleteCompanyRecord(company.id);
+    expect(deleteCompanyRecord(company.id, owner)).toBe(true);
   }
 });
