@@ -1,5 +1,5 @@
 import { readView } from './vistas-codigo';
-import { readComponent } from './componentes-codigo';
+import { comprobarFuentes, readComponent } from './componentes-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -357,11 +357,6 @@ describe('R31 Ola 2 — CFDI y Pólizas UX', () => {
   });
 
   it('6. Reglas estrictas: todos los archivos en src/ <= 350 líneas y 0 any explícitos', () => {
-    for (const file of OWNED_SRC_FILES) {
-      const content = readSrc(file);
-      const lines = content.split(/\r?\n/).length;
-      expect(lines).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b|as\s+any\b/);
-    }
+    comprobarFuentes(OWNED_SRC_FILES, readSrc, /as\s+any\b/);
   });
 });

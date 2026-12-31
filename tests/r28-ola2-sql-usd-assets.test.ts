@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import { readView } from './vistas-codigo';
 import './setup-test-db';
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
@@ -747,11 +748,6 @@ describe('Ronda 28 / Ola 2 — SQL Integrity, USD Accounts, Costo Update, Cierre
       'src/shared/engine/fixed-assets.engine.ts',
       'src/shared/engine/tax-provision-helpers.ts'
     ];
-    for (const file of ownedSrcFiles) {
-      const content = readText(file);
-      const lineCount = content.split('\n').length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(/:\s*any\b|\bas\s+any\b/.test(content)).toBe(false);
-    }
+    comprobarFuentes(ownedSrcFiles, readText, /\bas\s+any\b/);
   });
 });

@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import { readView } from './vistas-codigo';
 import { readFiscalAction, readFiscalPanel } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
@@ -37,12 +38,7 @@ const OWNED_SRC_FILES = [
 
 describe('Ronda 19 Ola 4: Fiscal y Bancos UX', () => {
   test('all owned src/ files stay <= 350 lines and contain 0 `: any` annotations', () => {
-    for (const file of OWNED_SRC_FILES) {
-      const content = read(file);
-      const lineCount = content.split(/\r?\n/).length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(OWNED_SRC_FILES, read);
   });
 
   test('[UI-C03] ActivosFijosTab passes regimenFiscal, rfc, and assetRate to ActivosFijosForm', () => {

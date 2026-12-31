@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'bun:test';
@@ -183,10 +184,6 @@ describe('Palette — Conciliación Bancaria Micro-UX, WCAG AA y Teclado', () =>
       'src/views/fiscal-bancos/BankStatementEmptyRow.tsx',
       'src/views/fiscal-bancos/BankBookRows.tsx'
     ];
-    for (const rel of files) {
-      const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-      expect(src.split('\n').length).toBeLessThanOrEqual(350);
-      expect(src).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(files, rel => fs.readFileSync(path.join(ROOT, rel), 'utf8'));
   });
 });

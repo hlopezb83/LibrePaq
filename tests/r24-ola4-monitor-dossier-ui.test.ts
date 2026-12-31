@@ -1,6 +1,6 @@
 import { empresaDePrueba } from './datos-contables';
 import { readView } from './vistas-codigo';
-import { readComponent } from './componentes-codigo';
+import { comprobarFuentes, readComponent } from './componentes-codigo';
 import { readFiscalAction } from './fiscal-bancos-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -437,11 +437,6 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
       'src/views/CatalogoCuentasView.tsx',
       'src/views/catalogo/ReclassifyAccountModal.tsx'
     ];
-    for (const rel of ownedSrc) {
-      const content = readSrc(rel);
-      const lines = content.split(/\r?\n/).length;
-      expect(lines).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(ownedSrc, readSrc);
   });
 });

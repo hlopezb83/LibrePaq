@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import { saldosEnCero } from './datos-contables';
 import './setup-test-db';
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
@@ -594,10 +595,6 @@ describe('Ronda 29 / Ola 1 — SQL Hotfixes, RLS, FX Real NIF B-15, Activos y Ca
       'src/lib/services/catalogo-csv-export.ts',
       'src/views/fiscal-bancos/useInventarioCosto.ts'
     ];
-    for (const file of ownedSrcFiles) {
-      const content = readText(file);
-      expect(content.split('\n').length).toBeLessThanOrEqual(350);
-      expect(/:\s*any\b|\bas\s+any\b/.test(content)).toBe(false);
-    }
+    comprobarFuentes(ownedSrcFiles, readText, /\bas\s+any\b/);
   });
 });

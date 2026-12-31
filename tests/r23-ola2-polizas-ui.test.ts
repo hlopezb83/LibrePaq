@@ -1,5 +1,5 @@
 import { readView } from './vistas-codigo';
-import { readComponent } from './componentes-codigo';
+import { comprobarFuentes, readComponent } from './componentes-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -87,12 +87,7 @@ const SAMPLE_POLIZA: Poliza = {
 
 describe('Ronda 23 Ola 2 — Pólizas, Catálogo, AccountPicker y Auxiliar Contable', () => {
   test('0. Todos los archivos src/ modificados o creados cumplen <= 350 líneas y cero `: any`', () => {
-    for (const file of OWNED_MODIFIED_FILES) {
-      const content = readSrc(file);
-      const lineCount = content.split(/\r?\n/).length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(OWNED_MODIFIED_FILES, readSrc);
   });
 
   test('1. [UI-02] AccountPickerCombobox usa FloatingPortal root en dialog, Tab confirma cuando difiere de value y title={displayValue}', () => {

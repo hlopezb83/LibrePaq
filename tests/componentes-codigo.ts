@@ -57,3 +57,12 @@ export function readComponent(path: string) {
   }
   return code;
 }
+
+export function comprobarFuentes(archivos: readonly string[], leer: (archivo: string) => string, otraRegla?: RegExp) {
+  for (const archivo of archivos) {
+    const texto = leer(archivo);
+    expect(texto.split('\n').length, archivo).toBeLessThanOrEqual(350);
+    expect(texto, archivo).not.toMatch(/:\s*any\b/);
+    if (otraRegla) expect(texto, archivo).not.toMatch(otraRegla);
+  }
+}

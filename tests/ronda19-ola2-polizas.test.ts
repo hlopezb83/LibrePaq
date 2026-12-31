@@ -1,4 +1,4 @@
-import { readComponent } from './componentes-codigo';
+import { comprobarFuentes, readComponent } from './componentes-codigo';
 import { describe, expect, spyOn, test } from 'bun:test';
 import { toast } from 'sonner';
 import { exercise } from './fiscal-bancos-transiciones';
@@ -164,11 +164,6 @@ describe('Ronda 19 Ola 2 — Pólizas Contables UX', () => {
       'src/views/polizas/PolizaTemplatesSavedList.tsx'
     ];
 
-    for (const file of ownedSrcFiles) {
-      const content = readSrc(file);
-      const lines = content.split(/\r?\n/).length;
-      expect(lines).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(ownedSrcFiles, readSrc);
   });
 });

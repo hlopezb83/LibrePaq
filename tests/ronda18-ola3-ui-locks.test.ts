@@ -1,6 +1,6 @@
 import { facturaDeServicios } from './datos-contables';
 import { readView } from './vistas-codigo';
-import { readComponent } from './componentes-codigo';
+import { comprobarFuentes, readComponent } from './componentes-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -335,11 +335,6 @@ describe('Ronda 18 Ola 3: UI Submit Locks, Reversals, Segments & Cancelación En
       'src/views/reportes/DeclaracionAnualInputsCard.tsx',
       'src/views/reportes/EstadoResultadosTab.tsx'
     ];
-    for (const file of ownedSrcFiles) {
-      const content = readFileSync(file, 'utf8');
-      const lineCount = content.split(/\r?\n/).length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(/:\s*any\b/.test(content)).toBe(false);
-    }
+    comprobarFuentes(ownedSrcFiles, file => readFileSync(file, 'utf8'));
   });
 });

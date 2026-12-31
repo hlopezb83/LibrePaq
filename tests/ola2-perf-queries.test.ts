@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import { inactiveRegistry } from './padron-fixture';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import fs from 'node:fs';
@@ -577,11 +578,6 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
       'src/lib/supabase/supabase-cfdi-poliza.ts',
       'src/lib/supabase/supabase-admin.ts'
     ];
-    for (const rel of ownedSrcFiles) {
-      const content = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
-      const lines = content.split(/\r?\n/).length;
-      expect(lines).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(ownedSrcFiles, rel => fs.readFileSync(path.join(process.cwd(), rel), 'utf8'));
   });
 });

@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import { createElement } from 'react';
 import { render } from './fiscal-bancos-render';
 import { PrivacyPolicyView } from '../src/views/PrivacyPolicyView';
@@ -200,11 +201,6 @@ describe('Ronda 8 — Regresión Landing, Funnel, Legal, Index y Palette UI/UX',
       'src/views/IndexView.tsx'
     ];
 
-    for (const file of ownedFiles) {
-      const content = readSrc(file);
-      const lineCount = content.split('\n').length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(ownedFiles, readSrc);
   });
 });

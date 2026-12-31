@@ -1,5 +1,5 @@
 import { readView } from './vistas-codigo';
-import { readComponent } from './componentes-codigo';
+import { comprobarFuentes, readComponent } from './componentes-codigo';
 import { afterEach, describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -285,12 +285,6 @@ describe('Ola 4 — Paso 4.3: Consolidación de Micro-Utilidades y Hooks UI', ()
       'src/views/reportes/DeclaracionAnualDypCard.tsx',
       'src/views/reportes/EstadoResultados12ColView.tsx'
     ];
-    for (const file of touchedSrcFiles) {
-      const src = readSrc(file);
-      const lines = src.split(/\r?\n/).length;
-      expect(lines).toBeLessThanOrEqual(350);
-      expect(src).not.toMatch(/:\s*any\b/);
-      expect(src).not.toMatch(/\bas\s+any\b/);
-    }
+    comprobarFuentes(touchedSrcFiles, readSrc, /\bas\s+any\b/);
   });
 });

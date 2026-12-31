@@ -1,5 +1,5 @@
 import { readView } from './vistas-codigo';
-import { readComponent } from './componentes-codigo';
+import { comprobarFuentes, readComponent } from './componentes-codigo';
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
@@ -27,12 +27,7 @@ const OWNED_SRC_FILES = [
 
 describe('Ronda 19 Ola 4: Reportes & Entregables Dossier UX', () => {
   test('all owned src/ files stay <= 350 lines and contain 0 `: any` annotations', () => {
-    for (const file of OWNED_SRC_FILES) {
-      const content = read(file);
-      const lineCount = content.split(/\r?\n/).length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(OWNED_SRC_FILES, read);
   });
 
   test('[UI-C11] ReportesView passes companyId to Anexo24Tab and modal passes trialBalance to DeliverableBancosCxcDoc', () => {

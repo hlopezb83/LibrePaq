@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import { readView } from './vistas-codigo';
 import { readVaultComponent } from './cfdi-codigo';
 import { describe, expect, test } from 'bun:test';
@@ -77,12 +78,7 @@ function makeCfdi(overrides: Partial<CfdiDocument>): CfdiDocument {
 describe('Ronda 23 Ola 3 — Bóveda ADD (CFDI 4.0, REP 2.0, SAT SOAP y Vista Previa)', () => {
   test('0. Guardrails: todos los archivos en AddCfdiView y src/views/cfdi/* <= 350 líneas y 0 `: any`', () => {
     const files = ['src/views/AddCfdiView.tsx', ...collectTsFiles('src/views/cfdi')];
-    for (const file of files) {
-      const content = readSrc(file);
-      const lines = content.split(/\r?\n/).length;
-      expect(lines).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(files, readSrc);
   });
 
   test('1. [UI-07] filterCfdis, isCfdiPendingForPoliza y computeCfdiTotals manejan TC_INVALIDO y tipoCambioInvalido', () => {

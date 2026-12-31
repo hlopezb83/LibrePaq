@@ -1,3 +1,4 @@
+import { comprobarFuentes } from './componentes-codigo';
 import { readView } from './vistas-codigo';
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -150,11 +151,6 @@ describe('Ronda 19 Ola 1: AccountPicker & AccountLedger', () => {
       'src/components/account-ledger/AccountLedgerModal.tsx',
       'src/components/account-ledger/useAccountLedger.ts'
     ];
-    for (const file of ownedSrcFiles) {
-      const content = readSrc(file);
-      const lineCount = content.split(/\r?\n/).length;
-      expect(lineCount).toBeLessThanOrEqual(350);
-      expect(content).not.toMatch(/:\s*any\b/);
-    }
+    comprobarFuentes(ownedSrcFiles, readSrc);
   });
 });
