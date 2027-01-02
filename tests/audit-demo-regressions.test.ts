@@ -47,12 +47,14 @@ test('14 · El alta manual retira el CFDI de pendientes y bloquea una segunda co
 });
 
 test('15 · Eliminar el folio 1 no permite reutilizar el folio 2 vigente', async () => {
-  const { entry } = await sample();
+  const { entry: draft, year } = await sample();
+  // La demo ya puede tener pólizas en enero. Abrimos una serie vacía en el ejercicio siguiente.
+  const entry = { ...draft, fecha: `${year + 1}-01-08` };
   const one = await demo.createPoliza(entry);
   const two = await demo.createPoliza(entry);
   await demo.deletePoliza(one.id);
   const three = await demo.createPoliza(entry);
-  expect([two.folio, three.folio]).toEqual([2, 3]);
+  expect([one.folio, two.folio, three.folio]).toEqual([1, 2, 3]);
 });
 
 test('16 · La reversión se registra una vez por origen y clave de operación', async () => {
