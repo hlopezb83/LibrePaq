@@ -24,6 +24,7 @@ export interface BankStatementTableProps {
   isUnmatchPending: boolean;
   onUnmatchBankLine: (lineId: string, options?: { onSettled?: () => void }) => void;
   onDeleteBankLine?: (lineId: string, options?: { onSettled?: () => void }) => void;
+  onDistributeUsd?: (lineId: string) => void;
   isDeletePending?: boolean;
   showOnlyPending?: boolean;
   searchQuery?: string;
@@ -130,6 +131,7 @@ export function BankStatementTable(props: BankStatementTableProps) {
             ) : (
               <BankStatementRows inspect={filter.inspect} current={reconData.ejercicio * 100 + reconData.periodo} candidates={candidates} evidence={evidence} viewOnly={isReadOnlyClient}
                 isCreatePolizaPending={isCreatePolizaPending} onCreatePolizaFromBank={onCreatePolizaFromBank}
+                onDistributeUsd={props.onDistributeUsd}
                 isUnmatchPending={isUnmatchPending} onUnmatchBankLine={onUnmatchBankLine}
                 onDeleteBankLine={onDeleteBankLine} isDeletePending={isDeletePending} selectedLineId={selectedLineId}
                 selectedLineIds={filter.selectedLineIds} activeBankLineId={activeBankLineId} toggleLine={toggleLine}

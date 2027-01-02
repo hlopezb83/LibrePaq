@@ -14,6 +14,7 @@ import { bankLineDedupKey, isOnOrBeforeCutoff } from '../src/shared/engine/bank-
 import { buildBankLinePolizaPlan } from '../src/shared/engine/bank-poliza-plan.engine';
 import { getSeedAccountsForPreset } from '../src/shared/catalogs/base-accounts.seed';
 import { deduplicateBankLinesByOccurrence, buildBankReconciliationViewRows } from '../src/lib/supabase/supabase-bank-helpers';
+import { bankLineIsCovered, bankLinePendingAmounts } from '../src/shared/engine/bank-reconciliation-validation.engine';
 import { computeBankReconciliationProof } from '../src/views/fiscal-bancos/BankReconciliationExport';
 import type { Account, BankReconciliationResponse, BankStatementLine, Poliza } from '../src/shared/types';
 
@@ -109,6 +110,15 @@ describe('P1-07 corte histórico <= (ejercicio, periodo)', () => {
   const line = (id: string, ejercicio: number, periodo: number): BankStatementLine => ({
     id, companyId: 'c', accountId: 'a', fecha: `${ejercicio}-${String(periodo).padStart(2, '0')}-10`, ejercicio, periodo,
     referencia: 'R', descripcion: 'D', cargoBanco: 0, abonoBanco: 10, matchedMovementId: null, matchedPolizaFolio: null
+  });
+
+  test('conserva el saldo nominal USD y distingue el reparto completo del cruce individual', () => {
+    const deposit = { ...line('d', 2026, 3), abonoBanco: 93546.8, usdApplied: 8259.55 };
+    const charge = { ...line('c', 2026, 3), cargoBanco: 191.8, abonoBanco: 0, usdApplied: 191.8 };
+    expect(bankLinePendingAmounts(deposit)).toEqual({ cargo: 0, abono: 85287.25 });
+    expect(bankLineIsCovered(deposit)).toBe(false);
+    expect(bankLineIsCovered(charge)).toBe(true);
+    expect(charge.matchedMovementId).toBeNull();
   });
 
   test('buildSqliteReconRows excluye líneas y libros posteriores al corte', () => {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
 import type { BankStatementLine } from '../../shared/types';
+import { bankLineIsCovered } from '../../shared/engine/bank-reconciliation-validation.engine';
 import { matchesConciliacionQuery } from './useConciliacionFilters';
 import type { BankStatementTableProps } from './BankStatementTable';
 import { RevisionOrigen } from './RevisionOrigen';
@@ -29,7 +30,7 @@ export function useFiltroEstado(props: BankStatementTableProps) {
   const selected = data.statementLines.filter(row => selectedLineIds?.has(row.id));
   const visible = data.statementLines.filter(l => {
     if (month && period(l) !== month) return false;
-    if (showOnlyPending && l.matchedMovementId) return false;
+    if (showOnlyPending && bankLineIsCovered(l)) return false;
     return matchesConciliacionQuery(searchQuery, [
       l.fecha, formatShortDate(l.fecha), l.referencia, l.descripcion, l.matchedPolizaFolio,
       ...(evidence?.entries.get(l.id) ?? []).flatMap(e => [e.name, e.beneficiary, e.folio, e.poliza.tipo + '-' + e.poliza.folio]),

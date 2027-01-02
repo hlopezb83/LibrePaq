@@ -13,7 +13,7 @@ export function possibleMatches(data: BankReconciliationResponse) {
   }
   const results = new Map<string, typeof data.bookMovements>();
   for (const l of data.statementLines) {
-    if (l.matchedMovementId) continue;
+    if (l.matchedMovementId || l.usdApplied !== undefined) continue;
     const matches = books.get(l.fecha.slice(0, 10) + '/' + toCents(l.cargoBanco - l.abonoBanco));
     if (matches) results.set(l.id, matches);
   }

@@ -3,6 +3,7 @@ import { inactiveRegistry } from './padron-fixture';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { SAMPLE_ACCOUNT } from './fiscal-bancos-datos';
 
 if (!process.env.VITE_SUPABASE_URL) {
   process.env.VITE_SUPABASE_URL = 'https://ci-mock.supabase.co';
@@ -16,6 +17,7 @@ const supabase = getRequiredSupabase();
 const { supabaseAccountLedger } = await import('../src/lib/supabase/supabase-account-ledger');
 const { supabaseAdminApi } = await import('../src/lib/supabase/supabase-admin');
 const { supabaseBank } = await import('../src/lib/supabase/supabase-bank');
+const { supabaseCompaniesAndAccounts } = await import('../src/lib/supabase/supabase-companies-accounts');
 const { supabaseCfdi } = await import('../src/lib/supabase/supabase-cfdi');
 const { runBatchAutoPolizaWithClient } = await import('../src/lib/supabase/supabase-cfdi-poliza-batch');
 const { supabaseFiscalWorkpaper } = await import('../src/lib/supabase/supabase-fiscal-workpaper');
@@ -375,6 +377,37 @@ describe('Ola 2 Perf: SQL Aggregation RPCs & N+1 / Full-History Elimination', ()
     });
     const bankDedupQuery = ops.find((o) => o.table === 'bank_statement_lines' && o.selectCols?.includes('cargo_banco'));
     expect(bankDedupQuery?.filters.some((f) => f.kind === 'or' && String(f.args[0]).includes('ejercicio.eq.2026,periodo.eq.3'))).toBe(true);
+  });
+
+  test('el lector bancario conserva repartos USD vigentes y distingue aplicaciones anteriores', async () => {
+    const company = SAMPLE_ACCOUNT.companyId;
+    const account = { ...SAMPLE_ACCOUNT, currency: 'USD' as const };
+    const accounts = spyOn(supabaseCompaniesAndAccounts, 'getAccounts').mockResolvedValue([account]);
+    const row = { company_id: company, account_id: account.id, fecha: '2026-03-10', ejercicio: 2026, periodo: 3,
+      cargo_banco: 191.80, abono_banco: 0 };
+    const links = { company_id: company, matched_amount: '179.80' };
+    const rows: Record<string, unknown[]> = {
+      bank_statement_lines: [
+        { ...row, id: 'usd-unico', referencia: 'Ref1' },
+        { ...row, id: 'usd-completo', referencia: 'Ref2' },
+        { ...row, id: 'individual', referencia: 'Ref3', matched_movement_id: 'anclaje' },
+      ],
+      bank_statement_matches: [
+        { ...links, bank_line_id: 'usd-unico', movement_id: 'libro1', usd_distribution_id: 'reparto1' },
+        { ...links, bank_line_id: 'usd-completo', movement_id: 'libro2', usd_distribution_id: 'reparto2' },
+        { ...links, bank_line_id: 'usd-completo', movement_id: 'libro3', usd_distribution_id: 'reparto2', matched_amount: '12.00' },
+        { ...links, bank_line_id: 'individual', movement_id: 'anclaje' },
+        { ...links, bank_line_id: 'usd-unico', movement_id: 'grupo-obsoleto' },
+      ],
+    };
+    const from = spyOn(supabase, 'from').mockImplementation(((table: string) =>
+      makeQueryMock(table, [], () => ({ data: rows[table] ?? [], error: null }))) as never);
+    spies.push(accounts, from);
+
+    const data = await supabaseBank.getBankReconciliation(company, account.id, 2026, 3);
+    const applied = Object.fromEntries(data.statementLines.map(line => [line.id, line.usdApplied]));
+    expect(applied).toEqual({ 'usd-unico': 179.80, 'usd-completo': 191.80, individual: undefined });
+    expect(data.summary).toMatchObject({ movimientosConciliados: 2, movimientosPendientesBanco: 1 });
   });
 
   test('8. getSatXml skips redundant enrichPolizaBankFields poliza_movements query', async () => {

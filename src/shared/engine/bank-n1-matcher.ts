@@ -76,7 +76,7 @@ export function findManyToOneBankMatches(
   const safeMaxGroup = Math.max(2, Math.min(10, Math.floor(maxGroupSize)));
   const safeTolerance = Math.max(0, Math.floor(toleranceCents));
 
-  const unmatchedBank = statementLines.filter((s) => !s.matchedMovementId);
+  const unmatchedBank = statementLines.filter((s) => !s.matchedMovementId && s.usdApplied === undefined);
   const availableBooks = bookMovements.filter((b) => !b.isMatched);
   if (unmatchedBank.length === 0 || availableBooks.length < 2) return [];
 

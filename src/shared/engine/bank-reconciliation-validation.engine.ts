@@ -1,6 +1,6 @@
 import type { BankReconciliationResponse, BankStatementLine, Poliza } from '../types';
 import { isOnOrBeforeCutoff } from './bank-line-dedup';
-import { toCents } from './invariants-and-math';
+import { fromCents, toCents } from './invariants-and-math';
 export { validateBankLineAmounts, deduplicateBankLinesByOccurrence } from './bank-statement-import';
 
 export function checkBankMovementSignCompatibility(params: {
@@ -94,6 +94,20 @@ export function validateBankNmMatchGroup(params: {
   return { ok: true, direction, totalBankCents, totalMovCents };
 }
 
+export function bankLineIsCovered(line: BankStatementLine): boolean {
+  return Boolean(line.matchedMovementId) || (line.usdApplied !== undefined
+    && toCents(line.usdApplied) >= toCents(Math.max(line.cargoBanco, line.abonoBanco)));
+}
+
+export function bankLinePendingAmounts(line: BankStatementLine) {
+  if (line.usdApplied === undefined) return { cargo: line.cargoBanco, abono: line.abonoBanco };
+  const usd = toCents(line.usdApplied);
+  return {
+    cargo: fromCents(Math.max(0, toCents(line.cargoBanco) - usd)),
+    abono: fromCents(Math.max(0, toCents(line.abonoBanco) - usd)),
+  };
+}
+
 export function buildBankReconciliationViewRows(params: {
   allMappedLines: BankStatementLine[];
   allPolizas: Poliza[];
@@ -136,14 +150,14 @@ export function buildBankReconciliationViewRows(params: {
   const statementLines = allMappedLines.filter(
     (l) =>
       isCurrent(l.ejercicio, l.periodo) ||
-      !l.matchedMovementId ||
-      currentPeriodMovIds.has(l.matchedMovementId) ||
+      !bankLineIsCovered(l) ||
+      (l.matchedMovementId !== null && currentPeriodMovIds.has(l.matchedMovementId)) ||
       (n1MovsByLineId?.get(l.id) ?? []).some((mid) => currentPeriodMovIds.has(mid))
   );
   const matchedInCurrentLineMovIds = new Set<string>();
   for (const l of statementLines) {
-    if (!isCurrent(l.ejercicio, l.periodo) || !l.matchedMovementId) continue;
-    matchedInCurrentLineMovIds.add(l.matchedMovementId);
+    if (!isCurrent(l.ejercicio, l.periodo)) continue;
+    if (l.matchedMovementId) matchedInCurrentLineMovIds.add(l.matchedMovementId);
     for (const mid of n1MovsByLineId?.get(l.id) ?? []) matchedInCurrentLineMovIds.add(mid);
   }
 

@@ -1,6 +1,7 @@
-import { readRows, readRowId } from './validated-rows';
+import { readDbAmount, readRows, readRowId } from './validated-rows';
 import { getRequiredSupabase } from '../supabase';
 import type { BankStatementLine, Poliza } from '../../shared/types';
+import { fromCents, toCents } from '../../shared/engine/invariants-and-math';
 import {
   buildBankReconciliationViewRows,
   deduplicateBankLinesByOccurrence
@@ -67,15 +68,17 @@ export function mapBankStatementLine(
  */
 export async function fetchActiveN1MatchedMap(
   companyId: string,
-  activeStatementLineIds: ReadonlySet<string>
-): Promise<{ matchedIds: Set<string>; byLineId: Map<string, string[]> }> {
+  activeStatementLineIds: ReadonlySet<string>,
+  legacyLineIds = activeStatementLineIds
+): Promise<{ matchedIds: Set<string>; byLineId: Map<string, string[]>; usdByLineId: Map<string, number> }> {
   const matchedIds = new Set<string>();
   const byLineId = new Map<string, string[]>();
-  if (activeStatementLineIds.size === 0) return { matchedIds, byLineId };
+  const usdCentsByLine = new Map<string, number>();
+  if (activeStatementLineIds.size === 0) return { matchedIds, byLineId, usdByLineId: usdCentsByLine };
   const rows = await fetchAllRows(async (from, to) =>
     getRequiredSupabase()
       .from('bank_statement_matches')
-      .select('bank_line_id, movement_id')
+      .select('bank_line_id, movement_id, usd_distribution_id, matched_amount')
       .eq('company_id', companyId)
       .order('id', { ascending: true })
       .range(from, to)
@@ -85,13 +88,18 @@ export async function fetchActiveN1MatchedMap(
     if (row.bank_line_id && row.movement_id && activeStatementLineIds.has(String(row.bank_line_id))) {
       const lineId = readRowId(row.bank_line_id);
       const movId = readRowId(row.movement_id);
+      if (row.usd_distribution_id) {
+        usdCentsByLine.set(lineId, (usdCentsByLine.get(lineId) ?? 0) + toCents(readDbAmount(row.matched_amount)));
+      } else if (!legacyLineIds.has(lineId)) {
+        continue;
+      }
       matchedIds.add(movId);
       const list = byLineId.get(lineId) ?? [];
       list.push(movId);
       byLineId.set(lineId, list);
     }
   }
-  return { matchedIds, byLineId };
+  return { matchedIds, byLineId, usdByLineId: new Map(Array.from(usdCentsByLine, ([id, cents]) => [id, fromCents(cents)])) };
 }
 
 /**

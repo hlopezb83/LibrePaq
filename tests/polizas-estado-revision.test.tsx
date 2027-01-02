@@ -114,7 +114,7 @@ test('Una línea principal agrupada muestra el grupo y los folios visibles. El a
     ...data,statementLines:[line],bookMovements:[book,second]}));
   const spies=[access,check,spyOn(session,'useOptionalCompany').mockReturnValue(ctx),
     spyOn(backend,'isCloudBackendActive').mockReturnValue(true),spyOn(review,'checkReviewMode').mockReturnValue(true),
-    spyOn(bank,'fetchActiveN1MatchedMap').mockResolvedValue({matchedIds:new Set(ids),byLineId:new Map([[line.id,ids]])}),
+    spyOn(bank,'fetchActiveN1MatchedMap').mockResolvedValue({matchedIds:new Set(ids),byLineId:new Map([[line.id,ids]]),usdByLineId:new Map()}),
     spyOn(source,'receivedStatements').mockResolvedValue([]),...readers];
   try {
     await conPantalla(async p=>{

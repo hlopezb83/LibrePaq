@@ -10,6 +10,7 @@ import { isOnOrBeforeCutoff } from '../../shared/engine/bank-line-dedup';
 import { assertSupabasePeriodOpen } from './supabase-polizas';
 import { buildBankReconciliationViewRows, deduplicateBankLinesByOccurrence, fetchActiveN1MatchedMap, fetchBankClosureBalance, fetchPolizasUpToCutoffForBank, mapBankStatementLine } from './supabase-bank-helpers';
 import { validateSupabaseBankLineAmounts } from './supabase-bank-validation';
+import { bankLineIsCovered } from '../../shared/engine/bank-reconciliation-validation.engine';
 
 export const bankStatement = {
   async getBankReconciliation(
@@ -46,15 +47,19 @@ export const bankStatement = {
       .map((l) => mapBankStatementLine(l as Record<string, unknown>, effectiveAcc.id))
       .filter((l) => isOnOrBeforeCutoff(l.ejercicio, l.periodo, currentYear!, currentPeriod!));
 
-    const allLineIds = new Set(allMappedLines.filter((l) => Boolean(l.matchedMovementId)).map((l) => l.id));
+    const legacyLineIds = new Set(allMappedLines.filter(l => Boolean(l.matchedMovementId)).map(l => l.id));
+    const allLineIds = effectiveAcc.currency === 'USD' ? new Set(allMappedLines.map(l => l.id)) : legacyLineIds;
     const [n1Map, allPolizas, saldoBancoCierre] = await Promise.all([
-      fetchActiveN1MatchedMap(companyId, allLineIds),
+      fetchActiveN1MatchedMap(companyId, allLineIds, legacyLineIds),
       fetchPolizasUpToCutoffForBank(companyId, currentYear, currentPeriod, effectiveAcc),
       fetchBankClosureBalance(companyId, effectiveAcc.id, currentYear, currentPeriod).catch(() => null)
     ]);
 
     const { statementLines, bookMovements } = buildBankReconciliationViewRows({
-      allMappedLines,
+      allMappedLines: allMappedLines.map(line => {
+        const usdApplied = n1Map.usdByLineId.get(line.id);
+        return usdApplied === undefined ? line : { ...line, usdApplied };
+      }),
       allPolizas,
       n1MatchedIds: n1Map.matchedIds,
       n1MovsByLineId: n1Map.byLineId,
@@ -76,8 +81,8 @@ export const bankStatement = {
         saldoFinalLibros: effectiveAcc.finalBalance,
         totalDepositosBanco,
         totalRetirosBanco,
-        movimientosConciliados: statementLines.filter((s) => s.matchedMovementId).length,
-        movimientosPendientesBanco: statementLines.filter((s) => !s.matchedMovementId).length,
+        movimientosConciliados: statementLines.filter(bankLineIsCovered).length,
+        movimientosPendientesBanco: statementLines.filter(s => !bankLineIsCovered(s)).length,
         movimientosPendientesLibros: bookMovements.filter((b) => !b.isMatched).length,
         saldoBancoCierre
       }

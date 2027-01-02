@@ -1,6 +1,7 @@
 import { toDayNumber } from './bank-n1-matcher';
 import type { BankReconciliationResponse, BankStatementLine, ReconciliationFormulaData } from '../types';
 import { fromCents, toCents } from './invariants-and-math';
+import { bankLineIsCovered, bankLinePendingAmounts } from './bank-reconciliation-validation.engine';
 
 export { findManyToOneBankMatches } from './bank-n1-matcher';
 
@@ -46,7 +47,7 @@ export function findBankReconciliationMatches(
   statementLines: readonly BankStatementLine[],
   bookMovements: ReadonlyArray<BankReconciliationResponse['bookMovements'][number]>
 ): BankMatchPair[] {
-  const unmatchedBank = statementLines.filter((s) => !s.matchedMovementId);
+  const unmatchedBank = statementLines.filter((s) => !s.matchedMovementId && s.usdApplied === undefined);
   const availableBooks = bookMovements.filter((b) => !b.isMatched);
   if (unmatchedBank.length === 0 || availableBooks.length === 0) return [];
 
@@ -94,11 +95,11 @@ export interface ReconciliationBalances extends PendingAmounts {
 
 // El expediente redondea por partida. La cédula conserva la precisión hasta sumar cada grupo.
 export function pendingReconciliation(recon: BankReconciliationResponse, amount = (value: number) => value) {
-  const pendingBank = recon.statementLines.filter(line => !line.matchedMovementId);
+  const pendingBank = recon.statementLines.filter(line => !bankLineIsCovered(line));
   const pendingBooks = recon.bookMovements.filter(movement => !movement.isMatched);
   const totals = {
-    cargosBancoNoRegistrados: pendingBank.reduce((s, l) => s + amount(l.cargoBanco), 0),
-    depositosBancoNoRegistrados: pendingBank.reduce((s, l) => s + amount(l.abonoBanco), 0),
+    cargosBancoNoRegistrados: pendingBank.reduce((s, l) => s + amount(bankLinePendingAmounts(l).cargo), 0),
+    depositosBancoNoRegistrados: pendingBank.reduce((s, l) => s + amount(bankLinePendingAmounts(l).abono), 0),
     cargosContablesEnTransito: pendingBooks.reduce((s, m) => s + amount(m.cargoContable), 0),
     abonosContablesEnTransito: pendingBooks.reduce((s, m) => s + amount(m.abonoContable), 0)
   };

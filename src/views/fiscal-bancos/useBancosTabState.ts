@@ -153,7 +153,7 @@ export function useBancosTabState(params: {
     lockMsg
   });
 
-  const reconFormula = useMemo(() => reconData ? formulaBanco(reconData) : null, [reconData]);
+  const reconFormula = useMemo(() => reconData && reconData.account.currency !== 'USD' ? formulaBanco(reconData) : null, [reconData]);
 
   const activeBankLineId = createPolizaFromBankMutation.isPending
     ? (typeof createPolizaFromBankMutation.variables === 'string'
