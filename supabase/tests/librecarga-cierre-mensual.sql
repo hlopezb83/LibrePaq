@@ -161,6 +161,20 @@ BEGIN
   PERFORM pg_temp.check_month(public.lc_monthly_exchange(repeat('a',64),org,day0)->'origin'='null','vínculo nuevo');
   INSERT INTO public.sat_watch(doc,company_id,uuid,verified,checked_at)
     SELECT d.id,co,upper(d.uuid),d.status_sat,now() FROM public.cfdi_documents d WHERE d.company_id=co;
+  -- La versión enlazada no duplica renglones de la póliza aprobada. Los
+  -- acuses sin póliza ni antecedente siguen en cobertura, nunca en el libro.
+  INSERT INTO public.lc_proposals(id,company_id,kind,source,version,digest,status,data)
+    SELECT gen_random_uuid(),co,'adjustment',gen_random_uuid(),1,'qa','linked',
+      jsonb_build_object('reference','SIN POLIZA','date',day0,'state','active')
+    FROM generate_series(1,150);
+  PERFORM pg_temp.check_month((SELECT count(*)=3 AND bool_and(event_id IS NOT DISTINCT FROM ev
+      AND reference IS NOT DISTINCT FROM 'INTERNO')
+    FROM public.lc_ledger(co,day0) WHERE poliza_id=journal),'sin duplicados ni cambio de procedencia');
+  PERFORM set_config('request.jwt.claims',client,true);
+  answer:=public.lc_monthly_close(co,day0);
+  PERFORM pg_temp.check_month(answer->'actual'=actual AND answer#>>'{coverage,linked}'='151',
+    'los acuses sin asiento cuentan para cobertura y conservan los cinco saldos');
+  PERFORM set_config('request.jwt.claims',server,true);
   INSERT INTO public.period_locks(company_id,ejercicio,periodo,is_locked) VALUES(co,2025,1,true),(co,2025,13,true);
   PERFORM set_config('request.jwt.claims',client,true);
   answer:=public.lc_monthly_close(co,day0);
