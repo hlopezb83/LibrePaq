@@ -1,3 +1,4 @@
+import { DossierConciliacion } from './librecarga/DossierConciliacion';
 import { selectProposal } from './librecarga/seleccionPropuesta';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -28,10 +29,10 @@ import { ReconstruccionEjercicio } from './reconstruccion/ReconstruccionEjercici
 import { c1, c3, c5 } from '../components/ui/cls';
 
 const sections = [
-  'Bandeja', 'Estados bancarios', 'Por causa', 'Excepciones', 'Conciliación', 'Histórico', 'Reclasificación', 'Configuración', 'Rentabilidad',
+  'Bandeja', 'Estados bancarios', 'Por causa', 'Excepciones', 'Conciliación', 'Expediente', 'Histórico', 'Reclasificación', 'Configuración', 'Rentabilidad',
 ] as const;
 
-export function Workspace({ company, manage }: { company: Company; manage: boolean }) {
+export function Workspace({ company, manage, expediente }: { company: Company; manage: boolean; expediente?: string }) {
   const [page, setPage] = useState(0);
   const [filter, setFilter] = useState<Proposal['status'] | 'all'>('all'),
     [selected, setSelected] = useState<string>();
@@ -62,7 +63,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
   const accessHint = contact.isPending ? 'Verificando acceso bancario…' : 'La recepción bancaria no está disponible para este usuario.';
   const { receipt, focusedView, bankPanel } = useConsultaOrigen(company, bankActor, connectionHint ?? accessHint,
     contact.data?.authorized ? () => setArea('Configuración') : undefined);
-  const [area, setArea] = useState<(typeof sections)[number]>(receipt ? 'Estados bancarios' : 'Bandeja');
+  const [area, setArea] = useState<(typeof sections)[number]>(receipt ? 'Estados bancarios' : expediente ? 'Expediente' : 'Bandeja');
   const q = useQuery({
     queryKey: ['lc', company.id, 'inbox', page, filter],
     queryFn: () => inbox(company.id, page, filter),
@@ -95,7 +96,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
       <nav aria-label='Secciones de LibreCarga' className='erp-tabbar-wrap min-w-0 rounded-2xl border border-slate-300/90 bg-white p-2 shadow-2xs'>
         <div className='erp-tab-scroller flex items-center gap-1.5 pb-0.5 md:flex-wrap'>
           {sections.filter(a => a === 'Estados bancarios' ? bankActor :
-            connected || !['Reclasificación', 'Por causa', 'Excepciones', 'Conciliación'].includes(a)).map((a) => (
+            connected || !['Reclasificación', 'Por causa', 'Excepciones', 'Conciliación', 'Expediente'].includes(a)).map((a) => (
             <Button key={a} ref={a === 'Configuración' ? configButton : undefined} size='sm'
               variant={a === area ? 'primary' : 'ghost'} aria-pressed={a === area}
               className={a === area ? 'whitespace-nowrap text-white!' : 'whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900'}
@@ -143,6 +144,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
             setArea(next);
           }} />
       )}
+      {area === 'Expediente' && connected && <DossierConciliacion company={company.id} initial={expediente} />}
       {area === 'Histórico' && <Historico key={company.currentYear} company={company.id} year={company.currentYear} />}
       {area === 'Reclasificación' && connected && (
         <Reclasificacion key={company.currentYear} company={company.id} year={company.currentYear} />
@@ -184,7 +186,7 @@ export function Workspace({ company, manage }: { company: Company; manage: boole
 }
 export function LibreCargaView() {
   const { hasAdminAccess, loading } = useAuth();
-  const { empresaBanco: origin, mesBanco, cuentaOrigen, acuse, versionAcuse } = useSearch({ from: '/integraciones/librecarga' });
+  const { empresaBanco: origin, mesBanco, cuentaOrigen, acuse, versionAcuse, expediente } = useSearch({ from: '/integraciones/librecarga' });
   const { activeCompany, effectiveCompanyRole, isRoleResolving, isLoading, isReadOnlySupportMode, isReadOnlyClient } =
     useCompany();
   if (loading || isLoading || isRoleResolving) return <LoadingState title='Verificando empresa y permisos…' />;
@@ -196,5 +198,5 @@ export function LibreCargaView() {
     {incomplete ? 'Enlace bancario incompleto.' : 'La empresa activa no corresponde al enlace bancario. Selecciona la empresa de origen y vuelve a abrir el enlace.'}
     {' '}<Link to="/integraciones/librecarga" search={{}} className={getButtonClasses('secondary', 'sm', 'ml-2')}>Salir de la consulta</Link>
   </p>;
-  return <Workspace key={JSON.stringify([activeCompany.id, cuentaOrigen, versionAcuse, versionAcuse && mesBanco, versionAcuse && acuse])} company={activeCompany} manage={canManageLibreCarga(effectiveCompanyRole)} />;
+  return <Workspace key={JSON.stringify([activeCompany.id, cuentaOrigen, versionAcuse, versionAcuse && mesBanco, versionAcuse && acuse, expediente])} company={activeCompany} expediente={expediente} manage={canManageLibreCarga(effectiveCompanyRole)} />;
 }

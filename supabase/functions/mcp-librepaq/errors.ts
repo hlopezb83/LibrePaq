@@ -14,6 +14,10 @@ export function safeError(code?: string, pagedBankReading = false, investigation
     }
   }
   switch (code) {
+    case "LC_DOSSIER_AMBIGUOUS":
+      return "Hay más de un expediente con ese folio. Consulta por UUID del embarque.";
+    case "LC_DOSSIER_INPUT":
+      return "Usa el folio o el UUID exacto del embarque.";
     case "MCP_REVIEW":
       return "Hay antecedentes o una solicitud pendiente. Revisa el registro en LibrePaq antes de preparar otra propuesta.";
     case "MCP_CUT":
@@ -46,6 +50,8 @@ export function safeError(code?: string, pagedBankReading = false, investigation
 export function failure(code: unknown) {
   const known = [
     "MCP_INPUT",
+    "LC_DOSSIER_INPUT",
+    "LC_DOSSIER_AMBIGUOUS",
     "MCP_CUT",
     "MCP_CURSOR",
     "MCP_PERIOD",

@@ -37,6 +37,15 @@ const concept = {
 const tools = [
   ...investigations,
   {
+    name: "lp_expediente_conciliacion",
+    description:
+      "Consulta un embarque compartido explícitamente desde LibreCarga por folio o UUID. Distingue aplicaciones en origen, acuses, pólizas e incorporación y cruce bancario en LibrePaq. Una línea con cruce no acredita por sí sola la aplicación al documento. Sin escrituras.",
+    schema: schema({
+      expediente: { type: "string", pattern: "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,59}$" },
+    }, ["expediente"]),
+    action: "expediente_conciliacion",
+  },
+  {
     name: "lp_autorizar_reps_librecarga",
     description:
       "Autoriza durante cinco minutos un envío documental de 1 a 10 REP emitidos desde la organización vinculada en LibreCarga. Confirma la lista exacta con el usuario antes de usar confirmar=true. Entrega la referencia a LibreCarga. Archivar sólo en Bóveda funciona en pausa, sin generar pólizas ni propuestas.",
@@ -298,7 +307,7 @@ const writes = new Set([
 ]);
 
 export function listTools(write: boolean, accounting = true) {
-  return tools.filter((t) => (accounting || !isInvestigation(t.action)) && (write || !writes.has(t.action))).map(
+  return tools.filter((t) => (accounting || !isInvestigation(t.action) && t.action !== "expediente_conciliacion") && (write || !writes.has(t.action))).map(
     (t) => ({
       name: t.name,
       description: t.description,
@@ -314,7 +323,7 @@ export function listTools(write: boolean, accounting = true) {
 }
 export function toolCall(name: unknown, args: unknown, write: boolean, accounting = true) {
   const tool = tools.find((t) =>
-    t.name === name && (accounting || !isInvestigation(t.action)) && (write || !writes.has(t.action))
+    t.name === name && (accounting || !isInvestigation(t.action) && t.action !== "expediente_conciliacion") && (write || !writes.has(t.action))
   );
   if (!tool) return null;
   const data = args ?? {};

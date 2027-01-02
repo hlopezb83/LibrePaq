@@ -145,6 +145,20 @@ export function withLinks(data: Data, base: string): Data {
   if (guid(data.id)) {
     return { ...data, url: base + "/propuestas-mcp?mcp=" + data.id };
   }
+  if (data.view === "shipment_dossier") {
+    const url = new URL(inbox, base);
+    if (guid(data.shipmentId)) url.searchParams.set("expediente", data.shipmentId);
+    const documents = Array.isArray(data.documents)
+      ? data.documents.map((row: Data) => ({
+        ...row,
+        vaultUrl: row.vaultUnique === true ? vaultUrl(base, data.company, row).url : undefined,
+        journal: row.journal && typeof row.journal === "object"
+          ? { ...row.journal, ...journalUrl(base, row.journal as Data, data.company) }
+          : null,
+      }))
+      : undefined;
+    return { ...data, ...(documents ? { documents } : {}), url: url.href };
+  }
   if (data.view === "file" && Array.isArray(data.journals)) {
     return {
       ...data,
