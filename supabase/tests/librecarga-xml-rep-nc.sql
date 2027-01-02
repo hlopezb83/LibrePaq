@@ -57,6 +57,7 @@ BEGIN
     END IF;
     IF public.lc_cfdi_xml_matches(flow,item,body) IS NOT TRUE
       OR public.lc_cfdi_xml_matches(flow,item||jsonb_build_object('xml',body),replace(body,'/>',' />')) IS NOT TRUE
+      OR public.lc_cfdi_xml_matches(flow,item,'<?xml version="1.0" encoding="UTF-8"?>'||body) IS NOT FALSE
       OR public.lc_cfdi_xml_matches(flow,item||'{"state":"cancelled"}',body) IS NOT FALSE
       OR public.lc_cfdi_xml_matches(CASE WHEN payment THEN 'sale_credit' ELSE 'rep' END,item,body) IS NOT FALSE
       THEN RAISE EXCEPTION '%: formato, tipo o vigencia incorrectos',flow; END IF;
