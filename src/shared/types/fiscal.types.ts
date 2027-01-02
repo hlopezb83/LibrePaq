@@ -54,6 +54,7 @@ export interface BankStatementLine {
   abonoBanco: number;
   matchedMovementId: string | null;
   matchedPolizaFolio: string | null;
+  usdApplied?: number;
 }
 
 export interface BankReconciliationResponse {

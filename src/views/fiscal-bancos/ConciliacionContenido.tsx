@@ -1,4 +1,5 @@
 import { UltimoCruce } from './UltimoCruce';
+import { useState } from 'react';
 import { verifiedMonth } from './evidenciaBancaria';
 import { useEvidenciaBancaria } from './useEvidenciaBancaria';
 import { AlertCircle, Landmark, RefreshCw } from 'lucide-react';
@@ -17,6 +18,7 @@ import { ConciliacionToolbar } from './ConciliacionToolbar';
 import type { usePanelConciliacion } from './ConciliacionBancosTab';
 import { ConciliacionSeleccion } from './ConciliacionSeleccion';
 import { EstadosLibreCarga, useEstadosLibreCarga } from './EstadosLibreCarga';
+import { RepartoUsd } from './RepartoUsd';
 import { c1, c194 } from '../../components/ui/cls';
 
 export function ConciliacionContenido(estado: ReturnType<typeof usePanelConciliacion>) {
@@ -38,7 +40,10 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
   const evidence = useEvidenciaBancaria(isReadOnly ? undefined : reconData ?? undefined, scope, verified, props.actor);
   const last = !isReadOnly && !isErrorRecon && actions.lastMatch;
   const shared = !!scope && statements.covered;
-  const usd = requiresReview && bankAccounts.some(a => a.id === effectiveBankId && a.currency === 'USD');
+  const usd = bankAccounts.some(a => a.id === effectiveBankId && a.currency === 'USD');
+  const canDistribute = usd && requiresReview && !isReadOnly;
+  const [distribution, setDistribution] = useState<{ context: string; lineId: string } | null>(null);
+  const distributionContext = JSON.stringify([companyId, effectiveBankId, year, period]);
 
   return (
     <div className="space-y-5 min-w-0 max-w-full">
@@ -79,9 +84,8 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
         refresh={onRetryRecon} />}
 
       {usd ? <p className="rounded-lg bg-sky-50 p-3 text-sm">
-        Estado en USD y libros en MXN. Usa Revisar coincidencias para comparar el importe original con la póliza
-        aprobada y su tipo de cambio. Registra las pólizas de divisas desde Pólizas. Revisa por separado cualquier
-        comisión o diferencia cambiaria. La cédula en MXN y los cruces agrupados quedan fuera de esta cuenta.
+        El estado muestra importes originales en USD.
+        {canDistribute && ' Usa Repartir USD para aplicar un renglón a partidas aprobadas con tipo de cambio comprobado y conservar el saldo por aplicar.'}
       </p> : <>
       <ConciliacionN1Panel proposals={actions.n1Proposals}
         isApplying={actions.isApplyingN1}
@@ -123,12 +127,16 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
         </div>
       ) : !effectiveBankId ? (
         <p role="status" className="p-4">Elige una cuenta para ver su estado y revisar las posibles coincidencias.</p>
-      ) : isLoadingRecon || !reconData || !reconFormula ? (
+      ) : isLoadingRecon || !reconData || (!usd && !reconFormula) ? (
         <LoadingState title="Cargando estado de cuenta bancario y movimientos contables..." />
       ) : (
         <>
           {!usd && <ConciliacionArithmeticCard actor={props.actor} verified={verified} reconData={reconData} reconFormula={reconFormula} bankStatementFinalBalance={actions.bankStatementBalance} bankBalanceDraft={actions.bankBalanceDraft} hasCapturedBankBalance={actions.hasCapturedBankBalance} closureSaveStatus={actions.closureSaveStatus} onBankBalanceDraftChange={actions.handleBankBalanceChange} isLocked={isWriteLocked} />}
           {(searchQuery.trim() || showOnlyPending) && <p className={c1}>Los filtros solo afectan las tablas. La cédula incluye todos los movimientos al cierre del mes.</p>}
+          {canDistribute && companyId && distribution?.context === distributionContext && (
+            <RepartoUsd key={distribution.lineId} company={companyId} lineId={distribution.lineId}
+              locked={isWriteLocked} onClose={() => setDistribution(null)} />
+          )}
           <BankStatementTable actor={props.actor} evidence={evidence}
             reconData={reconData} isPeriodLocked={isPeriodLocked} isReadOnlyClient={isReadOnly}
             isCreatePolizaPending={isCreatePolizaPending || actions.customCreatePolizaMutation.isPending}
@@ -138,6 +146,7 @@ export function ConciliacionContenido(estado: ReturnType<typeof usePanelConcilia
               onUnmatchBankLine(id, options);
             }}
             onDeleteBankLine={shared ? undefined : (lineId, options) => actions.deleteBankLineMutation.mutate(lineId, options)}
+            onDistributeUsd={canDistribute ? lineId => setDistribution({ context: distributionContext, lineId }) : undefined}
             isDeletePending={actions.deleteBankLineMutation.isPending} showOnlyPending={showOnlyPending}
             searchQuery={searchQuery} onClearSearch={() => setSearchQuery('')}
             selectedLineIds={selectedLineIdSet} onToggleLine={usd ? undefined : actions.toggleLineId}

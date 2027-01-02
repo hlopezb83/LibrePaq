@@ -3,12 +3,13 @@ import { DetalleMovimiento } from './DetalleMovimiento';
 import { CheckCircle2, FileCheck2, Lock, Trash2, Unlink } from 'lucide-react';
 import { Button, Checkbox, IconButton, InlineConfirm, StatusBadge } from '../../components/ui';
 import { formatCurrency, formatShortDate } from '../../lib/formatters';
+import { bankLineIsCovered, bankLinePendingAmounts } from '../../shared/engine/bank-reconciliation-validation.engine';
 import type { BankReconciliationResponse } from '../../shared/types';
 import type { BankStatementTableProps } from './BankStatementTable';
 
 type BankStatementRowsProps = Pick<BankStatementTableProps,
   'evidence' | 'isCreatePolizaPending' | 'onCreatePolizaFromBank' | 'isUnmatchPending' |
-  'onUnmatchBankLine' | 'onDeleteBankLine' | 'isDeletePending' | 'selectedLineId' |
+  'onUnmatchBankLine' | 'onDeleteBankLine' | 'onDistributeUsd' | 'isDeletePending' | 'selectedLineId' |
   'selectedLineIds' | 'activeBankLineId'
 > & {
   inspect?: (id: string) => void; current?: number;
@@ -25,7 +26,7 @@ type BankStatementRowsProps = Pick<BankStatementTableProps,
 };
 export function BankStatementRows({
   isCreatePolizaPending, onCreatePolizaFromBank, isUnmatchPending, onUnmatchBankLine,
-  onDeleteBankLine, isDeletePending, selectedLineId, selectedLineIds, activeBankLineId,
+  onDeleteBankLine, onDistributeUsd, isDeletePending, selectedLineId, selectedLineIds, activeBankLineId,
   toggleLine, isLocked, lockReason, visibleLines, confirmUnmatchId, confirmDeleteId,
   setConfirmDeleteId, setConfirmUnmatchId, evidence, viewOnly, candidates, inspect, current = 0
 }: BankStatementRowsProps) {
@@ -37,7 +38,9 @@ export function BankStatementRows({
       const needsReview = previous || evidence?.failed || evidence?.entries.has(line.id);
       const isSelected = selectedLineIds ? selectedLineIds.has(line.id) : selectedLineId === line.id;
       const isRowMutating = activeBankLineId === line.id;
-      const canSelect = !isLocked && !line.matchedMovementId && Boolean(toggleLine);
+      const covered = bankLineIsCovered(line);
+      const pending = bankLinePendingAmounts(line);
+      const canSelect = !isLocked && !line.matchedMovementId && line.usdApplied === undefined && Boolean(toggleLine);
       return (
         <tr
           key={line.id}
@@ -52,7 +55,7 @@ export function BankStatementRows({
           className={`erp-virtual-row focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 ${
             isSelected
               ? 'bg-blue-100/80 ring-1 ring-inset ring-blue-400 cursor-pointer'
-              : line.matchedMovementId
+              : covered
                 ? 'hover:bg-blue-50/30'
                 : canSelect
                   ? 'bg-amber-50/40 hover:bg-amber-50/70 cursor-pointer'
@@ -61,7 +64,7 @@ export function BankStatementRows({
         >
           {toggleLine && (
             <td className="py-2.5 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-              {!line.matchedMovementId && (
+              {!line.matchedMovementId && line.usdApplied === undefined && (
                 <Checkbox
                   checked={isSelected}
                   disabled={isLocked}
@@ -84,12 +87,12 @@ export function BankStatementRows({
             {line.referencia && <p className="mt-0.5 text-xs text-slate-600 whitespace-normal wrap-anywhere">
               Ref. <span className="font-mono select-all">{line.referencia}</span>
             </p>}
-            {possible && first && !(possible.length === 1 && evidence?.entries.get(line.id)?.some(e => e.poliza.id === first.polizaId)) && <div className="mt-1 text-blue-900 text-xs whitespace-normal wrap-anywhere">
+            {possible && first && line.usdApplied === undefined && !(possible.length === 1 && evidence?.entries.get(line.id)?.some(e => e.poliza.id === first.polizaId)) && <div className="mt-1 text-blue-900 text-xs whitespace-normal wrap-anywhere">
               <strong>{possible.length === 1 ? 'Posible cruce · ' + first.polizaFolio : possible.length + ' posibles cruces'}</strong>
               {possible.length === 1 && <p>{first.concepto} · Ref. {first.referencia || '—'}</p>}
               {isSelected ? 'Revisa la contrapartida en Libros.' : 'Marca esta fila para revisar en Libros.'}
             </div>}
-            {inspect && !line.matchedMovementId && <button type="button" className="mt-1 block font-semibold text-blue-800 underline"
+            {inspect && !covered && <button type="button" className="mt-1 block font-semibold text-blue-800 underline"
               aria-pressed={viewOnly ? isSelected : undefined} onClick={e => { e.stopPropagation(); inspect(line.id); }}>
               {viewOnly ? isSelected ? 'Quitar de revisión' : 'Añadir a revisión' : 'Revisar origen'}</button>}
             {evidence && <DetalleMovimiento id={line.id} evidence={evidence} compact />}
@@ -101,10 +104,12 @@ export function BankStatementRows({
             {line.abonoBanco > 0 ? <><span className="xl:hidden">Depósito </span>{formatCurrency(line.abonoBanco)}</> : <span className="hidden xl:inline">—</span>}
           </td>
           <td className="py-2.5 px-4 text-center w-[150px]">
-            {line.matchedMovementId ? (
+            {covered ? (
               <StatusBadge tone="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />}>
-                Conciliado ({line.matchedPolizaFolio || 'Póliza'})
+                {line.usdApplied === undefined ? `Conciliado (${line.matchedPolizaFolio || 'Póliza'})` : 'Conciliado en USD'}
               </StatusBadge>
+            ) : line.usdApplied !== undefined ? (
+              <StatusBadge tone="amber">Pendiente USD {formatCurrency(Math.max(pending.cargo, pending.abono))}</StatusBadge>
             ) : (
               <StatusBadge tone="amber">Sin Conciliar</StatusBadge>
             )}
@@ -113,7 +118,14 @@ export function BankStatementRows({
             className={`bank-actions py-2.5 px-4 text-right w-[210px] ${confirmDeleteId === line.id || confirmUnmatchId === line.id ? 'whitespace-normal' : 'whitespace-nowrap'}`}
             onClick={(e) => e.stopPropagation()}
           >
-            {!line.matchedMovementId ? (
+            {!line.matchedMovementId && onDistributeUsd ? (
+              <Button size="sm" variant="secondary" disabled={isLocked && line.usdApplied === undefined}
+                onClick={() => onDistributeUsd(line.id)}>
+                {covered || isLocked ? 'Ver reparto USD' : line.usdApplied !== undefined ? 'Continuar reparto USD' : 'Repartir USD'}
+              </Button>
+            ) : line.usdApplied !== undefined ? (
+              <span>Usa el acuse del reparto USD.</span>
+            ) : !line.matchedMovementId ? (
               <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                 {possible && first && canSelect && !isSelected && <Button size="sm" variant="primary"
                   onClick={() => toggleLine?.(line.id)}>
