@@ -51,6 +51,7 @@ function bridge(jobs, gate) {
   if (plan !== 'success') return 'Plan · ' + state(plan);
   if (run === 'failure' || run === 'cancelled') return 'Pruebas · ' + state(run);
   if (gate !== 'success') return 'Verificación · ' + state(gate);
+  if (run === 'success' && jobs['bridge-plan'].outputs?.run) return 'Aprobado en el PR y verificado en main';
   return run === 'skipped' ? 'Omitido por alcance' : state(run);
 }
 

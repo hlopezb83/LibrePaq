@@ -58,7 +58,7 @@ jobs:
         run: deno test --no-config --node-modules-dir=none --sanitize-ops --sanitize-resources supabase/functions/librecarga supabase/functions/mcp-librepaq/oauth.deno.ts supabase/functions/_shared/http.deno.ts
 
   librecarga-sql:
-    needs: images
+    needs: [images, bridge-plan]
     name: LibreCarga · PostgreSQL 17
     permissions: &read-images
       contents: read
@@ -116,10 +116,15 @@ jobs:
       - name: Validar lote sin acceso a registros
         id: verified
         run: node scripts/ci/pull-image.mjs offline sql
+      - name: Validar el historial de migraciones contra la base integrada
+        if: needs.bridge-plan.outputs.run != ''
+        run: node scripts/ci/librecarga-sql.mjs --history
       - name: Migraciones y regresiones transaccionales de LibreCarga
+        if: needs.bridge-plan.outputs.run == ''
         run: node scripts/ci/librecarga-sql.mjs
 
   quality-gate:
+    needs: bridge-plan
     name: Typecheck, Audit, Fiscal Tests & Build
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -162,6 +167,8 @@ jobs:
           xmllint --version
 
       - name: Run Typecheck, Security Audit, Tests & Build in Parallel
+        env:
+          PR_RUN: ${{ needs.bridge-plan.outputs.run }}
         shell: bash
         run: |
           set -u
@@ -175,7 +182,9 @@ jobs:
             pids+=("$!")
           }
           start "TypeScript" bun run typecheck
-          start "Bun Test Suite" node scripts/test-librecarga-local.mjs --coverage
+          if [[ -z "$PR_RUN" ]]; then
+            start "Bun Test Suite" node scripts/test-librecarga-local.mjs --coverage
+          fi
           start "Production Build" bun run build
           start "Dependency Security Audit >= high" bun audit --audit-level=high
 
@@ -193,7 +202,8 @@ jobs:
           echo "dist .map count: $count"
           test "$count" -eq 0
 
-      - name: Cobertura y presupuesto de distribución
+      - name: Cobertura
+        if: needs.bridge-plan.outputs.run == ''
         id: coverage
         run: |
           trap 'echo "coverage_seconds=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
@@ -201,9 +211,10 @@ jobs:
           node --test scripts/ci/executable-coverage.check.mjs scripts/ci/runtime-coverage.check.mjs
           node scripts/ci/line-coverage.mjs
           node scripts/ci/executable-coverage.mjs
-          node scripts/ci/output.mjs
+      - name: Presupuesto del build integrado
+        run: node scripts/ci/output.mjs
       - name: Inventario de cobertura por archivo
-        if: always()
+        if: always() && needs.bridge-plan.outputs.run == ''
         uses: &upload actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: cobertura-librepaq-${{ github.run_id }}-${{ github.run_attempt }}
@@ -256,11 +267,18 @@ jobs:
           node scripts/ci/tools/casts.mjs
           node scripts/ci/tools/measure.mjs
   bridge-plan:
+    permissions: &read-ci
+      contents: read
+      actions: read
+      pull-requests: read
     name: Selección de revisiones
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      run: ${{ steps.reuse.outputs.run }}
+      head: ${{ steps.reuse.outputs.head }}
+      tested: ${{ steps.reuse.outputs.tested }}
     steps:
       - &checkout-diff
         uses: *checkout
@@ -274,6 +292,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci/puente-plan.mjs
+      - name: Buscar un PR verde con el mismo contenido y alcance
+        id: reuse
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN: ${{ steps.plan.outputs.matrix }}
+        run: node scripts/ci/reuse.mjs plan
   images:
     name: Imágenes verificadas
     runs-on: ubuntu-24.04
@@ -345,13 +370,17 @@ jobs:
       - uses: *bun-action
         with:
           bun-version-file: LibreCarga/.bun-version
+      - name: Comprobar ambas revisiones del puente
+        working-directory: LibreCarga
+        run: |
+          test "$(git rev-parse HEAD)" = "$LC_SHA"
+          test "$(git -C ../LibrePaq rev-parse HEAD)" = "$LP_SHA"
       - name: Contrato HTTP y movimientos reales entre dos ERP locales
+        if: needs.bridge-plan.outputs.run == ''
         working-directory: LibreCarga
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$LC_SHA"
-          test "$(git -C ../LibrePaq rev-parse HEAD)" = "$LP_SHA"
           # Transición hasta que main de LibreCarga incluya el laboratorio v2.
           # Los dos productos y el verificador de etapas siguen en los SHA de la matriz.
           if [[ "$SLOT" == stable && ! -f drizzle/migrations/0210_librepaq_soporte_devengos.sql ]]; then
@@ -381,6 +410,7 @@ jobs:
           node scripts/puente/browser/cutoffs.mjs
           node ../control/scripts/ci/puente-verify.mjs report
       - uses: *upload
+        if: needs.bridge-plan.outputs.run == ''
         with:
           name: puente-${{ github.run_id }}-${{ matrix.slot }}
           path: LibreCarga/evidencia-puente/${{ matrix.slot }}.json
@@ -389,6 +419,7 @@ jobs:
           retention-days: 7
   result:
     name: CI
+    permissions: *read-ci
     needs: [deno-edge-check, images, librecarga-sql, quality-gate, quality-policy, secrets, bridge-plan, bridge]
     if: always()
     runs-on: ubuntu-24.04
@@ -406,7 +437,9 @@ jobs:
         if: needs.bridge.result == 'success'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          pattern: puente-${{ github.run_id }}-*
+          github-token: ${{ needs.bridge-plan.outputs.run && github.token || '' }}
+          run-id: ${{ needs.bridge-plan.outputs.run || github.run_id }}
+          pattern: puente-${{ needs.bridge-plan.outputs.run || github.run_id }}-*
           path: reports/bridge
           merge-multiple: true
       - name: Comprobar compatibilidad y vigencia
@@ -417,7 +450,26 @@ jobs:
           PLAN: ${{ needs.bridge-plan.outputs.matrix }}
           PLAN_RESULT: ${{ needs.bridge-plan.result }}
           BRIDGE_RESULT: ${{ needs.bridge.result }}
-        run: node scripts/ci/puente-verify.mjs gate
+          PR_RUN: ${{ needs.bridge-plan.outputs.run }}
+          PR_HEAD: ${{ needs.bridge-plan.outputs.head }}
+          PR_TESTED: ${{ needs.bridge-plan.outputs.tested }}
+        run: |
+          node scripts/ci/reuse.mjs verify
+          node scripts/ci/puente-verify.mjs gate
+      - name: Identificar el árbol probado por el PR
+        id: receipt
+        if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PLAN: ${{ needs.bridge-plan.outputs.matrix }}
+        run: node scripts/ci/reuse.mjs record
+      - name: Guardar el comprobante de CI
+        if: steps.receipt.outputs.file != ''
+        uses: *upload
+        with:
+          path: ${{ steps.receipt.outputs.file }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 2
       - name: Resumen de calidad y tiempos
         if: >-
           always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
