@@ -200,7 +200,13 @@ async function verifyPendingCfdi(page: Page, onlySave = false) {
   await page.waitForSelector(add, { visible: true });
   await page.click(add);
   await page.waitForSelector(select);
-  const uuid = await page.$eval(select, el => el.options[1]!.value);
+  // La demo deja pendiente el arrendamiento del periodo activo.
+  const { uuid, label } = await page.$eval(select, el => {
+    const option = el.options[1]!;
+    return { uuid: option.value, label: option.text };
+  });
+  const folio = label.match(/\bARR-3(?:0[1-9]|1[0-2])\b/)?.[0];
+  assert(folio, 'El CFDI pendiente debe ser el arrendamiento mensual de la demo');
   await page.select(select, uuid);
   await page.waitForFunction(() => document.querySelector<HTMLInputElement>('#pol-concepto')?.value);
   await page.keyboard.down('Control');
@@ -215,10 +221,12 @@ async function verifyPendingCfdi(page: Page, onlySave = false) {
     return el.textContent === 'Ver póliza' && r.left >= 0 && r.right <= innerWidth &&
       summary.includes('Cuadrada') && summary.includes('Aprobada') && !summary.includes('Ratific');
   }), 'Tras guardar se distinguen revisión, cuadre y enlace exacto');
+  const savedId = await page.$eval(link, el => new URL((el as HTMLAnchorElement).href).searchParams.get('polizaId'));
+  assert(savedId);
   if (onlySave) {
     await page.click(link);
     await page.waitForFunction(() => document.body.innerText.includes('Póliza solicitada'));
-    assert(new URL(page.url()).searchParams.get('polizaId'));
+    assert.equal(new URL(page.url()).searchParams.get('polizaId'), savedId);
     return;
   }
   await page.click(add);
@@ -231,22 +239,22 @@ async function verifyPendingCfdi(page: Page, onlySave = false) {
   await page.keyboard.press('Escape');
   await page.waitForSelector('dialog[open]', { hidden: true });
   await page.click('a[href="/add"]');
-  await page.waitForFunction(() => document.body.innerText.includes('ARR-312'));
-  await page.evaluate(() => {
+  await page.waitForFunction(expected => document.body.innerText.includes(expected), {}, folio);
+  await page.evaluate(expected => {
     const btn = Array.from(document.querySelectorAll<HTMLButtonElement>('button[title^="Ver Representación Impresa"]'))
-      .find(b => b.textContent?.includes('ARR-312'));
-    if (!btn) throw new Error('Falta el comprobante ARR-312 en la bóveda');
+      .find(b => b.textContent?.trim() === expected);
+    if (!btn) throw new Error(`Falta el comprobante ${expected} en la bóveda`);
     btn.click();
-  });
+  }, folio);
   await page.waitForSelector('#cfdi-prev-tab-POLIZA');
   await page.click('#cfdi-prev-tab-POLIZA');
   await page.waitForFunction(() => Array.from(document.querySelectorAll<HTMLButtonElement>('dialog[open] button'))
     .some(b => b.innerText.includes('Abrir póliza en Libros') && !b.disabled));
   await page.evaluate(() => Array.from(document.querySelectorAll<HTMLButtonElement>('dialog[open] button'))
     .find(b => b.innerText.includes('Abrir póliza en Libros'))!.click());
-  await page.waitForFunction(() => document.body.innerText.includes('Póliza vinculada al CFDI') &&
-    document.body.innerText.includes('ARR-312'));
-  assert(new URL(page.url()).searchParams.get('polizaId'));
+  await page.waitForFunction(expected => document.body.innerText.includes('Póliza vinculada al CFDI') &&
+    document.body.innerText.includes(expected), {}, folio);
+  assert.equal(new URL(page.url()).searchParams.get('polizaId'), savedId);
   await page.waitForSelector('button[aria-label^="Editar póliza"]', {visible: true});
   assert(await page.evaluate(() => !document.querySelector('#polizas-search') &&
     document.body.innerText.includes('Ver todas las pólizas del periodo activo') &&

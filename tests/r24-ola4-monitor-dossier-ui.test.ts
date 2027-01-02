@@ -377,11 +377,14 @@ describe('Ronda 24 — Ola 4: Monitor Cloud, Dossier/CxC, Portal Cliente, Seguri
     const visibleKbd = renderToStaticMarkup(React.createElement(Kbd, { children: 'F1' }));
     expect(visibleKbd).toContain('inline-flex items-center');
 
-    const years = resolveAvailablePeriodYears(2026);
+    const years = resolveAvailablePeriodYears(2026, 2026);
     expect(resolveTopHeaderPeriodStep(2026, 1, -1, years)).toEqual({ year: 2025, period: 12, useStepPeriod: false });
     expect(resolveTopHeaderPeriodStep(2022, 1, -1, years)).toBeNull();
     expect(resolveTopHeaderPeriodStep(2026, 13, 1, years)).toEqual({ year: 2027, period: 1, useStepPeriod: false });
     expect(resolveTopHeaderPeriodStep(2027, 13, 1, years)).toBeNull();
+    const nextYears = resolveAvailablePeriodYears(2026, 2027);
+    expect(resolveTopHeaderPeriodStep(2027, 13, 1, nextYears)).toEqual({ year: 2028, period: 1, useStepPeriod: false });
+    expect(resolveTopHeaderPeriodStep(2028, 13, 1, nextYears)).toBeNull();
 
     expect(getEffectiveSatDepRate('COMPUTO_30', true)).toBe(50);
     expect(getEffectiveSatDepRate('COMPUTO_30', false)).toBe(30);
