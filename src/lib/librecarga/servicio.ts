@@ -72,8 +72,12 @@ export async function preview(
   const uuid = options.repUuid || d.uuid;
   if (relevant && isFiscal(p)) {
     if (uuid) cfdi = await documentByUuid(company.id, uuid, db);
-    if (cfdi?.xmlRaw && d.xml && cfdi.xmlRaw.trim() !== d.xml.trim()) {
-      fail('La bóveda y el origen contienen XML diferentes para este UUID.');
+    if (cfdi?.xmlRaw && d.xml && cfdi.xmlRaw !== d.xml) {
+      const comparison = await db.rpc('lc_preview_xml_matches', {
+        p_company: company.id, p_event: id, p_uuid: cfdi.uuid,
+      });
+      if (comparison.error) fail('No se pudo verificar la coincidencia de los XML en LibrePaq.');
+      if (comparison.data !== true) fail('El XML o los datos fiscales del origen y de la Bóveda requieren revisión.');
     }
     if (!cfdi && d.xml && !options.repUuid) {
       const source = parseFiscalSource(company, p);

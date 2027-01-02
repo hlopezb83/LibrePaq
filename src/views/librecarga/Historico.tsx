@@ -9,7 +9,7 @@ import { originLink } from './Soporte';
 import { c1, c121, c3, c42 } from '../../components/ui/cls';
 
 const xmlLabels = {
-  same: 'XML idéntico', different: 'El XML difiere', origin: 'XML solo en origen',
+  same: 'XML idéntico', equivalent: 'Mismo XML con distinto formato', different: 'El XML difiere', origin: 'XML solo en origen',
   vault: 'XML solo en Bóveda', none: 'Sin XML para cotejar',
 };
 const nextStep = {

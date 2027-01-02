@@ -28,6 +28,7 @@ for (const supplier of [false, true]) {
       c.options.repUuid = rep;
     } else {
       p.data.uuid = rep;
+      p.data.xml = '<xml/>';
     }
     const source = cfdi(p);
     const original = {
@@ -40,9 +41,11 @@ for (const supplier of [false, true]) {
     const payment = {
       ...original, id: 'payment', tipo_comprobante: 'P', uuid: rep, uuid_relacionado: uuid,
       poliza_id: null, fecha_pago: day, related_docs: [dr], subtotal: 116, iva_trasladado: 0,
+      xml_raw: supplier ? '' : '<xml />',
     };
-    let checks = 0, reviews = 0;
+    let checks = 0, reviews = 0, comparisons = 0;
     let verdict: boolean | string = true;
+    let equivalent: boolean | 'error' = true;
     const stub = createClient<Database>('http://127.0.0.1:9', 'test', {
       auth: { autoRefreshToken: false, persistSession: false },
       global: { fetch: Object.assign(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -61,6 +64,11 @@ for (const supplier of [false, true]) {
             expect(filter?.toUpperCase()).toContain(uuid);
             return Response.json([original]);
           }
+          case 'lc_preview_xml_matches':
+            comparisons++;
+            expect(JSON.parse(String(init?.body))).toEqual({ p_company: company, p_event: p.id, p_uuid: rep });
+            return equivalent === 'error'
+              ? Response.json({ message: 'No disponible' }, { status: 400 }) : Response.json(equivalent);
           case 'lc_rep_check':
             checks++;
             expect(JSON.parse(String(init?.body))).toEqual({ p_company: company, p_event: p.id, p_rep: rep });
@@ -81,6 +89,16 @@ for (const supplier of [false, true]) {
     const shown = await preview(firm, p.id, c.options, stub);
     expect(amount(shown.movements, 'acc-bancos')).toBe(0);
     expect(checks).toBe(1);
+    expect(comparisons).toBe(supplier ? 0 : 1);
+    if (!supplier) {
+      equivalent = false;
+      await expect(decide(firm, p, c.options, 'approve', '', shown, stub)).rejects.toThrow('requieren revisión');
+      equivalent = 'error';
+      await expect(preview(firm, p.id, c.options, stub)).rejects.toThrow('No se pudo verificar');
+      expect(checks).toBe(1);
+      expect(reviews).toBe(0);
+      equivalent = true;
+    }
     verdict = 'LC_REP_DUPLICATE';
     await expect(decide(firm, p, c.options, 'approve', '', shown, stub)).rejects.toThrow('Otro REP vigente');
     expect(checks).toBe(2);
