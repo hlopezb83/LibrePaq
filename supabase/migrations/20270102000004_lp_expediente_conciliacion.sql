@@ -25,6 +25,7 @@ DECLARE
   apps jsonb;
   nonce_pattern constant text:='^[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$';
   amount_pattern constant text:='^[0-9]{1,14}(\.[0-9]{1,6})?$';
+  rate_pattern constant text:='^[0-9]{1,14}(\.[0-9]{1,8})?$';
 BEGIN
   IF jsonb_typeof(p_data) IS DISTINCT FROM 'object' OR octet_length(p_data::text)>200000
     OR p_data-ARRAY['org','shipmentId','reference','capturedAt','documents','applications']<>'{}'
@@ -71,7 +72,7 @@ BEGIN
     OR coalesce(a->>'date','')!~'^\d{4}-\d{2}-\d{2}$' OR (a->>'date')::date::text<>a->>'date'
     OR coalesce(a->>'currency','') NOT IN ('MXN','USD')
     OR coalesce(a->>'amount','')!~amount_pattern OR jsonb_typeof(a->'amount') IS DISTINCT FROM 'string' OR (a->>'amount')::numeric<=0
-    OR (a->>'rate' IS NOT NULL AND (a->>'rate'!~amount_pattern OR jsonb_typeof(a->'rate')<>'string' OR (a->>'rate')::numeric<=0))
+    OR (a->>'rate' IS NOT NULL AND (a->>'rate'!~rate_pattern OR jsonb_typeof(a->'rate')<>'string' OR (a->>'rate')::numeric<=0))
     OR NOT EXISTS (SELECT FROM jsonb_array_elements(items) d
        WHERE upper(d->>'uuid')=upper(a->>'documentUuid'))
   ) OR EXISTS (SELECT FROM jsonb_array_elements(apps) a
