@@ -82,6 +82,8 @@ export function Workspace({ company, manage, expediente }: { company: Company; m
     if (area === 'Bandeja' && p?.id) focusReview();
   }, [area, p?.id]);
   if (focusedView) return focusedView;
+  const dossier = area === 'Expediente' && connected
+    ? <DossierConciliacion company={company.id} initial={expediente} /> : null;
   return (
     <div className='space-y-4'>
       <PageHeader icon={<Plug className='w-5 h-5' aria-hidden='true' />} title='Integraciones · LibreCarga'
@@ -144,7 +146,7 @@ export function Workspace({ company, manage, expediente }: { company: Company; m
             setArea(next);
           }} />
       )}
-      {area === 'Expediente' && connected && <DossierConciliacion company={company.id} initial={expediente} />}
+      {dossier}
       {area === 'Histórico' && <Historico key={company.currentYear} company={company.id} year={company.currentYear} />}
       {area === 'Reclasificación' && connected && (
         <Reclasificacion key={company.currentYear} company={company.id} year={company.currentYear} />
