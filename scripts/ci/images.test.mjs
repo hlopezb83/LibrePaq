@@ -164,7 +164,8 @@ test('El cierre exige cada comprobante SQL y del puente para su pareja exacta', 
 test('El puente espera la descarga y comprueba identidades antes de ejecutar los ERP', () => {
   const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const bridge = ci.split('\n  bridge:')[1].split('\n  result:')[0];
-  assert.match(bridge, /path: control[^]*\*prepare-images[^]*path: LibreCarga[^]*path: LibrePaq[^]*\*wait-images[^]*pull-image\.mjs offline both[^]*bun install/);
+  assert.match(bridge, /path: control[^]*\*prepare-images[^]*path: LibreCarga[^]*path: LibrePaq[^]*\*setup-deno\s+- \*setup-bun\s+- \*wait-images/);
+  assert.match(bridge, /\*wait-images[^]*pull-image\.mjs offline both[^]*bun install[^]*bun-version-file: LibreCarga\/\.bun-version/);
   assert.match(bridge, /install chromium --only-shell\s+node .+chromium\.launch/);
   assert.doesNotMatch(ci, /docker (save|load)|packages: write/);
   assert.match(ci, /head\.repo\.full_name == github\.repository\) && github\.token \|\| ''/);

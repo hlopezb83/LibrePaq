@@ -5,7 +5,7 @@ on:
     branches: [main, master]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
-    branches: [main, master, codex/puente-contable, codex/ci-homologacion, "codex/deuda-0[1-6]"]
+    branches: [main, master]
   schedule:
     - cron: '30 7 * * *'
   workflow_dispatch:
@@ -198,9 +198,6 @@ jobs:
             if (( rc != 0 )); then failed=1; fi
           done
           if (( failed )); then exit 1; fi
-          count=$(find dist -name '*.map' | wc -l)
-          echo "dist .map count: $count"
-          test "$count" -eq 0
 
       - name: Cobertura
         if: needs.bridge-plan.outputs.run == ''
@@ -359,12 +356,12 @@ jobs:
         with:
           node-version-file: LibreCarga/.node-version
           package-manager-cache: false
+      - *setup-deno
+      - *setup-bun
       - *wait-images
       - name: Validar lote sin acceso a registros
         id: verified
         run: node control/scripts/ci/pull-image.mjs offline both
-      - *setup-deno
-      - *setup-bun
       - working-directory: LibrePaq
         run: bun install --frozen-lockfile --ignore-scripts
       - uses: *bun-action
@@ -381,22 +378,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Transición hasta que main de LibreCarga incluya el laboratorio v2.
-          # Los dos productos y el verificador de etapas siguen en los SHA de la matriz.
-          if [[ "$SLOT" == stable && ! -f drizzle/migrations/0210_librepaq_soporte_devengos.sql ]]; then
-            driver=5afd4d551ca5f8207bace933ec7b1a31593262e2
-            tests=(
-              scripts/puente/local-{capabilities,contract,correction,fixtures,foreign-integrity}.mjs
-              scripts/puente/local-{integration,legacy-accrual,review}.mjs
-              scripts/puente/browser/{foreign,cutoffs}.mjs
-            )
-            git archive "$driver" -- "${tests[@]}" | tar -x
-            git diff --exit-code HEAD -- src supabase drizzle scripts/ci scripts/puente/local-evidence.mjs
-            for file in "${tests[@]}"; do
-              git show "$driver:$file" | cmp - "$file"
-            done
-            echo "Pruebas de transición de LibreCarga en $driver. Origen anterior con rechazo de devengo sin soporte y segunda entrega sintética." >> "$GITHUB_STEP_SUMMARY"
-          fi
           node ../control/scripts/ci/pull-image.mjs
           bash scripts/ci/install.sh
           # ubuntu-24.04 incluye las bibliotecas del sistema. Evitar actualizar fuentes APT ajenas al navegador.

@@ -82,5 +82,6 @@ test('El CI sólo usa comprobantes en main y vuelve a comprobarlos al cerrar', (
   assert.match(workflow,/reuse\.mjs verify\s+node scripts\/ci\/puente-verify\.mjs gate/);
   assert.match(workflow,/if: success\(\) && github\.event_name == 'pull_request'[\s\S]*reuse\.mjs record[\s\S]*archive: false/);
   assert.match(workflow,/Contrato HTTP y movimientos reales entre dos ERP locales\s+if: needs\.bridge-plan\.outputs\.run == ''/);
+  assert.match(workflow,/- name: Presupuesto del build integrado\s+run: node scripts\/ci\/output\.mjs/);
   assert.match(workflow,/run-id: \$\{\{ needs\.bridge-plan\.outputs\.run \|\| github\.run_id \}\}/);
 });
