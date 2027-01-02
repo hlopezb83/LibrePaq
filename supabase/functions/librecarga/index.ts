@@ -1,3 +1,4 @@
+import { readBoundedJson } from "./bounded-json.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { validDay, validEvent, uuid } from "./event.ts";
 import { archivePdf, AttachmentError, readMultipart } from "./attachment.ts";
@@ -95,7 +96,8 @@ async function handle(req: Request) {
     /^multipart\/form-data;/i.test(req.headers.get("content-type") ?? "");
   const bank = path === "/v1/bank-statements" && req.method === "POST";
   const rep = path === "/v1/rep-xml" && req.method === "POST";
-  const parseJson = !multipart && !bank && !rep && req.method === "POST";
+  const dossier = path === "/v1/reconciliation-dossier" && req.method === "POST";
+  const parseJson = !multipart && !bank && !rep && !dossier && req.method === "POST";
   if ((parseJson || rep) && Number(req.headers.get("content-length")) > 7_000_000) return invalid("LC_SIZE", 413);
   const body = parseJson ? await req.json().catch(() => null) : null;
   if (parseJson && !body) return invalid("LC_BODY");
@@ -124,6 +126,16 @@ async function handle(req: Request) {
     return result.error ? failed(result.error) : json({ revoked: true });
   }
   if (record?.rfc?.trim().toUpperCase() !== link.rfc) return invalid("LC_RFC_CHANGED", 403);
+  if (dossier) {
+    if (link.receive_suspended) return invalid("LC_SUSPENDED", 409);
+    const evidence = await readBoundedJson(req, 200_000);
+    if (!evidence || evidence.org !== link.org_id) return invalid("LC_DOSSIER_INPUT", 422);
+    const result = await db.rpc("lc_store_reconciliation_dossier", {
+      p_hash: hash, p_org: link.org_id, p_data: evidence,
+    });
+    if (result.error?.message === "LC_DOSSIER_INPUT") return invalid("LC_DOSSIER_INPUT", 422);
+    return result.error ? failed(result.error) : json(result.data);
+  }
   if (rep) {
     if (link.receive_suspended) return invalid("LC_SUSPENDED", 409);
     const input = repInput(await readRepBody(req), link.org_id, link.rfc);

@@ -77,6 +77,7 @@ export function readSearchParam(search: unknown, key: string): string | undefine
 
 export const mcpSearchSchema = z.object({ mcp: z.guid().optional().catch(undefined) });
 export const libreCargaSearchSchema = z.object({
+  expediente: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$/).optional().catch(undefined),
   empresaBanco: z.string().min(1).max(128).optional().catch(undefined),
   mesBanco: z.string().regex(/^(?!9999)(19\d\d|[2-9]\d\d\d)-(0[1-9]|1[0-2])$/).optional().catch(undefined),
   cuentaOrigen: z.guid().optional(),

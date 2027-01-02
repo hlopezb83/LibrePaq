@@ -249,5 +249,6 @@
   "supabase/migrations/20261230000115_lp_flete_conciliado.sql": "d2003666c967654dc4e7e4a05bdb18b616eba466ae61c17e04556488442a673f",
   "supabase/migrations/20261230000116_lp_xml_rep_nc_formato.sql": "1a32029d72e76ee3ec77ebf4115f89a4b43dfc9760659062e5b9c59dd9f75509",
   "supabase/migrations/20270102000001_lc_ledger_cierre.sql": "2233d488be651ad4c8c01c8d9648cc2c84acc714f4c40d4786e850274127b487",
-  "supabase/migrations/20270102000002_lp_xml_compra_formato.sql": "4b381631b13e543c7bf1af5e41b6b234643c8300da6399728e26ba87acf404bd"
+  "supabase/migrations/20270102000002_lp_xml_compra_formato.sql": "4b381631b13e543c7bf1af5e41b6b234643c8300da6399728e26ba87acf404bd",
+  "supabase/migrations/20270102000004_lp_expediente_conciliacion.sql": "6070c1a8677d974e173146b4b902e8ab218c60dd61986620152ef2b4f0396f79"
 }

@@ -28,6 +28,7 @@ export type BridgeTables = {
   lc_proposals: TableDef<Proposal>;
 };
 export type BridgeFunctions = {
+  lc_reconciliation_dossier: RpcDef<{ p_company: string; p_lookup: string }, unknown>;
   lc_monthly_close: RpcDef<{ p_company: string; p_period: string }, CloseReport>;
   lc_monthly_detail: RpcDef<{
     p_company: string; p_period: string; p_metric: Breakdown; p_page: number;

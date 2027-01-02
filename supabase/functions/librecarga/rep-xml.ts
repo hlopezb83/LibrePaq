@@ -1,3 +1,4 @@
+import { readBoundedJson } from "./bounded-json.ts";
 import { parseCfdiFull, type ParsedCfdiFull } from "../sat-soap-sync/cfdi-full-parser.ts";
 import { uuid, validDay } from "./event.ts";
 
@@ -11,24 +12,7 @@ function record(value: unknown): value is Record<string, unknown> {
 
 // Acotar también cargas sin Content-Length. El cliente sólo proporciona el
 // XML y su UUID. Los campos de la Bóveda se obtienen con el parser del SAT.
-export async function readRepBody(req: Request) {
-  if (!req.body || !/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type") ?? "")) return null;
-  let size = 0;
-  const bounded = req.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      size += chunk.byteLength;
-      if (size > 7_000_000) throw new Error("LC_SIZE");
-      controller.enqueue(chunk);
-    },
-  }));
-  try {
-    const bytes = await new Response(bounded).arrayBuffer();
-    const body: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-    return record(body) ? body : null;
-  } catch {
-    return null;
-  }
-}
+export function readRepBody(req: Request) { return readBoundedJson(req, 7_000_000); }
 
 export function repInput(body: unknown, org: string, issuer: string) {
   if (!record(body) || Object.keys(body).length !== 3 || body.org !== org ||
