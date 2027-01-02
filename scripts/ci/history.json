@@ -246,5 +246,6 @@
   "supabase/migrations/20261230000112_lp_mcp_investigacion.sql": "5980a8307445aef29ade491e6fb8c164b0d367c2b87b43b5effaf9916fc8ce25",
   "supabase/migrations/20261230000113_lp_mcp_revision.sql": "523a454412ae03072a30e1e506fb44028f709d95bc0b6885f2ab1d2fc334c59a",
   "supabase/migrations/20261230000114_lp_mcp_lectura.sql": "9506dc795447f717649166b3434d19b407e635294a54d68798c257847544410c",
-  "supabase/migrations/20261230000115_lp_flete_conciliado.sql": "d2003666c967654dc4e7e4a05bdb18b616eba466ae61c17e04556488442a673f"
+  "supabase/migrations/20261230000115_lp_flete_conciliado.sql": "d2003666c967654dc4e7e4a05bdb18b616eba466ae61c17e04556488442a673f",
+  "supabase/migrations/20270102000001_lc_ledger_cierre.sql": "2233d488be651ad4c8c01c8d9648cc2c84acc714f4c40d4786e850274127b487"
 }
