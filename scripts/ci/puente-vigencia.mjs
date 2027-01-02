@@ -22,12 +22,13 @@ for(const [i,repo] of repos.entries()){
   const peer=repos[1-i];
   const pr=prs[i];
   assert.equal(pr.state,'open');
+  assert.equal(pr.base.ref,'main');
   assert.equal(pr.head.repo.full_name.toLowerCase(),repo.toLowerCase());
   assert.equal(companion(pr.body,peer),Number(numbers[1-i]));
   const run=currentRun(repo,pr);
   checked.push([run.id,run.run_attempt]);
   const stable={...pair,slot:'stable'};
-  stable[i===0?'lp':'lc']=await stableRevision(i===0?'lc':'lp',pr,false,
+  stable[i===0?'lp':'lc']=await stableRevision(i===0?'lc':'lp',
     async(name,path)=>JSON.parse(gh('api','repos/'+name+'/'+path)));
   const dir=mkdtempSync(join(tmpdir(),'puente-check-'));
   try{

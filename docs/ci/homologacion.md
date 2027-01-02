@@ -2,9 +2,9 @@
 
 ## Flujo de trabajo
 
-El check final se llama `CI`. Se ejecuta también en los PR contra `codex/puente-contable` durante la transición. Los PR de cambios coordinados llevan una línea independiente en su descripción, por ejemplo `Puente-PR: https://github.com/hlopezb83/LibrePaq/pull/8` en LibreCarga y el enlace recíproco en LibrePaq. Usar los números de la pareja real. Ambos PR deben estar abiertos y tener el mismo destino. Tras cambiar la otra rama, repetir también el CI del lado sin cambios.
+El check final se llama `CI`. Los PR de cambios coordinados llevan una línea independiente en su descripción, por ejemplo `Puente-PR: https://github.com/hlopezb83/LibrePaq/pull/8` en LibreCarga y el enlace recíproco en LibrePaq. Usar los números de la pareja real. Ambos PR deben estar abiertos y apuntar a `main`. Tras cambiar la otra rama, repetir también el CI del lado sin cambios.
 
-Para cada PR relevante se resuelve una vez el SHA de main del otro producto. En el arranque sobre la rama del puente se usa esa rama de destino. Para incorporar los PR originales #648 y #8 a main, y en el push resultante, se consulta el historial de la primera migración del otro ERP. Si aún no existe, se usa su rama del puente. Los errores de consulta bloquean la ejecución. Se prueba además la pareja candidata si hay enlace. El check final vuelve a leer las revisiones y exige evidencia exacta. Antes de autorizar dos merges coordinados ejecutar desde cualquier árbol con GitHub CLI autenticado:
+Para cada PR o push relevante, el plan del puente fija el SHA de `main` del otro producto. Los errores de consulta bloquean la ejecución. Se prueba además la pareja candidata si hay enlace. El check final vuelve a leer las revisiones y exige evidencia exacta. Antes de autorizar dos merges coordinados ejecutar desde cualquier árbol con GitHub CLI autenticado:
 
 ```sh
 node scripts/ci/puente-vigencia.mjs NUMERO_LC NUMERO_LP
@@ -47,7 +47,7 @@ Las verificaciones individuales nocturnas están previstas a las 07:00 y 07:30 U
 
 Observar duración y suma de minutos de los trabajos por separado. Antes del cambio, las últimas ejecuciones duraron 238 y 60 segundos (2476 y 99 segundos acumulados, respectivamente). Objetivos de 5, 15 y 45 minutos para CI individual, puente y verificación completa. Medir mediana y p95 sobre 10 ejecuciones comparables antes de ajustar particiones o límites.
 
-Para activar protecciones se requiere autorización posterior. Conservar el check CI de LibreCarga, verificar su origen GitHub Actions y, tras dos ejecuciones completas verdes, proponer el mismo contexto para main en LibrePaq. Retirar la rama transitoria de los filtros cuando ambos productos hayan llegado a main.
+Para activar protecciones se requiere autorización posterior. Conservar el check CI de LibreCarga, verificar su origen GitHub Actions y, tras dos ejecuciones completas verdes, proponer el mismo contexto para main en LibrePaq.
 
 
 ## Verificación específica de LibrePaq
