@@ -27,7 +27,8 @@ for (const name of [
 ]) assert.ok(tests.includes('supabase/tests/' + name + '.sql'), 'Falta la prueba de ' + name);
 
 const [option, output, extra] = process.argv.slice(2);
-assert(!option || (option === '--manifest' && output && !extra), 'Uso opcional --manifest archivo-nuevo.json');
+const historyOnly = option === '--history' && !output;
+assert(!option || historyOnly || (option === '--manifest' && output && !extra), 'Uso opcional --history o --manifest archivo-nuevo.json');
 let manifest;
 const base = process.env.BASE_SHA;
 if (isMainThread && base && /^[0-9a-f]{40}$/.test(base) && !/^0+$/.test(base)) {
@@ -184,7 +185,10 @@ async function upgradeInWorker() {
   return result;
 }
 
-if (isMainThread) {
+if (historyOnly) {
+  assert.ok(base && /^[0-9a-f]{40}$/.test(base) && !/^0+$/.test(base));
+  console.log(migrations.length, 'migraciones verificadas contra', base);
+} else if (isMainThread) {
   const [upgrade, clean] = (await Promise.allSettled([upgradeInWorker(), exercise(false)])).map(route => {
     if (route.status === 'rejected') throw route.reason;
     return route.value;

@@ -33,7 +33,7 @@ export function companion(body, repo) {
   return Number(parts[2]);
 }
 
-async function api(repo, path) {
+export async function api(repo, path) {
   const response = await fetch('https://api.github.com/repos/' + repo + '/' + path, {
     headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/vnd.github+json' },
     signal: AbortSignal.timeout(20000), redirect: 'error',

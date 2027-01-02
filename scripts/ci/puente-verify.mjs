@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
+import { testedPlan } from './reuse.mjs';
 import { fromEvent } from './puente-plan.mjs';
 
 const read = name => JSON.parse(readFileSync(name, 'utf8'));
@@ -36,11 +37,12 @@ export function validate(report, pair, expected) {
   return {lc,lp,slot,tests:ids,stages:report.etapas.length};
 }
 
-export function gate(matrix, current, status, reports) {
+export function gate(matrix, current, status, reports, source) {
   assert.deepEqual(matrix,current,'Las revisiones cambiaron. Repite el CI.');
   assert.equal(status, matrix.length?'success':'skipped');
   assert.equal(reports.length,matrix.length);
-  matrix.forEach(({slot,lc,lp},i)=>{
+  const tested = source ? testedPlan(matrix, source.commit, source.head) : matrix;
+  tested.forEach(({slot,lc,lp},i)=>{
     assert.ok(['stable','paired'].includes(slot));
     assert.deepEqual(reports[i],{slot,lc,lp,tests:ids,stages:30});
   });
@@ -64,7 +66,8 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
     assert.equal(env.PLAN_RESULT,'success');
     const matrix=JSON.parse(env.PLAN);
     const current=await fromEvent();
-    gate(matrix,current,env.BRIDGE_RESULT,current.map(({slot})=>read('reports/bridge/'+slot+'.json')));
+    const source=env.PR_RUN ? {commit:env.GITHUB_SHA, head:env.PR_HEAD} : null;
+    gate(matrix,current,env.BRIDGE_RESULT,current.map(({slot})=>read('reports/bridge/'+slot+'.json')),source);
     const summary=current.length?current.map(r=>r.slot+' · LC '+r.lc+' · LP '+r.lp+' · 30 etapas, INT-01 a INT-12').join('\n\n'):'Cambio sin impacto en el puente.';
     appendFileSync(env.GITHUB_STEP_SUMMARY,'## Compatibilidad contable\n\n'+summary+'\n');
   }
