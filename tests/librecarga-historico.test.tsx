@@ -76,6 +76,12 @@ test('el cruce distingue el candidato, la evidencia fiscal y el estado no verifi
   expect(html).not.toContain('Aprobar');
 });
 
+test('el histórico distingue el formato XML del diagnóstico fiscal', () => {
+  const html = render([{ ...row, kind: 'rep', category: 'mismatch', xml: 'equivalent' }]);
+  expect(html).toContain('Mismo XML con distinto formato');
+  expect(html).toContain('Diferencias fiscales o de póliza');
+});
+
 type Control = { onChange: (e: { target: { value: string } }) => void; onSubmit: (e: { preventDefault: () => void }) => void };
 function fields(tree: ReactNode, tag: string): Control[] {
   const matches: Control[] = [];

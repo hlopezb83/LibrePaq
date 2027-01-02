@@ -34,7 +34,7 @@ export type HistoryRow = {
   sat: string | null;
   verified: string | null;
   checkedAt: string | null;
-  xml: 'same' | 'different' | 'origin' | 'vault' | 'none';
+  xml: 'same' | 'equivalent' | 'different' | 'origin' | 'vault' | 'none';
   journalType: string | null;
   journalFolio: number | null;
 };
