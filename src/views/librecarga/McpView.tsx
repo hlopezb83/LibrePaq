@@ -9,6 +9,7 @@ import { McpConnections, mcpWhen as when, type McpContext as Context } from './M
 import { useMcpAccess } from './useMcpAccess';
 import { McpEvidence, McpPlan } from './McpPlan';
 import { matchingSatGroup } from './McpOperations';
+import { McpIncorporacionLote } from './McpIncorporacionLote';
 import { c0, c1, c123, c15, c258, c3, c5 } from '../../components/ui/cls';
 
 const title = {
@@ -70,20 +71,24 @@ export function McpPanel({ context, name, rfc, mcp }: {
 
 function McpInbox({ context }: { context: Context }) {
   const q = useQuery({ ...settings, queryKey: ['lp-mcp', context], queryFn: () => mcpStatus(context.company) });
-  if (q.isError) return <p role="alert" className={c5}>{friendly(q.error)}{' '}
+  const unavailable = q.isError && <p role="alert" className={c5}>{friendly(q.error)}{' '}
     <button type="button" className={getButtonClasses('ghost', 'sm')} onClick={() => void q.refetch()}>Volver a consultar</button></p>;
-  if (!q.data) return <LoadingState title="Consultando propuestas…" />;
-  return <SectionCard title="Solicitudes vigentes" actions={<Button size="sm" variant="secondary"
-    disabled={q.isFetching} onClick={() => void q.refetch()}>Actualizar</Button>}>
-    <p className="text-xs text-slate-600 mb-2">Las propuestas vencen a los 30 minutos o cuando vence su clave.</p>
-    {q.data.requests.length === 0 && <p className={c1}>Sin solicitudes vigentes para esta empresa.</p>}
-    {q.data.requests.map(row => <div className="flex flex-wrap justify-between gap-2 border-b border-slate-200 py-2 text-xs" key={row.id}>
-      <Link to={route} search={{ mcp: row.id }} className="font-medium text-blue-800 underline">
-        {title[row.intent]} · <span className="font-mono">{row.bankCode}</span> · <span className={c0}>{row.date}</span>
-      </Link>
-      <span className="text-slate-600 tabular-nums">{row.decision ? action[row.decision] : 'Pendiente'} · Vence {when(row.expiresAt)}</span>
-    </div>)}
-  </SectionCard>;
+  if (!q.data) return unavailable || <LoadingState title="Consultando propuestas…" />;
+  return <>
+    {unavailable}
+    <McpIncorporacionLote context={context} requests={q.data.requests} unavailable={q.isError} />
+    <SectionCard title="Solicitudes vigentes" actions={<Button size="sm" variant="secondary"
+      disabled={q.isFetching} onClick={() => void q.refetch()}>Actualizar</Button>}>
+      <p className="text-xs text-slate-600 mb-2">Las propuestas vencen a los 30 minutos o cuando vence su clave.</p>
+      {q.data.requests.length === 0 && <p className={c1}>Sin solicitudes vigentes para esta empresa.</p>}
+      {q.data.requests.map(row => <div className="flex flex-wrap justify-between gap-2 border-b border-slate-200 py-2 text-xs" key={row.id}>
+        <Link to={route} search={{ mcp: row.id }} className="font-medium text-blue-800 underline">
+          {title[row.intent]} · <span className="font-mono">{row.bankCode}</span> · <span className={c0}>{row.date}</span>
+        </Link>
+        <span className="text-slate-600 tabular-nums">{row.decision ? action[row.decision] : 'Pendiente'} · Vence {when(row.expiresAt)}</span>
+      </div>)}
+    </SectionCard>
+  </>;
 }
 
 function McpRequest({ context, id }: { context: Context; id: string }) {
